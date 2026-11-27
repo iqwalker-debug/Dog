@@ -1,5 +1,8 @@
-// Level loader: ?level=trail for the pack walk, default = swimming hole.
-const level = new URLSearchParams(location.search).get('level') || 'swimhole';
+// Level loader. No ?level= -> title screen over the painted swimming hole. ?level=<id> loads that level.
+import { shell } from './shell.js';
+const q = new URLSearchParams(location.search);
+const title = !q.get('level') && !q.has('showroom');
+const level = q.get('level') || (q.has('showroom') ? 'swimhole' : 'swimstation');
 const levels = {
   swimhole: () => import('./levels/swimhole.js'),
   trail: () => import('./levels/trail.js'),
@@ -9,4 +12,6 @@ const levels = {
   station: () => import('./levels/station.js'),
   swimstation: () => import('./levels/swimstation.js'),
 };
-(levels[level] || levels.swimhole)();
+const id = levels[level] ? level : 'swimstation';
+shell.boot(id, { title });
+levels[id]();

@@ -7,9 +7,11 @@ import { gaitFrameMs, OLD_GAIT } from './gait.js';
 import { BREED_ORDER } from './breeds.js';
 import { placeTree, updateTrees } from './trees.js';
 import { addDetail, TEX } from './textures.js';
+import { shell, LEVEL_ORDER } from './shell.js';
+import { sound } from './audio.js';
 export { addDetail, TEX, placeTree };
 
-export const LEVEL_ORDER = ['swimhole', 'trail', 'bluff', 'creek', 'river', 'station', 'swimstation'];
+export { LEVEL_ORDER };
 export const nextLevel = (cur) => LEVEL_ORDER[(LEVEL_ORDER.indexOf(cur) + 1) % LEVEL_ORDER.length];
 export { THREE, makeRiverbedMaterial };
 
@@ -276,20 +278,47 @@ export function runLevel(cfg) {
   const ballV = new THREE.Vector3();
   let ballState = 'idle', carrier = null; // idle | flying | down | carried
 
-  const toastEl = Object.assign(document.createElement('div'), { style: 'position:fixed;top:14px;right:14px;font:600 15px system-ui;color:#fff;text-shadow:0 1px 3px #0009;text-align:right' });
-  document.body.appendChild(toastEl);
-  let toastMsg = '', toastT = 0;
-  const toast = (m) => { toastMsg = m; toastT = 2.5; };
+  const toast = (m) => shell.toast(m);
+  shell.setTreats(0, TREATS); shell.setFetch(0);
+
+  // ---- juice: gold sparkle bursts (treat pickups, splashes) and soft light beacons over each treat ----
+  const sparkTex = softTexture((g, s) => {
+    const grd = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+    grd.addColorStop(0, 'rgba(255,255,240,1)'); grd.addColorStop(0.25, 'rgba(255,220,120,0.8)'); grd.addColorStop(1, 'rgba(255,180,60,0)');
+    g.fillStyle = grd; g.fillRect(0, 0, s, s);
+    g.strokeStyle = 'rgba(255,255,230,0.9)'; g.lineWidth = s * 0.03; g.beginPath(); g.moveTo(s / 2, s * 0.05); g.lineTo(s / 2, s * 0.95); g.moveTo(s * 0.05, s / 2); g.lineTo(s * 0.95, s / 2); g.stroke();
+  }, 64);
+  const sparks = [];
+  function burstFx(pos, n = 18, color = '#ffd76a', up = 2.2) {
+    for (let i = 0; i < n; i++) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex, color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+      sp.position.copy(pos); const a = Math.random() * 6.28, r = 0.8 + Math.random() * 1.6;
+      sp.userData = { v: new THREE.Vector3(Math.cos(a) * r, up + Math.random() * 2, Math.sin(a) * r), t: 0, life: 0.6 + Math.random() * 0.5, s: 0.12 + Math.random() * 0.16 };
+      sp.renderOrder = 5; scene.add(sp); sparks.push(sp);
+    }
+  }
+  const beaconTex = softTexture((g, s) => {
+    const grd = g.createLinearGradient(0, s, 0, 0); grd.addColorStop(0, 'rgba(255,230,150,0.9)'); grd.addColorStop(1, 'rgba(255,230,150,0)');
+    g.fillStyle = grd; const w = s * 0.5; g.fillRect((s - w) / 2, 0, w, s);
+    const h = g.getImageData(0, 0, s, s); // soften the beam's sides
+    for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) { const k = 1 - Math.abs(x - s / 2) / (w / 2); h.data[(y * s + x) * 4 + 3] *= Math.max(0, k) ** 1.5; }
+    g.putImageData(h, 0, 0);
+  }, 64);
+  treats.forEach((b) => {
+    const beam = new THREE.Sprite(new THREE.SpriteMaterial({ map: beaconTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55 }));
+    beam.center.set(0.5, 0); beam.scale.set(0.5, 2.6, 1); beam.position.copy(b.position).y -= 0.15; beam.renderOrder = 4;
+    scene.add(beam); b.userData.beam = beam;
+  });
 
   // ---- input ----
   const keys = {};
-  help.textContent = `${cfg.name} · WASD/drag · Shift run · F throw ball · E shake · C sit · L next level · 1-0 breeds${cfg.helpExtra ? ' · ' + cfg.helpExtra : ''}`;
+  help.textContent = `${cfg.name} · WASD/drag · Shift run · F fetch · B bark · E shake · C sit · L next level · 1-0 breeds${cfg.helpExtra ? ' · ' + cfg.helpExtra : ''}`;
   addEventListener('keydown', (e) => {
     keys[e.code] = true;
     if (e.code === 'F3') { e.preventDefault(); hud.style.display = hud.style.display === 'block' ? 'none' : 'block'; }
-    if (e.code === 'KeyE') dog.shake();
+    if (e.code === 'KeyE') { dog.shake(); sound.shake(); }
+    if (e.code === 'KeyB' && !e.repeat) { sound.bark(dog.barkPitch || 1); dog.splash?.(); setTimeout(() => buddies.forEach((b, i) => setTimeout(() => sound.bark(1.15 + i * 0.1), i * 250)), 500); }
     if (e.code === 'KeyC') dog.setPose(dog.pose === 'sit' ? 'lie' : dog.pose === 'lie' ? 'auto' : 'sit');
-    if (e.code === 'KeyL') location.search = '?level=' + nextLevel(cfg.id);
     if (e.code === 'KeyF') throwBall();
     const dn = e.code.match(/^Digit(\d)$/);
     if (dn) {
@@ -314,7 +343,7 @@ export function runLevel(cfg) {
     ball.position.set(p.x, p.y + 1.2, p.z);
     const dist = 9 + Math.random() * 6, a = heading + (Math.random() - 0.5) * 0.5;
     ballV.set(Math.sin(a) * dist * 0.55, 6, Math.cos(a) * dist * 0.55);
-    toast('Fetch! 🎾');
+    toast('Fetch!'); sound.whoosh(); shell.setFetch(fetchScore);
   }
 
   // ---- loop ----
@@ -333,12 +362,22 @@ export function runLevel(cfg) {
       d.wetten(dt * 0.6);
       if (Math.abs(spd) > 0.3 && Math.random() < dt * 4) ripple(p.x, p.z, 0.6);
     }
+    const wasSwim = d.mode === 'swim';
     d.update(dt, spd, swim, gy, waterY ?? 0);
     if (swim && Math.random() < dt * (1 + Math.abs(spd))) ripple(p.x, p.z, 0.7);
+    if (d === dog) { // player sounds: footfalls by distance travelled, paddles, splash on entering deep water
+      if (swim && !wasSwim && Math.abs(spd) > 0.5) { sound.splash(0.8); burstFx(tmp2.copy(p).setY((waterY ?? 0) + 0.1), 10, '#e8fbff', 1.5); }
+      stepDist += Math.abs(spd) * dt;
+      const stride = swim ? 0.9 : Math.abs(spd) > 4.5 ? 0.75 : 0.42;
+      if (stepDist > stride) { stepDist = 0; swim ? sound.paddle() : sound.step(depth > 0.05 ? 'water' : cfg.surface || 'dirt', Math.min(1.4, 0.5 + Math.abs(spd) * 0.18)); }
+    }
     return swim;
   }
 
+  let stepDist = 0; const tmp2 = new THREE.Vector3();
   function tick() {
+    requestAnimationFrame(tick);
+    if (shell.paused) { clock.getDelta(); return; }
     const dt = Math.min(clock.getDelta(), 0.05); t += dt;
     water && (water.uniforms.uTime.value = t);
     updateTrees(t);
@@ -384,20 +423,23 @@ export function runLevel(cfg) {
       b.dog.group.rotation.y = b.heading;
       stepDog(b.dog, dt, v);
       // buddy drops the ball at your feet
-      if (carrier === b.dog && dist < 1.4) { carrier = null; ballState = 'down'; ball.position.copy(bp).setY(groundH(bp.x, bp.z) + 0.06); ballState = 'atFeet'; toast(`${b.dog.name} brought it back!`); }
+      if (carrier === b.dog && dist < 1.4) { carrier = null; ballState = 'down'; ball.position.copy(bp).setY(groundH(bp.x, bp.z) + 0.06); ballState = 'atFeet'; toast(`${b.dog.name} brought it back!`); sound.bark(1.2); }
     });
 
     // ball physics + pickup
     if (ballState === 'flying') {
       ballV.y -= 9.8 * dt; ball.position.addScaledVector(ballV, dt);
       const floor = Math.max(groundH(ball.position.x, ball.position.z), waterY ?? -1e9) + 0.06;
-      if (ball.position.y < floor) { ball.position.y = floor; ballState = 'down'; ripple(ball.position.x, ball.position.z, 1.2); }
+      if (ball.position.y < floor) {
+        ball.position.y = floor; ballState = 'down'; ripple(ball.position.x, ball.position.z, 1.2);
+        waterY !== null && groundH(ball.position.x, ball.position.z) < waterY ? sound.splash(0.4) : sound.thud();
+      }
     }
     if (ballState === 'down' || ballState === 'atFeet') {
       if (waterY !== null && groundH(ball.position.x, ball.position.z) < waterY) ball.position.y = waterY + 0.04 + Math.sin(t * 3) * 0.01;
       for (const d of [dog, ...buddies.map((b) => b.dog)]) {
         if (ballState === 'atFeet' && d !== dog) continue;
-        if (d.group.position.distanceTo(ball.position) < 0.9) { carrier = d; ballState = 'carried'; if (d === dog) toast('Got it! Press F to throw again'); break; }
+        if (d.group.position.distanceTo(ball.position) < 0.9) { carrier = d; ballState = 'carried'; if (d === dog) { toast('Got it! Press F to throw again'); sound.click(); } break; }
       }
     }
     if (ballState === 'carried' && carrier) ball.position.copy(carrier.mouthWorld(mouth));
@@ -406,8 +448,19 @@ export function runLevel(cfg) {
     treats.forEach((b) => {
       if (!b.visible) return;
       b.rotation.y += dt * 1.5; b.position.y = b.userData.y + Math.sin(t * 2 + b.position.x) * 0.05;
-      if (b.position.distanceTo(p) < 1.0) { b.visible = false; got++; toast(got === TREATS ? 'All treats found! 🏆 Press L for the next level' : `Treat! ${got}/${TREATS}`); }
+      const bm = b.userData.beam, cd = b.position.distanceTo(camera.position);
+      bm.material.opacity = THREE.MathUtils.clamp((cd - 3) / 8, 0, 1) * (0.4 + Math.sin(t * 2.5 + b.position.x) * 0.12);
+      if (b.position.distanceTo(p) < 1.0) {
+        b.visible = false; scene.remove(bm); sound.treat(got); got++; shell.setTreats(got, TREATS);
+        burstFx(b.position, 22); if (got < TREATS) toast(['Treat!', 'Good dog!', 'Yum!', 'Nice nose!'][got % 4]);
+      }
     });
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const sp = sparks[i], u = sp.userData; u.t += dt;
+      u.v.y -= 4 * dt; u.v.multiplyScalar(1 - dt * 1.5); sp.position.addScaledVector(u.v, dt);
+      const k = u.t / u.life; sp.material.opacity = 1 - k * k; sp.scale.setScalar(u.s * (1 + k * 0.5));
+      if (k >= 1) { scene.remove(sp); sp.material.dispose(); sparks.splice(i, 1); }
+    }
 
     // ripples
     for (let i = ripples.length - 1; i >= 0; i--) {
@@ -423,19 +476,16 @@ export function runLevel(cfg) {
       camPos.set(p.x - Math.sin(heading) * 4.6, base + 1.5, p.z - Math.cos(heading) * 4.6);
       if (groundH(camPos.x, camPos.z) + 0.6 > camPos.y) camPos.y = groundH(camPos.x, camPos.z) + 0.6;
       camLook.set(p.x + Math.sin(heading) * 8, base + 0.3, p.z + Math.cos(heading) * 8);
-      camera.position.lerp(camPos, 1 - Math.exp(-dt * 4));
+      if (camera.position.distanceTo(camPos) > 12) camera.position.copy(camPos); // first frame / teleport: snap, don't swoop
+      else camera.position.lerp(camPos, 1 - Math.exp(-dt * 4));
       camera.lookAt(camLook);
       sun.position.copy(p).add(tmp.set(-16, 34, 12)); sun.target.position.copy(p);
     }
     for (const d of [dog, ...buddies.map((b) => b.dog)]) { const dist = d.group.position.distanceTo(camera.position); d.setFurDetail(dist < 10 ? 24 : dist < 25 ? 12 : 6); }
     R.render(dt);
 
-    toastT -= dt;
-    toastEl.textContent = `🦴 ${got}/${TREATS}  ·  🎾 ${fetchScore}` + (toastT > 0 ? `\n${toastMsg}` : '');
-    toastEl.style.whiteSpace = 'pre';
     if (hud.style.display === 'block') hud.textContent = `${(1 / dt).toFixed(0)} fps · ${dog.mode} · wet ${dog.wet.toFixed(2)} · gait ${OLD_GAIT ? 'old' : gaitFrameMs().toFixed(2) + 'ms'}`;
-    requestAnimationFrame(tick);
   }
-  tick();
+  requestAnimationFrame(tick);
   window.__game = { scene, camera, R, get dog() { return dog; }, buddies, keys, throwBall, setHeading: (h) => (heading = h) };
 }

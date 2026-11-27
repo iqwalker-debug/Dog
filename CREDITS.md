@@ -7,3 +7,4 @@
 - **Poly Haven** textures (CC0, public domain) in `public/textures/`:
   `rock_boulder_dry`, `dry_riverbed_rock`, `forest_ground_04`, `river_small_rocks`. https://polyhaven.com
 - **three.js** — MIT. https://threejs.org
+- **Fredoka** font (Google Fonts, via @fontsource) — SIL Open Font License 1.1. `public/fonts/`.

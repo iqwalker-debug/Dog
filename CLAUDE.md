@@ -34,6 +34,12 @@
   susans, caustics), 8 river (golden shallows, heavy glints, far wall, skyline).
   Next: levels 2–4 (greenbelt creek, off-leash park, Violet Crown arch), swim races, painted texture detail
   on trunks/leaves, migrate swimhole onto world.js.
+- Game shell (step 13): `src/shell.js` — title screen (no `?level=`; painted swimming hole runs behind it), level select
+  with thumbnails (`public/thumbs/<id>.jpg`, regenerate from `npm run shot`) and stars, Esc pause (levels check
+  `shell.paused` at the top of tick), intro card + iris transition after the first frame, styled HUD (`shell.setTreats`,
+  `setFetch`, `toast`), level-complete banner, localStorage save (`dogdays.v1`). `shell.LEVELS` owns order + names; L = next.
+  `src/audio.js` — all-synth WebAudio: per-level ambience (water/cicadas/birds/wind), generative music, sfx (`sound.step`,
+  `splash`, `bark`, `treat`, `fanfare`…). M mutes. UI hidden with `?capture` / `?showroom`.
 - `reference/` — Ian's 16 target paintings. Compare screenshots against these.
   - 1–8: swimming hole, greenbelt creek, off-leash park, Violet Crown Trail arch
   - 9: French bulldog (fawn, black mask, blue harness) + red doodle lounging on granite boulders

@@ -1,6 +1,8 @@
 // Level 5 — Shaded oak trail pack walk (paintings 11 & 14).
 // You are the walker: 4 dogs on verlet-rope leashes trot ahead, sniff, pull, and sit when you stop.
 import * as THREE from 'three';
+import { shell } from '../shell.js';
+import { sound } from '../audio.js';
 import { createPainterlyRenderer } from '../painterly.js';
 import { createDog } from '../dog.js';
 import { placeTree, updateTrees } from '../trees.js';
@@ -237,8 +239,8 @@ addEventListener('keydown', (e) => {
   keys[e.code] = true;
   if (e.code === 'KeyV') thirdPerson = !thirdPerson;
   if (e.code === 'F3') { e.preventDefault(); hud.style.display = hud.style.display === 'block' ? 'none' : 'block'; }
-  if (e.code === 'Space') pack.forEach((d) => { d.sniffing = 0; d.dog.sniff(false); });
-  if (e.code === 'Digit1') location.search = '';
+  if (e.code === 'Space') sound.bark(1.1), pack.forEach((d) => { d.sniffing = 0; d.dog.sniff(false); });
+  if (e.code === 'Digit1') shell.go('swimhole');
   if (e.code === 'KeyL') location.search = '?level=bluff';
 });
 addEventListener('keyup', (e) => (keys[e.code] = false));
@@ -253,7 +255,9 @@ const clock = new THREE.Clock();
 let s = 6, lateral = 0, speed = 0, t = 0;
 const wp = new THREE.Vector3(), tan = new THREE.Vector3(), hand = new THREE.Vector3(), collar = new THREE.Vector3(), tgt = new THREE.Vector3(), look = new THREE.Vector3();
 
+shell.setTreats(0, 0); shell.setFetch(null);
 function tick() {
+  if (shell.paused) { clock.getDelta(); requestAnimationFrame(tick); return; }
   const dt = Math.min(clock.getDelta(), 0.05); t += dt;
 
   // walker

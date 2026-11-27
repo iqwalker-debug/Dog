@@ -1,5 +1,7 @@
 // Level 1 prototype: spring-fed swimming hole, painted look, one swimmable husky.
 import * as THREE from 'three';
+import { shell } from '../shell.js';
+import { sound } from '../audio.js';
 import { createPainterlyRenderer, makeRiverbedMaterial } from '../painterly.js';
 import { createDog } from '../dog.js';
 import { BREED_ORDER } from '../breeds.js';
@@ -234,8 +236,9 @@ const keys = {};
 addEventListener('keydown', (e) => {
   keys[e.code] = true;
   if (e.code === 'F3') { e.preventDefault(); hud.style.display = hud.style.display === 'block' ? 'none' : 'block'; }
-  if (e.code === 'Space' && dog.mode === 'swim') { for (let i = 0; i < 3; i++) spawnRipple(dog.group.position.x, dog.group.position.z, 1.6); dog.splash(); }
-  if (e.code === 'KeyE') dog.shake();
+  if (e.code === 'Space' && dog.mode === 'swim') { for (let i = 0; i < 3; i++) spawnRipple(dog.group.position.x, dog.group.position.z, 1.6); dog.splash(); sound.splash(); }
+  if (e.code === 'KeyE') { dog.shake(); sound.shake(); }
+  if (e.code === 'KeyB' && !e.repeat) sound.bark();
   if (e.code === 'KeyC') dog.setPose(dog.pose === 'sit' ? 'lie' : dog.pose === 'lie' ? 'auto' : 'sit');
   if (e.code === 'KeyT') location.search = '?level=trail';
   if (e.code === 'KeyL') location.search = '?level=trail';
@@ -273,7 +276,9 @@ const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
 function walkable(x, z) { return x > POOL.x0 && x < 46 && z > -24 && z < POOL.z1; }
 const WATERLINE = -0.35; // ground below this = swimming
 
+shell.setTreats(0, 0); shell.setFetch(null);
 function tick() {
+  if (shell.paused) { clock.getDelta(); requestAnimationFrame(tick); return; }
   const dt = Math.min(clock.getDelta(), 0.05); t += dt;
   waterUniforms.uTime.value = t;
   bedMat.userData.uniforms.uTime.value = t;
