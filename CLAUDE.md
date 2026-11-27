@@ -4,6 +4,10 @@
 - `npm install` then `npm run dev` (open the URL it prints)
 - `?scale=0.5` forces internal render scale; `?capture` enables screenshots; F3 shows FPS
 - `npm run build` must pass before every commit
+- `npm run shot -- <level> [<level>...] [--size=1920x1080] [--wait=6] [--q="hour=17.5"] [--hud]` renders levels headless
+  (default 3840x2160) into `shots/` (gitignored) and exits non-zero on page errors. This is the feedback loop:
+  shoot, compare with `reference/`, fix, shoot again (2–3 passes).
+- Shared tool permissions live in `.claude/settings.json`; personal notes go in `CLAUDE.local.md` (gitignored).
 
 ## Current state
 - `src/painterly.js` — rendering foundation (paint filter, paper grain, glints, riverbed caustics, dynamic resolution). Extend, don't replace.

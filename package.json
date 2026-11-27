@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",
-    "preview": "vite preview --host"
+    "preview": "vite preview --host",
+    "shot": "node scripts/shot.mjs"
   },
   "dependencies": {
     "@dgreenheck/ez-tree": "^1.1.0",

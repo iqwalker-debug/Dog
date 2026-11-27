@@ -1,2 +1,5 @@
 node_modules
 dist
+shots
+CLAUDE.local.md
+.claude/settings.local.json
