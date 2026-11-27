@@ -37,6 +37,52 @@ export function scatter(scene, geo, mat, n, place, { cast = false, receive = tru
   im.castShadow = cast; im.receiveShadow = receive; scene.add(im); return im;
 }
 
+/** Grass tuft: a clump of curved, tapered blades (root dark -> tip light via vertex color). Unit height ~1. */
+export function grassTuftGeometry({ blades = 7, segs = 3, width = 0.06, spread = 0.5, seed = 3 } = {}) {
+  const r = seeded(seed), pos = [], col = [], idx = [];
+  for (let b = 0; b < blades; b++) {
+    const a = r() * Math.PI * 2, lean = 0.15 + r() * spread, h = 0.6 + r() * 0.4, w = width * (0.7 + r() * 0.6);
+    const ox = (r() - 0.5) * 0.12, oz = (r() - 0.5) * 0.12, dx = Math.cos(a), dz = Math.sin(a), px = -dz, pz = dx;
+    const start = pos.length / 3;
+    for (let i = 0; i <= segs; i++) {
+      const k = i / segs, y = h * k, out = lean * k * k * h, ww = w * (1 - k * 0.92) / 2, shade = 0.62 + 0.5 * k;
+      for (const sgn of [-1, 1]) { pos.push(ox + dx * out + px * ww * sgn, y, oz + dz * out + pz * ww * sgn); col.push(shade, shade, shade * 0.9); }
+    }
+    for (let i = 0; i < segs; i++) { const q = start + i * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  // point normals up so blades light like a soft canopy instead of flickering per-face
+  const N = g.attributes.normal; for (let i = 0; i < N.count; i++) N.setXYZ(i, N.getX(i) * 0.3, 1, N.getZ(i) * 0.3);
+  return g;
+}
+export const wind = { uTime: { value: 0 } };
+/** Material for instanced grass/flowers: double-sided, vertex colors, sways in the wind by height. */
+export function swayMaterial({ color = '#ffffff', strength = 0.12, roughness = 1 } = {}) {
+  const mat = new THREE.MeshStandardMaterial({ color, roughness, side: THREE.DoubleSide, vertexColors: true });
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uWindT = wind.uTime;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uWindT;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        #ifdef USE_INSTANCING
+          vec2 ip = instanceMatrix[3].xz;
+        #else
+          vec2 ip = vec2(0.);
+        #endif
+        float gust = sin(uWindT * 1.7 + ip.x * 0.35 + ip.y * 0.21) * 0.6 + sin(uWindT * 3.1 + ip.x * 1.3) * 0.25 + 0.35;
+        float hk = position.y * position.y;
+        transformed.x += gust * hk * ${strength.toFixed(3)};
+        transformed.z += gust * hk * ${(strength * 0.5).toFixed(3)};`);
+    // both sides of a blade light like the top (no dark undersides)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+        #ifdef DOUBLE_SIDED
+          normal *= faceDirection;
+        #endif`);
+  };
+  return mat;
+}
+
 /** Ground mesh from a height function with per-vertex colors. */
 export function terrain(scene, { w, d, cx = 0, cz = 0, seg = 1.6, height, color, material, detail = null }) {
   const g = new THREE.PlaneGeometry(w, d, Math.round(w * seg), Math.round(d * seg)).rotateX(-Math.PI / 2).translate(cx, 0, cz);
@@ -298,7 +344,7 @@ export function runLevel(cfg) {
     }
   }
   const beaconTex = softTexture((g, s) => {
-    const grd = g.createLinearGradient(0, s, 0, 0); grd.addColorStop(0, 'rgba(255,230,150,0.9)'); grd.addColorStop(1, 'rgba(255,230,150,0)');
+    const grd = g.createLinearGradient(0, s, 0, 0); grd.addColorStop(0, 'rgba(255,205,110,0.9)'); grd.addColorStop(1, 'rgba(255,205,110,0)');
     g.fillStyle = grd; const w = s * 0.5; g.fillRect((s - w) / 2, 0, w, s);
     const h = g.getImageData(0, 0, s, s); // soften the beam's sides
     for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) { const k = 1 - Math.abs(x - s / 2) / (w / 2); h.data[(y * s + x) * 4 + 3] *= Math.max(0, k) ** 1.5; }
@@ -306,7 +352,7 @@ export function runLevel(cfg) {
   }, 64);
   treats.forEach((b) => {
     const beam = new THREE.Sprite(new THREE.SpriteMaterial({ map: beaconTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55 }));
-    beam.center.set(0.5, 0); beam.scale.set(0.5, 2.6, 1); beam.position.copy(b.position).y -= 0.15; beam.renderOrder = 4;
+    beam.center.set(0.5, 0); beam.scale.set(0.35, 1.3, 1); beam.position.copy(b.position).y -= 0.15; beam.renderOrder = 4;
     scene.add(beam); b.userData.beam = beam;
   });
 
@@ -323,7 +369,7 @@ export function runLevel(cfg) {
     const dn = e.code.match(/^Digit(\d)$/);
     if (dn) {
       const old = dog; dog = createDog(BREED_ORDER[(+dn[1] + 9) % 10]); dog.setGround(groundH);
-      dog.group.position.copy(old.group.position); scene.remove(old.group); old.dispose(); scene.add(dog.group, dog.drops);
+      dog.group.position.copy(old.group.position); scene.remove(old.group); foamOf.get(old)?.removeFromParent(); foamOf.delete(old); old.dispose(); scene.add(dog.group, dog.drops);
       if (carrier === old) carrier = dog;
       toast(dog.name);
     }
@@ -353,17 +399,38 @@ export function runLevel(cfg) {
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), tmp = new THREE.Vector3(), mouth = new THREE.Vector3();
   const inBounds = (x, z) => x > cfg.bounds.x0 && x < cfg.bounds.x1 && z > cfg.bounds.z0 && z < cfg.bounds.z1 && (!cfg.blocked || !cfg.blocked(x, z));
 
+  // waterline foam: a soft ring where a wading or swimming dog's body meets the water
+  const foamTex = softTexture((g, sz) => {
+    const grd = g.createRadialGradient(sz / 2, sz / 2, sz * 0.18, sz / 2, sz / 2, sz / 2);
+    grd.addColorStop(0, 'rgba(255,255,255,0)'); grd.addColorStop(0.45, 'rgba(255,255,255,0.85)'); grd.addColorStop(0.7, 'rgba(255,255,255,0.35)'); grd.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grd; g.fillRect(0, 0, sz, sz);
+  }, 128);
+  const foamGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  const foamOf = new Map();
+  function waterline(d, depth, swim, dt) {
+    let f = foamOf.get(d);
+    if (!f) { f = new THREE.Mesh(foamGeo, new THREE.MeshBasicMaterial({ map: foamTex, transparent: true, depthWrite: false, opacity: 0 })); f.renderOrder = 3; scene.add(f); foamOf.set(d, f); }
+    const on = waterY !== null && depth > 0.08 && d.group.visible;
+    f.material.opacity = THREE.MathUtils.lerp(f.material.opacity, on ? (swim ? 0.55 : 0.7) : 0, 1 - Math.exp(-dt * 6));
+    f.visible = f.material.opacity > 0.01;
+    if (!f.visible) return;
+    const p = d.group.position, w = 1 + Math.sin(t * 2.2 + p.x) * 0.06;
+    f.position.set(p.x, waterY + 0.012, p.z); f.rotation.y = d.group.rotation.y;
+    f.scale.set(0.75 * w, 1, (swim ? 1.5 : 1.25) * w);
+  }
+
   // swim if deeper than ~80% of leg height; wade otherwise
   function stepDog(d, dt, spd) {
     const p = d.group.position, gy = groundH(p.x, p.z);
     const depth = waterY === null ? 0 : waterY - gy;
     const swim = depth > 0.8 * (d === dog ? 0.66 : 0.6);
+    waterline(d, depth, swim, dt);
     if (!swim && depth > 0.05) {
       d.wetten(dt * 0.6);
-      if (Math.abs(spd) > 0.3 && Math.random() < dt * 4) ripple(p.x, p.z, 0.6);
+      if (Math.random() < dt * (Math.abs(spd) > 0.3 ? 4 : 1.1)) ripple(p.x + (Math.random() - 0.5) * 0.3, p.z + (Math.random() - 0.5) * 0.4, Math.abs(spd) > 0.3 ? 0.6 : 0.4);
     }
     const wasSwim = d.mode === 'swim';
-    d.update(dt, spd, swim, gy, waterY ?? 0);
+    d.update(dt, spd, swim, gy, waterY ?? -1e9);
     if (swim && Math.random() < dt * (1 + Math.abs(spd))) ripple(p.x, p.z, 0.7);
     if (d === dog) { // player sounds: footfalls by distance travelled, paddles, splash on entering deep water
       if (swim && !wasSwim && Math.abs(spd) > 0.5) { sound.splash(0.8); burstFx(tmp2.copy(p).setY((waterY ?? 0) + 0.1), 10, '#e8fbff', 1.5); }
@@ -380,7 +447,7 @@ export function runLevel(cfg) {
     if (shell.paused) { clock.getDelta(); return; }
     const dt = Math.min(clock.getDelta(), 0.05); t += dt;
     water && (water.uniforms.uTime.value = t);
-    updateTrees(t);
+    updateTrees(t); wind.uTime.value = t;
     animated.forEach((a) => a(t, dt));
 
     // player
@@ -449,7 +516,7 @@ export function runLevel(cfg) {
       if (!b.visible) return;
       b.rotation.y += dt * 1.5; b.position.y = b.userData.y + Math.sin(t * 2 + b.position.x) * 0.05;
       const bm = b.userData.beam, cd = b.position.distanceTo(camera.position);
-      bm.material.opacity = THREE.MathUtils.clamp((cd - 3) / 8, 0, 1) * (0.4 + Math.sin(t * 2.5 + b.position.x) * 0.12);
+      bm.material.opacity = THREE.MathUtils.clamp((cd - 5) / 10, 0, 1) * (0.28 + Math.sin(t * 2.5 + b.position.x) * 0.1);
       if (b.position.distanceTo(p) < 1.0) {
         b.visible = false; scene.remove(bm); sound.treat(got); got++; shell.setTreats(got, TREATS);
         burstFx(b.position, 22); if (got < TREATS) toast(['Treat!', 'Good dog!', 'Yum!', 'Nice nose!'][got % 4]);

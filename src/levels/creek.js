@@ -1,6 +1,6 @@
 // Level 7 — Hill-country creek (painting 15): oak canopy, prickly pear, black-eyed susans,
 // limestone stepping slabs, a dirt path along the bank, and a swimmable pool.
-import { runLevel, THREE, seeded, makeRiverbedMaterial, addDetail, TEX } from '../world.js';
+import { runLevel, THREE, seeded, makeRiverbedMaterial, addDetail, TEX, grassTuftGeometry, swayMaterial } from '../world.js';
 
 const rnd = seeded(71);
 const cx = (z) => 7 * Math.sin(z * 0.045) + 2 * Math.sin(z * 0.13);   // creek centerline
@@ -79,8 +79,8 @@ runLevel({
     for (let c = 0; c < 26; c++) { const b = bank(6.5, 16); for (let k = 0; k < 7; k++) pads.push(b.clone().add(new THREE.Vector3((R() - 0.5) * 0.7, 0.15 + R() * 0.6, (R() - 0.5) * 0.7))); }
     scatter(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshStandardMaterial({ color: '#6f9a55', roughness: 0.8 }), pads.length,
       (i) => ({ p: pads[i], s: new THREE.Vector3(0.18, 0.22, 0.05), rot: new THREE.Euler(R() - 0.5, R() * 6, R() - 0.5), c: new THREE.Color(R() < 0.5 ? '#78a35b' : '#8ab565') }), { cast: true });
-    scatter(new THREE.ConeGeometry(0.035, 0.45, 4).translate(0, 0.22, 0), new THREE.MeshStandardMaterial({ roughness: 1 }), 3000,
-      () => ({ p: bank(5.5, 22), s: new THREE.Vector3(1, 0.6 + R() * 1.2, 1), rot: new THREE.Euler((R() - 0.5) * 0.5, R() * 6, (R() - 0.5) * 0.5), c: new THREE.Color(['#8fb045', '#a6bd4f', '#c9c46a', '#71953b'][(R() * 4) | 0]) }));
+    scatter(grassTuftGeometry({ blades: 14, width: 0.06, spread: 0.6 }), swayMaterial({ strength: 0.1 }), 3600,
+      () => { const k = 0.4 + R() * 0.5; return { p: bank(5.5, 22).add(new THREE.Vector3(0, -0.03, 0)), s: new THREE.Vector3(k * 1.2, k, k * 1.2), c: new THREE.Color(['#9cc04a', '#b2c955', '#d2cc70', '#80a43f'][(R() * 4) | 0]) }; });
     const flowers = []; for (let i = 0; i < 700; i++) { const p = bank(5.5, 18); flowers.push({ p: p.setY(p.y + 0.3 + R() * 0.4), y: R() < 0.65 }); }
     scatter(new THREE.CircleGeometry(0.06, 10).rotateX(-Math.PI / 2.6), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, emissive: '#3a2a00', roughness: 0.7 }), flowers.length,
       (i) => ({ p: flowers[i].p, s: flowers[i].y ? 1 : 0.7, c: new THREE.Color(flowers[i].y ? '#f2b818' : '#f6f3e8') }));

@@ -11,6 +11,7 @@ const levels = {
   river: () => import('./levels/river.js'),
   station: () => import('./levels/station.js'),
   swimstation: () => import('./levels/swimstation.js'),
+  greenbelt: () => import('./levels/greenbelt.js'),
 };
 const id = levels[level] ? level : 'swimstation';
 shell.boot(id, { title });

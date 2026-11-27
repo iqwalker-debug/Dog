@@ -295,7 +295,8 @@ export function createDog(opts = {}) {
         idle = Math.abs(speed) < 0.2 ? idle + dt : 0;
 
         // ---- poses: sit / lie, blended in when stopped ----
-        pose = poseMode === 'auto' ? (idle > 12 ? 'lie' : idle > 4 ? 'sit' : 'stand') : poseMode;
+        const wading = waterY - groundY > 0.15; // dogs don't sit down in the creek
+        pose = poseMode === 'auto' ? (wading ? 'stand' : idle > 12 ? 'lie' : idle > 4 ? 'sit' : 'stand') : poseMode;
         if (Math.abs(speed) > 0.3) pose = 'stand';
         const k = 1 - Math.exp(-dt * 4);
         sitB = THREE.MathUtils.lerp(sitB, pose === 'sit' ? 1 : 0, k);

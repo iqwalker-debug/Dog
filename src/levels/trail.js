@@ -331,7 +331,7 @@ function tick() {
     if (v > 0.15) d.heading = Math.atan2(d.vel.x, d.vel.z);
     else if (d.sniffing <= 0) d.heading = THREE.MathUtils.lerp(d.heading, yaw, dt);
     dog.group.rotation.y = d.heading;
-    dog.update(dt, v, false, groundH(p.x, p.z, 0.5));
+    dog.update(dt, v, false, groundH(p.x, p.z, 0.5), -1e9);
     dog.setFurDetail(camera.position.distanceTo(p) < 6 ? 24 : 12);
 
     stepLeash(d, hand, dog.collarWorld(collar), dt);

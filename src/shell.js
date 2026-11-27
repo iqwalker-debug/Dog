@@ -4,6 +4,7 @@ import { audio, ambience, startMusic, musicLevel, sound } from './audio.js';
 
 export const LEVELS = [
   { id: 'swimstation', name: 'The Swimming Hole', sub: 'Cold spring water, a painted wall, a long summer afternoon', amb: { water: 1, cicadas: 0.7, birds: 0.5 } },
+  { id: 'greenbelt', name: 'Greenbelt Creek', sub: 'Wade the shallows with the swimmers and the skyline', amb: { water: 1, cicadas: 0.6, birds: 0.7 } },
   { id: 'station', name: 'Hill Country Creek', sub: 'Live oaks, prickly pear, and a path down to the water', amb: { water: 0.6, cicadas: 0.8, birds: 0.9 } },
   { id: 'swimhole', name: 'Spring Pool', sub: 'Swim laps, splash, shake it off', amb: { water: 1, cicadas: 0.5, birds: 0.4 } },
   { id: 'trail', name: 'Oak Shade Trail', sub: 'Four dogs, four leashes, one walker', amb: { water: 0, cicadas: 0.9, birds: 1, wind: 0.6 } },

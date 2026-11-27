@@ -40,6 +40,13 @@
   `setFetch`, `toast`), level-complete banner, localStorage save (`dogdays.v1`). `shell.LEVELS` owns order + names; L = next.
   `src/audio.js` — all-synth WebAudio: per-level ambience (water/cicadas/birds/wind), generative music, sfx (`sound.step`,
   `splash`, `bark`, `treat`, `fanfare`…). M mutes. UI hidden with `?capture` / `?showroom`.
+- Step 14: `src/levels/greenbelt.js` (`?level=greenbelt`, painting 2 → `public/stations/greenbelt.jpg`) = brief level 2 as a
+  station. Calibration: camera tilt shifts the painting too, so solve cropY and tilt together from where the far waterline
+  sits in the image (0.28 here → cropY 0.28, tilt 0.6°). Paintings 7/8 can't be stations at 16:9: their clean band
+  above the painted dogs is too thin (arch crown or path gets cut).
+  `grassTuftGeometry()` + `swayMaterial()` in world.js replace cone grass (wind-swayed, no dark undersides); used in
+  creek + bluff. Wading dogs stand (no auto sit/lie when water > 15 cm), get idle ripples and a waterline foam ring.
+  Pass `waterY = -1e9` to `dog.update` on dry levels.
 - `reference/` — Ian's 16 target paintings. Compare screenshots against these.
   - 1–8: swimming hole, greenbelt creek, off-leash park, Violet Crown Trail arch
   - 9: French bulldog (fawn, black mask, blue harness) + red doodle lounging on granite boulders
