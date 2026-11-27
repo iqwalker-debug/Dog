@@ -11,6 +11,7 @@ export const LEVELS = [
   { id: 'bluff', name: 'Limestone Bluff', sub: 'A dry creek bed under layered stone. Hop the boulders', amb: { water: 0, cicadas: 1, birds: 0.5, wind: 0.7 } },
   { id: 'creek', name: 'Stepping Slabs', sub: 'Slab to slab across the creek, susans on the banks', amb: { water: 0.8, cicadas: 0.7, birds: 0.8 } },
   { id: 'river', name: 'Golden Shallows', sub: 'Wade the sparkling river with the whole pack', amb: { water: 1, cicadas: 0.5, birds: 0.6, wind: 0.5 } },
+  { id: 'foundry', name: 'The Ninth Bell', sub: 'A flooded bell foundry under glass. Ring the eight bells', amb: { water: 1.2, cicadas: 0, birds: 0.7, wind: 0.3 } },
 ];
 export const LEVEL_ORDER = LEVELS.map((l) => l.id);
 const byId = (id) => LEVELS.find((l) => l.id === id) || LEVELS[0];
@@ -80,6 +81,7 @@ const css = `
 #intro .num { font-size: 18px; letter-spacing: 6px; color: #fff; text-shadow: 0 2px 8px #000a; text-transform: uppercase; width: 100%; }
 #intro .name { font-size: min(10vw, 76px); font-weight: 600; color: #fff7e6; text-shadow: 0 4px 0 #b37722, 0 10px 26px #0008; width: 100%; line-height: 1.05; }
 #intro .sub { margin-top: 8px; font-size: 22px; color: #fff; text-shadow: 0 2px 8px #000a; width: 100%; }
+#intro > div:last-child { width: 100%; }
 #intro .goal { margin: 14px auto 0; display: inline-block; font-size: 18px; font-weight: 600; background: #f7ecd4e8; padding: 6px 18px; border-radius: 999px; }
 #intro.on .name { animation: rise .7s cubic-bezier(.2,1.4,.4,1) both; }
 #intro.on .sub, #intro.on .goal { animation: rise .7s .15s cubic-bezier(.2,1.4,.4,1) both; }
@@ -115,6 +117,7 @@ const css = `
 @media (max-width: 640px) { .btn { font-size: 19px; min-width: 200px; } #hint { display: none; } }
 `;
 const BONE = `<svg viewBox="0 0 32 32"><g fill="#f6e7c3" stroke="#8a5a20" stroke-width="2"><path d="M9 12.5 L22.5 25.5 a3.6 3.6 0 1 0 4.5-4.5 a3.6 3.6 0 1 0-4.5-4.5 L9.5 4 a3.6 3.6 0 1 0-4.5 4.5 a3.6 3.6 0 1 0 4 4z"/></g></svg>`;
+const BELL = `<svg viewBox="0 0 32 32"><path d="M16 4c-5 0-8 4-8 10v6l-3 4h22l-3-4v-6c0-6-3-10-8-10z" fill="#e2b54a" stroke="#8a5a20" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="26.5" r="2.6" fill="#8a5a20"/></svg>`;
 const BALL = `<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="11" fill="#d4ef3a" stroke="#7d8f10" stroke-width="2"/><path d="M6 11c6 2 6 8 0 10M26 11c-6 2-6 8 0 10" fill="none" stroke="#fff" stroke-width="2"/></svg>`;
 
 const root = document.createElement('div'); root.className = 'ui';
@@ -142,6 +145,7 @@ const show = (id, on = true) => layer(id).classList.toggle('on', on);
 const isOn = (id) => layer(id).classList.contains('on');
 
 // ---------------- state ----------------
+let goal = { noun: 'treats' };
 let current = null, paused = false, menu = null, toastTimer = 0, total = 0, got = 0;
 const blockingMenus = () => ['title', 'levels', 'pause', 'done'].some(isOn);
 
@@ -246,17 +250,23 @@ export const shell = {
     })) : setTimeout(ready, 100);
     ready();
   },
+  /** Level renames its collectibles: { noun: 'bells', icon: 'bell', doneTitle, doneMsg } */
+  setGoal(g) {
+    goal = { ...goal, ...g };
+    if (g.icon === 'bell') $('#chipTreat svg').outerHTML = BELL;
+    if (g.doneTitle) $('#done h2').textContent = g.doneTitle;
+  },
   /** Level reports its collectibles. total 0 hides the treat chip. */
   setTreats(n, t) {
     const pop = n > got; got = n; total = t;
     $('#chipTreat').style.display = t ? '' : 'none'; $('#nTreat').textContent = `${n} / ${t}`;
-    if (t) $('#intro .goal').textContent = `Find all ${t} treats`; else $('#intro .goal').style.display = 'none';
+    if (t) $('#intro .goal').textContent = goal.goalText || `Find all ${t} ${goal.noun}`; else $('#intro .goal').style.display = 'none';
     if (pop) { const c = $('#chipTreat'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
     if (t && n > (save.best[current] || 0)) { save.best[current] = n; save.total[current] = t; persist(); }
     if (t && !save.total[current]) { save.total[current] = t; persist(); }
     if (t && n === t && pop) setTimeout(() => {
       sound.fanfare();
-      $('#done .msg').textContent = `${byId(current).name} complete. Next stop: ${byId(shell.next()).name}.`;
+      $('#done .msg').textContent = goal.doneMsg || `${byId(current).name} complete. Next stop: ${byId(shell.next()).name}.`;
       show('done'); setTimeout(() => $('#done .primary').focus(), 50);
     }, 700);
   },

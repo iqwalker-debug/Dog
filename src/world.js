@@ -8,6 +8,7 @@ import { BREED_ORDER } from './breeds.js';
 import { placeTree, updateTrees } from './trees.js';
 import { addDetail, TEX } from './textures.js';
 import { shell, LEVEL_ORDER } from './shell.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { sound } from './audio.js';
 export { addDetail, TEX, placeTree };
 
@@ -81,6 +82,37 @@ export function swayMaterial({ color = '#ffffff', strength = 0.12, roughness = 1
         #endif`);
   };
   return mat;
+}
+
+/** Merge static meshes (added to `scene` after `before` was snapshotted) into one mesh per material + shadow flags.
+ *  Anything under an object with userData.dynamic stays as is. Cuts hundreds of draw calls to a few dozen. */
+export function mergeStatic(scene, before) {
+  scene.updateMatrixWorld(true);
+  const buckets = new Map(), victims = [];
+  const visit = (o) => {
+    if (o.userData.dynamic) return;
+    if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !Array.isArray(o.material) && !o.customDepthMaterial && o.geometry.attributes.uv && o.geometry.attributes.normal) {
+      const key = `${o.material.uuid}|${o.castShadow}|${o.receiveShadow}|${o.renderOrder}`;
+      if (!buckets.has(key)) buckets.set(key, { mat: o.material, cast: o.castShadow, recv: o.receiveShadow, order: o.renderOrder, geos: [] });
+      const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld);
+      for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(k)) g.deleteAttribute(k);
+      g.clearGroups(); buckets.get(key).geos.push(g); victims.push(o);
+    }
+    o.children.forEach(visit);
+  };
+  scene.children.filter((c) => !before.has(c)).forEach(visit);
+  let n = 0;
+  for (const b of buckets.values()) {
+    if (b.geos.length < 2) { continue; }
+    const hasColor = b.geos.some((g) => g.attributes.color);
+    const geos = b.geos.map((g) => { if (hasColor && !g.attributes.color) g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); return g; });
+    const merged = mergeGeometries(geos, false); if (!merged) continue;
+    const m = new THREE.Mesh(merged, b.mat); m.castShadow = b.cast; m.receiveShadow = b.recv; m.renderOrder = b.order; scene.add(m); n++;
+    b.geos.forEach((g) => g.dispose());
+  }
+  const mergedKeys = new Set([...buckets.entries()].filter(([, b]) => b.geos.length >= 2).map(([k]) => k));
+  victims.forEach((o) => { const key = `${o.material.uuid}|${o.castShadow}|${o.receiveShadow}|${o.renderOrder}`; if (mergedKeys.has(key)) o.removeFromParent(); });
+  return n;
 }
 
 /** Ground mesh from a height function with per-vertex colors. */
@@ -177,13 +209,19 @@ export function runLevel(cfg) {
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(...(cfg.fog || ['#cfe0e8', 40, 160]));
   const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 400);
-  addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+  // cfg.chase.hfov: a horizontal lens angle (art briefs give horizontal FOV); three.js wants vertical
+  const fitLens = () => {
+    camera.aspect = innerWidth / innerHeight;
+    if (cfg.chase?.hfov) camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(cfg.chase.hfov) / 2) / camera.aspect));
+    camera.updateProjectionMatrix();
+  };
+  fitLens(); addEventListener('resize', fitLens);
   const rnd = seeded(cfg.seed || 11);
   const groundH = cfg.groundH, waterY = cfg.waterY ?? null;
 
   // light
-  scene.add(new THREE.HemisphereLight('#cfe8ff', cfg.groundTint || '#7a7a45', 0.95));
-  const sun = new THREE.DirectionalLight('#fff1d0', 2.5);
+  scene.add(new THREE.HemisphereLight(cfg.skyTint || '#cfe8ff', cfg.groundTint || '#7a7a45', cfg.hemi ?? 0.95));
+  const sun = new THREE.DirectionalLight(cfg.sunColor || '#fff1d0', cfg.sunIntensity ?? 2.5);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 120 });
   sun.shadow.bias = -0.0008;
@@ -193,7 +231,8 @@ export function runLevel(cfg) {
   scene.add(new THREE.Mesh(new THREE.SphereGeometry(320, 32, 16), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: 'varying vec3 vP; void main(){ float h = clamp(vP.y,0.,1.); gl_FragColor = vec4(mix(vec3(0.76,0.88,0.97), vec3(0.17,0.47,0.86), pow(h,0.45)),1.); }',
+    uniforms: { cLow: { value: new THREE.Color(cfg.sky?.[0] || '#c2e0f7') }, cHigh: { value: new THREE.Color(cfg.sky?.[1] || '#2b78db') } },
+    fragmentShader: 'uniform vec3 cLow, cHigh; varying vec3 vP; void main(){ float h = clamp(vP.y,0.,1.); gl_FragColor = vec4(mix(cLow, cHigh, pow(h,0.45)),1.); }',
   })));
   const cloudTex = softTexture((g, s) => {
     for (let i = 0; i < 16; i++) {
@@ -284,12 +323,13 @@ export function runLevel(cfg) {
     };
   }
 
-  const ctx = { scene, rnd, groundH, waterY, THREE, scatter: (...a) => scatter(scene, ...a), terrain: (o) => terrain(scene, o), forest: makeForest(scene, rnd), makeRiverbedMaterial };
+  const ctx = { scene, rnd, groundH, waterY, THREE, R, camera, sun, scatter: (...a) => scatter(scene, ...a), terrain: (o) => terrain(scene, o), forest: makeForest(scene, rnd), makeRiverbedMaterial };
   const water = waterY !== null && cfg.water !== false ? makeWater(scene, { y: waterY, ...(cfg.waterOpts || { w: 400, d: 400 }) }) : null;
   const animated = cfg.build(ctx) || [];
 
   // ---- dogs ----
-  let dog = createDog(cfg.player || 'golden'); dog.setGround(groundH);
+  const dress = (breed) => createDog(cfg.playerGear !== undefined ? { breed, gear: cfg.playerGear } : breed);
+  let dog = dress(cfg.player || 'golden'); dog.setGround(groundH);
   dog.group.position.set(cfg.start.x, groundH(cfg.start.x, cfg.start.z), cfg.start.z);
   scene.add(dog.group, dog.drops);
   const buddies = (cfg.buddies || []).map((b, i) => {
@@ -310,11 +350,19 @@ export function runLevel(cfg) {
   // ---- treats ----
   const TREATS = cfg.treats ?? 12;
   const treats = [];
+  // cfg.collect: { make(i, spot) -> Object3D placed by the level, keep: stays in the world, radius, noun, icon,
+  //                sound(n), onCollect(obj, n, total) }. Default: floating bone treats.
+  const C = cfg.collect || {};
   for (let i = 0; i < TREATS; i++) {
-    const { x, z } = cfg.treatSpot(rnd);
-    const b = makeBone();
-    const gy = groundH(x, z), y = waterY !== null && gy < waterY ? waterY + 0.05 : gy + 0.25;
-    b.position.set(x, y, z); b.userData.y = y; scene.add(b); treats.push(b);
+    const spot = cfg.treatSpot(rnd, i);
+    let b;
+    if (C.make) { b = C.make(i, spot); b.userData.y = b.position.y; b.userData.custom = true; }
+    else {
+      const { x, z } = spot; b = makeBone();
+      const gy = groundH(x, z), y = waterY !== null && gy < waterY ? waterY + 0.05 : gy + 0.25;
+      b.position.set(x, y, z); b.userData.y = y;
+    }
+    scene.add(b); treats.push(b);
   }
   let got = 0, fetchScore = 0;
 
@@ -325,6 +373,7 @@ export function runLevel(cfg) {
   let ballState = 'idle', carrier = null; // idle | flying | down | carried
 
   const toast = (m) => shell.toast(m);
+  if (C.noun) shell.setGoal({ noun: C.noun, icon: C.icon, doneTitle: C.doneTitle, doneMsg: C.doneMsg, goalText: C.goalText });
   shell.setTreats(0, TREATS); shell.setFetch(0);
 
   // ---- juice: gold sparkle bursts (treat pickups, splashes) and soft light beacons over each treat ----
@@ -351,6 +400,7 @@ export function runLevel(cfg) {
     g.putImageData(h, 0, 0);
   }, 64);
   treats.forEach((b) => {
+    if (b.userData.custom) return;
     const beam = new THREE.Sprite(new THREE.SpriteMaterial({ map: beaconTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55 }));
     beam.center.set(0.5, 0); beam.scale.set(0.35, 1.3, 1); beam.position.copy(b.position).y -= 0.15; beam.renderOrder = 4;
     scene.add(beam); b.userData.beam = beam;
@@ -368,7 +418,7 @@ export function runLevel(cfg) {
     if (e.code === 'KeyF') throwBall();
     const dn = e.code.match(/^Digit(\d)$/);
     if (dn) {
-      const old = dog; dog = createDog(BREED_ORDER[(+dn[1] + 9) % 10]); dog.setGround(groundH);
+      const old = dog; dog = dress(BREED_ORDER[(+dn[1] + 9) % 10]); dog.setGround(groundH);
       dog.group.position.copy(old.group.position); scene.remove(old.group); foamOf.get(old)?.removeFromParent(); foamOf.delete(old); old.dispose(); scene.add(dog.group, dog.drops);
       if (carrier === old) carrier = dog;
       toast(dog.name);
@@ -441,7 +491,7 @@ export function runLevel(cfg) {
     return swim;
   }
 
-  let stepDist = 0; const tmp2 = new THREE.Vector3();
+  let stepDist = 0, camInit = false; const tmp2 = new THREE.Vector3();
   function tick() {
     requestAnimationFrame(tick);
     if (shell.paused) { clock.getDelta(); return; }
@@ -455,7 +505,7 @@ export function runLevel(cfg) {
     let thrust = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 0.5 : 0);
     if (drag) { turn = THREE.MathUtils.clamp(-drag.dx / 120, -1, 1); thrust = THREE.MathUtils.clamp(-drag.dy / 120 + 0.6, -0.5, 1); }
     const swimming = dog.mode === 'swim';
-    const top = swimming ? 2.6 : keys.ShiftLeft || keys.ShiftRight ? 7 : 3.2;
+    const top = swimming ? 2.6 : keys.ShiftLeft || keys.ShiftRight ? (cfg.speeds?.run ?? 7) : (cfg.speeds?.walk ?? 3.2);
     heading += turn * dt * 2;
     speed = THREE.MathUtils.lerp(speed, thrust * top, 1 - Math.exp(-dt * (swimming ? 2 : 4)));
     const p = dog.group.position;
@@ -513,7 +563,16 @@ export function runLevel(cfg) {
 
     // treats
     treats.forEach((b) => {
-      if (!b.visible) return;
+      if (!b.visible || b.userData.done) return;
+      if (b.userData.custom) {
+        if (tmp2.set(b.position.x, p.y, b.position.z).distanceTo(p) < (C.radius || 1.0)) {
+          b.userData.done = true; got++; shell.setTreats(got, TREATS);
+          (C.sound || sound.treat)(got - 1); C.onCollect?.(b, got, TREATS);
+          burstFx(tmp2.copy(b.position).setY(b.position.y + 0.4), 22);
+          if (!C.keep) b.visible = false;
+        }
+        return;
+      }
       b.rotation.y += dt * 1.5; b.position.y = b.userData.y + Math.sin(t * 2 + b.position.x) * 0.05;
       const bm = b.userData.beam, cd = b.position.distanceTo(camera.position);
       bm.material.opacity = THREE.MathUtils.clamp((cd - 5) / 10, 0, 1) * (0.28 + Math.sin(t * 2.5 + b.position.x) * 0.1);
@@ -539,14 +598,18 @@ export function runLevel(cfg) {
     if (stationTick) stationTick(dt, t, Math.min(1, Math.max(0, Math.abs(speed) - 3.4) / 3.6));
     if (!st) {
       // chase camera, low like the paintings
-      const base = Math.max(p.y, waterY ?? -1e9);
-      camPos.set(p.x - Math.sin(heading) * 4.6, base + 1.5, p.z - Math.cos(heading) * 4.6);
+      const ch = cfg.chase || {};
+      const base = ch.ground ? Math.max(groundH(p.x, p.z), waterY ?? -1e9) : Math.max(p.y, waterY ?? -1e9); // ground: heights measured from the ground, not the body
+      const back = ch.dist ?? 4.6, up = ch.height ?? 1.5, side = ch.side ?? 0, ahead = ch.ahead ?? 8;
+      const o = THREE.MathUtils.degToRad(ch.orbit ?? 0);           // swing the camera round to the dog's right (3/4 rear view)
+      const fx = Math.sin(heading), fz = Math.cos(heading), sx = -Math.cos(heading), sz = Math.sin(heading); // forward, dog's right
+      camPos.set(p.x + (-fx * Math.cos(o) + sx * Math.sin(o)) * back + sx * side, base + up, p.z + (-fz * Math.cos(o) + sz * Math.sin(o)) * back + sz * side);
       if (groundH(camPos.x, camPos.z) + 0.6 > camPos.y) camPos.y = groundH(camPos.x, camPos.z) + 0.6;
-      camLook.set(p.x + Math.sin(heading) * 8, base + 0.3, p.z + Math.cos(heading) * 8);
-      if (camera.position.distanceTo(camPos) > 12) camera.position.copy(camPos); // first frame / teleport: snap, don't swoop
+      camLook.set(p.x + fx * ahead, base + (ch.lookH ?? 0.3), p.z + fz * ahead);
+      if (!camInit || camera.position.distanceTo(camPos) > 12) { camera.position.copy(camPos); camInit = true; } // first frame / teleport: snap, don't swoop
       else camera.position.lerp(camPos, 1 - Math.exp(-dt * 4));
       camera.lookAt(camLook);
-      sun.position.copy(p).add(tmp.set(-16, 34, 12)); sun.target.position.copy(p);
+      sun.position.copy(p).add(tmp.set(...(cfg.sunDir || [-16, 34, 12]))); sun.target.position.copy(p);
     }
     for (const d of [dog, ...buddies.map((b) => b.dog)]) { const dist = d.group.position.distanceTo(camera.position); d.setFurDetail(dist < 10 ? 24 : dist < 25 ? 12 : 6); }
     R.render(dt);

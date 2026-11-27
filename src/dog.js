@@ -18,6 +18,7 @@ function colorize(geo, fn) {
 export function createDog(opts = {}) {
   const key = typeof opts === 'string' ? opts : opts.breed || 'golden';
   const B = BREEDS[key];
+  const GEAR = opts.gear !== undefined ? opts.gear : B.gear; // levels can dress the dog: { type, color, bag }
   const W = B.width, S = B.size, D = B.depth ?? 0.82; // D = torso depth (vertical)
   const coat = new THREE.Color(B.coat), second = new THREE.Color(B.second);
   const tint = (part, p) => coat.clone().lerp(second, THREE.MathUtils.clamp(B.mark(p, part), 0, 1));
@@ -190,13 +191,38 @@ export function createDog(opts = {}) {
   let groundFn = null; // set by levels via dog.setGround(fn); otherwise flat at groundY
 
   // ---- gear ----
-  if (B.gear) {
-    const gm = new THREE.MeshStandardMaterial({ color: B.gear.color, roughness: 0.6 });
+  let scarf = null, bagBell = null;
+  if (GEAR) {
+    const gm = new THREE.MeshStandardMaterial({ color: GEAR.color, roughness: GEAR.type === 'scarf' ? 0.85 : 0.6 });
     const off = fl * 0.7;
     const collar = new THREE.Mesh(new THREE.TorusGeometry(1, 0.09, 8, 28), gm);
     collar.scale.set(0.15 * W + off, 0.15 + off, 0.15);
     collar.position.set(0, 0.3, 0.53); collar.rotation.x = -0.75; rig.add(collar);
-    if (B.gear.type === 'harness') {
+    if (GEAR.type === 'scarf') { // a thicker knotted wrap; the two tails are verlet ribbons simulated in world space
+      collar.geometry = new THREE.TorusGeometry(1, 0.13, 8, 28);
+      const knot = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), gm); knot.position.set(0, 0.41 + off * 0.5, 0.45); rig.add(knot);
+      scarf = makeScarf(gm);
+    }
+    if (GEAR.bag) { // leather saddlebags over the back with a brass bell
+      const lm = new THREE.MeshStandardMaterial({ color: GEAR.bag, roughness: 0.7 });
+      const strap = new THREE.Mesh(new THREE.TorusGeometry(1, 0.04, 6, 32), lm);
+      strap.scale.set(0.23 * W * (0.6 + 0.4 * D) + off * 0.6, 0.29 * D + off * 0.6, 1); strap.position.set(0, 0.03, 0.2); rig.add(strap);
+      for (const sx of [-1, 1]) {
+        const bag = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.17, 0.22, 1, 2, 2), lm);
+        const P = bag.geometry.attributes.position; for (let i = 0; i < P.count; i++) P.setX(i, P.getX(i) * (1 - 0.3 * Math.abs(P.getY(i)) / 0.085)); // pillowy
+        bag.geometry.computeVertexNormals();
+        bag.position.set(sx * (0.2 * W + off * 0.7), 0.12 * D, 0.14); bag.rotation.z = sx * 0.12; rig.add(bag);
+        const flap = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.07, 0.23), new THREE.MeshStandardMaterial({ color: new THREE.Color(GEAR.bag).multiplyScalar(0.8), roughness: 0.6 }));
+        flap.position.set(sx * (0.2 * W + off * 0.7 + 0.006), 0.18 * D, 0.14); flap.rotation.z = sx * 0.12; rig.add(flap);
+        if (sx === -1) { // the dog's right flank: the side the chase camera sees
+          const brass = new THREE.MeshStandardMaterial({ color: '#d9a83e', metalness: 0.8, roughness: 0.3, emissive: '#3a2400' });
+          const pivot = new THREE.Group(); pivot.position.set(sx * (0.2 * W + off * 0.7 + 0.04), 0.09 * D, 0.2); rig.add(pivot);
+          const bell = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.018, 0.002], [0.022, -0.02], [0.03, -0.045], [0.033, -0.05], [0, -0.05]].map(([x, y]) => new THREE.Vector2(x, y)).reverse(), 14), brass);
+          bell.castShadow = true; pivot.add(bell); bagBell = { pivot, ang: 0, vel: 0 };
+        }
+      }
+    }
+    if (GEAR.type === 'harness') {
       for (const [z, r] of [[0.38, 0.24], [0.08, 0.22]]) {
         const band = new THREE.Mesh(new THREE.TorusGeometry(1, 0.035, 6, 32), gm);
         band.scale.set(r * W * (0.6 + 0.4 * D) + off * 0.6, 0.29 * D + off * 0.6, 1); band.position.set(0, 0.03, z); band.rotation.x = z > 0.2 ? -0.35 : 0;
@@ -204,6 +230,56 @@ export function createDog(opts = {}) {
       }
       const plate = new THREE.Mesh(new THREE.BoxGeometry(0.2 * W, 0.04, 0.34), gm);
       plate.position.set(0, 0.29 * D + 0.03 + off * 0.6, 0.22); rig.add(plate);
+    }
+  }
+
+  // scarf tails: two verlet chains hung from the back of the neck, drawn as tapered ribbons
+  function makeScarf(mat) {
+    const N = 8, SEG = 0.075 * S, tails = [];
+    const m = new THREE.MeshStandardMaterial({ color: mat.color, roughness: 0.85, side: THREE.DoubleSide });
+    for (const side of [-1, 1]) {
+      const pts = [], prev = [];
+      for (let i = 0; i < N; i++) { pts.push(new THREE.Vector3(0, -i * SEG, 0)); prev.push(pts[i].clone()); }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 2 * 3), 3));
+      const idx = []; for (let i = 0; i < N - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+      geo.setIndex(idx);
+      const mesh = new THREE.Mesh(geo, m); mesh.frustumCulled = false; mesh.castShadow = true;
+      tails.push({ side, pts, prev, geo, mesh, anchor: new THREE.Vector3(side * 0.035, 0.42, 0.42), len: side < 0 ? 1.4 : 1.1, init: false });
+    }
+    return { tails, SEG, N };
+  }
+  const _a = new THREE.Vector3(), _d = new THREE.Vector3(), _w = new THREE.Vector3(), _r = new THREE.Vector3()
+  const UP = new THREE.Vector3(0, 1, 0);
+  function updateScarf(dt) {
+    if (!scarf || dt <= 0) return;
+    const { tails, SEG, N } = scarf, h = Math.min(dt, 1 / 30);
+    rig.updateMatrixWorld(true);
+    _r.set(1, 0, 0).applyQuaternion(group.quaternion); // dog's right
+    for (const tl of tails) {
+      if (!tl.mesh.parent) drops.add(tl.mesh);
+      rig.localToWorld(_a.copy(tl.anchor));
+      if (!tl.init) { tl.pts.forEach((p, i) => { p.set(_a.x, _a.y - i * SEG, _a.z); tl.prev[i].copy(p); }); tl.init = true; }
+      tl.pts[0].copy(_a); tl.prev[0].copy(_a);
+      const seg = SEG * tl.len;
+      for (let i = 1; i < N; i++) {
+        const p = tl.pts[i], q = tl.prev[i], vx = (p.x - q.x) * 0.96, vy = (p.y - q.y) * 0.96, vz = (p.z - q.z) * 0.96;
+        q.copy(p);
+        const k = i / N, flutter = Math.sin(t * 17 + i * 1.3 + tl.side) * 2.2 * k;
+        p.x += vx + (_r.x * flutter * tl.side) * h * h; p.y += vy - 9.8 * h * h * 0.6 + Math.cos(t * 13 + i) * 1.5 * k * h * h; p.z += vz + (_r.z * flutter * tl.side) * h * h;
+      }
+      for (let it = 0; it < 3; it++) for (let i = 1; i < N; i++) { // distance constraints
+        const a = tl.pts[i - 1], b = tl.pts[i]; _d.subVectors(b, a); const L = _d.length() || 1e-6;
+        b.copy(a).addScaledVector(_d, seg / L);
+      }
+      // keep tails out of the body: push points above the back's height near the dog
+      const P = tl.geo.attributes.position;
+      for (let i = 0; i < N; i++) {
+        const p = tl.pts[i]; _d.subVectors(i < N - 1 ? tl.pts[i + 1] : p, i < N - 1 ? p : tl.pts[i - 1]).normalize();
+        // ribbon lies flat (width across the dog), twisting a little as it flutters; tapers to the tip
+        _w.crossVectors(_d, UP).normalize().addScaledVector(UP, Math.sin(t * 11 + i * 0.9 + tl.side) * 0.45).normalize().multiplyScalar((0.07 - 0.035 * i / N) * S);
+        P.setXYZ(i * 2, p.x - _w.x, p.y - _w.y, p.z - _w.z); P.setXYZ(i * 2 + 1, p.x + _w.x, p.y + _w.y, p.z + _w.z);
+      }
+      P.needsUpdate = true; tl.geo.computeVertexNormals(); tl.geo.computeBoundingSphere();
     }
   }
 
@@ -248,7 +324,7 @@ export function createDog(opts = {}) {
     setFurDetail(k) { furs.forEach((f) => f.userData.fur.setShells(Math.ceil((k / 24) * B.shells))); },
     dispose() {
       group.traverse((o) => { o.geometry?.dispose(); });
-      drops.geometry.dispose(); drops.removeFromParent();
+      drops.geometry.dispose(); scarf?.tails.forEach((tl) => tl.geo.dispose()); drops.removeFromParent();
     },
     update(dt, speed, inWater = true, groundY = -1.4, waterY = 0) {
       t += dt;
@@ -372,6 +448,12 @@ export function createDog(opts = {}) {
         if (dLife[i] <= 0) dPos[i * 3 + 1] = -999;
       }
       dropGeo.attributes.position.needsUpdate = true;
+      updateScarf(dt);
+      if (bagBell) { // pendulum driven by the body's bounce and the stride
+        const f = -40 * bagBell.ang - 3 * bagBell.vel - THREE.MathUtils.clamp(ay, -60, 60) * 0.01 + Math.sin(t * 9.4) * run * 6;
+        bagBell.vel += f * dt; bagBell.ang = THREE.MathUtils.clamp(bagBell.ang + bagBell.vel * dt, -0.9, 0.9);
+        bagBell.pivot.rotation.x = bagBell.ang;
+      }
     },
   };
   return api;

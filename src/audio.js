@@ -171,6 +171,29 @@ export const sound = {
     burst(t, { f: 7000, Q: 2, vol: 0.05, d: 0.2 });
   }),
   fanfare: live((t) => { [74, 78, 81, 86, 90, 93].forEach((m, i) => pluck(t + i * 0.09, m, 0.16, sfx, 1.6)); [62, 66, 69].forEach((m) => pluck(t + 0.55, m, 0.14, sfx, 2.5)); }),
+  // bells: inharmonic partials (hum, prime, tierce, quint, nominal, ...) with long, staggered decays
+  bell: live((t, n = 0, size = 1) => {
+    const scale = [72, 74, 76, 79, 81, 84, 86, 88, 91];
+    const f0 = hz(scale[n % scale.length] - 12 * Math.log2(size)), dur = 2.2 * size;
+    [[0.5, 0.5, 1.6], [1, 1, 1], [1.183, 0.45, 0.8], [1.506, 0.35, 0.6], [2, 0.6, 0.5], [2.514, 0.25, 0.35], [3.011, 0.2, 0.25], [4.166, 0.12, 0.15]]
+      .forEach(([r, a, d]) => {
+        const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f0 * r * (1 + (Math.random() - 0.5) * 0.002);
+        env(g, t, 0.003, 0.07 * a, dur * d); o.connect(g).connect(sfx); send(g, 0.5); o.start(t); o.stop(t + dur * d + 0.1);
+      });
+    burst(t, { f: 4000, Q: 3, vol: 0.06, d: 0.03 }); // clapper strike
+  }),
+  greatBell: live((t) => { // the ninth bell: very low, long, beating partials, tolled three times
+    for (let k = 0; k < 3; k++) {
+      const s0 = t + k * 3.2, f0 = hz(43);
+      [[0.5, 0.7, 9], [1, 1, 7], [1.2, 0.55, 5], [1.5, 0.35, 4], [2, 0.5, 3.5], [2.52, 0.3, 2.2], [3.01, 0.22, 1.6], [4.17, 0.15, 1]].forEach(([r, a, d]) => {
+        for (const det of [-0.6, 0.6]) {
+          const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f0 * r + det;
+          env(g, s0, 0.004, 0.09 * a, d); o.connect(g).connect(sfx); send(g, 0.7); o.start(s0); o.stop(s0 + d + 0.2);
+        }
+      });
+      burst(s0, { type: 'lowpass', f: 300, vol: 0.4, d: 0.25, brown: true });
+    }
+  }),
   whoosh: live((t) => burst(t, { f: 600, Q: 0.7, vol: 0.18, a: 0.05, d: 0.25, sweep: 2600, wet: 0.1 })),
   thud: live((t) => burst(t, { type: 'lowpass', f: 300, vol: 0.3, d: 0.1, brown: true })),
   hover: live((t) => pluck(t, 88, 0.035, sfx, 0.15)),

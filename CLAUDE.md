@@ -47,6 +47,18 @@
   `grassTuftGeometry()` + `swayMaterial()` in world.js replace cone grass (wind-swayed, no dark undersides); used in
   creek + bluff. Wading dogs stand (no auto sit/lie when water > 15 cm), get idle ripples and a waterline foam ring.
   Pass `waterY = -1e9` to `dog.update` on dry levels.
+- Step 15 — The Ninth Bell (`src/levels/foundry.js`, `?level=foundry`, target `reference/ninth-bell.png`): flooded bell
+  foundry. Stone causeway + bollards + sagging ropes, brick arcade (ExtrudeGeometry bays; arch holes must sit fully
+  inside the shape or triangulation fails) with waterwheels/falls, iron-glass vault whose glazing bars and vine canopy
+  cast the dapple (alpha-tested, `customDepthMaterial` needed or the vault shadows as one solid sheet), giant verdigris
+  bell (LatheGeometry profiles must run bottom->top or normals point inward and it renders black), lit workshop,
+  aqueduct + hill town. Ring 8 bells (`cfg.collect`: custom collectibles that stay in the world) and the ninth tolls.
+  Brief: chase 2.1 m to the hindquarters, 65° horizontal lens (`cfg.chase.hfov`), low dog-level eye
+  (`chase.ground: true` measures heights from the ground, not the body), `chase.orbit` swings round to the dog's right.
+  Canter: 3-beat pattern in gait.js between trot and gallop, stride cycle-locked to 0.67 s, fore/hind rocking.
+  Gear: `createDog({ breed, gear: { type: 'scarf', color, bag } })` — scarf tails are verlet ribbons, bag has a swinging
+  brass bell. `mergeStatic(scene, before)` in world.js merges static meshes per material (`userData.dynamic` opts out).
+  `sound.bell(n)` / `sound.greatBell()` = inharmonic bell partials.
 - `reference/` — Ian's 16 target paintings. Compare screenshots against these.
   - 1–8: swimming hole, greenbelt creek, off-leash park, Violet Crown Trail arch
   - 9: French bulldog (fawn, black mask, blue harness) + red doodle lounging on granite boulders

@@ -12,6 +12,7 @@ const levels = {
   station: () => import('./levels/station.js'),
   swimstation: () => import('./levels/swimstation.js'),
   greenbelt: () => import('./levels/greenbelt.js'),
+  foundry: () => import('./levels/foundry.js'),
 };
 const id = levels[level] ? level : 'swimstation';
 shell.boot(id, { title });

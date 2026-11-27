@@ -17,8 +17,21 @@ export function gaitFrameMs() { gaitStats.ms += (gaitStats.acc - gaitStats.ms) *
 const PATTERNS = [
   { speed: 0.0, off: [0.25, 0.75, 0.0, 0.5], duty: 0.64 },  // walk: lateral 4-beat
   { speed: 2.4, off: [0.0, 0.5, 0.5, 0.0], duty: 0.46 },    // trot: diagonal pairs
-  { speed: 5.2, off: [0.58, 0.68, 0.0, 0.1], duty: 0.34 },  // gallop: rotary, hinds then fores
+  // canter (3-beat, right lead): left hind, then the diagonal pair, then the leading right fore, then suspension.
+  // Stride is cycle-locked to 0.67 s (Ninth Bell brief: 8 poses / 0.67 s); the body rocks fore-up / hind-down.
+  { speed: 4.4, off: [0.3, 0.55, 0.0, 0.3], duty: 0.3, cycle: 0.67, rock: 1 },
+  { speed: 6.6, off: [0.58, 0.68, 0.0, 0.1], duty: 0.34 },  // gallop: rotary, hinds then fores
 ];
+/** blend weights of the footfall patterns at speed v (linear between neighbours) */
+function patternWeights(v) {
+  return PATTERNS.map((pt, k) => {
+    const next = PATTERNS[k + 1], prev = PATTERNS[k - 1];
+    let w = 1;
+    if (next && v > pt.speed) w = THREE.MathUtils.clamp(1 - (v - pt.speed) / (next.speed - pt.speed), 0, 1);
+    if (prev && v < pt.speed) w = THREE.MathUtils.clamp(1 - (pt.speed - v) / (pt.speed - prev.speed), 0, 1);
+    return w;
+  });
+}
 
 const CROUCH = 0.13; // body sits this fraction of leg length lower so planted paws stay in reach
 const frac = (x) => x - Math.floor(x);
@@ -63,6 +76,7 @@ export function createGait({ legs, rig, group, B, S, segLen, pawR }) {
 
   const api = {
     bank: 0,
+    get phase() { return phase; },
     /** call after dog.js has set the old sine pose; blends IK over it by `want` (0..1) */
     update(dt, speed, ground, want, posing) {
       const t0 = performance.now();
@@ -85,23 +99,29 @@ export function createGait({ legs, rig, group, B, S, segLen, pawR }) {
       rig.rotation.x += spring(pitch, targetPitch, dt, 10) * weight;
       rig.position.y += (spring(lift, (gF + gH) / 2 - gC, dt, 14) - (L1 + L2) * S * CROUCH) * weight;
       const v = Math.abs(speed);
+      const W = patternWeights(v);
+      // canter rocking: forehand lifts as the hinds push off, settles as the lead fore lands
+      const rock = PATTERNS.reduce((a, pt, k) => a + (pt.rock || 0) * W[k], 0) / W.reduce((a, w) => a + w, 0);
+      if (rock > 0.01) {
+        const ph = phase * Math.PI * 2;
+        rig.rotation.x += -Math.sin(ph - 0.6) * 0.1 * rock * weight;
+        rig.position.y += (Math.sin(ph * 1 - 1.4) * 0.5 + 0.5) * B.legH * 0.09 * rock * weight;
+      }
       api.bank = spring(bank, THREE.MathUtils.clamp(-yawRate / Math.max(dt, 1e-4) * v * 0.012, -0.12, 0.12), dt, 8) * weight;
       rig.updateMatrixWorld(true);
 
       // pattern blend by speed (circular average of footfall offsets)
-      let wsum = 0, duty = 0; const ox = [0, 0, 0, 0], oy = [0, 0, 0, 0];
+      let wsum = 0, duty = 0, stride = 0; const ox = [0, 0, 0, 0], oy = [0, 0, 0, 0];
+      const run = Math.min(v / 5, 1);
       PATTERNS.forEach((pt, k) => {
-        const next = PATTERNS[k + 1], prev = PATTERNS[k - 1];
-        let w = 1;
-        if (next && v > pt.speed) w = THREE.MathUtils.clamp(1 - (v - pt.speed) / (next.speed - pt.speed), 0, 1);
-        if (prev && v < pt.speed) w = THREE.MathUtils.clamp(1 - (pt.speed - v) / (pt.speed - prev.speed), 0, 1);
+        const w = W[k];
         if (w <= 0) return;
         wsum += w; duty += pt.duty * w;
+        // world metres per full cycle: cycle-locked patterns (canter) scale with speed, the rest with leg length
+        stride += (pt.cycle ? Math.max(B.legH * 2, v * pt.cycle) : B.legH * (1.1 + 1.5 * run)) * w;
         pt.off.forEach((o, i) => { ox[i] += Math.cos(o * Math.PI * 2) * w; oy[i] += Math.sin(o * Math.PI * 2) * w; });
       });
-      duty /= wsum;
-      const run = Math.min(v / 5, 1);
-      const stride = B.legH * (1.1 + 1.5 * run);           // world metres per full cycle
+      duty /= wsum; stride /= wsum;
       const cycleT = v > 0.05 ? stride / v : 1;
       const moving = v > 0.15 && moved > 1e-4;
       if (moving) phase += moved / stride;

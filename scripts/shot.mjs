@@ -26,7 +26,7 @@ const base = server.resolvedUrls.local[0];
 
 const browser = await playwright.chromium.launch({ args: ['--use-gl=angle', '--ignore-gpu-blocklist'] });
 // Half-size viewport at deviceScaleFactor 2 gives the full pixel count without a giant CSS layout.
-const page = await browser.newPage({ viewport: { width: w / 2, height: h / 2 }, deviceScaleFactor: 2 });
+const page = await browser.newPage({ viewport: { width: Math.round(w / 2), height: Math.round(h / 2) }, deviceScaleFactor: 2 });
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));

@@ -52,7 +52,7 @@ export const BREEDS = {
   },
   lab: {
     name: 'Black Lab', size: 1.0, legH: 0.66, width: 0.95, snout: 0.18, ears: 'flop', tail: 'otter',
-    coat: '#1f1c1c', second: '#3a3433', furLen: 0.025, curl: 0, shells: 10,
+    coat: '#1f1c1c', second: '#3a3433', furLen: 0.014, curl: 0, shells: 10, // sleek coat
     mark: () => 0, gear: { type: 'harness', color: '#7b3fb0' },
   },
   bernedoodle: {
