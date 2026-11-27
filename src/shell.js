@@ -11,7 +11,7 @@ export const LEVELS = [
   { id: 'bluff', name: 'Limestone Bluff', sub: 'A dry creek bed under layered stone. Hop the boulders', amb: { water: 0, cicadas: 1, birds: 0.5, wind: 0.7 } },
   { id: 'creek', name: 'Stepping Slabs', sub: 'Slab to slab across the creek, susans on the banks', amb: { water: 0.8, cicadas: 0.7, birds: 0.8 } },
   { id: 'river', name: 'Golden Shallows', sub: 'Wade the sparkling river with the whole pack', amb: { water: 1, cicadas: 0.5, birds: 0.6, wind: 0.5 } },
-  { id: 'foundry', name: 'The Ninth Bell', sub: 'A flooded bell foundry under glass. Ring the eight bells', amb: { water: 1.2, cicadas: 0, birds: 0.7, wind: 0.3 } },
+  { id: 'foundry', name: 'The Ninth Bell', sub: 'Carry the post across a flooded bell foundry', amb: { water: 1.2, cicadas: 0, birds: 0.7, wind: 0.3 } },
 ];
 export const LEVEL_ORDER = LEVELS.map((l) => l.id);
 const byId = (id) => LEVELS.find((l) => l.id === id) || LEVELS[0];
@@ -99,6 +99,25 @@ const css = `
 #toast.on { transform: translate(-50%, 0); opacity: 1; }
 #hint { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); font-size: 15px; color: #fff; text-shadow: 0 1px 4px #000c; white-space: nowrap; opacity: .9; transition: opacity 1s; }
 
+/* messenger: objective card, dialogue box, waypoint edge arrow */
+#objective { position: absolute; top: 66px; left: 14px; max-width: min(360px, 70vw); background: #f7ecd4ee; border-radius: 14px; padding: 8px 14px 9px;
+  box-shadow: 0 3px 0 #c79a52aa, 0 6px 14px #0002; font-size: 16px; line-height: 1.3; display: none; }
+#objective .lbl { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; opacity: .6; font-weight: 600; }
+#objective .txt { font-weight: 600; }
+#objective .carry { margin-top: 4px; font-size: 14px; opacity: .8; }
+#objective.flash { animation: pop .5s cubic-bezier(.2,2,.4,1); }
+#dialog { position: absolute; left: 50%; bottom: 26px; transform: translate(-50%, 30px); opacity: 0; transition: all .3s cubic-bezier(.2,1.3,.4,1);
+  width: min(720px, 92vw); background: #f7ecd4f5; border-radius: 18px; padding: 16px 22px 14px; box-shadow: 0 5px 0 #c79a52, 0 12px 30px #0004; pointer-events: auto; cursor: pointer; }
+#dialog.on { transform: translate(-50%, 0); opacity: 1; }
+#dialog .who { position: absolute; top: -16px; left: 18px; background: var(--gold); color: #fff; font-weight: 600; font-size: 17px; padding: 3px 14px; border-radius: 999px;
+  text-shadow: 0 1px 0 #b06f12; box-shadow: 0 3px 0 #b06f12; }
+#dialog .who.misty { background: #d63b22; text-shadow: 0 1px 0 #8a1f10; box-shadow: 0 3px 0 #8a1f10; }
+#dialog .line { font-size: 19px; line-height: 1.4; min-height: 1.4em; }
+#dialog .more { position: absolute; right: 16px; bottom: 8px; font-size: 13px; opacity: .55; }
+#wp { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; display: none; pointer-events: none; filter: drop-shadow(0 2px 4px #0006); }
+#wp svg { width: 100%; height: 100%; }
+#hint { bottom: 8px !important; }
+
 /* complete */
 #done { background: radial-gradient(#0000 30%, #1d150c88); }
 #done .panel { padding: 26px 44px 28px; text-align: center; animation: none; }
@@ -124,9 +143,12 @@ const root = document.createElement('div'); root.className = 'ui';
 root.innerHTML = `
   <div id="hudbar"><div class="chip" id="chipTreat">${BONE}<span id="nTreat">0 / 12</span></div><div class="chip" id="chipBall">${BALL}<span id="nBall">0</span></div></div>
   <button class="btn" id="pausebtn" aria-label="Pause">❚❚</button>
+  <div id="objective"><div class="lbl">Errand</div><div class="txt"></div><div class="carry"></div></div>
+  <div id="wp"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" fill="#f7ecd4" stroke="#b06f12" stroke-width="3"/><path d="M22 9 L31 26 L22 21 L13 26 Z" fill="#e8a93a"/></svg></div>
+  <div id="dialog"><div class="who"></div><div class="line"></div><div class="more">Enter ▸</div></div>
   <div id="toast"></div><div id="hint"></div>
   <div class="layer" id="intro"><div class="num"></div><div class="name"></div><div class="sub"></div><div><span class="goal"></span></div></div>
-  <div class="layer" id="title"><h1>Dog Days</h1><div class="tag">A painted summer in the Texas hill country</div>
+  <div class="layer" id="title"><h1>Dog Days</h1><div class="tag">Misty the messenger dog · a painted summer</div>
     <div class="menu"><div class="press">Press any key</div></div></div>
   <div class="layer" id="levels"><div class="paper panel"><h2>Where to today?</h2><div class="grid"></div>
     <div class="row"><button class="btn small" data-act="back">Back</button></div></div></div>
@@ -157,6 +179,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape') { e.stopImmediatePropagation(); if (isOn('levels')) closeLevels(); else if (isOn('done')) closeDone(); else togglePause(); return; }
   if (blockingMenus()) { e.stopImmediatePropagation(); return; }
   if (e.code === 'KeyL') { e.stopImmediatePropagation(); shell.go(shell.next()); }
+  if ((e.code === 'Enter' || e.code === 'NumpadEnter') && dlg.on) { e.stopImmediatePropagation(); advanceDialog(); }
 }, true);
 addEventListener('pointerdown', () => audio.unlock(), true);
 root.addEventListener('pointerdown', (e) => e.stopPropagation()); // clicks on UI are not drags in the game
@@ -172,6 +195,31 @@ root.addEventListener('click', (e) => {
   })[b.dataset.act]?.();
 });
 $('#pausebtn').addEventListener('click', () => togglePause());
+$('#dialog').addEventListener('click', () => advanceDialog());
+
+// ---- dialogue: a queue of lines, typed out; non-blocking (Misty can keep moving), Enter/click skips ahead ----
+const dlg = { q: [], on: false, typing: null, timer: 0, done: null };
+function showLine() {
+  const item = dlg.q.shift();
+  if (!item) { dlg.on = false; $('#dialog').classList.remove('on'); const d = dlg.done; dlg.done = null; d?.(); return; }
+  dlg.on = true; $('#dialog').classList.add('on');
+  const who = $('#dialog .who'); who.textContent = item.who; who.classList.toggle('misty', item.who === 'Misty');
+  const el = $('#dialog .line'); el.textContent = ''; let i = 0;
+  clearInterval(dlg.typing); clearTimeout(dlg.timer);
+  item.onShow?.();
+  if (item.who !== 'Misty') sound.hover();
+  dlg.typing = setInterval(() => {
+    el.textContent = item.text.slice(0, ++i);
+    if (i % 3 === 0 && item.who !== 'Misty') sound.hover();
+    if (i >= item.text.length) { clearInterval(dlg.typing); dlg.typing = null; dlg.timer = setTimeout(showLine, 1600 + item.text.length * 28); }
+  }, 24);
+  dlg.cur = item;
+}
+function advanceDialog() {
+  if (!dlg.on) return;
+  if (dlg.typing) { clearInterval(dlg.typing); dlg.typing = null; $('#dialog .line').textContent = dlg.cur.text; clearTimeout(dlg.timer); dlg.timer = setTimeout(showLine, 1400 + dlg.cur.text.length * 28); return; }
+  clearTimeout(dlg.timer); showLine();
+}
 
 function toggleMute() {
   audio.setMuted(!audio.muted); save.muted = audio.muted; persist();
@@ -264,6 +312,7 @@ export const shell = {
     if (pop) { const c = $('#chipTreat'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
     if (t && n > (save.best[current] || 0)) { save.best[current] = n; save.total[current] = t; persist(); }
     if (t && !save.total[current]) { save.total[current] = t; persist(); }
+    if (t && n === t && pop && goal.optional) { setTimeout(() => shell.toast(goal.allText || `All ${t} found!`, 3000), 600); return; }
     if (t && n === t && pop) setTimeout(() => {
       sound.fanfare();
       $('#done .msg').textContent = goal.doneMsg || `${byId(current).name} complete. Next stop: ${byId(shell.next()).name}.`;
@@ -274,6 +323,32 @@ export const shell = {
     $('#chipBall').style.display = n == null ? 'none' : '';
     if (n == null) return;
     const c = $('#chipBall'); if (+$('#nBall').textContent !== n) { $('#nBall').textContent = n; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
+  },
+  /** say([{ who, text, onShow }], onDone): queue dialogue lines */
+  say(lines, onDone) {
+    if (CAPTURE) { lines.forEach((l) => l.onShow?.()); onDone?.(); return; }
+    dlg.q.push(...lines); if (onDone) { const prev = dlg.done; dlg.done = () => { prev?.(); onDone(); }; }
+    if (!dlg.on) showLine();
+  },
+  get talking() { return dlg.on; },
+  /** objective card: text, and what Misty carries (null = nothing) */
+  setObjective(text, carry = null) {
+    const o = $('#objective'); o.style.display = text ? 'block' : 'none';
+    $('#objective .txt').textContent = text || ''; $('#objective .carry').textContent = carry ? `In the saddlebag: ${carry}` : '';
+    o.classList.remove('flash'); void o.offsetWidth; o.classList.add('flash');
+    if (text) sound.open();
+  },
+  /** waypoint arrow: screen position in px; inside = on screen (arrow hidden, the world marker shows) */
+  waypoint(x, y, inside, angle = 0) {
+    const w = $('#wp');
+    if (x === null || inside) { w.style.display = 'none'; return; }
+    w.style.display = 'block'; w.style.left = `${x}px`; w.style.top = `${y}px`; w.firstElementChild.style.transform = `rotate(${angle}rad)`;
+  },
+  /** level complete: big banner with custom title + message */
+  complete(title, msg) {
+    if (CAPTURE) return;
+    sound.fanfare(); $('#done h2').textContent = title; $('#done .msg').textContent = msg;
+    show('done'); setTimeout(() => $('#done .primary').focus(), 50);
   },
   toast(msg, ms = 2200) {
     const el = $('#toast'); el.textContent = msg; el.classList.add('on');

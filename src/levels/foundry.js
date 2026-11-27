@@ -1,10 +1,14 @@
 // The Ninth Bell — flooded bell foundry (reference/ninth-bell.png, gameplay art reference).
 // A stone causeway with rope rails runs through a flooded brick foundry under an iron-and-glass vault: waterwheels
 // and falls in the arches on the left, a giant cracked verdigris bell in a timber frame and a lit workshop on the
-// right, an aqueduct and a hill town beyond. Ring the eight small bells and the ninth bell tolls.
+// right, an aqueduct and a hill town beyond.
+// Misty's errand: Ada's letter to Old Tam across the water, Tam's gear pin over the broken causeway, a bark at the
+// signal bell to get the gangway lowered, and Wren frees the winch so the ninth bell rings. The 8 small bells are optional.
 // Camera per the brief: 2.1 m chase, 65° horizontal lens. The black lab canters (gait.js canter, 0.67 s cycle).
 import { runLevel, THREE, seeded, softTexture, makeRiverbedMaterial, addDetail, TEX, grassTuftGeometry, swayMaterial, mergeStatic } from '../world.js';
 import { sound } from '../audio.js';
+import { shell } from '../shell.js';
+import { makeVillager } from '../npc.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 const rnd = seeded(9);
@@ -12,6 +16,10 @@ const DECK = 0.35, BED = -1.3;
 const WALL_X = 9.2;                     // inner face of the brick arcade (left of the causeway)
 const Z0 = -12, Z1 = 74;
 const FRAME = { x: -6.5, z: 32 };       // the great bell's timber frame (on the dock, right)
+const GAP = [25.8, 28.2];               // the broken stretch of causeway: jump it (Space) or swim round
+const DOCK_X = -3.6;                     // the dock starts here; a water channel separates it from the causeway
+const GANG = { z0: 35.8, z1: 37.4 };     // gangway across the channel, raised until Wren lowers it
+let gangwayDown = false;
 
 // ramps (stone steps) where a swimming dog can climb back out
 const RAMPS = [[13, 16], [43, 46], [60, 63]];
@@ -19,8 +27,10 @@ function bedH(x, z) { return BED + 0.12 * Math.sin(x * 0.7) * Math.cos(z * 0.5) 
 function groundH(x, z) {
   const ax = Math.abs(x);
   if (z > Z0 && z < Z1) {
-    if (ax < 1.6) return DECK;                                                  // causeway
-    if (x < -1.5 && x > -15 && z > 24 && z < 49) return DECK;                   // dock (bell frame + workshop)
+    if (ax < 1.6 && !(z > GAP[0] && z < GAP[1])) return DECK;                  // causeway (broken at GAP)
+    if (x < DOCK_X && x > -15 && z > 24 && z < 49) return DECK;                 // dock (bell frame + workshop)
+    if (gangwayDown && x <= -1.55 && x >= DOCK_X - 0.1 && z > GANG.z0 && z < GANG.z1) return DECK; // gangway
+    if (x > 5.6 && x < WALL_X - 1.7 && z > 2.5 && z < 5.5) return THREE.MathUtils.lerp(-0.9, 0.25, (x - 5.6) / (WALL_X - 1.7 - 5.6)); // steps up to Tam's ledge
     if (ax < 7 && z > 64) return DECK;                                          // far landing under the aqueduct
     if (x > WALL_X - 1.7 && x < WALL_X) return 0.25;                            // ledge along the wall
     for (const [a, b] of RAMPS) if (z > a && z < b && ax < 3.4) return THREE.MathUtils.lerp(DECK, -0.9, (ax - 1.6) / 1.8);
@@ -153,10 +163,10 @@ function smallBell(brass) {
 // shared between build and the collect hooks (declared before runLevel, which builds synchronously)
 let brassMat, ninth = null;
 const bellPosts = [];
-const BELL_SPOTS = [[1.25, 9], [-1.25, 21], [-5.5, 27.5], [-12, 33], [-12.5, 45], [-3, 46.5], [1.25, 56], [-4.5, 68]];
+const BELL_SPOTS = [[1.25, 9], [-1.25, 21], [-5.5, 27.5], [-12, 33], [-12.5, 45], [-4.6, 46.5], [1.25, 56], [-4.5, 68]];
 runLevel({
   id: 'foundry', name: 'The Ninth Bell', seed: 9,
-  helpExtra: 'ring the eight bells',
+  helpExtra: 'Enter = next line',
   fog: ['#bcd9df', 35, 270], sky: ['#a9d4ee', '#2f7fd0'], skyTint: '#d7ecff', groundTint: '#8a6a48', hemi: 0.55,
   sunColor: '#ffe6bd', sunIntensity: 3.6, sunDir: [16, 30, 6],
   groundH, waterY: 0,
@@ -169,11 +179,10 @@ runLevel({
   treats: 8,
   treatSpot: (r, i) => ({ x: BELL_SPOTS[i][0], z: BELL_SPOTS[i][1] }),
   collect: {
-    noun: 'bells', icon: 'bell', keep: true, radius: 1.25, goalText: 'Ring all 8 bells',
-    doneTitle: 'The ninth bell rings!', doneMsg: 'Eight bells rung. Listen: the great bell answers across the water.',
+    noun: 'bells', icon: 'bell', keep: true, radius: 1.25, goalText: 'Deliver the post', optional: true, allText: 'All eight bells rung!',
     make(i, { x, z }) { return makeBellPost(i, x, z); },
     sound: (n) => sound.bell(n),
-    onCollect(post, n, total) { post.userData.ring(); if (n === total) setTimeout(() => ringNinth(), 900); },
+    onCollect(post) { post.userData.ring(); },
   },
   build(ctx) { return buildFoundry(ctx); },
 });
@@ -201,8 +210,8 @@ function makeBellPost(i, x, z) {
 }
 function ringNinth() { ninth?.(); }
 
-function buildFoundry({ scene, terrain, scatter, forest, rnd: Rn, R: renderer, camera }) {
-  const anim = [], before = new Set(scene.children);
+function buildFoundry({ scene, terrain, scatter, forest, rnd: Rn, R: renderer, camera, game }) {
+  const anim = [], before = new Set(scene.children), blockers = [];
   // metals need something to reflect: a soft room environment at low strength (bells, brass, iron)
   const pm = new THREE.PMREMGenerator(renderer.renderer || renderer.gl || renderer);
   let envMap = null; try { envMap = pm.fromScene(new RoomEnvironment(), 0.04).texture; } catch (e) { console.warn('env', e); }
@@ -226,15 +235,21 @@ function buildFoundry({ scene, terrain, scatter, forest, rnd: Rn, R: renderer, c
 
   // ---- causeway deck (flagstones) with block sides ----
   const deckLen = Z1 - Z0;
-  const deck = new THREE.Mesh(new THREE.PlaneGeometry(3.2, deckLen).rotateX(-Math.PI / 2), addDetail(new THREE.MeshStandardMaterial({ map: flagTex, roughness: 0.95 }), TEX.boulder, { scale: 0.7, strength: 0.35 }));
-  deck.position.set(0, DECK + 0.002, (Z0 + Z1) / 2); deck.receiveShadow = true; scene.add(deck);
-  for (const s of [-1, 1]) {
-    const sideMat = new THREE.MeshStandardMaterial({ map: stoneTex.clone(), roughness: 1 }); sideMat.map.repeat.set(1, deckLen / 2); sideMat.map.needsUpdate = true;
-    const side = new THREE.Mesh(new THREE.BoxGeometry(0.4, 2, deckLen), sideMat); side.position.set(s * 1.6, DECK - 1, (Z0 + Z1) / 2); side.receiveShadow = true; scene.add(side);
+  const deckMat = addDetail(new THREE.MeshStandardMaterial({ map: flagTex, roughness: 0.95 }), TEX.boulder, { scale: 0.7, strength: 0.35 });
+  const sideMat = new THREE.MeshStandardMaterial({ map: stoneTex.clone(), roughness: 1 }); sideMat.map.repeat.set(1, deckLen / 2); sideMat.map.needsUpdate = true;
+  for (const [a, b] of [[Z0, GAP[0]], [GAP[1], Z1]]) { // two stretches either side of the break
+    const deck = new THREE.Mesh(new THREE.PlaneGeometry(3.2, b - a).rotateX(-Math.PI / 2), deckMat);
+    deck.position.set(0, DECK + 0.002, (a + b) / 2); deck.receiveShadow = true; scene.add(deck);
+    for (const s of [-1, 1]) { const side = new THREE.Mesh(new THREE.BoxGeometry(0.4, 2, b - a), sideMat); side.position.set(s * 1.6, DECK - 1, (a + b) / 2); side.receiveShadow = true; scene.add(side); }
+    const end = new THREE.Mesh(new THREE.BoxGeometry(3.6, 2, 0.4), sideMat); end.position.set(0, DECK - 1, a === Z0 ? b - 0.2 : a + 0.2); scene.add(end); // broken face
+  }
+  for (let i = 0; i < 5; i++) { // fallen slabs in the water below the break
+    const sl = new THREE.Mesh(new THREE.BoxGeometry(0.9 + Math.random() * 0.6, 0.25, 0.7 + Math.random() * 0.4), stone);
+    sl.position.set((Math.random() - 0.5) * 2.4, -0.9 + Math.random() * 0.5, GAP[0] + 0.4 + Math.random() * 2.2); sl.rotation.set(Math.random() - 0.5, Math.random() * 3, Math.random() - 0.5); sl.castShadow = true; scene.add(sl);
   }
   // dock + far landing
-  const dock = new THREE.Mesh(new THREE.BoxGeometry(13.5, 2, 25), new THREE.MeshStandardMaterial({ map: flagTex.clone(), roughness: 0.95 }));
-  dock.material.map.repeat.set(4, 7); dock.material.map.needsUpdate = true; dock.position.set(-8.25, DECK - 1, 36.5); dock.receiveShadow = true; scene.add(dock);
+  const dock = new THREE.Mesh(new THREE.BoxGeometry(15 + DOCK_X, 2, 25), new THREE.MeshStandardMaterial({ map: flagTex.clone(), roughness: 0.95 }));
+  dock.material.map.repeat.set(4, 7); dock.material.map.needsUpdate = true; dock.position.set((DOCK_X - 15) / 2, DECK - 1, 36.5); dock.receiveShadow = true; scene.add(dock);
   const landing = new THREE.Mesh(new THREE.BoxGeometry(14, 2, 10), dock.material); landing.position.set(0, DECK - 1, 69); landing.receiveShadow = true; scene.add(landing);
   // stone steps into the water
   for (const [a, b] of RAMPS) for (const s of [-1, 1]) for (let k = 0; k < 4; k++) {
@@ -247,7 +262,8 @@ function buildFoundry({ scene, terrain, scatter, forest, rnd: Rn, R: renderer, c
   { const P = bollardGeo.attributes.position; for (let i = 0; i < P.count; i++) P.setXYZ(i, P.getX(i) * (1 + (Math.random() - 0.5) * 0.12), P.getY(i), P.getZ(i) * (1 + (Math.random() - 0.5) * 0.12)); bollardGeo.computeVertexNormals(); }
   const posts = [];
   for (const s of [-1, 1]) for (let z = Z0 + 2; z < 64; z += 3.6) {
-    if (s < 0 && z > 23 && z < 50) continue; // dock opening on the right
+    if (z > GAP[0] - 1.2 && z < GAP[1] + 1.2) continue;  // no posts at the break
+    if (s < 0 && z > GANG.z0 - 1.2 && z < GANG.z1 + 1.2) continue; // gangway opening
     if (RAMPS.some(([a, b]) => z > a - 1 && z < b + 1)) continue;
     posts.push(new THREE.Vector3(s * 1.45, DECK + 0.5, z));
   }
@@ -278,7 +294,7 @@ function buildFoundry({ scene, terrain, scatter, forest, rnd: Rn, R: renderer, c
     const hole = new THREE.Path(), aw = 2.55, ah = 6.2; hole.moveTo(-aw, 0.3); hole.lineTo(aw, 0.3); hole.lineTo(aw, ah); hole.absarc(0, ah, aw, 0, Math.PI, false); hole.lineTo(-aw, 0.3);
     sh.holes.push(hole);
     const g = new THREE.ExtrudeGeometry(sh, { depth: 1.4, bevelEnabled: false }); g.rotateY(-Math.PI / 2);
-    const m = new THREE.Mesh(g, brick); m.position.set(WALL_X + 1.4, -1.2, z + BAY / 2); m.castShadow = m.receiveShadow = true; scene.add(m);
+    const m = new THREE.Mesh(g, brick); m.position.set(WALL_X + 1.4, -1.2, z + BAY / 2); m.castShadow = m.receiveShadow = true; scene.add(m); blockers.push(m);
     // stone imposts + keystone
     const imp = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.35, 0.5), stone); imp.position.set(WALL_X + 0.35, ah - 1.2, z + BAY / 2 - aw); scene.add(imp);
     const imp2 = imp.clone(); imp2.position.z = z + BAY / 2 + aw; scene.add(imp2);
@@ -372,7 +388,7 @@ function buildFoundry({ scene, terrain, scatter, forest, rnd: Rn, R: renderer, c
   for (const dz of [-3.6, 3.6]) {
     for (const sx of [-1, 1]) { // bases at ±2.6, tops at ±1.0
       const leg = new THREE.Mesh(new THREE.BoxGeometry(0.7, top + 0.6, 0.7), wood);
-      leg.position.set(fx + sx * 1.8, top / 2 + DECK, fz + dz); leg.rotation.z = sx * 0.106; leg.castShadow = leg.receiveShadow = true; scene.add(leg);
+      leg.position.set(fx + sx * 1.8, top / 2 + DECK, fz + dz); leg.rotation.z = sx * 0.106; leg.castShadow = leg.receiveShadow = true; scene.add(leg); blockers.push(leg);
     }
     const brace = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.45, 0.45), wood); brace.position.set(fx, 4.2, fz + dz); brace.castShadow = true; scene.add(brace);
     if (dz > 0) for (const s of [-1, 1]) { const x = new THREE.Mesh(new THREE.BoxGeometry(0.3, 6.8, 0.3), darkWood); x.position.set(fx, 7.5, fz + dz); x.rotation.z = s * 0.6; x.castShadow = true; scene.add(x); }
@@ -405,7 +421,7 @@ function buildFoundry({ scene, terrain, scatter, forest, rnd: Rn, R: renderer, c
 
   // ---- workshop: timber-framed, lit from inside ----
   const ws = new THREE.Group(); ws.position.set(-10.5, DECK, 43.5); scene.add(ws);
-  const wall = new THREE.Mesh(new THREE.BoxGeometry(6, 3.6, 7), new THREE.MeshStandardMaterial({ color: '#a27a52', roughness: 0.95 })); wall.position.y = 1.8; ws.add(wall);
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(6, 3.6, 7), new THREE.MeshStandardMaterial({ color: '#a27a52', roughness: 0.95 })); wall.position.y = 1.8; ws.add(wall); blockers.push(wall);
   const roofG = new THREE.CylinderGeometry(0.01, 4.6, 2.6, 4, 1).rotateY(Math.PI / 4).scale(1, 1, 1.6);
   const roof = new THREE.Mesh(roofG, new THREE.MeshStandardMaterial({ color: '#6b4a33', roughness: 0.9 })); roof.position.y = 4.9; ws.add(roof);
   for (const x of [-3.02, 3.02]) for (const z of [-3.52, -1.2, 1.2, 3.52]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3.7, 0.22), darkWood); b.position.set(x, 1.85, z); ws.add(b); }
@@ -435,7 +451,121 @@ function buildFoundry({ scene, terrain, scatter, forest, rnd: Rn, R: renderer, c
   // bell posts animate; painterly tuning for this sunny, saturated scene
   if (brassMat) metal(brassMat, 1.0);
   anim.push((t, dt) => bellPosts.forEach((b) => b.userData.tick(t, dt)));
+  scene.updateMatrixWorld(true); game.blockCamera(...blockers); // keep refs: they still raycast after merging
+  buildErrand({ scene, game, stone, wood, darkWood, iron, anim });
   const merged = mergeStatic(scene, before); console.info('foundry: merged static meshes into', merged);
   const u = renderer.painterly.uniforms; if (u.saturation) u.saturation.value = 1.12; if (u.glint) u.glint.value = 1.6;
   return anim;
+}
+
+// ---------------- Misty's errand ----------------
+function buildErrand({ scene, game, stone, wood, darkWood, iron, anim }) {
+  const V = (x, z, y = DECK) => new THREE.Vector3(x, y, z);
+  // villagers
+  const ada = makeVillager({ name: 'Ada', top: '#3f5e86', apron: '#efe6d2', bottoms: '#2d3346', skirt: true, hair: '#7a4a2a', hat: 'cap', hatColor: '#2d3346', long: true });
+  ada.group.position.copy(V(-1.0, -2.6)); ada.group.rotation.y = Math.PI; scene.add(ada.group);
+  const tam = makeVillager({ name: 'Old Tam', top: '#8a5a3a', apron: '#5a4332', bottoms: '#4a4038', hair: '#d8d2c4', beard: true, hat: 'cap', hatColor: '#5d4630', height: 0.96 });
+  tam.group.position.copy(V(8.3, 8.6, 0.25)); tam.group.rotation.y = -Math.PI / 2; scene.add(tam.group);
+  const wren = makeVillager({ name: 'Wren', top: '#a8c09a', apron: '#7a5634', bottoms: '#6b4a33', skirt: true, hair: '#2a1d14', hat: 'kerchief', hatColor: '#d63b22', long: true });
+  wren.group.position.copy(V(-4.6, 38.4)); wren.group.rotation.y = Math.PI / 2; scene.add(wren.group);
+  [ada, tam, wren].forEach((v) => (v.group.userData.dynamic = true));
+
+  // Ada's red post pillar
+  const pillar = new THREE.Group(); pillar.position.copy(V(-1.25, -1.5)); pillar.userData.dynamic = true; scene.add(pillar);
+  const red = new THREE.MeshStandardMaterial({ color: '#c8321e', roughness: 0.5 });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.27, 1.1, 18), red); body.position.y = 0.55; pillar.add(body);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.27, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), red); cap.position.y = 1.1; pillar.add(cap);
+  const slot = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.04, 0.05), new THREE.MeshStandardMaterial({ color: '#1a1410' })); slot.position.set(0, 0.85, -0.25); pillar.add(slot);
+  pillar.traverse((o) => o.isMesh && (o.castShadow = true));
+
+  // gangway: a plank deck hinged at the dock edge, raised until Wren lowers it
+  const hinge = new THREE.Group(); hinge.position.copy(V(DOCK_X, (GANG.z0 + GANG.z1) / 2, DECK)); hinge.userData.dynamic = true; scene.add(hinge);
+  for (let i = 0; i < 6; i++) { const pl = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.08, 0.25), wood); pl.position.set(1.07, -0.02, -0.66 + i * 0.265); pl.castShadow = pl.receiveShadow = true; hinge.add(pl); }
+  for (const z of [-0.78, 0.78]) { const rail = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.1, 0.08), darkWood); rail.position.set(1.07, 0.04, z); hinge.add(rail); }
+  let gangA = 1.35, gangTarget = 1.35; // radians up
+  // chains from the raised gangway to a post on the dock
+  const gpost = new THREE.Mesh(new THREE.BoxGeometry(0.25, 2.6, 0.25), darkWood); gpost.position.copy(V(DOCK_X - 0.6, GANG.z0 - 1.1, DECK + 1.3)); scene.add(gpost); game.blockCamera(gpost);
+
+  // signal bell on the causeway by the gangway, with a painted sign
+  const sig = V(-1.3, 34.0);
+  const spost = new THREE.Group(); spost.position.copy(sig); spost.userData.dynamic = true; scene.add(spost);
+  const sp = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.2, 0.16), darkWood); sp.position.y = 1.1; spost.add(sp);
+  const sarm = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.12, 0.12), darkWood); sarm.position.set(0.28, 2.1, 0); spost.add(sarm);
+  const spiv = new THREE.Group(); spiv.position.set(0.55, 2.04, 0); spost.add(spiv);
+  const sbell = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.24, 0], [0.22, 0.05], [0.16, 0.2], [0.1, 0.36], [0.06, 0.42], [0, 0.42]].map(([x, y]) => new THREE.Vector2(x, y)), 20),
+    new THREE.MeshStandardMaterial({ color: '#5f9e8a', metalness: 0.3, roughness: 0.45 }));
+  sbell.position.y = -0.45; sbell.castShadow = true; spiv.add(sbell);
+  const signTex = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d');
+    g.fillStyle = '#e9d7b0'; g.fillRect(0, 0, 256, 128); g.strokeStyle = '#6b4a33'; g.lineWidth = 10; g.strokeRect(5, 5, 246, 118);
+    g.fillStyle = '#5a3a22'; g.font = 'bold 34px serif'; g.textAlign = 'center'; g.fillText('RING FOR', 128, 56); g.fillText('KEEPER', 128, 98);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.3), new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.9 })); sign.position.set(0, 1.25, -0.09); sign.rotation.y = Math.PI; spost.add(sign);
+  let sigSwing = 0;
+
+  // ---- the errand: a small state machine ----
+  const STEPS = {
+    start: { obj: "Collect the post from Ada", carry: null, wp: () => ada.group.position },
+    tam: { obj: "Deliver Ada's letter to Old Tam at the waterwheel", carry: 'a letter for Old Tam', wp: () => tam.group.position },
+    wren: { obj: 'Bring the gear pin to Wren at the great bell', carry: 'a brass gear pin', wp: () => wren.group.position },
+    gangway: { obj: "The gangway is up. Bark (B) at the signal bell so Wren hears you", carry: 'a brass gear pin', wp: () => sig },
+    toll: { obj: 'Listen…', carry: null, wp: () => null },
+    done: { obj: null, carry: null, wp: () => null },
+  };
+  let step = 'start', busy = false, jumpHinted = false, called = false; const born = performance.now();
+  const go = (k) => { step = k; const S = STEPS[k]; shell.setObjective(S.obj, S.carry); game.waypoint(S.wp()); };
+  const near = (v, r) => { const p = game.dog.group.position; return Math.hypot(p.x - v.x, p.z - v.z) < r; };
+  ada.setMarker('!');
+
+  game.onBark((p) => {
+    if (Math.hypot(p.x - sig.x, p.z - sig.z) > 4) return;
+    sigSwing = 1; sound.bell(1, 1.6);
+    if (gangwayDown) return;
+    if (step === 'gangway' || step === 'wren') {
+      wren.wave(); wren.talk(3);
+      shell.say([{ who: 'Wren', text: "Who's that barking over there?… Misty! Hold on, I'll drop the gangway." }], () => {});
+      called = true; setTimeout(() => { gangTarget = 0; sound.thud(); }, 1200);
+      go('wren');
+    } else if (step === 'start' || step === 'tam') {
+      shell.say([{ who: 'Wren', text: 'Nothing for me yet, pup? Off you go, then!' }]);
+    }
+  });
+
+  game.onTick((dt, t) => {
+    const dp = game.dog.group.position;
+    [ada, tam, wren].forEach((v) => v.update(dt, t, dp));
+    // gangway animation; it becomes walkable once it is flat
+    gangA = THREE.MathUtils.lerp(gangA, gangTarget, 1 - Math.exp(-dt * 2.2)); hinge.rotation.z = gangA;
+    if (!gangwayDown && gangTarget === 0 && gangA < 0.05) { gangwayDown = true; sound.thud(); }
+    sigSwing = Math.max(0, sigSwing - dt * 0.5); spiv.rotation.x = Math.sin(t * 8) * 0.5 * sigSwing;
+    if (busy || shell.talking && step !== 'gangway' && step !== 'wren') return;
+    if (step === 'start' && (performance.now() - born > 4200 || near(ada.group.position, 2.2))) {
+      busy = true; ada.talk(6); ada.setMarker(null);
+      shell.say([
+        { who: 'Ada', text: "Misty! Thank goodness you're here. This letter must reach Old Tam at the waterwheel today." },
+        { who: 'Ada', text: "His ledge is across the water. Swim over and climb the stone steps by the wheel." },
+        { who: 'Misty', text: 'Woof!' },
+      ], () => { busy = false; tam.setMarker('mail'); go('tam'); });
+      game.waypoint(null);
+    } else if (step === 'tam' && near(tam.group.position, 1.9)) {
+      busy = true; tam.talk(7); tam.setMarker(null); sound.click();
+      shell.say([
+        { who: 'Old Tam', text: "A letter, for me?… Hah! The ninth bell's winch has seized, and Wren hasn't a clue." },
+        { who: 'Old Tam', text: "Take her this gear pin. Mind the causeway past the second bell post, it's broken. Jump it with Space, or swim round." },
+      ], () => { busy = false; wren.setMarker('mail'); go('wren'); });
+    } else if (step === 'wren' && !gangwayDown && !called && dp.x > -1.7 && dp.z > 31 && dp.z < 40 && dp.y > 0) {
+      go('gangway');
+    } else if (step === 'wren' && near(wren.group.position, 1.9)) {
+      busy = true; wren.talk(6); wren.setMarker(null); sound.click();
+      shell.say([
+        { who: 'Wren', text: "Tam's gear pin! The old wizard. Good girl, Misty." },
+        { who: 'Wren', text: 'Stand back now. Let us wake her up.' },
+      ], () => {
+        go('toll');
+        setTimeout(() => { ringNinth(); }, 900);
+        setTimeout(() => { go('done'); shell.complete('Message delivered!', 'Misty carried the letter and the gear pin across the foundry. The ninth bell rings again.'); }, 5200);
+      });
+    }
+    if (step === 'wren' && !jumpHinted && Math.abs(dp.x) < 1.6 && dp.z > GAP[0] - 5 && dp.z < GAP[0]) { jumpHinted = true; shell.toast('The causeway is broken. Press Space to jump!', 3200); }
+  });
+  go('start'); game.waypoint(ada.group.position);
 }

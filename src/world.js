@@ -13,6 +13,7 @@ import { sound } from './audio.js';
 export { addDetail, TEX, placeTree };
 
 export { LEVEL_ORDER };
+export const MISTY_GEAR = { type: 'scarf', color: '#d63b22', bag: '#a8672f' };
 export const nextLevel = (cur) => LEVEL_ORDER[(LEVEL_ORDER.indexOf(cur) + 1) % LEVEL_ORDER.length];
 export { THREE, makeRiverbedMaterial };
 
@@ -323,13 +324,25 @@ export function runLevel(cfg) {
     };
   }
 
-  const ctx = { scene, rnd, groundH, waterY, THREE, R, camera, sun, scatter: (...a) => scatter(scene, ...a), terrain: (o) => terrain(scene, o), forest: makeForest(scene, rnd), makeRiverbedMaterial };
+  // level hooks for quests: game.onBark(fn(pos)), game.onTick(fn(dt, t, dogPos)), game.waypoint(Vector3|null), game.dog
+  const hooks = { bark: [], tick: [], wp: null };
+  const camBlockers = []; // meshes the chase camera must not hide behind (levels add via game.blockCamera)
+  const game = {
+    onBark: (fn) => hooks.bark.push(fn), onTick: (fn) => hooks.tick.push(fn),
+    waypoint: (v) => { hooks.wp = v ? v.clone() : null; }, get dog() { return dog; },
+    get airborne() { return airY !== null; },
+    blockCamera: (...objs) => { objs.forEach((o) => o.updateMatrixWorld(true)); camBlockers.push(...objs); },
+  };
+  const ctx = { scene, rnd, groundH, waterY, THREE, R, camera, sun, game, scatter: (...a) => scatter(scene, ...a), terrain: (o) => terrain(scene, o), forest: makeForest(scene, rnd), makeRiverbedMaterial };
   const water = waterY !== null && cfg.water !== false ? makeWater(scene, { y: waterY, ...(cfg.waterOpts || { w: 400, d: 400 }) }) : null;
   const animated = cfg.build(ctx) || [];
 
   // ---- dogs ----
-  const dress = (breed) => createDog(cfg.playerGear !== undefined ? { breed, gear: cfg.playerGear } : breed);
-  let dog = dress(cfg.player || 'golden'); dog.setGround(groundH);
+  // the player is always Misty, the messenger: black lab, red scarf, leather saddlebag with a brass bell.
+  // (a level's old `player` breed comes along as a companion.) Number keys still swap breeds for fun.
+  const dress = (breed) => createDog({ breed, name: breed === 'lab' ? 'Misty' : undefined, gear: cfg.playerGear !== undefined ? cfg.playerGear : MISTY_GEAR });
+  let dog = dress('lab'); dog.setGround(groundH);
+  if (cfg.player && cfg.player !== 'lab' && !(cfg.buddies || []).includes(cfg.player)) cfg.buddies = [cfg.player, ...(cfg.buddies || [])];
   dog.group.position.set(cfg.start.x, groundH(cfg.start.x, cfg.start.z), cfg.start.z);
   scene.add(dog.group, dog.drops);
   const buddies = (cfg.buddies || []).map((b, i) => {
@@ -373,7 +386,7 @@ export function runLevel(cfg) {
   let ballState = 'idle', carrier = null; // idle | flying | down | carried
 
   const toast = (m) => shell.toast(m);
-  if (C.noun) shell.setGoal({ noun: C.noun, icon: C.icon, doneTitle: C.doneTitle, doneMsg: C.doneMsg, goalText: C.goalText });
+  if (C.noun) shell.setGoal({ noun: C.noun, icon: C.icon, doneTitle: C.doneTitle, doneMsg: C.doneMsg, goalText: C.goalText, optional: C.optional, allText: C.allText });
   shell.setTreats(0, TREATS); shell.setFetch(0);
 
   // ---- juice: gold sparkle bursts (treat pickups, splashes) and soft light beacons over each treat ----
@@ -408,11 +421,13 @@ export function runLevel(cfg) {
 
   // ---- input ----
   const keys = {};
-  help.textContent = `${cfg.name} · WASD/drag · Shift run · F fetch · B bark · E shake · C sit · L next level · 1-0 breeds${cfg.helpExtra ? ' · ' + cfg.helpExtra : ''}`;
+  help.textContent = `${cfg.name} · WASD/drag · Shift run · Space jump · F fetch · B bark · E shake · C sit · L next level · 1-0 breeds${cfg.helpExtra ? ' · ' + cfg.helpExtra : ''}`;
   addEventListener('keydown', (e) => {
     keys[e.code] = true;
     if (e.code === 'F3') { e.preventDefault(); hud.style.display = hud.style.display === 'block' ? 'none' : 'block'; }
     if (e.code === 'KeyE') { dog.shake(); sound.shake(); }
+    if (e.code === 'KeyB' && !e.repeat) hooks.bark.forEach((f) => f(dog.group.position));
+    if (e.code === 'Space' && !e.repeat) { e.preventDefault(); jump(); }
     if (e.code === 'KeyB' && !e.repeat) { sound.bark(dog.barkPitch || 1); dog.splash?.(); setTimeout(() => buddies.forEach((b, i) => setTimeout(() => sound.bark(1.15 + i * 0.1), i * 250)), 500); }
     if (e.code === 'KeyC') dog.setPose(dog.pose === 'sit' ? 'lie' : dog.pose === 'lie' ? 'auto' : 'sit');
     if (e.code === 'KeyF') throwBall();
@@ -470,10 +485,38 @@ export function runLevel(cfg) {
   }
 
   // swim if deeper than ~80% of leg height; wade otherwise
+  // ---- jumping (Space): a ballistic hop; the dog can clear gaps and land on anything below its paws ----
+  // walking off an edge is a fall (not a snap), with a short "coyote" window in which Space still jumps
+  let airY = null, vy = 0, coyote = 0, jumped = false, lastFloor = null;
+  function jump() {
+    if (dog.mode === 'swim' || shell.paused) return;
+    if (airY !== null && !(coyote > 0 && !jumped)) return;
+    const p = dog.group.position; if (airY === null) airY = groundH(p.x, p.z);
+    vy = 5.0 + Math.min(Math.abs(speed), 5) * 0.1; jumped = true; coyote = 0;
+    dog.setAirborne(true); sound.whoosh(); if (Math.abs(speed) < 0.5) speed = 0;
+  }
+  function stepAir(dt) {
+    const p = dog.group.position;
+    if (airY === null) { // start a fall when the ground drops away under a walking dog
+      const g = groundH(p.x, p.z);
+      if (lastFloor !== null && dog.mode !== 'swim' && g < lastFloor - 0.35) { airY = lastFloor; vy = 0; coyote = 0.2; jumped = false; dog.setAirborne(true); }
+      lastFloor = airY === null ? g : lastFloor;
+      if (airY === null) return;
+    }
+    coyote = Math.max(0, coyote - dt);
+    vy -= 13 * dt; airY += vy * dt;
+    const floor = Math.max(groundH(p.x, p.z), waterY ?? -1e9);
+    if (airY <= floor && vy < 0) { // land
+      const wet = waterY !== null && groundH(p.x, p.z) < waterY - 0.05;
+      airY = null; dog.setAirborne(false); lastFloor = groundH(p.x, p.z); jumped = false;
+      if (wet) { sound.splash(1); burstFx(tmp2.copy(p).setY(waterY + 0.1), 14, '#e8fbff', 2); ripple(p.x, p.z, 1.4); } else { sound.thud(); sound.step('dirt', 1.4); }
+    }
+  }
+
   function stepDog(d, dt, spd) {
-    const p = d.group.position, gy = groundH(p.x, p.z);
+    const p = d.group.position, gy = d === dog && airY !== null ? airY : groundH(p.x, p.z);
     const depth = waterY === null ? 0 : waterY - gy;
-    const swim = depth > 0.8 * (d === dog ? 0.66 : 0.6);
+    const swim = !(d === dog && airY !== null) && depth > 0.8 * (d === dog ? 0.66 : 0.6);
     waterline(d, depth, swim, dt);
     if (!swim && depth > 0.05) {
       d.wetten(dt * 0.6);
@@ -491,7 +534,13 @@ export function runLevel(cfg) {
     return swim;
   }
 
-  let stepDist = 0, camInit = false; const tmp2 = new THREE.Vector3();
+  let stepDist = 0, camInit = false, camBase = null; const tmp2 = new THREE.Vector3();
+  const camRay = new THREE.Raycaster(), camSide = new THREE.Vector3();
+  const wpMarker = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTexture((g, s) => { // a gold diamond: "go here"
+    g.translate(s / 2, s / 2); g.rotate(Math.PI / 4); g.fillStyle = '#b06f12'; g.fillRect(-s * 0.3, -s * 0.3, s * 0.6, s * 0.6);
+    g.fillStyle = '#f2b84a'; g.fillRect(-s * 0.24, -s * 0.24, s * 0.48, s * 0.48); g.fillStyle = '#fff3c4'; g.fillRect(-s * 0.24, -s * 0.24, s * 0.2, s * 0.2);
+  }, 64), transparent: true, depthTest: false }));
+  wpMarker.scale.set(0.45, 0.45, 1); wpMarker.renderOrder = 10; wpMarker.visible = false; scene.add(wpMarker);
   function tick() {
     requestAnimationFrame(tick);
     if (shell.paused) { clock.getDelta(); return; }
@@ -511,10 +560,12 @@ export function runLevel(cfg) {
     const p = dog.group.position;
     const nx = p.x + Math.sin(heading) * speed * dt, nz = p.z + Math.cos(heading) * speed * dt;
     // can't climb walls steeper than ~1:1 (keeps you off the bluff face)
-    const rise = groundH(nx, nz) - groundH(p.x, p.z);
-    if (inBounds(nx, nz) && rise < Math.abs(speed * dt) * 1.2 + 0.05) { p.x = nx; p.z = nz; } else speed *= 0.4;
+    const rise = groundH(nx, nz) - (airY !== null ? airY : groundH(p.x, p.z));
+    if (inBounds(nx, nz) && rise < Math.abs(speed * dt) * 1.2 + 0.05) { p.x = nx; p.z = nz; } else speed *= airY !== null ? 0.9 : 0.4;
     dog.group.rotation.y = heading;
+    stepAir(dt);
     stepDog(dog, dt, speed);
+    if (airY !== null) p.y = airY + dog.legH; // ride the arc (dog.update eases toward it; the jump wants it exact)
     rippleT += dt;
 
     // buddies: follow, wander, chase the ball
@@ -599,23 +650,47 @@ export function runLevel(cfg) {
     if (!st) {
       // chase camera, low like the paintings
       const ch = cfg.chase || {};
-      const base = ch.ground ? Math.max(groundH(p.x, p.z), waterY ?? -1e9) : Math.max(p.y, waterY ?? -1e9); // ground: heights measured from the ground, not the body
+      // ground: heights measured from the ground under the dog (held at take-off height while airborne), eased
+      const rawBase = ch.ground ? Math.max(airY !== null && lastFloor !== null ? lastFloor : groundH(p.x, p.z), waterY ?? -1e9) : Math.max(p.y, waterY ?? -1e9);
+      camBase = camBase === null ? rawBase : THREE.MathUtils.lerp(camBase, rawBase, 1 - Math.exp(-dt * 5));
+      const base = camBase;
       const back = ch.dist ?? 4.6, up = ch.height ?? 1.5, side = ch.side ?? 0, ahead = ch.ahead ?? 8;
       const o = THREE.MathUtils.degToRad(ch.orbit ?? 0);           // swing the camera round to the dog's right (3/4 rear view)
       const fx = Math.sin(heading), fz = Math.cos(heading), sx = -Math.cos(heading), sz = Math.sin(heading); // forward, dog's right
       camPos.set(p.x + (-fx * Math.cos(o) + sx * Math.sin(o)) * back + sx * side, base + up, p.z + (-fz * Math.cos(o) + sz * Math.sin(o)) * back + sz * side);
       if (groundH(camPos.x, camPos.z) + 0.6 > camPos.y) camPos.y = groundH(camPos.x, camPos.z) + 0.6;
       camLook.set(p.x + fx * ahead, base + (ch.lookH ?? 0.3), p.z + fz * ahead);
+      if (camBlockers.length) { // pull the camera in front of anything solid between it and the dog
+        // three rays (centre and ±0.35 m sideways at the camera end) so thin posts beside the line count too
+        const eye = tmp2.set(p.x, base + (ch.height ?? 1.5), p.z), len = eye.distanceTo(camPos);
+        let near = len;
+        for (const off of [0, -0.35, 0.35]) {
+          const end = tmp.copy(camPos).addScaledVector(camSide.set(Math.cos(heading), 0, -Math.sin(heading)), off);
+          camRay.ray.origin.copy(eye); camRay.ray.direction.subVectors(end, eye).normalize(); camRay.far = len;
+          const hit = camRay.intersectObjects(camBlockers, false)[0]; if (hit) near = Math.min(near, hit.distance - 0.35);
+        }
+        if (near < len) camPos.sub(eye).multiplyScalar(Math.max(0.6, near) / len).add(eye);
+      }
       if (!camInit || camera.position.distanceTo(camPos) > 12) { camera.position.copy(camPos); camInit = true; } // first frame / teleport: snap, don't swoop
       else camera.position.lerp(camPos, 1 - Math.exp(-dt * 4));
       camera.lookAt(camLook);
       sun.position.copy(p).add(tmp.set(...(cfg.sunDir || [-16, 34, 12]))); sun.target.position.copy(p);
     }
+    hooks.tick.forEach((f) => f(dt, t, p));
+    if (hooks.wp) {
+      wpMarker.visible = true; wpMarker.position.copy(hooks.wp); wpMarker.position.y += 2.7 + Math.sin(t * 3) * 0.12; wpMarker.material.rotation = Math.sin(t * 2) * 0.15;
+      const v = tmp.copy(hooks.wp).setY(hooks.wp.y + 1.2).project(camera), W = innerWidth, H = innerHeight;
+      const behind = v.z > 1, inside = !behind && Math.abs(v.x) < 0.92 && Math.abs(v.y) < 0.88;
+      let sx = v.x, sy = v.y; if (behind) { sx = -sx; sy = -Math.abs(sy) - 0.5; }
+      const k = 0.9 / Math.max(Math.abs(sx), Math.abs(sy), 1e-3);
+      if (!inside) { sx *= Math.min(1, k); sy *= Math.min(1, k); }
+      shell.waypoint((sx * 0.5 + 0.5) * W, (-sy * 0.5 + 0.5) * H, inside, Math.atan2(sx, sy));
+    } else { wpMarker.visible = false; shell.waypoint(null); }
     for (const d of [dog, ...buddies.map((b) => b.dog)]) { const dist = d.group.position.distanceTo(camera.position); d.setFurDetail(dist < 10 ? 24 : dist < 25 ? 12 : 6); }
     R.render(dt);
 
     if (hud.style.display === 'block') hud.textContent = `${(1 / dt).toFixed(0)} fps · ${dog.mode} · wet ${dog.wet.toFixed(2)} · gait ${OLD_GAIT ? 'old' : gaitFrameMs().toFixed(2) + 'ms'}`;
   }
   requestAnimationFrame(tick);
-  window.__game = { scene, camera, R, get dog() { return dog; }, buddies, keys, throwBall, setHeading: (h) => (heading = h) };
+  window.__game = { scene, camera, R, get dog() { return dog; }, buddies, keys, throwBall, jump, game, setHeading: (h) => (heading = h) };
 }

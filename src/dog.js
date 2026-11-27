@@ -303,11 +303,14 @@ export function createDog(opts = {}) {
 
   let t = Math.random() * 10, gait = 0, splashT = 0, shakeT = 0, wet = 0, landTime = 0;
   let prevY = 0, prevVy = 0, mode = 'swim', mouthOpen = 0, idle = 0, blinkT = 2;
+  let airborne = false;
   let poseMode = 'auto', pose = 'stand', sitB = 0, lieB = 0, sniffing = false, sniffB = 0;
   const wagBase = tailRoot.rotation.x;
 
   const api = {
-    group, drops, breed: key, name: B.name,
+    group, drops, breed: key, name: opts.name || B.name, legH: B.legH,
+    /** airborne (jumping): planted-paw IK fades out and the legs tuck/stretch in the running sine pose */
+    setAirborne(b) { airborne = b; },
     get wet() { return wet; },
     get mode() { return mode; },
     splash() { splashT = 0.6; },
@@ -364,7 +367,7 @@ export function createDog(opts = {}) {
         rig.rotation.x = Math.sin(gait * 2) * 0.03 * run;
         // planted paws + IK over the sine pose (fades out while sitting/lying; ?gait=old disables)
         const ground = groundFn || (() => groundY);
-        planted.update(dt, speed, ground, 1 - Math.min(1, (sitB + lieB) * 1.5), sitB + lieB > 0.1 || poseMode === 'sit' || poseMode === 'lie');
+        planted.update(dt, speed, ground, airborne ? 0 : 1 - Math.min(1, (sitB + lieB) * 1.5), sitB + lieB > 0.1 || poseMode === 'sit' || poseMode === 'lie');
         wagSpeed = 8 + run * 6; wagAmp = 0.55; tailLift = 0.15;
         tongue.visible = true;
         mouthOpen = 0.32 + run * 0.12 + Math.sin(t * 9) * 0.05; // panting

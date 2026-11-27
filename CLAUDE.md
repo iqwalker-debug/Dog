@@ -108,6 +108,18 @@
   under the water. Calibration lesson: read the painting's eye level from where the far waterline meets the wall, then
   test the water's far edge against it in a screenshot; two guesses were wrong before the third fit.
 
+## Game concept (Ian, step 16)
+You are **Misty**, a messenger dog (black lab, red scarf, leather saddlebag with a brass bell). Levels are errands:
+carry messages and parcels between villagers, solve small problems, navigate obstacles (swim, jump gaps, bark to get
+help). Misty is the player in every world.js level (a level's old `player` breed joins as a companion).
+- Engine (world.js): Space jump (falls off edges, 0.2 s coyote jump, lands on anything below the paws), `ctx.game` hooks for
+  levels: `onBark(fn)`, `onTick(fn)`, `waypoint(v)`, `blockCamera(...meshes)` (chase camera pulls in when they block it).
+- `src/npc.js` `makeVillager({...})`: capsule villagers that watch Misty, wave, gesture while talking, marker `!` / `mail`.
+- shell: `say([{who, text}], onDone)` typed dialogue (Enter skips, non-blocking), `setObjective(text, carry)`,
+  `waypoint()` edge arrow, `complete(title, msg)`. Optional collectibles: `collect.optional`.
+- Foundry errand: Ada (letter) → swim to Old Tam's ledge → gear pin → jump the broken causeway (or swim round) → bark at
+  the signal bell → Wren lowers the gangway → deliver → the ninth bell rings. Bells are optional.
+
 ## Brief
 Build a 3D dog-adventure game in Three.js (Vite + TypeScript) whose every frame
 looks like a hand-painted watercolor/gouache illustration of Austin, TX in summer.
