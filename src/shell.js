@@ -332,8 +332,8 @@ export const shell = {
   },
   get talking() { return dlg.on; },
   /** objective card: text, and what Misty carries (null = nothing) */
-  setObjective(text, carry = null) {
-    const o = $('#objective'); o.style.display = text ? 'block' : 'none';
+  setObjective(text, carry = null, label = 'Errand') {
+    const o = $('#objective'); o.style.display = text ? 'block' : 'none'; $('#objective .lbl').textContent = label;
     $('#objective .txt').textContent = text || ''; $('#objective .carry').textContent = carry ? `In the saddlebag: ${carry}` : '';
     o.classList.remove('flash'); void o.offsetWidth; o.classList.add('flash');
     if (text) sound.open();

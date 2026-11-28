@@ -2,8 +2,8 @@
 // A stone causeway with rope rails runs through a flooded brick foundry under an iron-and-glass vault: waterwheels
 // and falls in the arches on the left, a giant cracked verdigris bell in a timber frame and a lit workshop on the
 // right, an aqueduct and a hill town beyond.
-// Misty's errand: Ada's letter to Old Tam across the water, Tam's gear pin over the broken causeway, a bark at the
-// signal bell to get the gangway lowered, and Wren frees the winch so the ninth bell rings. The 8 small bells are optional.
+// Misty's errands (one obstacle each): Ada's letter to Old Tam (swim), Tam's gear pin to Bo (jump the broken causeway),
+// Bo's oiled pin to Wren (bark for the gangway), and the news back to Ada before the bell falls silent. Bells are optional.
 // Camera per the brief: 2.1 m chase, 65° horizontal lens. The black lab canters (gait.js canter, 0.67 s cycle).
 import { runLevel, THREE, seeded, softTexture, makeRiverbedMaterial, addDetail, TEX, grassTuftGeometry, swayMaterial, mergeStatic } from '../world.js';
 import { sound } from '../audio.js';
@@ -502,70 +502,85 @@ function buildErrand({ scene, game, stone, wood, darkWood, iron, anim }) {
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.3), new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.9 })); sign.position.set(0, 1.25, -0.09); sign.rotation.y = Math.PI; spost.add(sign);
   let sigSwing = 0;
 
-  // ---- the errand: a small state machine ----
-  const STEPS = {
-    start: { obj: "Collect the post from Ada", carry: null, wp: () => ada.group.position },
-    tam: { obj: "Deliver Ada's letter to Old Tam at the waterwheel", carry: 'a letter for Old Tam', wp: () => tam.group.position },
-    wren: { obj: 'Bring the gear pin to Wren at the great bell', carry: 'a brass gear pin', wp: () => wren.group.position },
-    gangway: { obj: "The gangway is up. Bark (B) at the signal bell so Wren hears you", carry: 'a brass gear pin', wp: () => sig },
-    toll: { obj: 'Listen…', carry: null, wp: () => null },
-    done: { obj: null, carry: null, wp: () => null },
-  };
-  let step = 'start', busy = false, jumpHinted = false, called = false; const born = performance.now();
-  const go = (k) => { step = k; const S = STEPS[k]; shell.setObjective(S.obj, S.carry); game.waypoint(S.wp()); };
+  // Bo the ferryman waits at the far landing
+  const bo = makeVillager({ name: 'Bo', top: '#2f5d6e', apron: null, bottoms: '#3b3328', hair: '#b07a4a', beard: true, hat: 'straw', hatColor: '#d9b46a', height: 1.04 });
+  bo.group.position.copy(V(-3.0, 69.5)); bo.group.rotation.y = Math.PI; bo.group.userData.dynamic = true; scene.add(bo.group);
+  const people = [ada, tam, wren, bo];
+
+  // ---- the errands: each recipient's lines hand Misty the next message (one obstacle per errand) ----
+  const ERRANDS = [
+    { to: tam, item: 'a letter for Old Tam', obj: "Deliver Ada's letter to Old Tam at the waterwheel (swim across)",
+      lines: [{ who: 'Old Tam', text: "A letter from Ada? Hah! She says the ninth bell's winch has seized." },
+        { who: 'Old Tam', text: "This gear pin needs Bo's oil first. Bo keeps the ferry at the far landing. The causeway's broken past the second bell post, so jump it with Space." }] },
+    { to: bo, item: 'a brass gear pin', obj: 'Take the gear pin to Bo the ferryman at the far landing (jump the broken causeway)',
+      lines: [{ who: 'Bo', text: 'From Tam? A drop of oil… there. Good as new.' },
+        { who: 'Bo', text: "Now get it to Wren at the great bell. Her gangway's up, so you'll have to make some noise." }] },
+    { to: wren, item: 'the oiled gear pin', obj: 'Bring the oiled pin to Wren at the great bell',
+      lines: [{ who: 'Wren', text: "The pin, oiled and all! Good girl, Misty." },
+        { who: 'Wren', text: 'Stand back… there she goes! Quick, run and tell Ada before the ninth bell falls silent!' }] },
+    { to: ada, item: 'news: the ninth bell is fixed', obj: 'Run and tell Ada the bell is fixed',
+      lines: [{ who: 'Ada', text: 'The ninth bell! I heard it from here. You did it, Misty.' }] },
+  ];
+  let errand = -1, busy = false, jumpHinted = -1, called = false; const born = performance.now();
   const near = (v, r) => { const p = game.dog.group.position; return Math.hypot(p.x - v.x, p.z - v.z) < r; };
-  ada.setMarker('!');
+  const label = () => `Errand ${errand + 1} of ${ERRANDS.length}`;
+  function startErrand(i) {
+    errand = i; const E = ERRANDS[i];
+    shell.setObjective(E.obj, E.item, label()); game.waypoint(E.to.group.position); E.to.setMarker('mail');
+  }
+  function gangwayHint() { shell.setObjective('The gangway is up. Bark (B) at the signal bell so Wren hears you', ERRANDS[2].item, label()); game.waypoint(sig); }
+  shell.setObjective('Collect the post from Ada', null, 'Errand 1 of 4'); game.waypoint(ada.group.position); ada.setMarker('!');
 
   game.onBark((p) => {
     if (Math.hypot(p.x - sig.x, p.z - sig.z) > 4) return;
     sigSwing = 1; sound.bell(1, 1.6);
     if (gangwayDown) return;
-    if (step === 'gangway' || step === 'wren') {
-      wren.wave(); wren.talk(3);
-      shell.say([{ who: 'Wren', text: "Who's that barking over there?… Misty! Hold on, I'll drop the gangway." }], () => {});
-      called = true; setTimeout(() => { gangTarget = 0; sound.thud(); }, 1200);
-      go('wren');
-    } else if (step === 'start' || step === 'tam') {
-      shell.say([{ who: 'Wren', text: 'Nothing for me yet, pup? Off you go, then!' }]);
-    }
+    if (errand === 2) {
+      wren.wave(); wren.talk(3); called = true;
+      shell.say([{ who: 'Wren', text: "Who's that barking over there?… Misty! Hold on, I'll drop the gangway." }]);
+      setTimeout(() => { gangTarget = 0; sound.thud(); }, 1200);
+      startErrand(2);
+    } else shell.say([{ who: 'Wren', text: 'Nothing for me yet, pup? Off you go, then!' }]);
   });
 
   game.onTick((dt, t) => {
     const dp = game.dog.group.position;
-    [ada, tam, wren].forEach((v) => v.update(dt, t, dp));
+    people.forEach((v) => v.update(dt, t, dp));
     // gangway animation; it becomes walkable once it is flat
     gangA = THREE.MathUtils.lerp(gangA, gangTarget, 1 - Math.exp(-dt * 2.2)); hinge.rotation.z = gangA;
     if (!gangwayDown && gangTarget === 0 && gangA < 0.05) { gangwayDown = true; sound.thud(); }
     sigSwing = Math.max(0, sigSwing - dt * 0.5); spiv.rotation.x = Math.sin(t * 8) * 0.5 * sigSwing;
-    if (busy || shell.talking && step !== 'gangway' && step !== 'wren') return;
-    if (step === 'start' && (performance.now() - born > 4200 || near(ada.group.position, 2.2))) {
-      busy = true; ada.talk(6); ada.setMarker(null);
-      shell.say([
-        { who: 'Ada', text: "Misty! Thank goodness you're here. This letter must reach Old Tam at the waterwheel today." },
-        { who: 'Ada', text: "His ledge is across the water. Swim over and climb the stone steps by the wheel." },
-        { who: 'Misty', text: 'Woof!' },
-      ], () => { busy = false; tam.setMarker('mail'); go('tam'); });
-      game.waypoint(null);
-    } else if (step === 'tam' && near(tam.group.position, 1.9)) {
-      busy = true; tam.talk(7); tam.setMarker(null); sound.click();
-      shell.say([
-        { who: 'Old Tam', text: "A letter, for me?… Hah! The ninth bell's winch has seized, and Wren hasn't a clue." },
-        { who: 'Old Tam', text: "Take her this gear pin. Mind the causeway past the second bell post, it's broken. Jump it with Space, or swim round." },
-      ], () => { busy = false; wren.setMarker('mail'); go('wren'); });
-    } else if (step === 'wren' && !gangwayDown && !called && dp.x > -1.7 && dp.z > 31 && dp.z < 40 && dp.y > 0) {
-      go('gangway');
-    } else if (step === 'wren' && near(wren.group.position, 1.9)) {
-      busy = true; wren.talk(6); wren.setMarker(null); sound.click();
-      shell.say([
-        { who: 'Wren', text: "Tam's gear pin! The old wizard. Good girl, Misty." },
-        { who: 'Wren', text: 'Stand back now. Let us wake her up.' },
-      ], () => {
-        go('toll');
-        setTimeout(() => { ringNinth(); }, 900);
-        setTimeout(() => { go('done'); shell.complete('Message delivered!', 'Misty carried the letter and the gear pin across the foundry. The ninth bell rings again.'); }, 5200);
+    if (busy || errand >= ERRANDS.length) return;
+    if (errand === -1) { // Ada hands over the first letter
+      if (performance.now() - born > 4200 || near(ada.group.position, 2.2)) {
+        busy = true; ada.talk(6); ada.setMarker(null); game.waypoint(null);
+        shell.say([
+          { who: 'Ada', text: "Misty! Thank goodness you're here. This letter must reach Old Tam at the waterwheel today." },
+          { who: 'Ada', text: 'His ledge is across the water. Swim over and climb the stone steps by the wheel.' },
+          { who: 'Misty', text: 'Woof!' },
+        ], () => { busy = false; startErrand(0); });
+      }
+      return;
+    }
+    const E = ERRANDS[errand];
+    if (errand === 2 && !gangwayDown && !called && dp.x > -1.7 && dp.z > 31 && dp.z < 40 && dp.y > 0) { called = true; gangwayHint(); }
+    // jump hint as Misty nears the break, from either side
+    if ((errand === 1 || errand === 3) && jumpHinted !== errand && Math.abs(dp.x) < 1.6
+      && (errand === 1 ? dp.z > GAP[0] - 5 && dp.z < GAP[0] : dp.z < GAP[1] + 5 && dp.z > GAP[1])) {
+      jumpHinted = errand; shell.toast('The causeway is broken. Press Space to jump!', 3200);
+    }
+    if (near(E.to.group.position, 1.9)) {
+      busy = true; E.to.talk(6); E.to.setMarker(null); sound.click(); game.waypoint(null);
+      shell.say(E.lines, () => {
+        busy = false;
+        if (errand === 2) { setTimeout(() => ringNinth(), 300); startErrand(3); return; }
+        if (errand === ERRANDS.length - 1) {
+          shell.setObjective(null); errand = ERRANDS.length; busy = true;
+          shell.complete('Message delivered!', 'Four errands, one good dog. The ninth bell rings across the foundry again.');
+          return;
+        }
+        startErrand(errand + 1);
       });
     }
-    if (step === 'wren' && !jumpHinted && Math.abs(dp.x) < 1.6 && dp.z > GAP[0] - 5 && dp.z < GAP[0]) { jumpHinted = true; shell.toast('The causeway is broken. Press Space to jump!', 3200); }
   });
-  go('start'); game.waypoint(ada.group.position);
 }
