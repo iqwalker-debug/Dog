@@ -541,15 +541,46 @@ export function runLevel(cfg) {
     g.fillStyle = '#f2b84a'; g.fillRect(-s * 0.24, -s * 0.24, s * 0.48, s * 0.48); g.fillStyle = '#fff3c4'; g.fillRect(-s * 0.24, -s * 0.24, s * 0.2, s * 0.2);
   }, 64), transparent: true, depthTest: false }));
   wpMarker.scale.set(0.45, 0.45, 1); wpMarker.renderOrder = 10; wpMarker.visible = false; scene.add(wpMarker);
-  function tick() {
+  // ---- ?bench: a fixed 20 s run (after 3 s warm-up); records every frame's interval and the CPU time of tick ----
+  const BENCH = new URLSearchParams(location.search).has('bench');
+  const bench = BENCH ? { t: 0, frames: [], cpu: [], calls: 0, tris: 0, done: false } : null;
+  if (BENCH) { R.lockScale(); R.renderer.info.autoReset = false; }
+  let lastNow = 0;
+  function benchDrive(dt) { // steering program: causeway, into the water toward the arcade, back across toward the bell
+    bench.t += dt; const bt = bench.t - 3;
+    keys.KeyW = bt < 20; heading = bt < 5 ? 0 : bt < 10 ? 1.0 : bt < 15 ? 2.5 : -1.5;
+  }
+  function benchRecord(now, cpuMs) {
+    const bt = bench.t - 3; if (bench.done || bt < 0) return;
+    if (lastNow) { bench.frames.push(now - lastNow); bench.cpu.push(cpuMs); }
+    bench.calls = Math.max(bench.calls, R.renderer.info.render.calls); bench.tris = Math.max(bench.tris, R.renderer.info.render.triangles);
+    if (bt >= 20) {
+      bench.done = true;
+      const pct = (a, q) => { const b = [...a].sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(b.length * q))]; };
+      const f = bench.frames, c = bench.cpu;
+      const res = { level: cfg.id, frames: f.length, wallSec: +(f.reduce((a, b) => a + b, 0) / 1000).toFixed(1),
+        frameMsMedian: +pct(f, 0.5).toFixed(2), frameMsP95: +pct(f, 0.95).toFixed(2), over16_7ms: +(f.filter((x) => x > 16.7).length / f.length * 100).toFixed(1) + '%',
+        fpsAvg: +(f.length / (f.reduce((a, b) => a + b, 0) / 1000)).toFixed(1), cpuMsMedian: +pct(c, 0.5).toFixed(2), cpuMsP95: +pct(c, 0.95).toFixed(2),
+        drawCallsMax: bench.calls, trianglesMax: bench.tris, renderScale: R.scale, canvas: `${R.renderer.domElement.width}x${R.renderer.domElement.height}`,
+        gpu: (() => { try { const gl = R.renderer.getContext(), d = gl.getExtension('WEBGL_debug_renderer_info'); return d ? gl.getParameter(d.UNMASKED_RENDERER_WEBGL) : 'unknown'; } catch { return 'unknown'; } })() };
+      window.__bench = res; console.log('BENCH', JSON.stringify(res));
+      const el = document.createElement('pre'); el.textContent = 'BENCH RESULT (copy this)\n' + JSON.stringify(res, null, 1);
+      el.style.cssText = 'position:fixed;top:60px;right:14px;z-index:50;background:#f7ecd4;color:#3b2a1a;padding:12px 16px;border-radius:12px;font:13px/1.35 ui-monospace,monospace;user-select:text;box-shadow:0 6px 20px #0004';
+      document.body.appendChild(el);
+    }
+  }
+
+  function tick(now = performance.now()) {
     requestAnimationFrame(tick);
     if (shell.paused) { clock.getDelta(); return; }
+    const cpu0 = performance.now(); if (BENCH) R.renderer.info.reset();
     const dt = Math.min(clock.getDelta(), 0.05); t += dt;
     water && (water.uniforms.uTime.value = t);
     updateTrees(t); wind.uTime.value = t;
     animated.forEach((a) => a(t, dt));
 
     // player
+    if (BENCH && !bench.done) benchDrive(dt);
     let turn = (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0);
     let thrust = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 0.5 : 0);
     if (drag) { turn = THREE.MathUtils.clamp(-drag.dx / 120, -1, 1); thrust = THREE.MathUtils.clamp(-drag.dy / 120 + 0.6, -0.5, 1); }
@@ -688,6 +719,7 @@ export function runLevel(cfg) {
     } else { wpMarker.visible = false; shell.waypoint(null); }
     for (const d of [dog, ...buddies.map((b) => b.dog)]) { const dist = d.group.position.distanceTo(camera.position); d.setFurDetail(dist < 10 ? 24 : dist < 25 ? 12 : 6); }
     R.render(dt);
+    if (BENCH) { benchRecord(now, performance.now() - cpu0); lastNow = now; }
 
     if (hud.style.display === 'block') hud.textContent = `${(1 / dt).toFixed(0)} fps · ${dog.mode} · wet ${dog.wet.toFixed(2)} · gait ${OLD_GAIT ? 'old' : gaitFrameMs().toFixed(2) + 'ms'}`;
   }

@@ -154,6 +154,7 @@ export function createPainterlyRenderer(canvas) {
   // Higher settings are opt-in: ?scale=… forces a scale, ?ao=1 turns AO back on.
   const PHONE = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820;
   const maxScale = PHONE ? 0.75 : 1.0;
+  let locked = false; // ?bench holds the scale still so runs compare
   let scale = forced > 0 ? forced : PHONE ? 0.5 : 0.75; // internal render scale; paint filter hides upscaling
   const composer = new EffectComposer(renderer);
   const painterly = new ShaderPass(PainterlyShader);
@@ -191,7 +192,7 @@ export function createPainterlyRenderer(canvas) {
     painterly.uniforms.time.value += dt;
     composer.render(dt);
     acc += dt; frames++;
-    if (acc > 1.0 && !(forced > 0)) {
+    if (acc > 1.0 && !(forced > 0) && !locked) {
       const fps = frames / acc;
       if (fps < 57 && scale > 0.5) { scale -= 0.05; resize(); }
       else if (fps > 59.5 && scale < maxScale) { scale += 0.05; resize(); }
@@ -199,5 +200,5 @@ export function createPainterlyRenderer(canvas) {
     }
   }
 
-  return { renderer, composer, painterly, setup, render, resize, get scale() { return scale; }, phone: PHONE };
+  return { renderer, composer, painterly, setup, render, resize, get scale() { return scale; }, phone: PHONE, lockScale() { locked = true; } };
 }
