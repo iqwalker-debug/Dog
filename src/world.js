@@ -488,15 +488,17 @@ export function runLevel(cfg) {
   // ---- jumping (Space): a ballistic hop; the dog can clear gaps and land on anything below its paws ----
   // walking off an edge is a fall (not a snap), with a short "coyote" window in which Space still jumps
   let airY = null, vy = 0, coyote = 0, jumped = false, lastFloor = null;
+  let jumpBuffer = 0, landDip = 0, squash = 0;
   function jump() {
-    if (dog.mode === 'swim' || shell.paused) return;
-    if (airY !== null && !(coyote > 0 && !jumped)) return;
+    if (shell.paused) return;
+    if (dog.mode === 'swim' || (airY !== null && !(coyote > 0 && !jumped))) { jumpBuffer = 0.15; return; } // remember a slightly early press
     const p = dog.group.position; if (airY === null) airY = groundH(p.x, p.z);
     vy = 5.0 + Math.min(Math.abs(speed), 5) * 0.1; jumped = true; coyote = 0;
     dog.setAirborne(true); sound.whoosh(); if (Math.abs(speed) < 0.5) speed = 0;
   }
   function stepAir(dt) {
     const p = dog.group.position;
+    jumpBuffer = Math.max(0, jumpBuffer - dt); // an early press counts for 0.15 s, then is forgotten
     if (airY === null) { // start a fall when the ground drops away under a walking dog
       const g = groundH(p.x, p.z);
       if (lastFloor !== null && dog.mode !== 'swim' && g < lastFloor - 0.35) { airY = lastFloor; vy = 0; coyote = 0.2; jumped = false; dog.setAirborne(true); }
@@ -509,6 +511,8 @@ export function runLevel(cfg) {
     if (airY <= floor && vy < 0) { // land
       const wet = waterY !== null && groundH(p.x, p.z) < waterY - 0.05;
       airY = null; dog.setAirborne(false); lastFloor = groundH(p.x, p.z); jumped = false;
+      if (!wet) { landDip = Math.min(1, -vy / 6); squash = 1; burstFx(tmp2.copy(p).setY(groundH(p.x, p.z) + 0.05), 8, '#d9c3a0', 0.6); }
+      if (jumpBuffer > 0 && !wet) { jumpBuffer = 0; jump(); return; } // buffered press: jump again on touchdown
       if (wet) { sound.splash(1); burstFx(tmp2.copy(p).setY(waterY + 0.1), 14, '#e8fbff', 2); ripple(p.x, p.z, 1.4); } else { sound.thud(); sound.step('dirt', 1.4); }
     }
   }
@@ -586,8 +590,10 @@ export function runLevel(cfg) {
     if (drag) { turn = THREE.MathUtils.clamp(-drag.dx / 120, -1, 1); thrust = THREE.MathUtils.clamp(-drag.dy / 120 + 0.6, -0.5, 1); }
     const swimming = dog.mode === 'swim';
     const top = swimming ? 2.6 : keys.ShiftLeft || keys.ShiftRight ? (cfg.speeds?.run ?? 7) : (cfg.speeds?.walk ?? 3.2);
-    heading += turn * dt * 2;
-    speed = THREE.MathUtils.lerp(speed, thrust * top, 1 - Math.exp(-dt * (swimming ? 2 : 4)));
+    heading += turn * dt * (swimming ? 2.2 : 2.8);
+    // responsive on land (≈0.19 s to 90% speed, ≈0.26 s to stop), heavier in water
+    const want = thrust * top, gaining = Math.abs(want) > Math.abs(speed);
+    speed = THREE.MathUtils.lerp(speed, want, 1 - Math.exp(-dt * (swimming ? 4 : gaining ? 12 : 9)));
     const p = dog.group.position;
     const nx = p.x + Math.sin(heading) * speed * dt, nz = p.z + Math.cos(heading) * speed * dt;
     // can't climb walls steeper than ~1:1 (keeps you off the bluff face)
@@ -597,6 +603,8 @@ export function runLevel(cfg) {
     stepAir(dt);
     stepDog(dog, dt, speed);
     if (airY !== null) p.y = airY + dog.legH; // ride the arc (dog.update eases toward it; the jump wants it exact)
+    if (squash > 0) { squash = Math.max(0, squash - dt * 6); const k = Math.sin(squash * Math.PI) * 0.08; dog.group.scale.set(1 + k * 0.5, 1 - k, 1 + k * 0.5); }
+    else if (dog.group.scale.y !== 1) dog.group.scale.set(1, 1, 1);
     rippleT += dt;
 
     // buddies: follow, wander, chase the ball
@@ -703,7 +711,8 @@ export function runLevel(cfg) {
         if (near < len) camPos.sub(eye).multiplyScalar(Math.max(0.6, near) / len).add(eye);
       }
       if (!camInit || camera.position.distanceTo(camPos) > 12) { camera.position.copy(camPos); camInit = true; } // first frame / teleport: snap, don't swoop
-      else camera.position.lerp(camPos, 1 - Math.exp(-dt * 4));
+      else camera.position.lerp(camPos, 1 - Math.exp(-dt * 7));
+      if (landDip > 0) { camera.position.y -= landDip * 0.12; landDip = Math.max(0, landDip - dt * 5); } // small dip on landing
       camera.lookAt(camLook);
       sun.position.copy(p).add(tmp.set(...(cfg.sunDir || [-16, 34, 12]))); sun.target.position.copy(p);
     }
@@ -724,5 +733,5 @@ export function runLevel(cfg) {
     if (hud.style.display === 'block') hud.textContent = `${(1 / dt).toFixed(0)} fps · ${dog.mode} · wet ${dog.wet.toFixed(2)} · gait ${OLD_GAIT ? 'old' : gaitFrameMs().toFixed(2) + 'ms'}`;
   }
   requestAnimationFrame(tick);
-  window.__game = { scene, camera, R, get dog() { return dog; }, buddies, keys, throwBall, jump, game, setHeading: (h) => (heading = h) };
+  window.__game = { scene, camera, R, get dog() { return dog; }, get speed() { return speed; }, get simT() { return t; }, buddies, keys, throwBall, jump, game, setHeading: (h) => (heading = h) };
 }
