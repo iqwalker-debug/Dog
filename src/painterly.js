@@ -150,13 +150,18 @@ export function createPainterlyRenderer(canvas) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const forced = parseFloat(new URLSearchParams(location.search).get('scale'));
-  let scale = forced > 0 ? forced : 0.75; // internal render scale; paint filter hides upscaling
+  // phones start on a light preset: half internal resolution, capped at 0.75, ambient occlusion off.
+  // Higher settings are opt-in: ?scale=… forces a scale, ?ao=1 turns AO back on.
+  const PHONE = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820;
+  const maxScale = PHONE ? 0.75 : 1.0;
+  let scale = forced > 0 ? forced : PHONE ? 0.5 : 0.75; // internal render scale; paint filter hides upscaling
   const composer = new EffectComposer(renderer);
   const painterly = new ShaderPass(PainterlyShader);
 
   function setup(scene, camera) {
     composer.passes.length = 0;
-    const useAO = new URLSearchParams(location.search).get('ao') !== '0'; // ?ao=0 turns it off
+    const aoParam = new URLSearchParams(location.search).get('ao');
+    const useAO = PHONE ? aoParam === '1' : aoParam !== '0'; // ?ao=0 turns it off (phones: off unless ?ao=1)
     if (useAO) {
       const ao = new N8AOPass(scene, camera, Math.max(1, innerWidth), Math.max(1, innerHeight));
       Object.assign(ao.configuration, { aoRadius: 1.6, distanceFalloff: 1.0, intensity: 2.6, gammaCorrection: false, halfRes: true });
@@ -189,10 +194,10 @@ export function createPainterlyRenderer(canvas) {
     if (acc > 1.0 && !(forced > 0)) {
       const fps = frames / acc;
       if (fps < 57 && scale > 0.5) { scale -= 0.05; resize(); }
-      else if (fps > 59.5 && scale < 1.0) { scale += 0.05; resize(); }
+      else if (fps > 59.5 && scale < maxScale) { scale += 0.05; resize(); }
       acc = 0; frames = 0;
     }
   }
 
-  return { renderer, composer, painterly, setup, render, resize };
+  return { renderer, composer, painterly, setup, render, resize, get scale() { return scale; }, phone: PHONE };
 }
