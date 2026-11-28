@@ -30,7 +30,7 @@ export const PainterlyShader = {
     uniform sampler2D tDiffuse; uniform vec2 resolution; uniform float time, saturation, glint, bleed;
     varying vec2 vUv;
     ${NOISE}
-    const int R = 4; // brush size; 3 = sharper/faster, 5-6 = more painted/slower
+    const int R = 3; // brush size (brief: 3 below 0.8 render scale); 49 taps instead of 81
 
     vec3 kuwahara(vec2 uv, vec2 px){
       vec3 m0=vec3(0),m1=vec3(0),m2=vec3(0),m3=vec3(0);
@@ -47,9 +47,9 @@ export const PainterlyShader = {
       m0/=n; m1/=n; m2/=n; m3/=n;
       vec3 v0=abs(s0/n-m0*m0), v1=abs(s1/n-m1*m1), v2=abs(s2/n-m2*m2), v3=abs(s3/n-m3*m3);
       float a=v0.r+v0.g+v0.b, b=v1.r+v1.g+v1.b, c=v2.r+v2.g+v2.b, d=v3.r+v3.g+v3.b;
-      vec3 col = m0; float best = a;
-      if(b<best){best=b;col=m1;} if(c<best){best=c;col=m2;} if(d<best){col=m3;}
-      return col;
+      // weight sectors by smoothness instead of picking one: soft brush edges, no square blocks
+      vec4 w = 1.0 / (1.0 + pow(vec4(a,b,c,d) * 100.0, vec4(8.0)));
+      return (m0*w.x + m1*w.y + m2*w.z + m3*w.w) / (w.x+w.y+w.z+w.w);
     }
 
     float luma(vec3 c){ return dot(c, vec3(0.299,0.587,0.114)); }
@@ -58,7 +58,7 @@ export const PainterlyShader = {
       vec2 px = 1.0/resolution;
       // wobble UVs slightly so strokes feel hand-made
       vec2 wob = (vec2(noise(vUv*resolution*0.02), noise(vUv*resolution*0.02+7.0))-0.5)*px*2.0;
-      vec3 col = kuwahara(vUv + wob, px);
+      vec3 col = mix(kuwahara(vUv + wob, px), texture2D(tDiffuse, vUv).rgb, 0.2); // keep a little of the detail under the strokes
 
       // pigment pooling at edges (watercolor darkening)
       vec3 gx = texture2D(tDiffuse, vUv+vec2(px.x,0.)).rgb - texture2D(tDiffuse, vUv-vec2(px.x,0.)).rgb;

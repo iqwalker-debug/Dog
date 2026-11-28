@@ -168,7 +168,7 @@ runLevel({
   id: 'foundry', name: 'The Ninth Bell', seed: 9,
   helpExtra: 'Enter = next line',
   fog: ['#bcd9df', 35, 270], sky: ['#a9d4ee', '#2f7fd0'], skyTint: '#d7ecff', groundTint: '#8a6a48', hemi: 0.55,
-  sunColor: '#ffe6bd', sunIntensity: 3.6, sunDir: [16, 30, 6],
+  sunColor: '#ffdca6', sunIntensity: 3.9, sunDir: [16, 30, 6],
   groundH, waterY: 0,
   waterOpts: { w: 60, d: 110, cx: -2, cz: 30, color: '#279c97', clear: 0.42, opacity: 0.55 },
   bounds: { x0: -15.5, x1: WALL_X - 0.2, z0: Z0 + 0.5, z1: Z1 - 0.5 },
@@ -332,7 +332,7 @@ function buildFoundry({ scene, terrain, scatter, forest, rnd: Rn, R: renderer, c
   for (let z = Z0; z <= Z1; z += 3.5) { const r = new THREE.Mesh(ribGeo, iron); r.position.z = z; r.castShadow = true; vault.add(r); }
   for (let k = 0.04; k < 1; k += 0.08) { // purlins along z
     const p = arc(k), pur = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, deckLen, 4).rotateX(Math.PI / 2), iron);
-    pur.position.set(p.x, p.y, (Z0 + Z1) / 2); pur.castShadow = true; vault.add(pur);
+    pur.position.set(p.x, p.y, (Z0 + Z1) / 2); pur.castShadow = false; vault.add(pur); // long purlins would stripe the whole causeway
   }
   // glazing: a faint glass skin (no shadow)
   const skinPts = []; for (let i = 0; i <= 24; i++) { const p = arc(i / 24); skinPts.push(new THREE.Vector2(p.x, p.y)); }
@@ -350,7 +350,7 @@ function buildFoundry({ scene, terrain, scatter, forest, rnd: Rn, R: renderer, c
   // vine canopy growing over the glass: alpha-cut leaf clusters, seen from below and casting the leafy dapple
   const vineTex = tex((g, sz) => {
     g.clearRect(0, 0, sz, sz);
-    for (let c = 0; c < 9; c++) { // clusters of leaves, denser in some patches than others
+    for (let c = 0; c < 15; c++) { // clusters of leaves, denser in some patches than others
       const cx = Math.random() * sz, cy = Math.random() * sz, r = sz * (0.04 + Math.random() * 0.1);
       for (let i = 0; i < 40; i++) {
         const a = Math.random() * 6.28, d = Math.random() * r, x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d, k = sz * (0.012 + Math.random() * 0.016);
@@ -454,7 +454,7 @@ function buildFoundry({ scene, terrain, scatter, forest, rnd: Rn, R: renderer, c
   scene.updateMatrixWorld(true); game.blockCamera(...blockers); // keep refs: they still raycast after merging
   buildErrand({ scene, game, stone, wood, darkWood, iron, anim });
   const merged = mergeStatic(scene, before); console.info('foundry: merged static meshes into', merged);
-  const u = renderer.painterly.uniforms; if (u.saturation) u.saturation.value = 1.12; if (u.glint) u.glint.value = 1.6;
+  const u = renderer.painterly.uniforms; if (u.saturation) u.saturation.value = 1.22; if (u.glint) u.glint.value = 1.6;
   return anim;
 }
 
@@ -463,7 +463,7 @@ function buildErrand({ scene, game, stone, wood, darkWood, iron, anim }) {
   const V = (x, z, y = DECK) => new THREE.Vector3(x, y, z);
   // villagers
   const ada = makeVillager({ name: 'Ada', top: '#3f5e86', apron: '#efe6d2', bottoms: '#2d3346', skirt: true, hair: '#7a4a2a', hat: 'cap', hatColor: '#2d3346', long: true });
-  ada.group.position.copy(V(-1.0, -2.6)); ada.group.rotation.y = Math.PI; scene.add(ada.group);
+  ada.group.position.copy(V(-1.2, -1.4)); ada.group.rotation.y = Math.PI * 0.7; // at the causeway edge, not in the way scene.add(ada.group);
   const tam = makeVillager({ name: 'Old Tam', top: '#8a5a3a', apron: '#5a4332', bottoms: '#4a4038', hair: '#d8d2c4', beard: true, hat: 'cap', hatColor: '#5d4630', height: 0.96 });
   tam.group.position.copy(V(8.3, 8.6, 0.25)); tam.group.rotation.y = -Math.PI / 2; scene.add(tam.group);
   const wren = makeVillager({ name: 'Wren', top: '#a8c09a', apron: '#7a5634', bottoms: '#6b4a33', skirt: true, hair: '#2a1d14', hat: 'kerchief', hatColor: '#d63b22', long: true });
@@ -471,7 +471,7 @@ function buildErrand({ scene, game, stone, wood, darkWood, iron, anim }) {
   [ada, tam, wren].forEach((v) => (v.group.userData.dynamic = true));
 
   // Ada's red post pillar
-  const pillar = new THREE.Group(); pillar.position.copy(V(-1.25, -1.5)); pillar.userData.dynamic = true; scene.add(pillar);
+  const pillar = new THREE.Group(); pillar.position.copy(V(-1.3, -0.4)); pillar.userData.dynamic = true; scene.add(pillar);
   const red = new THREE.MeshStandardMaterial({ color: '#c8321e', roughness: 0.5 });
   const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.27, 1.1, 18), red); body.position.y = 0.55; pillar.add(body);
   const cap = new THREE.Mesh(new THREE.SphereGeometry(0.27, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), red); cap.position.y = 1.1; pillar.add(cap);
