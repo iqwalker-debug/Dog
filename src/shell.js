@@ -338,6 +338,13 @@ export const shell = {
     o.classList.remove('flash'); void o.offsetWidth; o.classList.add('flash');
     if (text) sound.open();
   },
+  /** countdown line on the errand card (seconds, or null to hide); no flash or sound, it updates every second */
+  setTimer(sec) {
+    let el = $('#objective .timer');
+    if (!el) { el = document.createElement('div'); el.className = 'timer'; el.style.cssText = 'margin-top:4px;font-weight:600;font-size:18px;color:#b0451f'; $('#objective').appendChild(el); }
+    el.style.display = sec == null ? 'none' : 'block';
+    if (sec != null) el.textContent = `⏱ 0:${String(Math.max(0, Math.ceil(sec))).padStart(2, '0')}`;
+  },
   /** waypoint arrow: screen position in px; inside = on screen (arrow hidden, the world marker shows) */
   waypoint(x, y, inside, angle = 0) {
     const w = $('#wp');

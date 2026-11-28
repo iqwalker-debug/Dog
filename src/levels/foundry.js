@@ -522,6 +522,9 @@ function buildErrand({ scene, game, stone, wood, darkWood, iron, anim }) {
       lines: [{ who: 'Ada', text: 'The ninth bell! I heard it from here. You did it, Misty.' }] },
   ];
   let errand = -1, busy = false, jumpHinted = -1, called = false; const born = performance.now();
+  // errand 4 is a race: reach Ada before the ninth bell falls silent (game time, so it is fair at any frame rate)
+  const RACE = 25; let race = null, retry = false, retryWait = 0, tollT = 0;
+  function startRace() { race = RACE; tollT = 0; ringNinth(); shell.setTimer(race); }
   const near = (v, r) => { const p = game.dog.group.position; return Math.hypot(p.x - v.x, p.z - v.z) < r; };
   const label = () => `Errand ${errand + 1} of ${ERRANDS.length}`;
   function startErrand(i) {
@@ -564,6 +567,21 @@ function buildErrand({ scene, game, stone, wood, darkWood, iron, anim }) {
     }
     const E = ERRANDS[errand];
     if (errand === 2 && !gangwayDown && !called && dp.x > -1.7 && dp.z > 31 && dp.z < 40 && dp.y > 0) { called = true; gangwayHint(); }
+    if (race !== null) {
+      race -= dt; tollT += dt; shell.setTimer(race);
+      if (tollT > 9.6) { tollT = 0; ringNinth(); }   // keep tolling while the clock runs
+      if (race <= 0) {                                 // too slow: the bell falls silent; back to Wren to try again
+        race = null; retry = true; retryWait = 2.5; shell.setTimer(null); // let the failure read before a retry can start
+        shell.say([{ who: 'Wren', text: "She's gone quiet! Come back, Misty, and I'll ring her again." }]);
+        shell.setObjective('Too slow! Go back to Wren and try again', ERRANDS[3].item, label()); game.waypoint(wren.group.position); ada.setMarker(null);
+      }
+    }
+    if (retry) retryWait = Math.max(0, retryWait - dt);
+    if (retry && retryWait === 0 && near(wren.group.position, 1.9)) {
+      retry = false; wren.talk(2); shell.say([{ who: 'Wren', text: 'Here goes… run!' }]);
+      startErrand(3); startRace();
+    }
+    if (retry) return;
     // jump hint as Misty nears the break, from either side
     if ((errand === 1 || errand === 3) && jumpHinted !== errand && Math.abs(dp.x) < 1.6
       && (errand === 1 ? dp.z > GAP[0] - 5 && dp.z < GAP[0] : dp.z < GAP[1] + 5 && dp.z > GAP[1])) {
@@ -573,8 +591,9 @@ function buildErrand({ scene, game, stone, wood, darkWood, iron, anim }) {
       busy = true; E.to.talk(6); E.to.setMarker(null); sound.click(); game.waypoint(null);
       shell.say(E.lines, () => {
         busy = false;
-        if (errand === 2) { setTimeout(() => ringNinth(), 300); startErrand(3); return; }
+        if (errand === 2) { startErrand(3); startRace(); return; }
         if (errand === ERRANDS.length - 1) {
+          race = null; shell.setTimer(null);
           shell.setObjective(null); errand = ERRANDS.length; busy = true;
           shell.complete('Message delivered!', 'Four errands, one good dog. The ninth bell rings across the foundry again.');
           return;
