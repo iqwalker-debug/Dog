@@ -7,7 +7,7 @@
 
 ## Current state
 - `src/painterly.js` — rendering foundation (paint filter, paper grain, glints, riverbed caustics, dynamic resolution). Extend, don't replace.
-- `src/main.js` — Level 1 prototype (swimming hole, graffiti wall, dam, oaks, ripples, 2 AI dogs)
+- `src/levels/swimhole.js` — Level 1 prototype (swimming hole, graffiti wall, dam, oaks, ripples, 2 AI dogs)
 - `src/dog.js` + `src/fur.js` + `src/sculpt.js` + `src/breeds.js` — DONE (steps 2–3):
   sculpted one-piece bodies/heads (blended SDF shapes -> MarchingCubes), breed markings painted
   into the fur via vertex colors, two-segment legs, breed ears (flop/erect/bat) and tails
@@ -25,7 +25,7 @@
 - `src/world.js` (step 6): shared engine for dog-controlled levels — runLevel({groundH, waterY, build, ...})
   gives sky/sun/water/terrain/forest/scatter helpers, player dog (swim when deep, wade + wet when shallow),
   buddy AI (follow, wander, sniff, chase ball, bring it back), 12 treats per level, fetch race (F / double-tap),
-  L cycles levels: swimhole -> trail -> bluff -> creek -> river.
+  L cycles levels in `LEVEL_ORDER` (world.js): swimhole -> trail -> bluff -> creek -> river -> station -> swimstation.
   Levels 6 bluff (boulders are part of the ground — hop them), 7 creek (stepping slabs, pool, prickly pear,
   susans, caustics), 8 river (golden shallows, heavy glints, far wall, skyline).
   Next: levels 2–4 (greenbelt creek, off-leash park, Violet Crown arch), swim races, painted texture detail
@@ -60,7 +60,7 @@
   the painter stood, painting on a camera-attached backdrop plane, ShadowMaterial floor for the dogs' shadows,
   warm fill light, saturation 1.0), and only the dogs are 3D. `?level=station` = hill-country creek (painting 15,
   `public/stations/creek.jpg`); walkable bounds/blocked map the painted path (camera looks +z, so world +x is
-  screen-left). Next stations: swimming hole (painting 1), Violet Crown arch (8).
+  screen-left). Next station: Violet Crown arch (painting 8).
 - Painted fur (step 10): fur.js strands taper to points, dark roots -> warm tips, warm fresnel rim (`rim` option);
   density 58 (40 curly) so the paint pass softens instead of blocking; coats warmed to the paintings. Curly
   breeds (`wool` = curl > 0.5) read as solid wool: near-full strand coverage, fatter strands, half the curl
@@ -80,7 +80,7 @@
   test the water's far edge against it in a screenshot; two guesses were wrong before the third fit.
 
 ## Brief
-Build a 3D dog-adventure game in Three.js (Vite + TypeScript) whose every frame
+Build a 3D dog-adventure game in Three.js (Vite, plain JavaScript ES modules) whose every frame
 looks like a hand-painted watercolor/gouache illustration of Austin, TX in summer.
 Use /src/painterly.js as the rendering foundation (post pass, riverbed caustics,
 water material, dynamic-res renderer). Do not replace it; extend it.
@@ -129,10 +129,11 @@ PERFORMANCE TARGET: 3840x2160 @ 60fps on a desktop GPU (RTX 3070 / M2 Pro+)
 - Fur shells drop to 8 at distance. Kuwahara radius 4 at >0.8 scale, 3 below.
 - Show an FPS + internal-resolution debug overlay (toggle F3).
 
-DELIVER IN ORDER, running after each step:
-1. Level 1 graybox + painterly pipeline + water + caustics, one husky swimming.
+DELIVER IN ORDER, running after each step (the "step N" labels under Current state are
+build milestones, numbered separately from these deliverables):
+1. ~~Level 1 graybox + painterly pipeline + water + caustics, one husky swimming.~~ DONE
 2. ~~Fur shells + swim/shake animations.~~ DONE
-3. Remaining dogs, then levels 2–4.
+3. Remaining dogs (Australian shepherd, shih-tzu mix), then levels 2–4.
 4. Gameplay loop: fetch, swim races, collecting sticks/treats, walk routes.
 After each step, screenshot at 3840x2160 with Playwright and compare against
 the reference paintings in /reference; list the 3 biggest visual gaps and fix them.
