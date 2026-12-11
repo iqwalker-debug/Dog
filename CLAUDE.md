@@ -5,10 +5,20 @@
 - `?scale=0.5` forces internal render scale; `?capture` enables screenshots; F3 shows FPS
 - `npm run build` must pass before every commit
 
+## Proof before done
+Never call work done without a proof report. Proxies like "it compiles" or a self-report do not count.
+- A proof report is a file in `proofs/`, copied from `proofs/TEMPLATE.md`: every claim marked PASS, FAIL or NOT_RUN with its
+  evidence file, the commit SHA it was checked against, what was skipped and why, and any mock or stand-in used.
+- Evidence is a file saved in this repo (log, screenshot, measurement). A link does not count.
+- Anything marked done in a Markdown file (`DONE`, `~~struck out~~`, `- [x]`, or `(step 13)`) carries
+  `proof: proofs/<name>.md` in the same bullet.
+- `python3 tools/proof_check.py` must pass before every commit, next to `npm run build`.
+- A PR description links its proof report. "Screenshot in PR comment" counts only if the comment exists.
+
 ## Current state
 - `src/painterly.js` — rendering foundation (paint filter, paper grain, glints, riverbed caustics, dynamic resolution). Extend, don't replace.
 - `src/main.js` — Level 1 prototype (swimming hole, graffiti wall, dam, oaks, ripples, 2 AI dogs)
-- `src/dog.js` + `src/fur.js` + `src/sculpt.js` + `src/breeds.js` — DONE (steps 2–3):
+- `src/dog.js` + `src/fur.js` + `src/sculpt.js` + `src/breeds.js` — DONE (steps 2–3): proof: `proofs/legacy-steps-2-12.md`
   sculpted one-piece bodies/heads (blended SDF shapes -> MarchingCubes), breed markings painted
   into the fur via vertex colors, two-segment legs, breed ears (flop/erect/bat) and tails
   (feather/plume/otter/pom/stub), collars/harnesses, shell fur with wet clumping, swim/walk/run/shake.
@@ -17,12 +27,12 @@
   nose with nostrils, iris/pupil/catch-light eyes with lids (blink, happy squint, eyes-closed
   bliss when idle on land), hinged jaw that pants with tongue out, short muzzle fur via aLen.
   `?showroom=golden&face` = portrait camera.
-- Poses (step 5): dog.setPose('auto'|'sit'|'lie'|'stand') — auto sits after 4s idle, lies after 12s;
+- Poses (step 5): dog.setPose('auto'|'sit'|'lie'|'stand') — auto sits after 4s idle, lies after 12s; proof: `proofs/legacy-steps-2-12.md`
   dog.sniff(on) lowers head with nose twitch; C cycles poses in level 1; `?showroom=x&pose=lie`.
 - Levels: `src/main.js` loads `src/levels/<name>.js` from `?level=`. swimhole (default, level 1),
   trail (level 5: pack walk, 4 dogs on verlet-rope leashes, sniff breaks, NPC walkers, oak canopy
   dapple, wildflowers, leaf litter; V = POV/3rd person). T in level 1 -> trail, 1 in trail -> back.
-- `src/world.js` (step 6): shared engine for dog-controlled levels — runLevel({groundH, waterY, build, ...})
+- `src/world.js` (step 6): shared engine for dog-controlled levels — runLevel({groundH, waterY, build, ...}) proof: `proofs/legacy-steps-2-12.md`
   gives sky/sun/water/terrain/forest/scatter helpers, player dog (swim when deep, wade + wet when shallow),
   buddy AI (follow, wander, sniff, chase ball, bring it back), 12 treats per level, fetch race (F / double-tap),
   L cycles levels: swimhole -> trail -> bluff -> creek -> river.
@@ -41,38 +51,38 @@
   - 15: hill-country creek landscape: oak canopy, prickly pear, black-eyed susans, limestone slabs
   - 16: black lab, white doodle, red doodle wading shallow golden-bottom river with sun sparkle
 - Note: UnrealBloomPass rendered black in testing; glints in the paint pass replace it.
-- Graphics upgrade (step 7, see CREDITS.md):
+- Graphics upgrade (step 7, see CREDITS.md): proof: `proofs/legacy-steps-2-12.md`
   - `src/trees.js`: EZ-Tree real branching oaks/aspens/bushes (6 shared variants, leaf wind sway,
     cut-out leaf shadows). Its leaf shader ignores instanceMatrix, so placements are Mesh clones, not
     InstancedMesh. `forest.tree()` / `forest.bush()` in world.js use it; blobs remain for distant hills.
   - `src/textures.js`: Poly Haven CC0 textures as triplanar luminance detail (`addDetail(mat, TEX.x)`) so
     the painted vertex colors keep the palette. Chains with existing onBeforeCompile (caustics).
   - N8AO ambient occlusion in painterly.js (warm umber, half-res). `?ao=0` disables it.
-- Grounded gait (step 8): `src/gait.js` — paws plant and stay put; stride advances by distance moved
+- Grounded gait (step 8): `src/gait.js` — paws plant and stay put; stride advances by distance moved proof: `proofs/legacy-steps-2-12.md`
   (not time), so no foot sliding. Walk (4-beat) / trot (diagonal) / gallop (rotary) footfall patterns blend
   by speed; 2-bone IK (hip+knee) per leg; body height/pitch follow fore/hind ground via critically damped
   springs; banks into turns; paws step around when turning in place. Levels must call
   `dog.setGround(groundFn)` (world.js, swimhole, trail do) or ground is flat at groundY. Swim and sit/lie fade
   IK out. `?gait=old` = previous sine gait for comparison; F3 shows gait cost in ms.
   `gaitlab.html?breed=husky&speed=3.2[&bumpy][&gait=old]` = side-view test page (window.step(n) advances frames).
-- Painted station (step 9): `src/levels/station.js` + `cfg.station` in world.js. The route to the reference
+- Painted station (step 9): `src/levels/station.js` + `cfg.station` in world.js. The route to the reference proof: `proofs/legacy-steps-2-12.md`
   quality on weak GPUs (Ian's MacBook Neo, A18 Pro, 8 GB): the scene IS one of the paintings (fixed camera where
   the painter stood, painting on a camera-attached backdrop plane, ShadowMaterial floor for the dogs' shadows,
   warm fill light, saturation 1.0), and only the dogs are 3D. `?level=station` = hill-country creek (painting 15,
   `public/stations/creek.jpg`); walkable bounds/blocked map the painted path (camera looks +z, so world +x is
   screen-left). Next stations: swimming hole (painting 1), Violet Crown arch (8).
-- Painted fur (step 10): fur.js strands taper to points, dark roots -> warm tips, warm fresnel rim (`rim` option);
+- Painted fur (step 10): fur.js strands taper to points, dark roots -> warm tips, warm fresnel rim (`rim` option); proof: `proofs/legacy-steps-2-12.md`
   density 58 (40 curly) so the paint pass softens instead of blocking; coats warmed to the paintings. Curly
   breeds (`wool` = curl > 0.5) read as solid wool: near-full strand coverage, fatter strands, half the curl
   scatter, fur-column legs, long wavy ears, teddy head. References: `reference/dog-doodle-side.png` / `-front.png`
   (red goldendoodle, the fur target). Compare with `gaitlab.html?breed=doodle&speed=0.001`.
-- Station light + camera (step 11): the painting is two world-space layers (far 150 m: whole image; near 40 m:
+- Station light + camera (step 11): the painting is two world-space layers (far 150 m: whole image; near 40 m: proof: `proofs/legacy-steps-2-12.md`
   ground below `horizon`, faded in over `band`) so the slowly drifting camera gets parallax; FOV pushes in 2.5° when
   the dog runs; sun = SpotLight with an animated leaf-dapple cookie (`dapple: false` to turn off) + a shadowless warm
   fill; `?hour=` (or `station.hour`) sets sun height and warmth (12 noon .. 17.5 golden hour). painterly.js gained a
   `bleed` uniform (wet-into-wet run at hard edges; stations set 0.7, other levels 0) to melt the dogs' outline into the
   painting. Trail POV (V) has a walking head bob. Keep the far layer inside the sky sphere (radius 320).
-- Swimming hole station (step 12): `src/levels/swimstation.js` (`?level=swimstation`, painting 1 as
+- Swimming hole station (step 12): `src/levels/swimstation.js` (`?level=swimstation`, painting 1 as proof: `proofs/legacy-steps-2-12.md`
   `public/stations/swimhole.jpg`). `station.cropY` shows a portrait painting's upper band (0.34 here keeps the painted
   husky out of frame); real water (`makeWater`, new `opacity` option, 0.36) sits over the painted pool and ends at the
   painted wall base (~16 m), so dogs swim, ripple and shake. Camera 1.6 m, tilted up 6°. `floorY` drops the shadow floor
@@ -131,23 +141,14 @@ PERFORMANCE TARGET: 3840x2160 @ 60fps on a desktop GPU (RTX 3070 / M2 Pro+)
 
 DELIVER IN ORDER, running after each step:
 1. Level 1 graybox + painterly pipeline + water + caustics, one husky swimming.
-2. ~~Fur shells + swim/shake animations.~~ DONE
+2. ~~Fur shells + swim/shake animations.~~ DONE proof: `proofs/legacy-steps-2-12.md`
 3. Remaining dogs, then levels 2–4.
 4. Gameplay loop: fetch, swim races, collecting sticks/treats, walk routes.
 After each step, screenshot at 3840x2160 with Playwright and compare against
 the reference paintings in /reference; list the 3 biggest visual gaps and fix them.
 
-<!-- gstack:begin team-init hash:3086764f586cdc19d12b48a8ec7410d86d31e96f -->
-## gstack (recommended)
-
-This project uses [gstack](https://github.com/garrytan/gstack) for AI-assisted workflows.
-Install it for the best experience:
-
-```bash
-git clone --depth 1 https://github.com/garrytan/gstack.git ~/.claude/skills/gstack
-cd ~/.claude/skills/gstack && ./setup --team
-```
-
-Default install includes the Core-10 skills (such as /review, /qa, and /gstack-ship); your AI coding tool lists installed skills automatically.
-If the optional browser pack is installed (`./setup --pack browser`), use /browse for web browsing (Aside first, the bundled gstack browser as fallback). Use ~/.claude/skills/gstack/... for gstack file paths.
-<!-- gstack:end team-init -->
+## Skill packs (gstack, pstack, Matt Pocock's skills, mstack)
+- The `dog` cloud environment's setup script links gstack's skills and installs pstack and Matt Pocock's skills as plugins;
+  mstack's skills are in `.claude/skills/`.
+- Do not run gstack's `./setup` or `/gstack-upgrade`: they add hooks, a usage log and update checks. Keep gstack's
+  `telemetry: off` and `update_check: false`.
