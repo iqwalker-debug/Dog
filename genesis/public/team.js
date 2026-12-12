@@ -29,8 +29,15 @@ function clearKey(){
  $('keyInfo').open=$('enroll').open=false
  deviceId=undefined
 }
-function signLabel(){$('join').textContent='Sign in to '+vaults[+$('teamLane').value]}
-$('teamLane').onchange=()=>{signLabel();$('teamNote').textContent=''}
+const verifyCloud=new URLSearchParams(location.search).get('verify')==='TEST-01'
+function signLabel(){
+ $('trialHint').hidden=!(verifyCloud&&$('teamLane').value==='0')
+ if(verifyCloud&&$('teamLane').value==='0'){
+  $('join').textContent='Sign in and verify TEST-01'
+  return
+ }
+ $('join').textContent='Sign in to '+vaults[+$('teamLane').value]}
+$('teamLane').onchange=()=>{$('teamNote').textContent='';signLabel()}
 $('toggleLocal').onclick=()=>{
  const local=$('login').hidden
  clearKey();state()
@@ -63,11 +70,22 @@ $('team').onsubmit=async e=>{
   const reply=await api('read',{lane:selected})
   lane=selected
   validate(reply.rows);requireScope(reply.rows)
+  if(verifyCloud&&selected===0){
+   await completeTrial(reply)
+   validate(reply.rows);requireScope(reply.rows)
+  }
   revision=reply.revision;db=stored=reply.rows;secret=true;cloud=true
   $('permissions').hidden=!reply.admin
   clearKey();openWorkspace('Team pilot')
+  if(verifyCloud&&selected===0){
+   view('Goals')
+   $('info').textContent='PASS · TEST-01 is closed. Cloud storage returned the saved result.'
+   $('info').className='box good'
+   history.replaceState(null,'',location.pathname)
+  }
  }catch(err){deviceKey=undefined;$('teamNote').textContent=err.message}
- finally{for(const id of controls)$(id).disabled=false;$('credential').readOnly=false;signLabel()}
+ finally{for(const id of controls)$(id).disabled=false;$('credential').readOnly=false
+  signLabel()}
 }
 async function loadGrants(){
  const r=await api('permissions')
@@ -87,4 +105,24 @@ $('grant').onclick=async()=>{
  if(!/^[a-f0-9]{64}$/.test(device)){$('adminNote').textContent='Enter a valid access ID.';return}
  if(!confirm((scopes.length?'Grant '+scopes.map(i=>vaults[i]).join(', '):'Revoke all access')+' for '+device+'?'))return
  try{const r=await api('grant',{device,scopes});revision=r.revision;$('adminNote').textContent='Permissions saved.';await loadGrants()}catch(e){$('adminNote').textContent=e.message}
+}
+
+signLabel()
+async function completeTrial(reply){
+ if(!reply.admin)throw Error('Owner access is required for TEST-01.')
+ const original={"area":"Goals","name":"TEST-01 · Cloud save","owner":"Pilot reviewer","date":"2026-12-13","state":"Review","metric":"Successful reads from a second session","direction":"at least","target":"1","actual":"","source":"Fictional staging test","objection":"Persistence unverified until this entry appears in a second session.","action":"Open Goals in a second team session. If this entry appears, record 1, clear the objection and close it."}
+ const closed={...original,state:'Closed',actual:'1',source:'Verified after signing back in',objection:'',action:'Cloud persistence confirmed'}
+ const match=(a,b)=>a&&Object.keys(a).length===Object.keys(b).length&&Object.keys(b).every(k=>a[k]===b[k])
+ const i=reply.rows.findIndex(r=>r.area===original.area&&r.name===original.name)
+ if(i<0)throw Error('TEST-01 was not found in this team workspace. No changes made.')
+ const current=reply.rows[i]
+ if(!match(current,closed)){
+  if(!match(current,original)&&!match(current,{...original,actual:'1'}))throw Error('TEST-01 has other edits. No changes made. Review it under Goals.')
+  const rows=reply.rows.slice()
+  rows[i]=closed
+  await api('save',{rows,revision:reply.revision})
+ }
+ const result=await api('read')
+ if(!result.admin||!match(result.rows[i],closed))throw Error('Cloud readback was not verified. Lock and retry.')
+ Object.assign(reply,result)
 }
