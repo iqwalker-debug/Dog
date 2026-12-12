@@ -1,0 +1,16 @@
+# Genesis progress log
+
+Newest first. One dated line per change. Evidence lives in proofs/ and genesis/AUDIT.md.
+
+## Open
+- Owner key rotation: Ian to confirm the key pasted in chat opens nothing.
+- Old production deploy dpl_8uVghig4pRBieazYVYohUk32jW6m: Ian decides.
+- Passkey sign-in on a real iPhone: not tested.
+- No general rate limit on the API.
+- Own repo, real multi-tenant storage: Ian decides.
+
+## Log
+- 2026-12-12: Agent harness added (stop gate, rules and memory, fence, verifier). proof: proofs/genesis-harness.md
+- 2026-12-12: Standards audit fixes S1-S6 (zod override, security log, 30-day key expiry, phone animation cost, theme name). proof: proofs/genesis-fixes.md
+- 2026-12-12: Passkeys, business desk, research briefs and owner journeys merged from genesis/audit-pilot work (ChatGPT).
+- 2026-12-12: CI staging deploys (genesis.yml) and test.sh; revoke-at-capacity fix. proof: proofs/genesis-ci.md

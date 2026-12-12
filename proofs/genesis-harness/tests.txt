@@ -1,0 +1,44 @@
+PASS split, missing, off-app conflict, refunded, duplicate, unknown
+found 0 vulnerabilities
+{"event":"genesis.security","at":"2026-12-12T23:09:07.291Z","op":"research","status":403,"actor":"e1b9a47390bf"}
+{"event":"genesis.security","at":"2026-12-12T23:09:07.292Z","op":"read","status":503,"actor":"anonymous"}
+{"event":"genesis.security","at":"2026-12-12T23:09:07.292Z","op":"read","status":401,"actor":"anonymous"}
+{"event":"genesis.security","at":"2026-12-12T23:09:07.292Z","op":"read","status":403,"actor":"2087464aa599"}
+{"event":"genesis.security","at":"2026-12-12T23:09:07.292Z","op":"grant","status":200,"actor":"owner"}
+{"event":"genesis.security","at":"2026-12-12T23:09:07.292Z","op":"read","status":403,"actor":"e1b9a47390bf"}
+{"event":"genesis.security","at":"2026-12-12T23:09:07.292Z","op":"grant","status":403,"actor":"e1b9a47390bf"}
+{"event":"genesis.security","at":"2026-12-12T23:09:07.293Z","op":"save","status":400,"actor":"e1b9a47390bf"}
+{"event":"genesis.security","at":"2026-12-12T23:09:07.293Z","op":"save","status":400,"actor":"e1b9a47390bf"}
+{"event":"genesis.security","at":"2026-12-12T23:09:07.294Z","op":"save","status":200,"actor":"e1b9a47390bf"}
+{"event":"genesis.security","at":"2026-12-12T23:09:07.295Z","op":"save","status":409,"actor":"e1b9a47390bf"}
+{"event":"genesis.security","at":"2026-12-12T23:09:07.295Z","op":"grant","status":200,"actor":"owner"}
+{"event":"genesis.security","at":"2026-12-12T23:09:07.295Z","op":"read","status":403,"actor":"e1b9a47390bf"}
+{"event":"genesis.security","at":"2026-12-12T23:09:07.295Z","op":"save","status":403,"actor":"e1b9a47390bf"}
+{"event":"genesis.security","at":"2026-12-12T23:09:07.305Z","op":"grant","status":413,"actor":"owner"}
+{"event":"genesis.security","at":"2026-12-12T23:09:07.307Z","op":"grant","status":200,"actor":"owner"}
+{"event":"genesis.security","at":"2026-12-12T23:09:07.309Z","op":"read","status":403,"actor":"e1b9a47390bf"}
+PASS unpaired, anonymous, unknown, scoped read and write, denied self-grant, cross-role denial, closure hold, stale write, revocation, history, revocation at capacity, history cap. In-memory storage double.
+{"event":"genesis.security","at":"2026-12-12T23:09:07.313Z","op":"read","status":403,"actor":"9e42798b0641"}
+PASS prior owner denied and replacement owner recognized on rotated instance using fictional credentials
+PASS legacy grant without expiry denied, 30-day expiry set on grant, access before expiry, denial after expiry, security events logged without keys or full digests
+{"event":"genesis.security","at":"2026-12-12T23:09:07.315Z","op":"grant","status":200,"actor":"owner"}
+{"event":"genesis.security","at":"2026-12-12T23:09:07.315Z","op":"save","status":403,"actor":"e1b9a47390bf"}
+PASS owner-only cloud reconciliation
+PASS expired setup, wrong origin, unauthorized enrollment, single-use setup and recovery, session revocation, logout
+{"event":"genesis.security","at":"2026-12-12T23:09:07.575Z","op":"auth.code","status":200,"actor":"anonymous"}
+{"event":"genesis.security","at":"2026-12-12T23:09:07.575Z","op":"auth.code","status":403,"actor":"anonymous"}
+{"event":"genesis.security","at":"2026-12-12T23:09:07.575Z","op":"auth.logout","status":200,"actor":"anonymous"}
+{"event":"genesis.security","at":"2026-12-12T23:09:07.575Z","op":"read","status":401,"actor":"anonymous"}
+PASS simulated email request, cooldown, redemption, replay, cookie resume and explicit lock
+PASS synthetic PostgreSQL, boundary, mixed sources, missing funding and date limits
+{"format":"www-summary-1","from":"2026-12-11","until":"2026-12-12","counts":{"appointments":4,"confirmed":3,"marked_paid":3,"check_funding":1,"missing_amount":1,"off_app":1,"mixed_sources":1}}
+PASS 3 stages, refused shortcuts, contradictory case, history, bound signs and exact median threshold
+PASS crew, overlap, van, boarding, Meet & Greet, group and rabies gates
+PASS simulated provider counts, failures and aggregate-only AI input
+PASS 8 tournaments, 6 label orders, recursive survey bounds against enumeration and independent model check
+PASS synthetic Postgres deployment separation, identity separation and stale write protection
+PASS research evidence, timeline, immutable plan, exact error, hold, guard, source checks and simulated web search
+PASS vision linkage, three separate REF holds, survey gaps, conflicts, retirement and later counterexample
+PASS linked weeks, attendance, receipts, crew, clearance, missing comparison, conflict, profit, scenario and small solver tests
+PASS custom arithmetic, undefined ROI, cost overrun and CSV parsing checks
+exit 0
