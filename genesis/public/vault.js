@@ -12,6 +12,7 @@ function requireScope(rows){if(!rows.every(scope))throw Error('Import only recor
 function resetClock(){clearTimeout(timer);if(secret)timer=setTimeout(lock,600000)}
 function lock(){location.reload()}
 async function persist(rows){
+ if(cloud){const result=await api('save',{rows}); revision=result.revision; return}
  const id=slot(),iv=bytes(12),keyNow=secret
  const data=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:encode.encode(id)},keyNow,encode.encode(JSON.stringify(rows)))
  if(keyNow!==secret||localStorage.getItem(id)!==previous)throw Error('Workspace changed. Lock and reopen it.')
@@ -36,11 +37,7 @@ async function unlock(e){
    requireScope(db)
   }else await persist([])
   $('pass').value=$('repeat').value=''
-  for(const el of document.querySelectorAll('nav button,nav a,nav small,#navPicker option'))el.hidden=el.tagName==='SMALL'?lane!==0:!allowed(el.dataset.go||el.value||'Audit')
-  $('label').textContent=vaults[lane]+' · Local pilot'
-  $('gate').hidden=true;$('shell').hidden=false
-  $('snapshot').hidden=lane!==0
-  view(lane?queues[lane-1]:'Overview');resetClock()
+  openWorkspace('Local pilot')
  }catch{secret=null;$('notice').textContent='Locked. Check the passphrase, confirmation and browser storage.'}
  finally{button.disabled=false;$('lane').disabled=false}
 }
@@ -65,4 +62,12 @@ $('summaryFile').onchange=async e=>{
  if(format!=='www-summary-1'||![from,until].every(d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&new Date(d).toISOString().slice(0,10)===d)||until<=from||Date.parse(until)-Date.parse(from)>31*86400000||Object.keys(counts).length!==7||!Object.keys(labels).every(k=>Number.isSafeInteger(counts[k])&&counts[k]>=0&&counts[k]<=counts.appointments))throw Error()
  $('summaryResult').textContent=['HOLD · Imported counts only. Verify against source records.',from+' to '+until+' (end excluded)',...Object.keys(labels).map(k=>labels[k]+' — '+counts[k]),'Categories overlap. No debt or attendance inferred.'].join('\n')
  }catch{$('summaryResult').textContent='HOLD · Invalid summary. No result.'}
+}
+
+function openWorkspace(mode){
+  for(const el of document.querySelectorAll('nav button,nav a,nav small,#navPicker option'))el.hidden=el.tagName==='SMALL'?lane!==0:!allowed(el.dataset.go||el.value||'Audit')
+  $('label').textContent=vaults[lane]+' · '+mode
+  $('gate').hidden=true;$('shell').hidden=false
+  $('snapshot').hidden=lane!==0
+  view(lane?queues[lane-1]:'Overview');resetClock()
 }

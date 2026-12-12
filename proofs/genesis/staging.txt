@@ -1,0 +1,4 @@
+Vercel dpl_Co9ddU7vbUWSEBqbRFWc8b2do21F READY staging. Authenticated fetch index 200, team.js 200, GET api/workspace 405 Use JSON POST.
+HTTP/1.1 200 OK
+HTTP/2 302 
+location: https://vercel.com/sso-api

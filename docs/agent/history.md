@@ -82,3 +82,6 @@ Isolated static workspace under genesis/public. Keep case data fictional and pay
 
 ## Genesis access pilot • 2026-12-12
 Local encrypted workspaces, aggregate-only database adapter. No game changes. proof: proofs/genesis-access.md
+
+## Vercel team staging • 2026-12-12
+Added server checks and isolated pilot package. Never bootstrap a first visitor as owner. proof: proofs/genesis-team.md
