@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto'
 import {get,put} from '@vercel/blob'
 import {validate,queues} from '../rules.mjs'
 
-const path='genesis/pilot-v1.json'
+const path='genesis/pilot-v2.json'
 const idPattern=/^[a-f0-9]{64}$/
 const init=()=>({revision:0,devices:{},workspaces:[[],[],[]],history:[]})
 const store={

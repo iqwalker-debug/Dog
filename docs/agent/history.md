@@ -91,3 +91,9 @@ Tests and the game build run in GitHub Actions; pushes to genesis/audit-pilot de
 
 ## Genesis visuals • 2026-12-12
 ASCII warp surface on the sign-in screen and count-up stat tiles, both off under reduced motion; strict CSP kept (script in fx.js). proof: proofs/genesis-fx.md
+
+## Genesis sign-in • 2026-12-12
+Default to the team form, separate enrollment and isolate the rotated pilot store. No game changes. proof: proofs/genesis-rotation.md
+
+## Genesis motion • 2026-12-12
+Animated sign-in and audit card, reduced motion, responsive theme and explicit TEST-01 owner verification. proof: proofs/genesis-motion.md

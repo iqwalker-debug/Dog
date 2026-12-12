@@ -1,0 +1,7 @@
+PASS unpaired, anonymous, unknown, scoped read and write, denied self-grant, cross-role denial, closure hold, stale write, revocation, history. In-memory storage double.
+PASS prior owner denied and replacement owner recognized on rotated instance using fictional credentials
+PASS 353px default team sign-in, enrollment guard, ID, denied key, retry and owner view
+PASS 390px Chromium owner grant, access denied for wrong scope, HR save, owner readback. Local server and in-memory data.
+HTTP/1.1 200 OK
+HTTP/2 302 
+location: https://vercel.com/sso-api

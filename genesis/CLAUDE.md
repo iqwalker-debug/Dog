@@ -22,3 +22,6 @@ The team workflow uses a random per-user key. The owner must supply only the pub
 
 ## Tests and staging CI
 Run genesis/test.sh for every Genesis check. `.github/workflows/genesis.yml` runs it and the game build on each push and PR. A push to genesis/audit-pilot, or a manual run of the workflow, then deploys to the Vercel `staging` environment only, with the commit SHA as `gitSha` metadata. It needs a `VERCEL_TOKEN` secret in the GitHub environment `genesis-staging`. Production stays manual and needs Ian's approval. Audit and open risks: genesis/AUDIT.md.
+
+## Team sign-in revision
+Team is the default. Keep generation separate from returning users. Never log a credential. Owner rotation uses a fresh private record path (pilot-v2) so the old deployment cannot read new records through its previous API. Old deployments can retain the older owner setting and previous data. No migration or deletion was performed. Treat retirement of legacy deployments separately.

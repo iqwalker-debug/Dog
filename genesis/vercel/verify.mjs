@@ -42,3 +42,8 @@ await call(owner,{op:'grant',device:fingerprint(employee),scopes:[],revision:7},
 await call(employee,read,403)
 assert.equal(snapshot.data.history.length,1000)
 console.log('PASS unpaired, anonymous, unknown, scoped read and write, denied self-grant, cross-role denial, closure hold, stale write, revocation, history, revocation at capacity, history cap. In-memory storage double.')
+const nextOwner=key()
+const rotated=createHandler(store,fingerprint(nextOwner))
+await call(owner,read,403,rotated)
+assert.equal((await call(nextOwner,read,200,rotated)).admin,true)
+console.log('PASS prior owner denied and replacement owner recognized on rotated instance using fictional credentials')
