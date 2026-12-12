@@ -54,7 +54,7 @@ PERFORMANCE TARGET: 3840x2160 @ 60fps on a desktop GPU (RTX 3070 / M2 Pro+)
 
 DELIVER IN ORDER, running after each step:
 1. Level 1 graybox + painterly pipeline + water + caustics, one husky swimming.
-2. ~~Fur shells + swim/shake animations.~~ DONE
+2. ~~Fur shells + swim/shake animations.~~ DONE proof: `proofs/legacy-steps-2-12.md`
 3. Remaining dogs, then levels 2–4.
 4. Gameplay loop: fetch, swim races, collecting sticks/treats, walk routes.
 After each step, screenshot at 3840x2160 with Playwright and compare against
