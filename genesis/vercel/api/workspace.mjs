@@ -50,7 +50,9 @@ export function createHandler(storage=store,owner=process.env.GENESIS_OWNER_DEVI
   }
   if(revision!==data.revision)return reply(409,{error:'State changed. Lock and reopen.'})
   data.revision++
-  if(Buffer.byteLength(JSON.stringify(data))>1500000)return reply(413,{error:'Pilot capacity reached'})
+  data.history=data.history.slice(-1000)
+  const revoke=op==='grant'&&!scopes.length
+  if(!revoke&&Buffer.byteLength(JSON.stringify(data))>1500000)return reply(413,{error:'Pilot capacity reached'})
   await storage.write(data,etag)
   return reply(200,{revision:data.revision})
  }catch{return reply(503,{error:'Storage unavailable or changed. Lock and reopen.'})}

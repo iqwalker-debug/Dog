@@ -1,0 +1,57 @@
+name: genesis
+# Tests the Genesis business pilot and the game build. Deploys only to the Vercel
+# "staging" environment. Production deploys stay manual and need Ian's approval.
+on:
+  push:
+    branches: [genesis/audit-pilot]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: genesis-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: genesis/test.sh
+  game:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build
+      - run: python3 tools/proof_check.py
+  staging:
+    needs: [test, game]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/genesis/audit-pilot'
+    runs-on: ubuntu-latest
+    environment: genesis-staging
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Stop if the deploy token is missing
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: test -n "$VERCEL_TOKEN" || { echo "::error::Add the VERCEL_TOKEN secret to the genesis-staging environment"; exit 1; }
+      - run: node genesis/vercel/build.mjs
+      - name: Deploy to staging only
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: >-
+          npx -y vercel@69.1.0 deploy /tmp/genesis-deployment
+          --environment staging
+          --project prj_zmCxgGvfdZd4ATw94zS0m4zBw7YT
+          --scope iqwalker-5660s-projects
+          --meta gitSha=${{ github.sha }}
+          --yes --token "$VERCEL_TOKEN"
