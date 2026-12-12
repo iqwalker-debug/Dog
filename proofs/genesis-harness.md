@@ -13,7 +13,8 @@ Checked by: Claude Code, https://claude.ai/code/session_01RTjLHcConNrLhRKoXuf3Vh
 | 4 | Guard blocks Edit to genesis/SPEC.md, .env, .env.local, secrets/; allows other files | PASS | proofs/genesis-harness/hooks.txt | hook script fed Claude Code's PreToolUse JSON |
 | 5 | SessionStart hook prints RULES.md and PROGRESS.md | PASS | proofs/genesis-harness/hooks.txt | |
 | 6 | Genesis tests and game build still pass | PASS | proofs/genesis-harness/tests.txt | |
-| 7 | Hooks fire inside a live Claude Code session | NOT_RUN | proofs/genesis-harness/hooks.txt | this session started before the hooks existed; its SPEC.md edit was not blocked and was reverted |
+| 7 | Hooks fire inside a live Claude Code session | FAIL | proofs/genesis-harness/live.txt | cloud container: project permissions load, project hooks do not ("no workspace trust"); a fresh child session cannot sign in |
+| 9 | Verifier subagent loads and answers PASS/FAIL | PASS | proofs/genesis-harness/live.txt | one Haiku run |
 | 8 | Sandbox setting | NOT_RUN | | not configured: cannot be tested in this cloud session |
 
 ## Skipped

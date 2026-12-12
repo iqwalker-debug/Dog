@@ -8,8 +8,10 @@ Newest first. One dated line per change. Evidence lives in proofs/ and genesis/A
 - Passkey sign-in on a real iPhone: not tested.
 - No general rate limit on the API.
 - Own repo, real multi-tenant storage: Ian decides.
+- Harness hooks do not run in cloud sessions (no workspace trust). Live test on Ian's Mac CLI is open.
 
 ## Log
+- 2026-12-12: Live harness test: verifier PASS; project hooks not loaded in the cloud container. proof: proofs/genesis-harness.md
 - 2026-12-12: Agent harness added (stop gate, rules and memory, fence, verifier). proof: proofs/genesis-harness.md
 - 2026-12-12: Standards audit fixes S1-S6 (zod override, security log, 30-day key expiry, phone animation cost, theme name). proof: proofs/genesis-fixes.md
 - 2026-12-12: Passkeys, business desk, research briefs and owner journeys merged from genesis/audit-pilot work (ChatGPT).
