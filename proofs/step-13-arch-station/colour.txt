@@ -1,0 +1,20 @@
+# python3 measure.py: whole-frame stats, 1280x720 game vs the painting crop the camera shows (commit b2708c4)
+# before = 2dfff51 (ACES + paper grade), after = b2708c4
+level        src       sat   luma  contr   R     G     B
+archstation  painting 0.411 0.562 0.193 0.606 0.563 0.422
+archstation  before   0.412 0.523 0.182 0.580 0.522 0.367
+swimstation  painting 0.355 0.550 0.176 0.513 0.571 0.448
+swimstation  before   0.319 0.549 0.154 0.512 0.571 0.440
+station      painting 0.334 0.585 0.194 0.583 0.599 0.459
+station      before   0.330 0.550 0.180 0.561 0.559 0.424
+archstation  painting 0.411 0.562 0.193 0.606 0.563 0.422
+archstation  after    0.404 0.534 0.200 0.573 0.536 0.406
+swimstation  painting 0.355 0.550 0.176 0.513 0.571 0.448
+swimstation  after    0.343 0.547 0.166 0.486 0.573 0.470
+station      painting 0.334 0.585 0.194 0.583 0.599 0.459
+station      after    0.317 0.565 0.203 0.565 0.576 0.451
+
+# python3 sky.py: sky patch inside the arch ring (x 0.30-0.55, y 0.16-0.26 of frame)
+painting sky R 0.622 G 0.706 B 0.761  B-R +0.139  sat 0.336
+before   sky R 0.689 G 0.688 B 0.661  B-R -0.028  sat 0.182
+after    sky R 0.634 G 0.725 B 0.784  B-R +0.149  sat 0.305

@@ -1,6 +1,6 @@
-?level=archstation	canvas=1	errors=0
-?level=station	canvas=1	errors=0
-?level=swimstation	canvas=1	errors=0
-?level=swimhole	canvas=1	errors=0
-?level=trail	canvas=1	errors=0
-?level=archstation&scale=0.5	canvas=1	errors=0
+?level=archstation&scale=0.5&capture	canvas=1	errors=0
+?level=station&scale=0.5&capture	canvas=1	errors=0
+?level=swimstation&scale=0.5&capture	canvas=1	errors=0
+?level=archstation&scale=0.5&capture	canvas=1	errors=0
+?level=swimhole&scale=0.5	canvas=1	errors=0
+?level=trail&scale=0.5	canvas=1	errors=0
