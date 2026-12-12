@@ -85,3 +85,6 @@ Local encrypted workspaces, aggregate-only database adapter. No game changes. pr
 
 ## Vercel team staging • 2026-12-12
 Added server checks and isolated pilot package. Never bootstrap a first visitor as owner. proof: proofs/genesis-team.md
+
+## Genesis CI and audit • 2026-12-12
+Tests and the game build run in GitHub Actions; pushes to genesis/audit-pilot deploy to Vercel staging only. Owner revocation now works at the storage cap. Audit in genesis/AUDIT.md. Lesson: prove a risk with a script before fixing it. proof: proofs/genesis-ci.md
