@@ -1,0 +1,4 @@
+PASS 21 views at 390 px
+PASS case isolation, closure and sample reset
+PASS 10 pairs at 20%, persistence and missed issue override
+PASS audit sample and 8 redacted visits with one identity hold, no page errors

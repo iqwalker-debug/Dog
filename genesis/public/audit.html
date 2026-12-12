@@ -1,0 +1,136 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Genesis Audit | Owner review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#182a41;font:15px/1.5 system-ui}main,nav{max-width:1050px;margin:auto;padding:20px 4%}header{background:#12263d;color:white}nav,.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}nav b{font-size:20px}nav span{color:#8ce3c9}small,nav span,.tag{font:600 12px/1.6 system-ui;letter-spacing:.06em;text-transform:uppercase}h1{font:normal 40px Georgia;margin:12px 0}h2{font-size:20px;margin:6px 0}p{margin:6px 0 12px;color:#465d74}button,a{display:inline-block;padding:10px 14px;background:white;border:1px solid #c9d4df;border-radius:8px;font:600 14px system-ui;color:#163653;cursor:pointer;text-decoration:none}button:hover,.primary{background:#116758;color:white}details,article,section{background:white;border:1px solid #dce2e9;border-radius:14px;padding:18px;margin:14px 0;overflow-wrap:anywhere}summary{cursor:pointer;font-weight:650}section{background:#e0f4eb;border-color:#c1e7d3}section.hold{background:#fff1d7;border-color:#f1d19f}.hold h2,.warn{color:#944200}.stats,.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.grid{grid-template-columns:1fr 1fr}.stats div{padding:12px;border:1px solid #dae3ed;border-radius:12px;background:white}strong{display:block;font-size:28px}.line{padding:12px 0;border-top:1px solid #dae3ed}input,textarea{max-width:100%;display:block;margin:6px 0}textarea{width:100%;font:inherit;border:1px solid #b9c8d4;border-radius:6px;padding:8px}label{font-weight:600}#error{color:#982c20}#links a{margin:4px}article{border-left:4px solid #e9a03d}footer{font-size:13px;color:#445975}pre{white-space:pre-wrap;font-size:13px} [hidden]{display:none!important}
+@media(max-width:600px){.grid{grid-template-columns:1fr}.stats{gap:6px}.stats div{padding:8px;font-size:12px}strong{font-size:24px}h1{font-size:32px}main{padding:12px}button{padding:9px 10px}article,section,details{padding:13px}}
+@media print{button,details,#controls,#edit,nav{display:none}body{background:white}article,.line{break-inside:avoid}main{padding:0}#notes{white-space:pre-wrap}}
+</style>
+<header><nav><b>◈ &nbsp; Genesis Audit</b><span>Preview · Fictional data only &nbsp; / &nbsp; v0.2</span></nav></header>
+<main><a href="index.html">← Workspace</a><div id=controls class=bar><button id=demo>Try sample</button><button id=clear>Clear session</button></div>
+<h1>Owner review</h1>
+<p>Check each visit against the schedule and any linked receipts.</p>
+<details id=setup><summary>Import records &amp; download CSV templates</summary>
+<p>Use one shared visit ID per appointment and one local time zone. Remove personal details. Split recurring bookings into visits. Use alias for uncertain calendar matches. Use header-only files for known empty lists. Maximum 2 MB per file.</p>
+<div id=links></div>
+<p>Bookings and calendar use <code>id,date,time,service,status</code>. Use YYYY-MM-DD and HH:MM. Booking status is confirmed or cancelled. Active calendar status is verified or alias.</p>
+<div class=grid><label>1 &nbsp; Bookings<input id=b type=file accept=".csv"></label><label>2 &nbsp; Calendar<input id=c type=file accept=".csv"></label></div>
+<h3>Optional payment review · USD</h3>
+<p>Convert records to these templates first. Enter the final amount expected to date for each visit in <code>id,due</code>. Include any applicable cancellation fees. Use 0.00 if nothing is due.</p>
+<p>Each payment file uses <code>id,transaction,amount</code>. Use unique transaction codes, settled service amounts before fees, and negative refunds. Exclude tips, transfers and payouts. Keep each payment linked to one visit. Leave the ID blank for unallocated payments. Never split a package by guessing.</p>
+<div class=grid><label>3 &nbsp; Expected amounts<input id=d type=file accept=".csv"></label><label>4 &nbsp; Stripe<input id=s type=file accept=".csv"></label><label>5 &nbsp; Venmo Business<input id=v type=file accept=".csv"></label></div>
+<p>If any money file is selected, all three are required. Include receipts and refunds for these visits even if paid on other dates.</p>
+<button class=primary id=run>Run review</button></details>
+<div id=error role=alert></div>
+<div id=report hidden><div class=bar><small id=origin></small><div><button id=save>Save report</button> <button id=print>Print / PDF</button></div></div>
+<section id=gate aria-live=polite><h2 id=status></h2><div id=scope></div><div id=notes style="white-space:pre-wrap;overflow-wrap:anywhere"></div></section>
+<div class=stats><div>Visit IDs<strong id=count></strong></div><div>Schedule flags<strong id=sc></strong></div><div>Payment flags<strong id=pc></strong></div></div>
+<h2>Open items</h2><div id=cards></div>
+<div id=edit><label for=extra>Add any other unresolved concerns</label><p>Include the source and consequence. This text keeps the review on hold.</p><textarea id=extra placeholder="Example — Staff roster missing. Coverage is unknown."></textarea></div>
+<details><summary>Visit register</summary><div id=list></div></details></div>
+<footer>Read-only comparison. The report covers the rows supplied. It cannot verify attendance, safe capacity, collection obligations or complete exports. Correct the source files and rerun. Save a report before clearing the session. No data leaves this page unless you export or print it.</footer>
+<script>
+const $=id=>document.getElementById(id),head='id,date,time,service,status'
+function csv(s,header,empty=false){
+let rows=[],row=[],field='',q=false,end=false
+for(let k=0;k<=s.length;k++){let ch=s[k]??'\n'
+if(q){if(ch==='"'){if(s[k+1]==='"'){field+='"';k++}else{q=false;end=true}}else field+=ch;continue}
+if(ch===','||ch==='\n'||ch==='\r'){row.push(field.trim());field='';end=false;if(ch!==','){if(row.some(Boolean))rows.push(row);row=[]}}
+else if(ch==='"'&&!field&&!end)q=true
+else if(end||ch==='"')throw Error('Invalid CSV quotes.')
+else field+=ch}
+if(q||rows.shift()?.map(x=>x.toLowerCase()).join(',')!==header||(!empty&&!rows.length))throw Error('Check headers, quotes and data rows.')
+return rows}
+function parse(s,i){
+let rows=csv(s,head,true),map=new Map()
+rows.forEach((r,n)=>{let [id,d,t,v,a]=r
+if(r.length!==5||!id||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(d)||isNaN(Date.parse(d))||new Date(d).toISOString().slice(0,10)!==d||!/^([01]\d|2[0-3]):[0-5]\d$/.test(t)||!v||!(i?['verified','alias']:['confirmed','cancelled']).includes(a))throw Error((i?'Calendar':'Bookings')+' • Check record '+(n+1)+'. Missing or invalid field.')
+if(!map.has(id))map.set(id,[]);map.get(id).push(r)})
+return map}
+function check(x,y){let a=parse(x,0),b=parse(y,1)
+return [...new Set([...a.keys(),...b.keys()])].map(id=>{
+let u=a.get(id)||[],v=b.get(id)||[],p=u[0],q=v[0],f=[]
+if(u.length>1)f.push('Duplicate booking ID')
+if(v.length>1)f.push('Duplicate calendar ID')
+if(!p)f.push('Calendar only')
+else if(p[4]==='cancelled'){if(q)f.push('Cancelled but scheduled')}
+else if(!q)f.push('Missing from calendar')
+else{if(p[1]!==q[1]||p[2]!==q[2])f.push('Calendar start '+q[1]+' '+q[2]);if(p[3]!==q[3])f.push('Calendar service '+q[3])}
+if(v.some(r=>r[4]==='alias'))f.push('Verify identity')
+let r=p||q;return {id,service:r[3],start:r[1]+' '+r[2],f,u,v}
+})}
+const due='id,due',pay='id,transaction,amount',names=['Bookings','Calendar','Expected','Stripe','Venmo'],keys=['b','c','d','s','v']
+const sample=[head+'\nV01,2026-12-07,09:00,Daycare,confirmed\nV02,2026-12-07,10:00,Walk,confirmed\nV03,2026-12-08,11:00,Walk,confirmed\nV04,2026-12-09,12:00,Trip,cancelled',head+'\nV01,2026-12-07,09:00,Daycare,verified\nV03,2026-12-08,11:00,Walk,verified\nV04,2026-12-09,12:00,Trip,verified',due+'\nV01,45\nV02,25\nV03,30\nV04,0',pay+'\nV01,S1,30\nV03,S2,20\nV04,S3,55\nV04,S4,-55',pay+'\nV01,B1,15\nV02,B2,25']
+function cents(x){if(!/^-?\d{1,8}(\.\d{1,2})?$/.test(x))throw Error('Use USD with up to two decimal places.');return Math.round(Number(x)*100)}
+const usd=n=>'$'+(n/100).toFixed(2)
+function audit([b,c,d,s,v]){
+if(!b||!c)throw Error('Select both schedule files.')
+const visits=check(b,c),money=[d,s,v].some(x=>x!=null),issues=[],balance=new Map(),expected=new Map(),receipts=new Map(),known=new Set(visits.filter(r=>r.u.length).map(r=>r.id))
+if(!visits.length)throw Error('No visits to review.')
+function flag(id,reason,source,risk){issues.push([id,reason,source,risk])}
+for(const r of visits)if(r.f.length)flag(r.id,r.f.join(' · '),['Bookings','Calendar'].map((n,i)=>n+' — '+([r.u,r.v][i].map(x=>x.slice(1).join(' ')).join(' / ')||'no record')).join(' | '),'A visit could be missed or assigned incorrectly. Check the original confirmation and staff calendar.')
+let sc=issues.length
+if(money){
+if(!d||!s||!v)throw Error('Include Expected, Stripe and Venmo. Use header-only files only for confirmed empty lists.')
+for(let [i,row] of csv(d,due,true).entries()){
+let [id,a]=row
+if(!id||row.length!==2||cents(a)<0||expected.has(id))throw Error('Check expected record '+(i+1)+' for a duplicate, missing ID or invalid amount.')
+expected.set(id,cents(a))
+if(!known.has(id))flag(id,'Expected amount without booking','Expected record '+(i+1),'The amount may belong to another visit. Check the ID.')
+}
+for(let [channel,file] of [['Stripe',s],['Venmo',v]]){
+let seen=new Set()
+for(let [i,row] of csv(file,pay,true).entries()){
+let [id,tx,a]=row,src=channel+' record '+(i+1)+' • '+tx
+if(row.length!==3||!tx)throw Error('Check '+src)
+let n=cents(a)
+if(seen.has(tx))throw Error('Duplicate transaction at '+src+'. Remove duplicate entries before comparing totals.')
+seen.add(tx)
+if(!known.has(id))flag(id||'Unallocated','Receipt without booking',src+' • '+usd(n),'A payment may be assigned incorrectly. Verify its allocation before follow-up.')
+balance.set(id,(balance.get(id)||0)+n)
+if(!Number.isSafeInteger(balance.get(id)))throw Error('Total exceeds supported range.')
+receipts.set(id,[...(receipts.get(id)||[]),src+' '+usd(n)])
+}}
+for(let r of visits)if(known.has(r.id)){
+let id=r.id,n=balance.get(id)||0,w=expected.get(id),src='Expected '+(w===undefined?'unknown':usd(w))+' • Net receipts '+usd(n)+' • '+(receipts.get(id)||['No linked Stripe or Venmo rows']).join(', ')
+r.money=src
+if(w===undefined||r.u.length!==1||r.v.some(x=>x[4]==='alias'))flag(id,'Payment comparison on hold',src,'Check the amount and visit identity before comparing.')
+else if(w!==n)flag(id,'Receipts '+usd(Math.abs(w-n))+(n<w?' below expected':' above expected'),src,'Check credits, timing, other channels and refunds. This difference does not establish a debt.')
+}}
+return {issues,visits,sc,money}}
+let current,version=0
+function gate(){
+let note=$('extra').value.trim(),held=current.issues.length||note||!current.money
+$('gate').className=held?'hold':''
+$('status').textContent=held?'HOLD · Review required':'Consistent within supplied records'
+$('scope').textContent=current.money?'Bookings, calendar, expected amounts, Stripe and Venmo. Verify export coverage before acting.':'Schedule only. Payment evidence missing. No payment conclusion is possible.'
+$('notes').textContent=note?'Owner concerns — '+note:''
+}
+function add(parent,tag,text){let e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
+function show(data,title){
+current=audit(data);let {issues,visits,sc,money}=current
+$('origin').textContent=title;$('count').textContent=visits.length;$('sc').textContent=sc;$('pc').textContent=money?issues.length-sc:'—'
+$('cards').replaceChildren();$('list').replaceChildren()
+for(let [id,reason,source,risk] of issues){let card=add($('cards'),'article','');add(card,'small',id).className='warn';add(card,'h2',reason);add(card,'p',source);add(card,'div',risk)}
+if(!issues.length)add($('cards'),'p','No differences detected in the selected checks.')
+for(let r of visits)add($('list'),'div',[r.id,r.service,r.start,r.u[0]?.[4],r.f.join(', ')||'Schedule consistent',r.money].filter(Boolean).join(' · ')).className='line'
+gate();$('report').hidden=false;$('setup').open=false}
+function reset(wipe=true){
+version++;current=null;$('report').hidden=true;$('error').textContent=''
+for(let id of ['cards','list','notes','origin','status','scope','count','sc','pc'])$(id).replaceChildren()
+if(wipe){for(let id of keys)$(id).value='';$('extra').value=''}}
+for(let id of keys)$(id).onchange=()=>reset(false)
+$('extra').oninput=gate
+$('clear').onclick=()=>{reset();$('setup').open=true}
+$('demo').onclick=()=>{reset();show(sample,'Fictional sample · Dec 7–9, 2026')}
+$('run').onclick=async()=>{reset(false);let token=version;try{
+let files=keys.map(id=>$(id).files[0])
+if(files.some(f=>f&&f.size>2000000))throw Error('Limit each CSV to 2 MB.')
+let values=await Promise.all(files.map(f=>f?.text()))
+if(token===version)show(values,'Imported · '+new Date().toLocaleString())
+}catch(e){if(token===version)$('error').textContent='HOLD · '+e.message}}
+function link(a,s,name){a.href=URL.createObjectURL(new Blob([s],{type:'text/plain;charset=utf-8'}));a.download=name}
+sample.forEach((s,i)=>link(add($('links'),'a',names[i]),s,names[i]+'.csv'))
+$('save').onclick=()=>{let a=document.createElement('a');link(a,['Genesis Audit 0.2',$('origin').textContent,$('gate').innerText,$('cards').innerText,'Visit register',...Array.from($('list').children,e=>e.textContent),document.querySelector('footer').innerText].join('\n\n'),'Genesis-review.txt');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+$('print').onclick=()=>window.print()
+$('demo').click()
+</script></main></html>

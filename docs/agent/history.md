@@ -76,3 +76,6 @@ What each step built, the flags to see it, and what was learned. Moved out of CL
   under the water. Calibration lesson: read the painting's eye level from where the far waterline meets the wall, then
   test the water's far edge against it in a screenshot; two guesses were wrong before the third fit.
 
+
+## Genesis standalone pilot • 2026-12-12
+Isolated static workspace under genesis/public. Keep case data fictional and payment groups separate from visits. No game flags or game changes. proof: proofs/genesis.md
