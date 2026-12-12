@@ -1,5 +1,5 @@
 'use strict'
-let cloud=false,revision=-1,deviceKey,deviceId
+let sessionToken,cloud=false,revision=-1,deviceKey,deviceId
 const hex=b=>Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join('')
 function entered(){return $('credential').value.trim().toLowerCase()}
 async function identify(){
@@ -13,10 +13,10 @@ async function identify(){
  $('keyInfo').hidden=false
 }
 async function api(op,extra={}){
- const r=await fetch('/api/workspace',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','X-Genesis-Device':deviceKey},body:JSON.stringify({op,lane,revision,...extra})})
+ const r=await fetch('/api/workspace',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',...(sessionToken?{'X-Genesis-Session':sessionToken}:deviceKey?{'X-Genesis-Device':deviceKey}:{})},body:JSON.stringify({op,lane,revision,...extra})})
  if(!r.headers.get('content-type')?.includes('application/json'))throw Error('Team access unavailable. Use local mode.')
  const body=await r.json()
- if(r.status===403&&op==='read'){
+ if(!sessionToken&&r.status===403&&op==='read'){
   $('keyInfo').open=true
   throw Error('This key has no access to '+vaults[extra.lane]+'. Check the selected workspace and Access ID below. Keep your original key.')
  }
@@ -29,6 +29,34 @@ function clearKey(){
  $('keyInfo').open=$('enroll').open=false
  deviceId=undefined
 }
+async function passkey(enroll){
+ if(!window.PublicKeyCredential||!PublicKeyCredential.parseRequestOptionsFromJSON||!PublicKeyCredential.parseCreationOptionsFromJSON)throw Error('Open this page in an updated Safari or Chrome browser.')
+ const {options}=await api(enroll?'auth.enroll':'auth.login')
+ const key=enroll?await navigator.credentials.create({publicKey:PublicKeyCredential.parseCreationOptionsFromJSON(options)}):await navigator.credentials.get({publicKey:PublicKeyCredential.parseRequestOptionsFromJSON(options)})
+ return api('auth.finish',{challenge:options.challenge,answer:key.toJSON()})
+}
+$('addPass').onclick=async()=>{
+ $('addPass').disabled=true
+ try{await passkey(true);$('secureNote').textContent='Passkey saved. Use this site for your next sign-in.'}
+ catch(err){$('secureNote').textContent=err.message}
+ finally{$('addPass').disabled=false}
+}
+$('backup').onclick=async()=>{
+ if(!confirm('Replace any previous recovery code? Save the new code before locking.'))return
+ $('backup').disabled=true
+ try{
+  const result=await api('auth.backup')
+  $('backupValue').textContent=result.backup
+  $('secureNote').textContent='Save this single-use code privately now. It disappears when you lock.'
+ }catch(err){$('secureNote').textContent=err.message}
+ finally{$('backup').disabled=false}
+}
+function endSession(){
+ if(sessionToken)fetch('/api/workspace',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json','X-Genesis-Session':sessionToken},body:JSON.stringify({op:'auth.logout'})}).catch(()=>{})
+ sessionToken=deviceKey=undefined
+ $('backupValue').textContent=''
+}
+window.addEventListener('pagehide',endSession)
 const verifyCloud=new URLSearchParams(location.search).get('verify')==='TEST-01'
 function signLabel(){
  $('trialHint').hidden=!(verifyCloud&&$('teamLane').value==='0')
@@ -40,11 +68,12 @@ function signLabel(){
 $('teamLane').onchange=()=>{$('teamNote').textContent='';signLabel()}
 $('toggleLocal').onclick=()=>{
  const local=$('login').hidden
- clearKey();state()
+ endSession();$('onetime').value='';clearKey();state()
  $('login').hidden=!local;$('team').hidden=local
  $('toggleLocal').textContent=local?'Back to team sign-in':'Use local passphrase'
 }
 $('generate').onclick=async()=>{
+ $('legacyKey').open=true
  if(entered()){$('teamNote').textContent='Clear the private key field first. A new key cannot restore access.';return}
  $('credential').value=hex(bytes(32));await identify();$('keyInfo').open=true
  $('teamNote').textContent='Save your private key now. Share only the Access ID for approval.'
@@ -58,15 +87,24 @@ $('credential').oninput=()=>{
  if(/^[a-f0-9]{64}$/.test(entered()))identify().catch(()=>{})
 }
 $('reveal').onclick=()=>{const show=$('credential').type==='password';$('credential').type=show?'text':'password';$('reveal').textContent=show?'Hide':'Show'}
-$('team').onsubmit=async e=>{
- e.preventDefault()
- const controls=['join','teamLane','generate','toggleLocal','reveal']
+$('team').onsubmit=e=>{e.preventDefault();signIn($('codePanel').open&&$('onetime').value?'code':'key')}
+$('onetime').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();signIn('code')}}
+$('usePass').onclick=()=>signIn('passkey')
+$('redeem').onclick=()=>signIn('code')
+if(location.hash==='#setup')$('codePanel').open=true
+async function signIn(method){
+ const controls=['usePass','redeem','join','teamLane','generate','toggleLocal','reveal']
  for(const id of controls)$(id).disabled=true
  $('credential').readOnly=true;$('join').textContent='Signing in…';$('teamNote').textContent=''
  try{
-  await identify()
+  if(method!=='code')sessionToken=undefined
+  deviceKey=undefined
+  if(method==='key'){await identify();deviceKey=entered()}
+  else if(method==='code'){
+   const code=$('onetime').value.trim().toLowerCase().replace(/[- ]/g,'')
+   if(!sessionToken)sessionToken=(await api('auth.code',{code})).session
+  }else sessionToken=(await passkey(false)).session
   const selected=Number($('teamLane').value)
-  deviceKey=entered()
   const reply=await api('read',{lane:selected})
   lane=selected
   validate(reply.rows);requireScope(reply.rows)
@@ -76,6 +114,9 @@ $('team').onsubmit=async e=>{
   }
   revision=reply.revision;db=stored=reply.rows;secret=true;cloud=true
   $('permissions').hidden=!reply.admin
+  $('onetime').value='';$('legacyKey').open=false
+  $('security').hidden=!reply.admin
+  $('security').open=method==='code'
   clearKey();openWorkspace('Team pilot')
   if(verifyCloud&&selected===0){
    view('Goals')
@@ -83,7 +124,8 @@ $('team').onsubmit=async e=>{
    $('info').className='box good'
    history.replaceState(null,'',location.pathname)
   }
- }catch(err){deviceKey=undefined;$('teamNote').textContent=err.message}
+ }catch(err){deviceKey=undefined;$('teamNote').textContent=err.message
+  if(sessionToken&&method==='code')$('teamNote').textContent+=' Retry Verify and sign in without leaving this page.';else sessionToken=undefined}
  finally{for(const id of controls)$(id).disabled=false;$('credential').readOnly=false
   signLabel()}
 }

@@ -91,3 +91,6 @@ Default to the team form, separate enrollment and isolate the rotated pilot stor
 
 ## Genesis motion • 2026-12-12
 Animated sign-in and audit card, reduced motion, responsive theme and explicit TEST-01 owner verification. proof: proofs/genesis-motion.md
+
+## Genesis owner access • 2026-12-12
+Add owner passkey and single-use recovery on the stable staging hostname. Keep team key and local access separate. proof: proofs/genesis-owner.md
