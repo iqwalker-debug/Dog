@@ -55,9 +55,9 @@ export function createHandler(storage=documentStore('workspace',store),owner=pro
  try{
   const {data,etag}=await storage.read()
   const allowed=admin?[0,1,2]:data.devices[id]||[]
-  if(['providers','summary','insight'].includes(op)){
+  if(['providers','summary','insight','research'].includes(op)){
    if(!admin||lane!==0)return reply(403,{error:'Business owner required'})
-   try{return reply(200,await services(op,data.workspaces[0]))}catch{return reply(503,{error:'Source unavailable. Verify provider setup.'})}
+   try{return reply(200,await services(op,data.workspaces[0],process.env,fetch,req.body.query))}catch{return reply(503,{error:'Source unavailable. Verify provider setup.'})}
   }
   if(op==='permissions'&&admin)return reply(200,{devices:data.devices,revision:data.revision,history:data.history.slice(-20)})
   if(op==='grant'&&admin){

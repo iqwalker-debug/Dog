@@ -16,6 +16,7 @@ async function call(k,body,expected,handler=fn){
  assert.equal(status,expected);return result
 }
 const read={op:'read',lane:1},grant={op:'grant',device:fingerprint(employee),scopes:[1],revision:0}
+await call(employee,{op:'research',lane:0,query:'test'},403)
 await call(owner,read,503,createHandler(store,''))
 await call('',read,401)
 await call(unassigned,read,403)

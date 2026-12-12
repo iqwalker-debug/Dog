@@ -106,3 +106,6 @@ Check for registered credentials before offering passkey sign-in. Support a dire
 
 ## Business operations and bounded claims • 2026-12-12
 Five business tabs, formal bound checks, paired measurement uncertainty, new stores and simulated providers. proof: proofs/genesis-business.md
+
+## Genesis Axiom AI • 2026-12-12
+Add research briefs, dated evidence and measured outcomes. proof: proofs/genesis-research.md
