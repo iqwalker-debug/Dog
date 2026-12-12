@@ -123,3 +123,8 @@ Connect weekly evidence, scenarios, comparison methods, previews and small opera
 
 ## Owner pilot • 2026-12-12
 Add browser checks, standalone trial, file mappings and editable Axioms. proof: proofs/genesis-owner.md
+
+## Genesis agent harness • 2026-12-12
+What: stop gate, rules and memory files, fence (deny list, ask before push, edit guard), read-only verifier for genesis/.
+Lessons: project hooks load at session start, so the session that adds them cannot test them live.
+proof: proofs/genesis-harness.md
