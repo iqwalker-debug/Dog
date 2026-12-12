@@ -200,6 +200,8 @@ export function runLevel(cfg) {
     floor.position.y = st.floorY ?? 0; floor.receiveShadow = true; scene.add(floor);
     scene.add(new THREE.HemisphereLight('#fff6e0', '#d8c79a', st.fill ?? 0.9)); // paintings are high-key: lift the dogs to match
     R.painterly.uniforms.saturation.value = st.saturation ?? 1.0; // the painting already carries the palette
+    R.painterly.uniforms.grade.value = 0;                       // no second paper grain, vignette or warm cast on top of the painting's own
+    R.renderer.toneMapping = THREE.NoToneMapping; // ACES greyed the painting's blues and whites; the painting is already display colour
     R.painterly.uniforms.bleed.value = st.bleed ?? 0.7;         // soften the seam where 3D dogs meet the painting
 
     // time of day: ?hour= (default from the level). Noon = high white-gold sun; 17-18 = low, long, orange.

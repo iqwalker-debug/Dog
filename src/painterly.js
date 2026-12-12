@@ -22,12 +22,13 @@ export const PainterlyShader = {
     saturation: { value: 1.15 },
     glint: { value: 1.0 },
     bleed: { value: 0.0 }, // watercolor bleed at hard edges (used by painted stations to blend 3D dogs into the painting)
+    grade: { value: 1.0 }, // warm grade, paper grain and vignette; stations use 0 because the painting already has them
   },
   vertexShader: /* glsl */`
     varying vec2 vUv;
     void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
   fragmentShader: /* glsl */`
-    uniform sampler2D tDiffuse; uniform vec2 resolution; uniform float time, saturation, glint, bleed;
+    uniform sampler2D tDiffuse; uniform vec2 resolution; uniform float time, saturation, glint, bleed, grade;
     varying vec2 vUv;
     ${NOISE}
     const int R = 4; // brush size; 3 = sharper/faster, 5-6 = more painted/slower
@@ -89,14 +90,14 @@ export const PainterlyShader = {
       // saturation + warm summer grade
       float l = luma(col);
       col = mix(vec3(l), col, saturation);
-      col *= vec3(1.03, 1.0, 0.95);
+      col *= mix(vec3(1.0), vec3(1.03, 1.0, 0.95), grade);
 
       // cold-press paper grain (multiply)
       float paper = noise(vUv*resolution*0.45)*0.5 + noise(vUv*resolution*0.09)*0.5;
-      col *= mix(0.92, 1.04, paper);
+      col *= mix(1.0, mix(0.92, 1.04, paper), grade);
 
       // soft vignette
-      vec2 q = vUv-0.5; col *= 1.0 - dot(q,q)*0.35;
+      vec2 q = vUv-0.5; col *= 1.0 - dot(q,q)*0.35*grade;
 
       gl_FragColor = vec4(clamp(col,0.0,1.0), 1.0);
     }`,
