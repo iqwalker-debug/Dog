@@ -76,3 +76,11 @@ What each step built, the flags to see it, and what was learned. Moved out of CL
   under the water. Calibration lesson: read the painting's eye level from where the far waterline meets the wall, then
   test the water's far edge against it in a screenshot; two guesses were wrong before the third fit.
 
+- Violet Crown arch station (step 13): `src/levels/archstation.js` (`?level=archstation`, painting 8 as
+  `public/stations/arch.jpg`). proof: `proofs/step-13-arch-station.md`
+  The portrait painting can't fit 16:9 whole: the arch spans 0.10-0.48 of its height and a filled 16:9 screen shows
+  ~38%, so `cropY` 0.355 keeps the sign and arch legs and cuts the ring's crest and the painted dogs (head at 0.565).
+  Horizon (0.36) is at screen centre, so the camera looks level; arch base ~5.8 m out, ~5 m wide. Buddies spawn at the
+  player's +x (screen-left), so the husky is the player and the doodle the buddy to match the painting. Lesson:
+  headless Chromium runs the stations at 2 fps and dt is capped at 0.05 s, so walking tests there move ~10x slower.
+  Open gaps: colours paler than the painting after the paint pass (all stations); 3D fur softer than the painted dogs.

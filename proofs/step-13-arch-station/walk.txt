@@ -1,0 +1,4 @@
+Headless Chromium, software rendering, 1280x720. Player position before and after holding W for 6 s.
+station      fps 2  start (1.30, 5.20)  after W (1.25, 5.74)
+archstation  fps 2  start (-0.30, 4.00) after W (-0.30, 4.55)
+Both levels move the same ~0.55 m: at 2 fps with dt capped at 0.05 s, 6 s of real time is ~0.6 s of game time.
