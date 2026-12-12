@@ -1,0 +1,5 @@
+commit ae33cbb5a507d196b58aa57dc2a50655715baa5c
+phone width 390 | surface moving: true | tiles at 120ms: [ '1', '0', '0/30' ] final: [ '1', '0', '0/30' ] | errors: []
+desktop width 1280 | surface moving: true | tiles at 120ms: [ '1', '0', '0/30' ] final: [ '1', '0', '0/30' ] | errors: []
+phone-reduced width 390 | surface moving: false | tiles at 120ms: [ '1', '0', '0/30' ] final: [ '1', '0', '0/30' ] | errors: []
+PASS

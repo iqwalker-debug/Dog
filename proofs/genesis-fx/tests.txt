@@ -1,0 +1,8 @@
+commit ae33cbb5a507d196b58aa57dc2a50655715baa5c
+PASS split, missing, off-app conflict, refunded, duplicate, unknown
+PASS unpaired, anonymous, unknown, scoped read and write, denied self-grant, cross-role denial, closure hold, stale write, revocation, history, revocation at capacity, history cap. In-memory storage double.
+PASS synthetic PostgreSQL, boundary, mixed sources, missing funding and date limits
+{"format":"www-summary-1","from":"2026-12-11","until":"2026-12-12","counts":{"appointments":4,"confirmed":3,"marked_paid":3,"check_funding":1,"missing_amount":1,"off_app":1,"mixed_sources":1}}
+exit 0
+✓ built in 2.80s
+build exit 0
