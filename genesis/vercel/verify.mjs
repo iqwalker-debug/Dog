@@ -33,7 +33,9 @@ await call(employee,save,409)
 await call(owner,{...grant,revision:2,scopes:[]},200)
 await call(employee,read,403)
 await call(employee,{...save,revision:3},403)
-assert.equal((await call(owner,{op:'permissions'},200)).history.length,2)
+const history=(await call(owner,{op:'permissions'},200)).history
+assert.deepEqual(history.filter(x=>x.scopes).map(x=>x.scopes),[[1],[]])
+assert.deepEqual(history.filter(x=>x.edits).map(x=>x.edits),[[0]])
 // Revocation must work at capacity, and history must not grow without bound.
 const full=key()
 snapshot={data:{revision:7,devices:{[fingerprint(employee)]:[1]},workspaces:[[{...row,action:'x'.repeat(1400000)}],[],[]],history:Array.from({length:1500},()=>({at:'2026-12-12T00:00:00.000Z',device:fingerprint(full),scopes:[1]}))},etag:'7'}

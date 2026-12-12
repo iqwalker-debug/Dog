@@ -11,3 +11,6 @@ rm -rf /tmp/genesis-pglite && mkdir -p /tmp/genesis-pglite
 (cd /tmp/genesis-pglite && npm init -y >/dev/null && npm install --no-audit --no-fund --silent @electric-sql/pglite@0.6.3)
 cp genesis/bridge/summary.mjs genesis/bridge/summary.test.mjs /tmp/genesis-pglite/
 node /tmp/genesis-pglite/summary.test.mjs
+node genesis/vercel/verify-desk.mjs
+cp genesis/vercel/verify-db.mjs /tmp/genesis-pglite/
+node /tmp/genesis-pglite/verify-db.mjs

@@ -29,6 +29,12 @@
 <details><summary>Visit register</summary><div id=list></div></details></div>
 <footer>Read-only comparison. The report covers the rows supplied. It cannot verify attendance, safe capacity, collection obligations or complete exports. Correct the source files and rerun. Save a report before clearing the session. No data leaves this page unless you export or print it.</footer>
 <script>
+if(window.parent!==window){
+ const back=document.querySelector('a[href="index.html"]')
+ back.hidden=true
+ for(const name of ['pointerdown','keydown'])document.addEventListener(name,()=>parent.postMessage('audit-active',location.origin))
+}
+
 const $=id=>document.getElementById(id),head='id,date,time,service,status'
 function csv(s,header,empty=false){
 let rows=[],row=[],field='',q=false,end=false

@@ -1,9 +1,11 @@
+import {documentStore} from '../database.mjs'
+import {services} from '../services.mjs'
 import {identity} from '../identity.mjs'
 import {createHash} from 'node:crypto'
 import {get,put} from '@vercel/blob'
-import {validate,queues} from '../rules.mjs'
+import {validate,queues,protectHistory} from '../rules.mjs'
 
-const path='genesis/pilot-v2.json'
+const path=process.env.GENESIS_INSTANCE?'genesis/'+process.env.GENESIS_INSTANCE+'/pilot-v2.json':'genesis/pilot-v2.json'
 const idPattern=/^[a-f0-9]{64}$/
 const init=()=>({revision:0,devices:{},workspaces:[[],[],[]],history:[]})
 const store={
@@ -17,16 +19,31 @@ const store={
   await put(path,JSON.stringify(data),{access:'private',contentType:'application/json',addRandomSuffix:false,allowOverwrite:!!etag,...(etag?{ifMatch:etag}:{})})
  }
 }
-export function createHandler(storage=store,owner=process.env.GENESIS_OWNER_DEVICE,authenticate=identity()){
+export function createHandler(storage=documentStore('workspace',store),owner=process.env.GENESIS_OWNER_DEVICE,authenticate=identity()){
  return async (req,res)=>{
  const reply=(code,obj)=>res.status(code).json(obj)
  res.setHeader('Cache-Control','private, no-store')
  if(req.method==='GET'&&req.query?.ready==='1'&&idPattern.test(owner||''))return authenticate(req,reply,owner)
  if(req.method!=='POST'||req.headers['content-type']!=='application/json')return reply(405,{error:'Use JSON POST'})
  if(!idPattern.test(owner||''))return reply(503,{error:'Owner device not paired'})
+ const cookie='__Host-genesis'
+ const cookieHeader=value=>res.setHeader('Set-Cookie',cookie+'='+value+'; Secure; HttpOnly; SameSite=Strict; Path=/; Max-Age='+(value?600:0))
+ if(req.headers['x-genesis-session']==='cookie'){
+  const value=(req.headers.cookie||'').split(';').map(v=>v.trim()).find(v=>v.startsWith(cookie+'='))?.split('=')[1]
+  if(!value||!idPattern.test(value))return reply(401,{error:'Session expired. Sign in again.'})
+  req.headers['x-genesis-session']=value
+ }
+ if(req.body?.op==='auth.logout')cookieHeader('')
+ const authReply=(status,body)=>{
+  if(status===200&&body.session&&req.body?.remember===true){
+   cookieHeader(body.session)
+   return reply(200,{session:'cookie'})
+  }
+  return reply(status,body)
+ }
  let session=false
  if(req.headers['x-genesis-session']||String(req.body?.op).startsWith('auth.')){
-  const result=await authenticate(req,reply,owner)
+  const result=await authenticate(req,authReply,owner)
   if(result!==true)return result
   session=true
  }
@@ -38,6 +55,10 @@ export function createHandler(storage=store,owner=process.env.GENESIS_OWNER_DEVI
  try{
   const {data,etag}=await storage.read()
   const allowed=admin?[0,1,2]:data.devices[id]||[]
+  if(['providers','summary','insight'].includes(op)){
+   if(!admin||lane!==0)return reply(403,{error:'Business owner required'})
+   try{return reply(200,await services(op,data.workspaces[0]))}catch{return reply(503,{error:'Source unavailable. Verify provider setup.'})}
+  }
   if(op==='permissions'&&admin)return reply(200,{devices:data.devices,revision:data.revision,history:data.history.slice(-20)})
   if(op==='grant'&&admin){
    if(!idPattern.test(device)||typeof device!=='string'||device===owner||!Array.isArray(scopes)||scopes.length>3||!scopes.every(s=>allowed.includes(s)))return reply(400,{error:'Invalid device or scope'})
@@ -52,8 +73,11 @@ export function createHandler(storage=store,owner=process.env.GENESIS_OWNER_DEVI
     validate(rows)
     if(!rows.every(r=>lane===0?!queues.includes(r.area):r.area===queues[lane-1]))throw Error()
     const old=data.workspaces[lane]
+    protectHistory(old,rows)
     if(rows.length<old.length||old.some((x,i)=>x.area!==rows[i].area))throw Error()
    }catch{return reply(400,{error:'Invalid records, closure or scope'})}
+   const changed=rows.flatMap((r,i)=>JSON.stringify(r)===JSON.stringify(data.workspaces[lane][i])?[]:[i])
+   if(changed.length)data.history.push({at:new Date().toISOString(),device:id,lane,revision:revision+1,edits:changed.slice(0,25),count:changed.length})
    data.workspaces[lane]=rows
   }
   if(revision!==data.revision)return reply(409,{error:'State changed. Lock and reopen.'})

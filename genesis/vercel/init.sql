@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS genesis_documents (
+ id TEXT PRIMARY KEY,
+ body JSON NOT NULL,
+ version BIGINT NOT NULL DEFAULT 1
+);

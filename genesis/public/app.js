@@ -24,10 +24,152 @@ const sections=Object.values(groups).flat(),key='genesis-pilot-1'
 let page='Overview',db=[],demo=false,stored=[]
 const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]))
 const states=['Open','Review','Follow-up','Closed']
+// These specifications are used by the editor and the server validator.
+const books={
+ Axioms:{dateLabel:'Claim date',fields:{
+  topic:['Business area',Object.keys(modules)],claim:['Bounded business claim','text'],unit:['Unit of output','text'],
+  input:['Input name','text'],low:['Smallest integer input','int'],high:['Largest integer input','int'],
+  slope:['Output per input','signed'],base:['Fixed output','signed'],rule:['Required bound',['at least','at most']],limit:['Threshold','signed'],
+  assumptions:['Assumptions and exclusions','text'],source:['Source for model inputs','text']}},
+ Proofs:{dateLabel:'Proof review date',fields:{claimID:['Axiom code','code'],reviewer:['Reviewer role','text'],reference:['Proof reference','text'],review:['Review',['Pending','Verified','Rejected']]}},
+ Trials:{dateLabel:'Field test date',fields:{claimID:['Theorem code','code'],x:['Observed integer input','int'],observed:['Measured output','signed'],evidence:['Measurement reference','text'],use:['Practical use and decision affected','text'],reviewer:['Reviewer role','text'],review:['Practical relevance',['Pending','Confirmed','Rejected']]}},
+
+ Visits:{dateLabel:'Service date',fields:{
+  dog:['Dog code','code'],customer:['Household code','code'],service:['Service',['Day Trip','Boarding night','Solo walk','Solo drop-in']],
+  start:['Start CT','time'],end:['End CT','time'],crew:['Staff codes, comma separated','list'],
+  meet:['Meet & Greet',['Pending','Verified']],health:['Rabies proof',['Pending','Verified']],
+  group:['Group compatibility',['Unknown','Incompatible','Verified together']],status:['Booking',['Proposed','Scheduled','Completed','Cancelled']]}},
+ Ledger:{dateLabel:'Posting date',fields:{kind:['Type',['Receipt','Refund','Expense','Transfer']],channel:['Source',['Stripe','Venmo Business','Cash','Rover','Bank']],amount:['Amount (USD)','money'],link:['Visit or campaign code','code']}},
+ Campaigns:{dateLabel:'Review date',fields:{channel:['Channel','text'],spend:['Spend (USD)','money'],leads:['Leads','int'],paid:['New paying households','int']}},
+ Pipeline:{dateLabel:'Next review',fields:{role:['Position','text'],stage:['Stage',['Applied','Interview','Training','Cleared','Inactive']],reviewer:['Review role','text'],next:['Next action','text']}},
+ Team:{dateLabel:'Review date',fields:{role:['Role','text'],manager:['Reports to (code or ROOT)','code'],backup:['Backup role','text'],training:['Training',['Pending','Current','Expired']]}},
+ Renewals:{dateLabel:'Renewal deadline',fields:{type:['Item',['License','Insurance','Filing','Standard','Contract']],jurisdiction:['US jurisdiction','text'],owner:['Review role','text'],status:['Review',['Pending','Verified']],evidence:['Reference or pending','text']}},
+ Decisions:{dateLabel:'Follow-up date',fields:{owner:['Assigned role','text'],question:['Recommendation','text'],basis:['Evidence or assumption','text'],status:['Decision',['Pending','Approved','Declined','Reviewed']],outcome:['Result or pending','text']}},
+ Brand:{dateLabel:'Updated',fields:{title:['Business name','text'],accent:['Accent',['Mint','Sky','Orchid']]}}
+}
+const isBook=r=>Object.hasOwn(books,r.area)
+const codeRE=/^[a-z0-9_-]{1,40}$/i
+// Exact fixed-point arithmetic. Numeric input is bounded before conversion.
+const certified=[{"low":"1","high":"4","slope":"1","base":"0","rule":"at most","limit":"4"},{"low":"5","high":"7","slope":"-1","base":"7","rule":"at least","limit":"0"},{"low":"1","high":"4","slope":"-1","base":"4","rule":"at least","limit":"0"}]
+const certificate=a=>certified.findIndex(m=>Object.keys(m).every(k=>m[k]===a[k]))
+const milli=v=>{const [i,f='']=String(v).replace(/^-/,'').split('.');return (String(v).startsWith('-')?-1n:1n)*(BigInt(i)*1000n+BigInt(f.padEnd(3,'0')))}
+const decimal=v=>(v<0n?'-':'')+(BigInt(v<0n?-v:v)/1000n)+'.'+String((v<0n?-v:v)%1000n).padStart(3,'0')
+const model=(a,x)=>milli(a.slope)*BigInt(x)+milli(a.base)
+function prove(a){
+ const bound=milli(a.limit)
+ const pass=y=>a.rule==='at least'?y>=bound:y<=bound
+ const edge=(milli(a.slope)>=0n)===(a.rule==='at least')?a.low:a.high
+ const analytical=pass(model(a,edge))
+ let counter=null
+ for(let x=Number(a.low);x<=Number(a.high);x++){
+  if(!pass(model(a,x))){counter=x;break}
+ }
+ return {edge,value:decimal(model(a,edge)),counter,ok:analytical&&counter===null}
+}
+function stages(xs){
+ const index=new Map()
+ for(const r of xs){
+  if(r.area==='Axioms'){
+   const proof=prove(r)
+   index.set(r.name,{claim:r,stage:'Axiom',proof,history:[],hold:!proof.ok,date:r.date})
+  }
+  if(!['Proofs','Trials'].includes(r.area))continue
+  const a=index.get(r.claimID)
+  if(!a||r.date<a.date)throw Error('Select an existing claim with the exact code. Record events in date order.')
+  a.history.push(r);a.date=r.date
+  if(r.area==='Proofs'){
+   if(r.review==='Verified'&&certificate(a.claim)<0)throw Error('This model needs Lean and Arb checks in CI before promotion.')
+   if(r.review==='Verified'&&!a.proof.ok)throw Error('The mathematical bound fails. Save a new corrected Axiom.')
+   a.stage=r.review==='Verified'?'Theorem':'Axiom'
+   a.hold=r.review!=='Verified'
+  }else{
+   if(a.stage==='Axiom')throw Error('Verify the proof before logging a field test.')
+   if(+r.x<+a.claim.low||+r.x>+a.claim.high)throw Error('Observed input falls outside the proved domain.')
+   const exact=model(a.claim,r.x)===milli(r.observed)
+   a.hold=a.hold||!exact||r.review==='Rejected'
+   a.stage=!a.hold&&r.review==='Confirmed'?'Theory':'Theorem'
+  }
+ }
+ return index
+}
+const immutable=r=>['Axioms','Proofs','Trials'].includes(r.area)
+function protectHistory(old,next){
+ for(const [i,r] of old.entries())if(immutable(r)&&JSON.stringify(r)!==JSON.stringify(next[i]))throw Error('Add a new review. Evidence history is read-only.')
+}
+function validBook(r){
+ if(!codeRE.test(r.name)||Object.keys(r).length!==3+Object.keys(books[r.area].fields).length)return false
+ for(const [key,[,kind]] of Object.entries(books[r.area].fields)){
+  const v=r[key]
+  if(!v?.trim()||v!==v.trim())return false
+  if(Array.isArray(kind)?!kind.includes(v):
+   kind==='time'?!/^([01]\d|2[0-3]):[0-5]\d$/.test(v):
+   kind==='code'?!codeRE.test(v):
+   kind==='list'?!v.split(',').every(x=>codeRE.test(x.trim())):
+   kind==='signed'?!/^-?\d{1,9}(\.\d{1,3})?$/.test(v):
+   kind==='money'?!/^\d{1,8}(\.\d{1,2})?$/.test(v):
+   kind==='int'?!/^\d{1,7}$/.test(v):false)return false
+ }
+ if(r.area==='Axioms')return +r.low<=+r.high&&+r.high-+r.low<=10000
+ if(r.area==='Brand')return r.name==='PROFILE'&&r.title.length<=42
+ if(r.area==='Proofs'&&r.review==='Verified'&&r.reference.toLowerCase()==='pending')return false
+ if(r.area==='Trials'&&r.review==='Confirmed'&&[r.evidence,r.use].some(x=>x.toLowerCase()==='pending'))return false
+ if(r.area==='Campaigns')return +r.paid<=+r.leads
+ if(r.area==='Decisions'&&r.status==='Reviewed')return r.outcome.toLowerCase()!=='pending'
+ if(r.area==='Ledger')return +r.amount>0
+ return r.area!=='Visits'||r.end>r.start
+}
+const codes=s=>new Set(s.toUpperCase().split(',').map(x=>x.trim()))
+const live=r=>['Scheduled','Completed'].includes(r.status)
+function constraints(records){
+ const problems=new Set(),visits=records.filter(r=>r.area==='Visits'&&live(r))
+ const days=new Map()
+ for(const v of visits){
+  if(!days.has(v.date))days.set(v.date,[])
+  days.get(v.date).push(v)
+ }
+ for(const rows of days.values()){
+  const board=rows.filter(r=>r.service==='Boarding night')
+  if(board.length>4)problems.add('Boarding limit is four dogs per night.')
+  for(const r of rows){
+   const group=r.service==='Day Trip'||r.service==='Boarding night'
+   if(r.meet!=='Verified')problems.add(r.name+' needs a Meet & Greet.')
+   if(group&&(r.health!=='Verified'||r.group!=='Verified together'))problems.add(r.name+' needs verified rabies proof and group compatibility. Use solo service while compatibility is unknown.')
+   const crew=codes(r.crew)
+   const team=records.filter(t=>t.area==='Team')
+   if(r.status==='Scheduled'&&team.length&&[...crew].some(c=>!team.some(t=>t.name.toUpperCase()===c&&t.training==='Current')))problems.add(r.name+' needs a current team training record.')
+   if([...crew].some(c=>c==='LEAH'||c==='UNASSIGNED')&&!(r.service==='Solo drop-in'&&!crew.has('UNASSIGNED')))problems.add(r.name+' needs eligible staff.')
+   const same=rows.filter(x=>x.start<=r.start&&r.start<x.end)
+   for(const x of same){
+    if(x===r)continue
+    if(x.dog.toUpperCase()===r.dog.toUpperCase())problems.add(r.name+' overlaps another visit for the same dog.')
+    const together=group&&x.service===r.service&&x.start===r.start&&x.end===r.end
+    if(!together&&[...codes(x.crew)].some(c=>crew.has(c)))problems.add(r.name+' has a staff conflict.')
+    if(r.service==='Day Trip'&&x.service==='Day Trip'&&!together)problems.add('One van cannot run overlapping trips.')
+   }
+   if(r.service==='Day Trip'){
+    const trip=same.filter(x=>x.service==='Day Trip')
+    if(trip.length>7)problems.add('Van limit is seven dogs.')
+    if(trip.length>=5&&crew.size<2)problems.add('Five or more dogs need two handlers on every booking.')
+    if(trip.some(x=>[...codes(x.crew)].sort().join()!==[...crew].sort().join()))problems.add('Use the same handler list for the whole trip.')
+   }
+  }
+ }
+ return [...problems]
+}
+function pilotRate(rows){
+ const ratios=rows.map(r=>{const d=milli(r.manual);return [d-milli(r.assisted),d]})
+ ratios.sort(([a,b],[c,d])=>a*d<b*c?-1:a*d>b*c?1:0)
+ const n=ratios.length
+ if(!n)return {median:null,met:false}
+ const [a,b]=ratios[Math.floor((n-1)/2)],[c,d]=ratios[Math.floor(n/2)]
+ const num=a*d+c*b,den=2n*b*d
+ return {median:100*Number(num)/Number(den),met:5n*num>=den}
+}
 function valid(r){
  if(!r||typeof r!=='object'||!Object.values(r).every(x=>typeof x==='string'&&x.length<=500))return false
  if(!/^\d{4}-\d\d-\d\d$/.test(r.date)||!Number.isFinite(Date.parse(r.date))||new Date(r.date).toISOString().slice(0,10)!==r.date)return false
- if(r.area==='30-day pilot')return r.date>='2026-12-13'&&r.date<='2027-01-11'&&['manual','assisted','missed','falseAlerts'].every(k=>r[k]&&Number.isFinite(+r[k])&&+r[k]>=0)&&+r.manual>0&&Number.isInteger(+r.missed)&&Number.isInteger(+r.falseAlerts)
+ if(isBook(r))return validBook(r)
+ if(r.area==='30-day pilot')return r.date>='2026-12-13'&&r.date<='2027-01-11'&&['manual','assisted','missed','falseAlerts'].every(k=>r[k]&&Number.isFinite(+r[k])&&+r[k]>=0)&&['manual','assisted'].every(k=>/^\d{1,6}(\.\d{1,3})?$/.test(r[k]))&&+r.manual>0&&Number.isInteger(+r.missed)&&Number.isInteger(+r.falseAlerts)
  if(!states.includes(r.state)||!r.owner?.trim()||!r.name?.trim()||!r.action?.trim())return false
  if(queues.includes(r.area))return /^[A-Za-z0-9_-]{1,32}$/.test(r.name)&& (r.state!=='Closed'||['first','second','source','resolution','follow'].every(k=>r[k]?.trim())&&r.objection==='')
  return Object.hasOwn(modules,r.area)&&['target','actual'].every(k=>r[k]!==undefined&&Number.isFinite(+r[k]))&&['at least','at most'].includes(r.direction)&&!!r.metric?.trim()&&(r.state!=='Closed'||(r.source?.trim()&&!r.objection))
@@ -36,10 +178,11 @@ function validate(xs){
  if(!Array.isArray(xs)||!xs.every(valid))throw Error('Invalid records or missing evidence.')
  const codes=xs.map(r=>r.area+'|'+(r.area==='30-day pilot'?r.date:r.name.trim().toLowerCase()))
  if(new Set(codes).size!==codes.length)throw Error('Duplicate code or pilot date. Edit the existing entry.')
+ stages(xs);const holds=constraints(xs);if(holds.length)throw Error(holds.join(' '))
  return xs
 }
 async function save(xs){
- validate(xs);requireScope(xs)
+ validate(xs);requireScope(xs);protectHistory(db,xs)
  if(!demo){await persist(xs);stored=xs}
  db=xs
 }
@@ -63,16 +206,15 @@ function item(r){
  const f=flag(r)
  return '<div class="row"><div class=bar><b>'+esc(r.name||r.date)+'</b><span class="tag '+(['On target','Closed'].includes(f)?'good':'flag')+'">'+esc(f)+'</span></div><p>'+esc(r.area)+' · '+esc(r.owner)+' · '+esc(r.date)+' · '+esc(r.state)+'</p>'+(r.metric?'<p>'+esc(r.metric)+' · '+esc(r.actual||'—')+' / '+esc(r.direction)+' '+esc(r.target||'—')+'</p>':'')+'<p>'+esc(r.action)+'</p>'+(r.objection?'<p class=flag>'+esc(r.objection)+'</p>':'')+'<button data-edit="'+db.indexOf(r)+'">Review</button></div>'
 }
-function overview(){
+function oldOverview(){
  const open=db.filter(r=>r.state&&r.state!=='Closed').sort((a,b)=>a.date.localeCompare(b.date))
- const held=db.filter(r=>r.state&&flag(r)==='Hold')
- return '<h1>Business overview</h1><p>Follow up on decisions, disputed records and missing evidence.</p><div class=hero><div class=orbit></div><small>Audit desk</small><h2>Do the records agree?</h2><p>Compare bookings, calendar entries and receipts. Review each difference.</p><a href="audit.html">Open audit →</a></div><div class=grid>'+count('Open items',open.length)+count('On hold',held.length)+count('Pilot days',db.filter(r=>!r.state).length+'/30')+'</div><div class=pair>'+queues.map((q,i)=>'<article><h2>'+q+'</h2><p>'+open.filter(r=>r.area===q).length+' visible here · '+(i?'Service disputes and remedies':'Team concerns and follow-up')+'</p>'+go(q)+'</article>').join('')+'</div><article><div class=bar><h2>Review queue</h2>'+go('Goals')+'</div>'+(open.map(item).join('')||'<p>No open entries. Add a goal or try fictional cases.</p>')+'</article><div class=bar>'+go('30-day pilot')+'<button id=sample>'+(demo?'Exit sample':'Try sample objective')+'</button></div>'
+ const held=open.filter(r=>flag(r)==='Hold')
+ return '<div class="hero compact"><small>Audit desk</small><h2>Do the records agree?</h2><p>Compare bookings, calendar entries and receipts. Review each difference.</p><a href="audit.html">Open audit →</a></div><div class=grid>'+count('Open items',open.length)+count('On hold',held.length)+count('Pilot days',db.filter(r=>r.area==='30-day pilot').length+'/30')+'</div><div class=pair>'+queues.map((q,i)=>'<article><h2>'+q+'</h2><p>'+'Restricted workspace · '+(i?'Service disputes and remedies':'Team concerns and follow-up')+'</p>'+go(q)+'</article>').join('')+'</div><article><div class=bar><h2>Review queue</h2>'+go('Goals')+'</div>'+(open.map(item).join('')||'<p>No open entries. Add a goal or try fictional cases.</p>')+'</article><div class=bar>'+go('30-day pilot')+'<button id=sample>'+(demo?'Exit sample':'Try sample objective')+'</button></div>'
 }
 function pilot(rows,r){
- let values=rows.map(x=>100*(1-x.assisted/x.manual)).sort((a,b)=>a-b),n=values.length
- const median=n?(values[Math.floor(n/2)]+values[Math.floor((n-1)/2)])/2:null
+ const n=rows.length,{median,met}=pilotRate(rows)
  const misses=rows.reduce((s,x)=>s+Number(x.missed),0)
- return '<h1>30-day pilot</h1><p>Dec 13, 2026 – Jan 11, 2027 · Central time</p><progress max=30 value="'+n+'"></progress><div class=grid>'+count('Days logged',n)+count('Median saved',n?median.toFixed(1)+'%':'—')+count('Missed issues',misses)+'</div><article><h2>'+(misses?'Hold · missed issue':n<10?'Insufficient paired reviews':median>=20-1e-9?'Proposed threshold met':'Below threshold')+'</h2>Compare the same records both ways. Include setup, verification and corrections. Use one pair per day. Proposed threshold is 10 or more pairs, median time saved of 20% or more and no missed confirmed issues. Time alone cannot prove savings in dollars.</article><form>'+field('Review date','date','date',r.date)+'<div class=pair>'+field('Manual minutes','manual','number',r.manual)+field('Assisted minutes','assisted','number',r.assisted)+field('Confirmed issues missed','missed','number',r.missed)+field('False alerts','falseAlerts','number',r.falseAlerts)+'</div>'+submit()+'</form>'+rows.map(x=>'<article class=bar>'+esc(x.date)+' · '+esc(x.manual)+' → '+esc(x.assisted)+' min · '+esc(x.falseAlerts)+' false alerts <button data-edit="'+db.indexOf(x)+'">Edit</button></article>').join('')
+ return '<h1>30-day pilot</h1><p>Dec 13, 2026 – Jan 11, 2027 · Central time</p><progress max=30 value="'+n+'"></progress><div class=grid>'+count('Days logged',n)+count('Median saved',n?(!met&&median.toFixed(1)==='20.0'?'<20%':median.toFixed(1)+'%'):'—')+count('Missed issues',misses)+'</div><article><h2>'+(misses?'Hold · missed issue':n<10?'Insufficient paired reviews':met?'Proposed threshold met':'Below threshold')+'</h2>Compare the same records both ways. Include setup, verification and corrections. Use one pair per day. Proposed threshold is 10 or more pairs, median time saved of 20% or more and no missed confirmed issues. Time alone cannot prove savings in dollars.</article><form>'+field('Review date','date','date',r.date)+'<div class=pair>'+field('Manual minutes','manual','number',r.manual)+field('Assisted minutes','assisted','number',r.assisted)+field('Confirmed issues missed','missed','number',r.missed)+field('False alerts','falseAlerts','number',r.falseAlerts)+'</div>'+submit()+'</form>'+rows.map(x=>'<article class=bar>'+esc(x.date)+' · '+esc(x.manual)+' → '+esc(x.assisted)+' min · '+esc(x.falseAlerts)+' false alerts <button data-edit="'+db.indexOf(x)+'">Edit</button></article>').join('')
 }
 const submit=()=>'<div role=alert class=warn></div><button class=primary>Save entry</button>'
 function editor(rows,r,i){
@@ -82,12 +224,14 @@ function editor(rows,r,i){
 }
 function view(s,i=-1){
  if(!secret||!allowed(s))return
- if(s==='Audit'){location.href='audit.html';return}
+ if(s==='Audit'){openAudit();return}
+ if(lane===0)activate(s)
+ if(lane===0&&(Object.hasOwn(books,s)||panels.slice(1).includes(s))){renderPanel(s,i);return}
  page=s;$('navPicker').value=s
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('chosen',b.dataset.go===s))
  let rows=db.filter(r=>r.area===s),r=db[i]||{}
  $('app').innerHTML=(demo?'<p class=flag>Fictional sample · changes are temporary. <button id=leave>Exit sample</button></p>':'')+(s==='Overview'?overview():s==='30-day pilot'?pilot(rows,r):editor(rows,r,i))
- let form=document.querySelector('#app form')
+ let form=document.querySelector('#app form:not(.desk)')
  if(form)form.onsubmit=async e=>{
  e.preventDefault();let row={...Object.fromEntries(new FormData(form)),area:s}
  try{if(!valid(row))throw Error(s==='30-day pilot'?'Use an in-range date, positive manual time, nonnegative assisted time and whole issue counts.':'Check fields and case code. Closure needs evidence and no objections. Cases also require both accounts, a remedy and follow-up.')
@@ -100,7 +244,7 @@ document.onclick=e=>{
  if(b.dataset.go)view(b.dataset.go)
  if(b.dataset.edit)view(db[b.dataset.edit].area,Number(b.dataset.edit))
  if(['sample','leave'].includes(b.id)){
- demo=!demo;db=demo?[{area:"Goals",owner:"Pilot",name:"Example objective",state:"Review",action:"Verify baseline",date:"2027-01-11",source:"Sample",metric:"Checks",target:"10",actual:"2",direction:"at least",objection:""}]:stored;view("Overview")}
+ demo=!demo;db=demo?[{area:"Goals",owner:"Pilot",name:"Example objective",state:"Review",action:"Verify baseline",date:"2027-01-11",source:"Sample",metric:"Checks",target:"10",actual:"2",direction:"at least",objection:""}].concat(fixtures()):stored;view("Overview")}
 }
 $('export').onclick=()=>{let a=document.createElement('a');a.download=demo?'sample.json':'genesis-workspace.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 $('restore').onclick=()=>$('file').click()

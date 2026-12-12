@@ -30,6 +30,6 @@ with sync_playwright() as w:
  p.click('#snapshot summary');p.set_input_files('#summaryFile',dict(name='counts.json',mimeType='application/json',buffer=open('proofs/genesis/summary.txt').readlines()[-1].encode()))
  p.wait_for_selector('#summaryResult:text("Appointment starts")')
  assert p.evaluate('document.documentElement.scrollWidth<=390')
- p.click('#sample');p.click('#leave');p.click('.hero a');p.wait_for_selector('#cards article')
+ p.click('#sample');p.click('#leave');p.click('.hero a');p.frame_locator('#auditFrame').locator('#cards article').first.wait_for();p.click('#backDesk');assert p.is_visible('#app h1')
  assert not errs
  print('PASS business summary, mobile width, sample exit, audit launch')

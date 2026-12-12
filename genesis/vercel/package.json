@@ -1,1 +1,1 @@
-{"private":true,"type":"module","dependencies":{"@simplewebauthn/server":"14.2.0","@vercel/blob":"2.9.0"}}
+{"private":true,"type":"module","dependencies":{"pg":"8.16.3","@simplewebauthn/server":"14.2.0","@vercel/blob":"2.9.0"}}

@@ -103,3 +103,6 @@ Add owner passkey and single-use recovery on the stable staging hostname. Keep t
 
 ## Genesis first sign-in • 2026-12-12
 Check for registered credentials before offering passkey sign-in. Support a direct tap retry. proof: proofs/genesis-first-signin.md
+
+## Business operations and bounded claims • 2026-12-12
+Five business tabs, formal bound checks, paired measurement uncertainty, new stores and simulated providers. proof: proofs/genesis-business.md

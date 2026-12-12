@@ -1,10 +1,12 @@
+import {documentStore} from './database.mjs'
 import {createHash,randomBytes} from 'node:crypto'
 import {get,put} from '@vercel/blob'
 import {generateRegistrationOptions,verifyRegistrationResponse,generateAuthenticationOptions,verifyAuthenticationResponse} from '@simplewebauthn/server'
 
 const hash=s=>createHash('sha256').update(s).digest('hex')
-const site='https://genesis-business-pilot-iqwalker-5660s-projects.vercel.app'
-const path='genesis/identity-v1.json'
+const site=process.env.GENESIS_ORIGIN||'https://genesis-business-pilot-iqwalker-5660s-projects.vercel.app'
+const path=process.env.GENESIS_INSTANCE?'genesis/'+process.env.GENESIS_INSTANCE+'/identity-v1.json':'genesis/identity-v1.json'
+const canMail=()=>!!(process.env.RESEND_API_KEY&&process.env.GENESIS_OWNER_EMAIL&&process.env.GENESIS_FROM)
 const store={
  async read(){
   const res=await get(path,{access:'private',useCache:false})
@@ -16,7 +18,7 @@ const store={
   await put(path,JSON.stringify(data),{access:'private',contentType:'application/json',addRandomSuffix:false,allowOverwrite:!!etag,...(etag?{ifMatch:etag}:{})})
  }
 }
-export function identity(storage=store,origin=site,setup=process.env.GENESIS_SETUP){
+export function identity(storage=documentStore('identity',store),origin=site,setup=process.env.GENESIS_SETUP){
  const rpID=new URL(origin).hostname
  return async function authenticate(req,reply,owner){
   const {op,code,answer,challenge}=req.body||{}
@@ -26,7 +28,7 @@ export function identity(storage=store,origin=site,setup=process.env.GENESIS_SET
     const {data}=await storage.read()
     if(data.owner&&data.owner!==owner)throw Error()
     const [digest,expiry]=(setup||'').split('.')
-    return reply(200,{passkey:data.keys.length>0,setup:!!(digest&&Number(expiry)>Date.now()&&!data.used.includes(digest))})
+    return reply(200,{mail:canMail(),passkey:data.keys.length>0,setup:!!(digest&&Number(expiry)>Date.now()&&!data.used.includes(digest))})
    }catch{return reply(503,{error:'Sign-in storage unavailable.'})}
   }
   if(req.headers.origin!==origin||req.headers.host!==new URL(origin).host)return reply(403,{error:'Open the bookmarked Genesis staging address in Safari.'})
@@ -51,13 +53,24 @@ export function identity(storage=store,origin=site,setup=process.env.GENESIS_SET
     d.sessions=d.sessions.slice(-8)
     return save({session})
    }
+   if(op==='auth.email'){
+    if(!canMail())return reply(503,{error:'Email delivery not configured.'})
+    if(d.mail?.sent>now-120000)return reply(429,{error:'Wait two minutes before requesting another code.'})
+    const secret=randomBytes(16).toString('hex')
+    d.mail={digest:hash(secret),sent:now,until:now+600000}
+    await storage.write(d,etag)
+    const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({from:process.env.GENESIS_FROM,to:[process.env.GENESIS_OWNER_EMAIL],subject:'Genesis owner sign-in',text:'Your one-time Genesis code expires in ten minutes. Use it only on '+origin+' and never share it.\n\n'+secret}),signal:AbortSignal.timeout(8000)})
+    if(!response.ok)return reply(503,{error:'Email delivery failed. Use another sign-in method.'})
+    return reply(200,{ok:true})
+   }
    if(op==='auth.code'){
     if(typeof code!=='string'||!/^([a-f0-9]{32})$/.test(code))return deny()
     const digest=hash(code),[expected,expiry]=(setup||'').split('.')
-    if(d.recovery===digest)d.recovery=null
+    if(d.mail?.digest===digest&&d.mail.until>now)d.mail.until=0
+    else if(d.recovery===digest)d.recovery=null
     else if(expected===digest&&Number(expiry)>now&&!d.used.includes(digest))d.used.push(digest)
     else return deny()
-    d.sessions=[];d.challenges=[]
+    d.sessions=[];d.challenges=[];if(d.mail)d.mail.until=0
     return await start()
    }
    if(op==='auth.logout'){

@@ -13,7 +13,7 @@ async function identify(){
  $('keyInfo').hidden=false
 }
 async function api(op,extra={}){
- const r=await fetch('/api/workspace',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',...(sessionToken?{'X-Genesis-Session':sessionToken}:deviceKey?{'X-Genesis-Device':deviceKey}:{})},body:JSON.stringify({op,lane,revision,...extra})})
+ const r=await fetch('/api/workspace',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',...(sessionToken?{'X-Genesis-Session':sessionToken}:deviceKey?{'X-Genesis-Device':deviceKey}:{})},body:JSON.stringify({op,lane,revision,remember:$('remember').checked,...extra})})
  if(!r.headers.get('content-type')?.includes('application/json'))throw Error('Team access unavailable. Use local mode.')
  const body=await r.json()
  if(!sessionToken&&r.status===403&&op==='read'){
@@ -50,6 +50,7 @@ async function checkMethods(){
   const res=await fetch('/api/workspace?ready=1',{cache:'no-store'})
   if(!res.ok)return
   const state=await res.json()
+  $('emailOwner').hidden=!state.mail
   if(state.passkey===false){
    showSetup()
    if(!state.setup)$('signHelp').textContent='No passkey is registered. Use a recovery code or the original team key.'
@@ -103,7 +104,7 @@ async function passkey(enroll,retry=false){
  return api('auth.finish',{challenge:options.challenge,answer:key.toJSON?key.toJSON():encodeKey(key)})
 }
 $('continueAdd').onclick=$('addPass').onclick=async e=>{
- $('addPass').disabled=true
+ $('addPass').disabled=true;$('secureNote').textContent='Waiting for your device. If no prompt appears, use Safari.'
  try{await passkey(true,e.currentTarget.id==='continueAdd');$('secureNote').textContent='Passkey saved. Use this site for your next sign-in.'}
  catch(err){$('secureNote').textContent=err.message}
  finally{$('addPass').disabled=false}
@@ -119,11 +120,23 @@ $('backup').onclick=async()=>{
  finally{$('backup').disabled=false}
 }
 function endSession(){
+ if(sessionToken==='cookie')rememberSession(0)
  if(sessionToken)fetch('/api/workspace',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json','X-Genesis-Session':sessionToken},body:JSON.stringify({op:'auth.logout'})}).catch(()=>{})
  sessionToken=deviceKey=undefined
  $('backupValue').textContent=''
 }
-window.addEventListener('pagehide',endSession)
+window.addEventListener('pagehide',()=>{if(sessionToken!=='cookie')endSession()})
+function rememberSession(until){
+ try{if(until)localStorage.setItem('genesis-resume',String(until));else localStorage.removeItem('genesis-resume')}catch{}
+}
+try{$('resume').hidden=Number(localStorage.getItem('genesis-resume'))<=Date.now()}catch{}
+$('resume').onclick=()=>{ $('teamLane').value='0';signIn('resume') }
+$('emailOwner').onclick=async()=>{
+ $('emailOwner').disabled=true
+ try{await api('auth.email');$('teamNote').textContent='Check the owner inbox. The code expires in ten minutes.'}
+ catch(err){$('teamNote').textContent=err.message}
+ finally{$('emailOwner').disabled=false}
+}
 const verifyCloud=new URLSearchParams(location.search).get('verify')==='TEST-01'
 function signLabel(){
  $('trialHint').hidden=!(verifyCloud&&$('teamLane').value==='0')
@@ -161,13 +174,15 @@ $('usePass').onclick=()=>signIn('passkey')
 $('redeem').onclick=()=>signIn('code')
 if(location.hash==='#setup'||new URLSearchParams(location.search).has('setup'))$('codePanel').open=true
 async function signIn(method){
- const controls=['usePass','redeem','join','teamLane','generate','toggleLocal','reveal']
+ const controls=['resume','continuePass','usePass','redeem','join','teamLane','generate','toggleLocal','reveal']
  for(const id of controls)$(id).disabled=true
  $('credential').readOnly=true;$('join').textContent='Signing in…';$('teamNote').textContent=''
  try{
+  $('teamNote').textContent='Checking sign-in…'
   if(method!=='code')sessionToken=undefined
   deviceKey=undefined
-  if(method==='key'){await identify();deviceKey=entered()}
+  if(method==='resume')sessionToken='cookie'
+  else if(method==='key'){await identify();deviceKey=entered()}
   else if(method==='code'){
    const code=$('onetime').value.trim().toLowerCase().replace(/[- ]/g,'')
    if(!sessionToken)sessionToken=(await api('auth.code',{code})).session
@@ -180,6 +195,7 @@ async function signIn(method){
    await completeTrial(reply)
    validate(reply.rows);requireScope(reply.rows)
   }
+  if(sessionToken==='cookie'&&method!=='resume')rememberSession(Date.now()+600000)
   revision=reply.revision;db=stored=reply.rows;secret=true;cloud=true
   $('permissions').hidden=!reply.admin
   $('onetime').value='';$('legacyKey').open=false
@@ -206,7 +222,7 @@ async function loadGrants(){
   b.onclick=()=>{$('grantID').value=id;document.querySelectorAll('[data-scope]').forEach(x=>x.checked=scopes.includes(+x.dataset.scope))}
   $('assigned').append(b)
  }
- $('log').textContent=r.history.map(x=>x.at.slice(0,16)+' UTC · '+x.device.slice(0,12)+'… · '+(x.scopes.map(i=>vaults[i]).join(', ')||'Revoked')).join('\n')
+ $('log').textContent=r.history.map(x=>x.at.slice(0,16)+' UTC · '+x.device.slice(0,12)+'… · '+(x.edits?vaults[x.lane]+' · '+x.count+' edits · revision '+x.revision:(x.scopes.map(i=>vaults[i]).join(', ')||'Revoked'))).join('\n')
 }
 $('permissions').ontoggle=()=>{if($('permissions').open)loadGrants().catch(e=>$('adminNote').textContent=e.message)}
 $('grant').onclick=async()=>{
