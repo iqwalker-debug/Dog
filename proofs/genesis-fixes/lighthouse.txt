@@ -1,0 +1,5 @@
+Lighthouse 1 (mobile, simulated 4x CPU): performance 100, accessibility 100, best-practices 96 | TBT 0 ms TTI 1.5 s
+Lighthouse 2 (mobile, simulated 4x CPU): performance 100, accessibility 100, best-practices 96 | TBT 0 ms TTI 1.6 s
+Lighthouse 3 (mobile, simulated 4x CPU): performance 100, accessibility 100, best-practices 96 | TBT 0 ms TTI 1.5 s
+Lighthouse 4 (mobile, simulated 4x CPU): performance 100, accessibility 100, best-practices 96 | TBT 9 ms TTI 1.5 s
+Lighthouse 5 (mobile, simulated 4x CPU): performance 100, accessibility 100, best-practices 96 | TBT 20 ms TTI 1.8 s

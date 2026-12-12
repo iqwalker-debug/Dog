@@ -106,3 +106,8 @@ Check for registered credentials before offering passkey sign-in. Support a dire
 
 ## Business operations and bounded claims • 2026-12-12
 Five business tabs, formal bound checks, paired measurement uncertainty, new stores and simulated providers. proof: proofs/genesis-business.md
+
+## Genesis standards fixes • 2026-12-12
+What: fixed the WCAG 2.2 AA, OWASP ASVS L1 and Core Web Vitals audit findings S1-S6 (see genesis/AUDIT.md).
+Lessons: axe can flag contrast mid-fade; wait for animations before a scan. Lighthouse simulated throttling scales host task times, so an adaptive check alone did not help it; phones now start at lower detail.
+proof: proofs/genesis-fixes.md
