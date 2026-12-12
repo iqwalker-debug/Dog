@@ -34,7 +34,8 @@ jobs:
       - run: python3 tools/proof_check.py
   staging:
     needs: [test, game]
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/genesis/audit-pilot'
+    # Push to genesis/audit-pilot, or a manual run from any branch (to stage a PR before merge).
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/genesis/audit-pilot')
     runs-on: ubuntu-latest
     environment: genesis-staging
     steps:
