@@ -29,6 +29,17 @@ fact by running code). Goal from Ian: a business operating system to sell to oth
 C3 detail: SSO protection is `all_except_custom_domains`, so `*.vercel.app` should need
 Vercel sign-in. I could not test this, because this session's network blocks the host.
 
+## Standards audit fixes (12 Dec 2026, Ian: "Fix them")
+| ID | Finding (WCAG 2.2 AA, OWASP ASVS L1, Core Web Vitals) | State |
+|---|---|---|
+| S1 | zod <4.6.6 (GHSA-mrhx-c7xc-m3w5) via @vercel/blob 2.9.0, the latest blob release | Fixed: npm `overrides` zod 4.6.7; `test.sh` fails on any high advisory |
+| S2 | No security event log | Fixed: one JSON line per 4xx/5xx, grant, save and auth call; actor is `owner`, `anonymous` or a 12-hex key prefix |
+| S3 | Employee device keys never expired | Fixed: 30 days (`GENESIS_DEVICE_DAYS`, 1-90). A grant without a date counts as expired: re-grant old devices |
+| S4 | Orbit animation blocked phones (Lighthouse TBT 2,270 ms) | Fixed: smaller detail on phones, auto-halving on slow frames, start after load |
+| S5 | `#lane` contrast | Not a defect: axe measured during the 0.38 s entry fade. The test now waits for animations |
+| S6 | `#theme` name did not contain its visible word | Fixed: "Switch to light/dark theme" |
+Still open from the audit: no general rate limit; keys still travel in a header each request (expiry limits the damage).
+
 ## Checked and cleared
 - Latest staging (dpl_6mEwX2eZu1aJrJwjxb6v67Q4ui9q) is f6c7a24: all 9 file SHA-1s match the build.
 - Stale writes give 409, and Blob writes use `ifMatch`.

@@ -7,7 +7,12 @@ import {validate,queues,protectHistory} from '../rules.mjs'
 
 const path=process.env.GENESIS_INSTANCE?'genesis/'+process.env.GENESIS_INSTANCE+'/pilot-v2.json':'genesis/pilot-v2.json'
 const idPattern=/^[a-f0-9]{64}$/
-const init=()=>({revision:0,devices:{},workspaces:[[],[],[]],history:[]})
+const init=()=>({revision:0,devices:{},expires:{},workspaces:[[],[],[]],history:[]})
+// Employee device keys expire. A grant with no expiry date counts as expired.
+const deviceDays=Math.max(1,Math.min(90,Number(process.env.GENESIS_DEVICE_DAYS)||30))
+// One JSON line per security event in the Vercel runtime log. No keys, codes or record content.
+const securityLog=entry=>console.info(JSON.stringify({event:'genesis.security',...entry}))
+const logged=op=>op==='grant'||op==='save'||String(op).startsWith('auth.')
 const store={
  async read(){
   const res=await get(path,{access:'private',useCache:false})
@@ -19,9 +24,14 @@ const store={
   await put(path,JSON.stringify(data),{access:'private',contentType:'application/json',addRandomSuffix:false,allowOverwrite:!!etag,...(etag?{ifMatch:etag}:{})})
  }
 }
-export function createHandler(storage=documentStore('workspace',store),owner=process.env.GENESIS_OWNER_DEVICE,authenticate=identity()){
+export function createHandler(storage=documentStore('workspace',store),owner=process.env.GENESIS_OWNER_DEVICE,authenticate=identity(),{log=securityLog,now=Date.now,days=deviceDays}={}){
  return async (req,res)=>{
- const reply=(code,obj)=>res.status(code).json(obj)
+ let actor='anonymous'
+ const reply=(code,obj)=>{
+  const op=typeof req.body?.op==='string'?req.body.op.slice(0,40):req.method
+  if(code>=400||logged(op))try{log({at:new Date(now()).toISOString(),op,status:code,actor})}catch{}
+  return res.status(code).json(obj)
+ }
  res.setHeader('Cache-Control','private, no-store')
  if(req.method==='GET'&&req.query?.ready==='1'&&idPattern.test(owner||''))return authenticate(req,reply,owner)
  if(req.method!=='POST'||req.headers['content-type']!=='application/json')return reply(405,{error:'Use JSON POST'})
@@ -51,19 +61,22 @@ export function createHandler(storage=documentStore('workspace',store),owner=pro
  if(!session&&(typeof token!=='string'||!idPattern.test(token)))return reply(401,{error:'Device required'})
  const id=session?owner:createHash('sha256').update(token).digest('hex')
  const admin=id===owner
+ actor=admin?'owner':id.slice(0,12)
  const {op,lane,revision,rows,device,scopes}=req.body||{}
  try{
   const {data,etag}=await storage.read()
-  const allowed=admin?[0,1,2]:data.devices[id]||[]
+  data.expires||={}
+  const live=Date.parse(data.expires[id]||'')>now()
+  const allowed=admin?[0,1,2]:live?data.devices[id]||[]:[]
   if(['providers','summary','insight'].includes(op)){
    if(!admin||lane!==0)return reply(403,{error:'Business owner required'})
    try{return reply(200,await services(op,data.workspaces[0]))}catch{return reply(503,{error:'Source unavailable. Verify provider setup.'})}
   }
-  if(op==='permissions'&&admin)return reply(200,{devices:data.devices,revision:data.revision,history:data.history.slice(-20)})
+  if(op==='permissions'&&admin)return reply(200,{devices:data.devices,expires:data.expires,revision:data.revision,history:data.history.slice(-20)})
   if(op==='grant'&&admin){
    if(!idPattern.test(device)||typeof device!=='string'||device===owner||!Array.isArray(scopes)||scopes.length>3||!scopes.every(s=>allowed.includes(s)))return reply(400,{error:'Invalid device or scope'})
-   if(scopes.length)data.devices[device]=[...new Set(scopes)]
-   else delete data.devices[device]
+   if(scopes.length){data.devices[device]=[...new Set(scopes)];data.expires[device]=new Date(now()+days*864e5).toISOString()}
+   else{delete data.devices[device];delete data.expires[device]}
    data.history.push({at:new Date().toISOString(),device,scopes})
   }else{
    if(!allowed.includes(lane))return reply(403,{error:'This device has no access to that workspace'})

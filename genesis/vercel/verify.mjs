@@ -49,3 +49,20 @@ const rotated=createHandler(store,fingerprint(nextOwner))
 await call(owner,read,403,rotated)
 assert.equal((await call(nextOwner,read,200,rotated)).admin,true)
 console.log('PASS prior owner denied and replacement owner recognized on rotated instance using fictional credentials')
+// Employee keys expire; grants without an expiry date count as expired; security events are logged without secrets.
+let clock=Date.parse('2026-12-12T12:00:00Z')
+const events=[]
+const timed=createHandler(store,fingerprint(owner),undefined,{log:e=>events.push(e),now:()=>clock,days:30})
+const worker=key()
+snapshot={data:{revision:0,devices:{[fingerprint(worker)]:[2]},workspaces:[[],[],[]],history:[]},etag:'0'}
+await call(worker,{op:'read',lane:2},403,timed)
+await call(owner,{op:'grant',device:fingerprint(worker),scopes:[2],revision:0},200,timed)
+assert.equal(snapshot.data.expires[fingerprint(worker)],'2027-01-11T12:00:00.000Z')
+await call(worker,{op:'read',lane:2},200,timed)
+clock+=30*864e5+1
+await call(worker,{op:'read',lane:2},403,timed)
+await call('',{op:'read',lane:2},401,timed)
+assert.deepEqual(events.map(e=>[e.op,e.status,e.actor]),[['read',403,fingerprint(worker).slice(0,12)],['grant',200,'owner'],['read',403,fingerprint(worker).slice(0,12)],['read',401,'anonymous']])
+const text=JSON.stringify(events)
+for(const secret of [owner,worker,fingerprint(owner),fingerprint(worker)])assert.ok(!text.includes(secret))
+console.log('PASS legacy grant without expiry denied, 30-day expiry set on grant, access before expiry, denial after expiry, security events logged without keys or full digests')

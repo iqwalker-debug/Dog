@@ -218,7 +218,8 @@ async function loadGrants(){
  $('assigned').replaceChildren()
  for(const [id,scopes] of Object.entries(r.devices)){
   const b=document.createElement('button')
-  b.textContent=id.slice(0,12)+'… · '+scopes.map(x=>vaults[x]).join(', ')
+  const until=r.expires?.[id]
+  b.textContent=id.slice(0,12)+'… · '+scopes.map(x=>vaults[x]).join(', ')+' · '+(Date.parse(until||'')>Date.now()?'until '+until.slice(0,10):'expired')
   b.onclick=()=>{$('grantID').value=id;document.querySelectorAll('[data-scope]').forEach(x=>x.checked=scopes.includes(+x.dataset.scope))}
   $('assigned').append(b)
  }

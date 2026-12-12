@@ -42,6 +42,8 @@ document.addEventListener('click',e=>{
 function theme(light){
  document.body.classList.toggle('light',light)
  $('theme').textContent=light?'Dark':'Light'
+ // The accessible name must contain the visible word (WCAG 2.5.3).
+ $('theme').setAttribute('aria-label','Switch to '+(light?'dark':'light')+' theme')
 }
 try{theme(localStorage.getItem('genesis-theme')==='light')}catch{}
 $('theme').onclick=()=>{theme(!document.body.classList.contains('light'));try{localStorage.setItem('genesis-theme',document.body.classList.contains('light')?'light':'dark')}catch{}}

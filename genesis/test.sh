@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 node genesis/check.mjs
 node genesis/vercel/build.mjs
 (cd /tmp/genesis-deployment && npm install --no-audit --no-fund --silent)
+(cd /tmp/genesis-deployment && npm audit --omit=dev --audit-level=high)
 node genesis/vercel/verify.mjs
 node genesis/vercel/verify-identity.mjs
 rm -rf /tmp/genesis-pglite && mkdir -p /tmp/genesis-pglite
