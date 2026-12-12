@@ -9,7 +9,7 @@ import { placeTree, updateTrees } from './trees.js';
 import { addDetail, TEX } from './textures.js';
 export { addDetail, TEX, placeTree };
 
-export const LEVEL_ORDER = ['swimhole', 'trail', 'bluff', 'creek', 'river', 'station', 'swimstation'];
+export const LEVEL_ORDER = ['swimhole', 'trail', 'bluff', 'creek', 'river', 'station', 'swimstation', 'archstation'];
 export const nextLevel = (cur) => LEVEL_ORDER[(LEVEL_ORDER.indexOf(cur) + 1) % LEVEL_ORDER.length];
 export { THREE, makeRiverbedMaterial };
 

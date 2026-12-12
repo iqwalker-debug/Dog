@@ -8,5 +8,6 @@ const levels = {
   river: () => import('./levels/river.js'),
   station: () => import('./levels/station.js'),
   swimstation: () => import('./levels/swimstation.js'),
+  archstation: () => import('./levels/archstation.js'),
 };
 (levels[level] || levels.swimhole)();
