@@ -6,7 +6,7 @@ const areas=[
  ['Operations desk','Visits','Team','Pipeline','Renewals','Operations','Customer service','Hiring','Company structure','Standards','Licensing','Formation','Legal compliance','Liability','Integrity'],
  ['Money','Ledger','Finance','Audit'],
  ['Growth','Campaigns','Marketing','Competition','Benchmarks','Franchising','Performance'],
- ['Genesis AI','Axioms','Proofs','Trials','Decisions']]
+ ['Genesis AI','Research','Axioms','Proofs','Trials','Decisions']]
 const icons=['M3 10 12 3 21 10V21H14V14H10V21H3Z','M4 6H20V21H4ZM8 3V9M16 3V9M4 12H20','M3 6H21V19H3ZM21 10H14V15H21M4 6L16 3','M3 18L9 12L13 15L21 6M14 6H21V13','M12 2L15 9L22 12L15 15L12 22L9 15L2 12L9 9Z']
 const shortDate=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Chicago'}).format(new Date())
 const shift=(d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10)
@@ -26,7 +26,7 @@ function activate(s){
  document.body.dataset.accent=brand?.accent||'Mint'
  $('primary').hidden=false
  $('primary').querySelectorAll('button').forEach((el,i)=>el.setAttribute('aria-current',String(i===tab)))
- $('topics').innerHTML='<small>'+esc(brand?.title||'Genesis')+' · '+labels[tab]+'</small><div class=chips>'+areas[tab].map(k=>'<button data-go="'+k+'" aria-pressed="'+(k===s)+'">'+esc(k===panels[tab]?labels[tab]:k)+'</button>').join('')+'</div>'
+ $('topics').innerHTML='<small>'+esc(brand?.title||'Genesis Axiom AI')+' · '+labels[tab]+'</small><div class=chips>'+areas[tab].map(k=>'<button data-go="'+k+'" aria-pressed="'+(k===s)+'">'+esc(k===panels[tab]?labels[tab]:k)+'</button>').join('')+'</div>'
  $('topics').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})
 }
 function openAudit(){
@@ -92,7 +92,7 @@ function overview(){
  const t=totals(),n=list('Visits').filter(r=>r.date===today&&live(r)).length
  return '<div class=sunrise><div class=orbit></div><h1>Today</h1><p>'+today+' · Austin, TX</p><small>Central time</small></div><div class=metrics>'+
  tile('On schedule',n,'Visits today')+tile('Net receipts',t.cash.length?fmt(t.receipts):'—','Last 30 days')+tile('To review',attention().length,'Business only')+'</div>'+
- '<div class=quick>'+btn('Visits','+ Visit')+btn('Ledger','+ Transaction')+btn('Axioms','+ Axiom')+'</div>'+alerts()+oldOverview()
+ '<div class=quick>'+btn('Visits','+ Visit')+btn('Ledger','+ Transaction')+btn('Research','Research')+'</div>'+researchLaunch()+alerts()+oldOverview()
 }
 function money(){
  const t=totals(),has=t.cash.length>0
@@ -133,7 +133,7 @@ function catalog(records=[...stages(db).values()]){
 }
 function intelligence(){
  const t=totals()
- return '<h1>Genesis AI</h1><p>Rule checks run locally. Review every recommendation before you act.</p>'+alerts()+
+ return researchLaunch()+'<h1>Genesis Axiom AI</h1><p>Rule checks run locally. Review every recommendation before you act.</p>'+alerts()+
  '<article><h2>Check your assumptions</h2><p>'+(!t.cash.some(r=>r.channel==='Venmo Business')||!t.cash.some(r=>r.channel==='Stripe')?'Stripe or Venmo entries are missing. Verify both before drawing a conclusion about revenue.':'Verify the dates and reconcile receipts before treating both sources as complete.')+'</p>'+
  btn('Decisions','Record decision')+' '+btn('30-day pilot','Test time saved')+
  '<div id=providerPanel><p id=availability></p><button hidden id=syncSources>Read source counts</button> <button hidden id=askModel>Draft AI review</button><p id=providerResult role=status></p></div></article>'+catalog()
@@ -217,7 +217,7 @@ document.addEventListener('click',e=>{
 })
 function fixtures(){
  const claim={area:'Axioms',name:'VAN',topic:'Operations',claim:'Unused van seats cannot fall below zero for 5–7 dogs.',unit:'seats',input:'dogs',...certified[1],assumptions:'Seven seats and two eligible handlers. Verify compatibility separately.',source:'Fictional policy example',date:today}
- return [claim,{area:'Proofs',name:'P1',date:today,claimID:'VAN',reviewer:'Sample reviewer',reference:'Bounds.lean · bound1',review:'Verified'},
+ return [...sampleResearch(),claim,{area:'Proofs',name:'P1',date:today,claimID:'VAN',reviewer:'Sample reviewer',reference:'Bounds.lean · bound1',review:'Verified'},
  {area:'Visits',name:'TRIP1',customer:'H1',date:today,service:'Day Trip',dog:'D1',start:'09:00',end:'13:00',crew:'A',meet:'Verified',health:'Pending',group:'Unknown',status:'Proposed'},
  ...[125,190,145,240].map((n,i)=>({area:'Ledger',date:shift(today,-21+7*i),kind:'Receipt',channel:i%2?'Stripe':'Venmo Business',name:'R'+i,link:'NONE',amount:String(n)})),
  {area:'Ledger',name:'C1',link:'NONE',date:today,kind:'Expense',channel:'Bank',amount:'85'},

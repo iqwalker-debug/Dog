@@ -51,3 +51,20 @@ Use CI for staging. Never put credentials into source, browser scripts or logs. 
 The source check is on demand. Pages beyond the first 100 are flagged as partial. Counts do not reconcile records. Match visits and receipts in Audit. Missing connections, duplicates and refunds require human review.
 
 For a new company, provision a separate Vercel project, database, role and owner. Set GENESIS_ORIGIN to its exact HTTPS origin without trailing slash. Set GENESIS_INSTANCE to its unique lower-case slug and GENESIS_DATABASE_URL to a dedicated encrypted PostgreSQL connection. Apply vercel/init.sql once with a provisioning role. Restrict runtime grants to SELECT, INSERT and UPDATE on the document table. Set the approved owner digest separately. A shared database prefix alone is insufficient tenant isolation. Set the matching public canonical address in the UI for a new Vercel alias. Existing Blob storage remains the default. PostgreSQL starts empty. Do not switch an existing pilot without a separate migration, backup, restore and isolation test. Both stores use version checks and retain the pilot size limit.
+
+## Genesis Axiom AI • focused research
+
+Use Home → Research or Genesis AI → Research. This workflow is for the fictional Business pilot. The seven-day brief is calculated when opened. It highlights the first due question and compares two seven-day windows of entered net cash. It does not schedule messages or run background searches.
+
+1. Select New brief. Choose pet care, restaurants, home services, retail, professional services or Other. Review the suggested question, market, metric and safeguard. Use one comparable unit across baseline, forecast, target and result.
+2. Record the status quo and assign a reviewer. Set a later review date. Saved forecasts and evidence are read-only. To revise a plan, use a new code and reference the prior brief.
+3. Add dated internal and external evidence. Enter an internal record code or an HTTPS source and a finding. Use the source date and the last date the evidence is applicable. The app does not independently validate a source or customer claim. Check the author and evidence before treating a source as support.
+4. Record results on or after the review date. Compare the observed metric with the target, baseline and original forecast. The error is observed minus forecast, in the same units. Positive does not necessarily mean better.
+5. Record a next step. Repeat requires current internal and public sources, supporting evidence, no active challenge, the target met and the safeguard confirmed. A conflict requires a new brief or reevaluation at expiry. Decisions are records only. A match does not establish causation or trigger a Theory promotion.
+6. Print a single brief from its card. Use fictional data in printouts, imports and exports.
+
+Use the Home sample for an Austin Day Trip question with hypothetical data. Public sources still need review. A public source can help describe the market but cannot establish that a day change caused an additional booking.
+
+### Optional owner search
+
+Manual source review works without an API key. For an approved isolated test, configure OPENAI_API_KEY, a web-search-compatible GENESIS_MODEL and GENESIS_WEB_RESEARCH set to enabled on the server. Only the Business owner can request it. Research sources prepares a draft query. Remove sensitive details before approving. Only the edited query and fixed instructions are sent to the Responses API with web search and store disabled. Provider charges can apply. Completed searches require HTTPS citation annotations. Model output is a draft. The owner must inspect the original before recording a finding. Tests use a simulated transport. No live provider or production data is necessary to run them.

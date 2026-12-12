@@ -92,7 +92,62 @@ function stages(xs){
  }
  return index
 }
-const immutable=r=>['Axioms','Proofs','Trials'].includes(r.area)
+// Shared validation for browser, imports and cloud saves.
+const industries=['Pet care','Restaurants','Home services','Retail','Professional services','Other']
+const researchFields={
+ Briefs:{industry:industries,market:'text',question:'text',measure:'text',baseline:'signed',forecast:'signed',threshold:'signed',direction:['at least','at most'],alternative:'text',risk:'text',owner:'text',review:'date'},
+ Sources:{brief:'code',title:'text',url:'ref',finding:'text',position:['Supports','Challenges','Context'],kind:['Business records','Public research'],expires:'date'},
+ Outcomes:{brief:'code',actual:'signed',evidence:'text',guard:['Met','Breached','Unknown'],lesson:'text',decision:['Repeat','Change','Stop','Wait']}
+}
+function dateOK(v){return typeof v==='string'&&/^\d{4}-\d\d-\d\d$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v}
+function httpsSource(v){
+ try{const u=new URL(v);return u.protocol==='https:'&&!!u.host&&!u.username&&!u.password}catch{return false}
+}
+function validResearch(r){
+ const fields=researchFields[r.area]
+ if(!codeRE.test(r.name)||Object.keys(r).length!==Object.keys(fields).length+3)return false
+ if(r.date>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Chicago'}).format(new Date()))return false
+ for(const [key,type] of Object.entries(fields)){
+  const v=r[key]
+  if(!v||v.trim()!==v||v.length>500)return false
+  if(Array.isArray(type)&&!type.includes(v))return false
+  if(type==='signed'&&!/^-?\d{1,9}(\.\d{1,3})?$/.test(v))return false
+  if(type==='code'&&!codeRE.test(v))return false
+  if(type==='date'&&(!dateOK(v)||v<r.date))return false
+ }
+ if(r.area==='Sources')return r.kind==='Public research'?httpsSource(r.url):codeRE.test(r.url)
+ return r.area!=='Briefs'||r.review>r.date
+}
+function researchIndex(rows){
+ const bundles=new Map()
+ for(const row of rows){
+  if(!Object.hasOwn(researchFields,row.area))continue
+  if(row.area==='Briefs'){bundles.set(row.name,{plan:row,sources:[]});continue}
+  const entry=bundles.get(row.brief)
+  if(!entry||entry.result)throw Error('Choose an open brief. A completed review is final.')
+  if(row.area==='Sources')entry.sources.push(row)
+  else{
+   if(row.date<entry.plan.review||entry.sources.some(s=>s.date>row.date))throw Error('Review on or after the scheduled date and evidence dates.')
+   entry.result=row
+   if(row.decision==='Repeat'&&verdict(entry,row.date).status!=='Target met')throw Error('Repeat requires current evidence, a met target and a met safeguard.')
+  }
+ }
+ return bundles
+}
+function verdict({plan:p,sources,result:r},asOf){
+ const day=r?.date||asOf,active=sources.filter(s=>s.date<=day&&s.expires>=day),gaps=[]
+ if(p.date>day)gaps.push('The study has not started.')
+ if(!active.some(s=>s.kind==='Business records'))gaps.push('Add current business records.')
+ if(!active.some(s=>s.kind==='Public research'))gaps.push('Check an external source.')
+ if(active.some(s=>s.position==='Challenges'))gaps.push('Review conflicting evidence in a new brief.')
+ if(!active.some(s=>s.position==='Supports'))gaps.push('No current source supports the proposal.')
+ if(r&&r.guard!=='Met')gaps.push('The safeguard failed or remains unknown.')
+ const delta=r?milli(r.actual)-milli(p.forecast):null
+ const change=r?milli(r.actual)-milli(p.baseline):null
+ const met=r&&(p.direction==='at least'?milli(r.actual)>=milli(p.threshold):milli(r.actual)<=milli(p.threshold))
+ return {gaps,delta,change,status:gaps.length?'Hold':r?(met?'Target met':'Target missed'):day>=p.review?'Review due':'Tracking'}
+}
+const immutable=r=>['Briefs','Sources','Outcomes','Axioms','Proofs','Trials'].includes(r.area)
 function protectHistory(old,next){
  for(const [i,r] of old.entries())if(immutable(r)&&JSON.stringify(r)!==JSON.stringify(next[i]))throw Error('Add a new review. Evidence history is read-only.')
 }
@@ -168,6 +223,7 @@ function pilotRate(rows){
 function valid(r){
  if(!r||typeof r!=='object'||!Object.values(r).every(x=>typeof x==='string'&&x.length<=500))return false
  if(!/^\d{4}-\d\d-\d\d$/.test(r.date)||!Number.isFinite(Date.parse(r.date))||new Date(r.date).toISOString().slice(0,10)!==r.date)return false
+ if(Object.hasOwn(researchFields,r.area))return validResearch(r)
  if(isBook(r))return validBook(r)
  if(r.area==='30-day pilot')return r.date>='2026-12-13'&&r.date<='2027-01-11'&&['manual','assisted','missed','falseAlerts'].every(k=>r[k]&&Number.isFinite(+r[k])&&+r[k]>=0)&&['manual','assisted'].every(k=>/^\d{1,6}(\.\d{1,3})?$/.test(r[k]))&&+r.manual>0&&Number.isInteger(+r.missed)&&Number.isInteger(+r.falseAlerts)
  if(!states.includes(r.state)||!r.owner?.trim()||!r.name?.trim()||!r.action?.trim())return false
@@ -178,7 +234,7 @@ function validate(xs){
  if(!Array.isArray(xs)||!xs.every(valid))throw Error('Invalid records or missing evidence.')
  const codes=xs.map(r=>r.area+'|'+(r.area==='30-day pilot'?r.date:r.name.trim().toLowerCase()))
  if(new Set(codes).size!==codes.length)throw Error('Duplicate code or pilot date. Edit the existing entry.')
- stages(xs);const holds=constraints(xs);if(holds.length)throw Error(holds.join(' '))
+ researchIndex(xs);stages(xs);const holds=constraints(xs);if(holds.length)throw Error(holds.join(' '))
  return xs
 }
 async function save(xs){
@@ -226,6 +282,7 @@ function view(s,i=-1){
  if(!secret||!allowed(s))return
  if(s==='Audit'){openAudit();return}
  if(lane===0)activate(s)
+ if(lane===0&&s==='Research'){researchView();return}
  if(lane===0&&(Object.hasOwn(books,s)||panels.slice(1).includes(s))){renderPanel(s,i);return}
  page=s;$('navPicker').value=s
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('chosen',b.dataset.go===s))

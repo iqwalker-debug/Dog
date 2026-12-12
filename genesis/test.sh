@@ -15,3 +15,4 @@ node /tmp/genesis-pglite/summary.test.mjs
 node genesis/vercel/verify-desk.mjs
 cp genesis/vercel/verify-db.mjs /tmp/genesis-pglite/
 node /tmp/genesis-pglite/verify-db.mjs
+node genesis/vercel/verify-research.mjs
