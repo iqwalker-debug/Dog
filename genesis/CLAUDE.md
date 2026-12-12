@@ -9,3 +9,8 @@ The optional offline Node adapter accepts a minimized JSON snapshot. Run node ge
 
 ## Next authorized development session
 Validate schema against a read-only staging snapshot. Add tenant and role isolation before storing any sensitive records. Keep HR and service review access separate. No automatic action on people, no payment writes and no approval inferred from a matching amount. Record evidence for all unresolved objections. The ChatGPT daily task runs separately. No production connection is configured.
+
+## Local encryption revision
+The original filter-only queues are superseded by three distinct encrypted browser workspaces. No central identity, recovery, secure deletion, or multi-device sync. Exported JSON is plaintext. Existing legacy records are not deleted or migrated. Keep the preview fictional. Use HTTPS or localhost. No Vercel environment variables or database credentials belong in public/.
+
+bridge/summary.mjs is an optional manual connector for the WWW runtime with its existing pg package. Run on an authorized staging host with a separate limited PostgreSQL account and GENESIS_READONLY_URL. Supply an ISO start and exclusive end (up to 31 days). It prints only aggregate counts by service start date, not attendance or payment totals. The role needs column-level SELECT only for the two tables referenced in the query. Use a TLS URL without query parameters. A business workspace can inspect the resulting JSON in memory. No automatic network path to Replit is configured.

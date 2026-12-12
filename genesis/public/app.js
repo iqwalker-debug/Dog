@@ -38,12 +38,11 @@ function validate(xs){
  if(new Set(codes).size!==codes.length)throw Error('Duplicate code or pilot date. Edit the existing entry.')
  return xs
 }
-function save(xs){
- validate(xs)
- if(!demo){localStorage.setItem(key,JSON.stringify(xs));stored=xs}
+async function save(xs){
+ validate(xs);requireScope(xs)
+ if(!demo){await persist(xs);stored=xs}
  db=xs
 }
-try{db=stored=validate(JSON.parse(localStorage.getItem(key)||'[]'))}catch{$('info').textContent='Storage unavailable or invalid. Use a private browser profile with local storage.'}
 for(const [g,items] of Object.entries(groups)){
  $('nav').insertAdjacentHTML('beforeend','<small>'+g+'</small>')
  for(const s of items){
@@ -52,7 +51,7 @@ for(const [g,items] of Object.entries(groups)){
  }}
 const field=(label,k,type='text',v='',req=true)=>'<label>'+label+'<input name="'+k+'" type="'+type+'" maxlength="500" '+(req?'required ':'')+(type==='number'?'step="any" ':'')+'value="'+esc(v)+'"></label>'
 const pick=(k,label,opts,v)=>'<label>'+label+'<select name="'+k+'">'+opts.map(o=>'<option '+(v===o?'selected':'')+'>'+o+'</option>').join('')+'</select></label>'
-const go=s=>'<button data-go="'+s+'">'+s+' →</button>'
+const go=s=>queues.includes(s)?'<span class=muted>Lock and switch workspace to review</span>':'<button data-go="'+s+'">'+s+' →</button>'
 const count=(label,n)=>'<article>'+label+'<b class=num>'+esc(n)+'</b></article>'
 function flag(r){
  if(r.objection?.trim()||!r.source?.trim())return 'Hold'
@@ -67,7 +66,7 @@ function item(r){
 function overview(){
  const open=db.filter(r=>r.state&&r.state!=='Closed').sort((a,b)=>a.date.localeCompare(b.date))
  const held=db.filter(r=>r.state&&flag(r)==='Hold')
- return '<h1>Business overview</h1><p>Follow up on decisions, disputed records and missing evidence.</p><div class=hero><small>Audit desk</small><h2>Do the records agree?</h2><p>Compare bookings, calendar entries and receipts. Inspect every difference before deciding.</p><a href="audit.html">Open audit →</a></div><div class=grid>'+count('Open items',open.length)+count('On hold',held.length)+count('Pilot days',db.filter(r=>!r.state).length+'/30')+'</div><div class=pair>'+queues.map((q,i)=>'<article><h2>'+q+'</h2><p>'+open.filter(r=>r.area===q).length+' active · '+(i?'Service disputes and remedies':'Team concerns and follow-up')+'</p>'+go(q)+'</article>').join('')+'</div><article><div class=bar><h2>Review queue</h2>'+go('Goals')+'</div>'+(open.map(item).join('')||'<p>No open entries. Add a goal or try fictional cases.</p>')+'</article><div class=bar>'+go('30-day pilot')+'<button id=sample>'+(demo?'Exit sample':'Try sample cases')+'</button></div>'
+ return '<h1>Business overview</h1><p>Follow up on decisions, disputed records and missing evidence.</p><div class=hero><small>Audit desk</small><h2>Do the records agree?</h2><p>Compare bookings, calendar entries and receipts. Inspect every difference before deciding.</p><a href="audit.html">Open audit →</a></div><div class=grid>'+count('Open items',open.length)+count('On hold',held.length)+count('Pilot days',db.filter(r=>!r.state).length+'/30')+'</div><div class=pair>'+queues.map((q,i)=>'<article><h2>'+q+'</h2><p>'+open.filter(r=>r.area===q).length+' visible here · '+(i?'Service disputes and remedies':'Team concerns and follow-up')+'</p>'+go(q)+'</article>').join('')+'</div><article><div class=bar><h2>Review queue</h2>'+go('Goals')+'</div>'+(open.map(item).join('')||'<p>No open entries. Add a goal or try fictional cases.</p>')+'</article><div class=bar>'+go('30-day pilot')+'<button id=sample>'+(demo?'Exit sample':'Try sample objective')+'</button></div>'
 }
 function pilot(rows,r){
  let values=rows.map(x=>100*(1-x.assisted/x.manual)).sort((a,b)=>a-b),n=values.length
@@ -82,16 +81,17 @@ function editor(rows,r,i){
  return '<h1>'+page+'</h1><p>'+(q?'Use codes and brief neutral summaries only. Keep original records in a restricted system. Close only after review of both accounts and follow-up.':modules[page][0])+'</p>'+rows.map(item).join('')+'<form><h2>'+(i>=0?'Review entry':'New entry')+'</h2><div class=pair>'+f(q?'Case code':'Objective','name',true)+f('Review owner role','owner',true)+field('Next review','date','date',r.date)+pick('state','Status',states,r.state)+'</div>'+(q?f(hr?'Employee account':'Customer account','first')+f(hr?'Other party account':'Service team account','second')+f('Proposed remedy or agreement','resolution')+f('Follow-up result','follow'):'<div class=pair>'+field('Measure and units','metric','text',r.metric??modules[page][1])+pick('direction','Target rule',['at least','at most'],r.direction)+field('Target','target','number',r.target,false)+field('Actual','actual','number',r.actual,false)+'</div>')+f('Evidence reference','source')+f('Open objection and consequence','objection')+f('Next step or final action','action',true)+submit()+'</form>'
 }
 function view(s,i=-1){
+ if(!secret||!allowed(s))return
  if(s==='Audit'){location.href='audit.html';return}
  page=s;$('navPicker').value=s
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('chosen',b.dataset.go===s))
  let rows=db.filter(r=>r.area===s),r=db[i]||{}
  $('app').innerHTML=(demo?'<p class=flag>Fictional sample · changes are temporary. <button id=leave>Exit sample</button></p>':'')+(s==='Overview'?overview():s==='30-day pilot'?pilot(rows,r):editor(rows,r,i))
- let form=document.querySelector('form')
- if(form)form.onsubmit=e=>{
+ let form=document.querySelector('#app form')
+ if(form)form.onsubmit=async e=>{
  e.preventDefault();let row={...Object.fromEntries(new FormData(form)),area:s}
  try{if(!valid(row))throw Error(s==='30-day pilot'?'Use an in-range date, positive manual time, nonnegative assisted time and whole issue counts.':'Check fields and case code. Closure needs evidence and no objections. Cases also require both accounts, a remedy and follow-up.')
- let xs=db.slice();xs[i<0?xs.length:i]=row;save(xs);view(s)}catch(err){form.querySelector('.warn').textContent=err.message}}
+ let xs=db.slice();xs[i<0?xs.length:i]=row;await save(xs);view(s)}catch(err){form.querySelector('.warn').textContent=err.message}}
  if(i>=0)form.scrollIntoView();else scrollTo(0,0)
 }
 $('navPicker').onchange=e=>view(e.target.value)
@@ -100,9 +100,8 @@ document.onclick=e=>{
  if(b.dataset.go)view(b.dataset.go)
  if(b.dataset.edit)view(db[b.dataset.edit].area,Number(b.dataset.edit))
  if(['sample','leave'].includes(b.id)){
- demo=!demo;db=demo?queues.map((area,i)=>({area,name:i?'C-101':'H-101',date:'2026-12-15',owner:'Reviewer',state:'Review',first:i?'Visit time disputed':'Shift change disputed',second:'Checking original schedule',source:'Log A',objection:'Timing unresolved. Review required.',action:'Compare original and revised schedule',resolution:'',follow:''})):stored;view('Overview')}
+ demo=!demo;db=demo?[{area:"Goals",owner:"Pilot",name:"Example objective",state:"Review",action:"Verify baseline",date:"2027-01-11",source:"Sample",metric:"Checks",target:"10",actual:"2",direction:"at least",objection:""}]:stored;view("Overview")}
 }
 $('export').onclick=()=>{let a=document.createElement('a');a.download=demo?'sample.json':'genesis-workspace.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 $('restore').onclick=()=>$('file').click()
-$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;e.target.value='';try{if(demo||f.size>2000000)throw Error('Exit sample and choose a JSON file under 2 MB.');let rows=validate(JSON.parse(await f.text()));save([...db,...rows]);view('Overview');$('info').textContent='Imported '+rows.length+' records.'}catch(err){$('info').textContent=err.message}}
-view(page)
+$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;e.target.value='';try{if(demo||f.size>2000000)throw Error('Exit sample and choose a JSON file under 2 MB.');let rows=validate(JSON.parse(await f.text()));await save([...db,...rows]);view('Overview');$('info').textContent='Imported '+rows.length+' records.'}catch(err){$('info').textContent=err.message}}
