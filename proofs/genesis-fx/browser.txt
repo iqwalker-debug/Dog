@@ -1,5 +1,7 @@
-commit ae33cbb5a507d196b58aa57dc2a50655715baa5c
+commit e122b1785273293d1996562fa1ff611421d4a3a8
 phone width 390 | surface moving: true | tiles at 120ms: [ '1', '0', '0/30' ] final: [ '1', '0', '0/30' ] | errors: []
-desktop width 1280 | surface moving: true | tiles at 120ms: [ '1', '0', '0/30' ] final: [ '1', '0', '0/30' ] | errors: []
+desktop width 1280 | surface moving: true | tiles at 120ms: [ '0', '0', '0/30' ] final: [ '1', '0', '0/30' ] | errors: []
 phone-reduced width 390 | surface moving: false | tiles at 120ms: [ '1', '0', '0/30' ] final: [ '1', '0', '0/30' ] | errors: []
 PASS
+no-preference | entry first frame [ '0.983511', 'matrix(1, 0, 0, 1, 0, 0.0989315)' ] | settled [ '1', 'none' ] | pressed matrix(0.97, 0, 0, 0.97, 0, 0) | errors []
+reduce | entry first frame [ '0.983525', 'none' ] | settled [ '1', 'none' ] | pressed none | errors []
