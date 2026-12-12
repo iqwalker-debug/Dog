@@ -1,0 +1,17 @@
+Standard browser
+PASS setup, enrollment with virtual authenticator, backup generation
+PASS setup replay denied, passkey sign-in
+PASS recovery and reuse denial
+PASS original key still works
+Fallback browser and forced retry
+PASS first visit shows code before passkey
+PASS setup, enrollment with virtual authenticator, backup generation
+PASS setup replay denied, passkey sign-in
+PASS recovery and reuse denial
+PASS original key still works
+PASS expired setup, wrong origin, unauthorized enrollment, single-use setup and recovery, session revocation, logout
+PASS unpaired, anonymous, unknown, scoped read and write, denied self-grant, cross-role denial, closure hold, stale write, revocation, history. In-memory storage double.
+PASS prior owner denied and replacement owner recognized on rotated instance using fictional credentials
+PASS split, missing, off-app conflict, refunded, duplicate, unknown
+✓ built in 2.63s
+Vercel staging ready. Protected sign-in methods check returned 200.

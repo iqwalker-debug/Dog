@@ -94,3 +94,6 @@ Animated sign-in and audit card, reduced motion, responsive theme and explicit T
 
 ## Genesis owner access • 2026-12-12
 Add owner passkey and single-use recovery on the stable staging hostname. Keep team key and local access separate. proof: proofs/genesis-owner.md
+
+## Genesis first sign-in • 2026-12-12
+Check for registered credentials before offering passkey sign-in. Support a direct tap retry. proof: proofs/genesis-first-signin.md

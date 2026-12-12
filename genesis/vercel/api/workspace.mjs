@@ -21,11 +21,7 @@ export function createHandler(storage=store,owner=process.env.GENESIS_OWNER_DEVI
  return async (req,res)=>{
  const reply=(code,obj)=>res.status(code).json(obj)
  res.setHeader('Cache-Control','private, no-store')
- if(req.method==='GET'&&req.query?.ready==='1'){
-  const [digest,expiry]=(process.env.GENESIS_SETUP||'').split('.')
-  const ready=!!(idPattern.test(owner||'')&&idPattern.test(digest)&&Number(expiry)>Date.now()&&process.env.BLOB_READ_WRITE_TOKEN)
-  return reply(ready?200:503,{configured:ready})
- }
+ if(req.method==='GET'&&req.query?.ready==='1'&&idPattern.test(owner||''))return authenticate(req,reply,owner)
  if(req.method!=='POST'||req.headers['content-type']!=='application/json')return reply(405,{error:'Use JSON POST'})
  if(!idPattern.test(owner||''))return reply(503,{error:'Owner device not paired'})
  let session=false

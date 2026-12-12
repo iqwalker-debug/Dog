@@ -21,6 +21,14 @@ export function identity(storage=store,origin=site,setup=process.env.GENESIS_SET
  return async function authenticate(req,reply,owner){
   const {op,code,answer,challenge}=req.body||{}
   const token=req.headers['x-genesis-session']
+  if(req.method==='GET'&&req.query?.ready==='1'){
+   try{
+    const {data}=await storage.read()
+    if(data.owner&&data.owner!==owner)throw Error()
+    const [digest,expiry]=(setup||'').split('.')
+    return reply(200,{passkey:data.keys.length>0,setup:!!(digest&&Number(expiry)>Date.now()&&!data.used.includes(digest))})
+   }catch{return reply(503,{error:'Sign-in storage unavailable.'})}
+  }
   if(req.headers.origin!==origin||req.headers.host!==new URL(origin).host)return reply(403,{error:'Open the bookmarked Genesis staging address in Safari.'})
   const deny=()=>reply(403,{error:'Sign-in failed. Check the code or use another sign-in method.'})
   try{

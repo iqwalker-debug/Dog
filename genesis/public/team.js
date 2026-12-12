@@ -20,7 +20,10 @@ async function api(op,extra={}){
   $('keyInfo').open=true
   throw Error('This key has no access to '+vaults[extra.lane]+'. Check the selected workspace and Access ID below. Keep your original key.')
  }
- if(!r.ok)throw Error(body.error||'Access denied')
+ if(!r.ok){
+  if(op==='auth.login'&&r.status===400)showSetup()
+  throw Error(body.error||'Access denied')
+ }
  return body
 }
 function clearKey(){
@@ -29,15 +32,79 @@ function clearKey(){
  $('keyInfo').open=$('enroll').open=false
  deviceId=undefined
 }
-async function passkey(enroll){
- if(!window.PublicKeyCredential||!PublicKeyCredential.parseRequestOptionsFromJSON||!PublicKeyCredential.parseCreationOptionsFromJSON)throw Error('Open this page in an updated Safari or Chrome browser.')
- const {options}=await api(enroll?'auth.enroll':'auth.login')
- const key=enroll?await navigator.credentials.create({publicKey:PublicKeyCredential.parseCreationOptionsFromJSON(options)}):await navigator.credentials.get({publicKey:PublicKeyCredential.parseRequestOptionsFromJSON(options)})
- return api('auth.finish',{challenge:options.challenge,answer:key.toJSON()})
+const home='https://genesis-business-pilot-iqwalker-5660s-projects.vercel.app'
+function showSetup(){
+ $('usePass').hidden=$('passHint').hidden=true
+ $('codePanel').open=true
+ $('signHelp').textContent='Enter the code from your Genesis email. After sign-in, tap Add a passkey.'
 }
-$('addPass').onclick=async()=>{
+async function checkMethods(){
+ if(location.hostname.endsWith('.vercel.app')&&location.origin!==home){
+  $('signHelp').textContent='Passkeys work at the main Genesis address. '
+  const link=document.createElement('a')
+  link.href=home+'/#setup';link.textContent='Open Genesis';$('signHelp').append(link)
+  $('usePass').hidden=$('passHint').hidden=true
+  return
+ }
+ try{
+  const res=await fetch('/api/workspace?ready=1',{cache:'no-store'})
+  if(!res.ok)return
+  const state=await res.json()
+  if(state.passkey===false){
+   showSetup()
+   if(!state.setup)$('signHelp').textContent='No passkey is registered. Use a recovery code or the original team key.'
+  }else if(state.passkey)$('signHelp').textContent='Use your saved Genesis passkey or a recovery code.'
+ }catch{}
+}
+checkMethods()
+// Keep a still-valid challenge in memory for a direct user gesture retry.
+let pending
+function unpack64(s){
+ return Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))
+}
+function pack64(b){
+ return btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')
+}
+function decodeOptions(options){
+ const key={...options,challenge:unpack64(options.challenge)}
+ if(options.user)key.user={...options.user,id:unpack64(options.user.id)}
+ for(const name of ['allowCredentials','excludeCredentials'])if(options[name])key[name]=options[name].map(x=>({...x,id:unpack64(x.id)}))
+ return key
+}
+function encodeKey(key){
+ const r=key.response,response={}
+ for(const name of ['clientDataJSON','attestationObject','authenticatorData','signature','userHandle'])if(r[name])response[name]=pack64(r[name])
+ if(r.getTransports)response.transports=r.getTransports()
+ return {id:key.id,rawId:pack64(key.rawId),type:key.type,response,clientExtensionResults:key.getClientExtensionResults()}
+}
+async function passkey(enroll,retry=false){
+ const button=$(enroll?'continueAdd':'continuePass')
+ button.hidden=true
+ if(!window.PublicKeyCredential||!navigator.credentials)throw Error('Open Genesis in Safari. This browser does not support passkeys.')
+ let options
+ if(retry&&pending?.enroll===enroll&&Date.now()<pending.until)options=pending.options
+ else{
+  const result=await api(enroll?'auth.enroll':'auth.login')
+  options=result.options
+  pending={options,enroll,until:Date.now()+90000}
+ }
+ const parse=enroll?PublicKeyCredential.parseCreationOptionsFromJSON:PublicKeyCredential.parseRequestOptionsFromJSON
+ const publicKey=parse?parse.call(PublicKeyCredential,options):decodeOptions(options)
+ let key
+ try{
+  key=await (enroll?navigator.credentials.create({publicKey}):navigator.credentials.get({publicKey}))
+ }catch(err){
+  if(err.name==='InvalidStateError')throw Error('This device already has a Genesis passkey. Try signing in with it.')
+  if(err.name==='SecurityError')throw Error('Open the main Genesis link directly in Safari.')
+  button.hidden=false
+  throw Error('The device did not finish. Tap Continue with device. If that fails, open Genesis in Safari or use a recovery code.')
+ }
+ pending=undefined
+ return api('auth.finish',{challenge:options.challenge,answer:key.toJSON?key.toJSON():encodeKey(key)})
+}
+$('continueAdd').onclick=$('addPass').onclick=async e=>{
  $('addPass').disabled=true
- try{await passkey(true);$('secureNote').textContent='Passkey saved. Use this site for your next sign-in.'}
+ try{await passkey(true,e.currentTarget.id==='continueAdd');$('secureNote').textContent='Passkey saved. Use this site for your next sign-in.'}
  catch(err){$('secureNote').textContent=err.message}
  finally{$('addPass').disabled=false}
 }
@@ -89,9 +156,10 @@ $('credential').oninput=()=>{
 $('reveal').onclick=()=>{const show=$('credential').type==='password';$('credential').type=show?'text':'password';$('reveal').textContent=show?'Hide':'Show'}
 $('team').onsubmit=e=>{e.preventDefault();signIn($('codePanel').open&&$('onetime').value?'code':'key')}
 $('onetime').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();signIn('code')}}
+$('continuePass').onclick=()=>signIn('retry')
 $('usePass').onclick=()=>signIn('passkey')
 $('redeem').onclick=()=>signIn('code')
-if(location.hash==='#setup')$('codePanel').open=true
+if(location.hash==='#setup'||new URLSearchParams(location.search).has('setup'))$('codePanel').open=true
 async function signIn(method){
  const controls=['usePass','redeem','join','teamLane','generate','toggleLocal','reveal']
  for(const id of controls)$(id).disabled=true
@@ -103,7 +171,7 @@ async function signIn(method){
   else if(method==='code'){
    const code=$('onetime').value.trim().toLowerCase().replace(/[- ]/g,'')
    if(!sessionToken)sessionToken=(await api('auth.code',{code})).session
-  }else sessionToken=(await passkey(false)).session
+  }else sessionToken=(await passkey(false,method==='retry')).session
   const selected=Number($('teamLane').value)
   const reply=await api('read',{lane:selected})
   lane=selected
