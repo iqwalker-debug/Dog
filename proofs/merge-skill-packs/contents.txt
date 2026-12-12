@@ -1,0 +1,14 @@
+== #15 files present at e340c800e11f0601feec17d50960f767c4730095
+present .claude/settings.json
+present .claude/skills/mstack-audit/SKILL.md
+present .claude/skills/mstack-LICENSE
+present tools/proof_check.py
+present proofs/TEMPLATE.md
+present proofs/legacy-steps-2-12.md
+== #16 files present at e340c800e11f0601feec17d50960f767c4730095
+present docs/agent/brief.md
+present docs/agent/history.md
+== CLAUDE.md lines: 110
+== both PR heads are ancestors of e340c800e11f0601feec17d50960f767c4730095
+ancestor #15 head 5fe827d
+ancestor #16 head 322a844

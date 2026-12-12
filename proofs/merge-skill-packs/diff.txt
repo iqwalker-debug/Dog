@@ -1,0 +1,30 @@
+== files changed by the merge vs main (051fa22)
+ .claude/settings.json                             |  14 ++
+ .claude/skills/mstack-LICENSE                     |  21 +++
+ .claude/skills/mstack-audit/SKILL.md              |  30 +++++
+ .claude/skills/mstack-deploy/SKILL.md             |  42 ++++++
+ .claude/skills/mstack-init/SKILL.md               |  32 +++++
+ .claude/skills/mstack-move/SKILL.md               |  32 +++++
+ .claude/skills/mstack-sync/SKILL.md               |  24 ++++
+ CLAUDE.md                                         |  24 +++-
+ docs/agent/brief.md                               |   2 +-
+ docs/agent/history.md                             |  18 +--
+ proofs/TEMPLATE.md                                |  23 ++++
+ proofs/legacy-steps-2-12.md                       |  39 ++++++
+ proofs/legacy-steps-2-12/bluff.jpg                | Bin 0 -> 78145 bytes
+ proofs/legacy-steps-2-12/build.log                |  27 ++++
+ proofs/legacy-steps-2-12/contact.jpg              | Bin 0 -> 173420 bytes
+ proofs/legacy-steps-2-12/creek.jpg                | Bin 0 -> 88172 bytes
+ proofs/legacy-steps-2-12/levels.cjs               |  21 +++
+ proofs/legacy-steps-2-12/levels.txt               |   9 ++
+ proofs/legacy-steps-2-12/river.jpg                | Bin 0 -> 79014 bytes
+ proofs/legacy-steps-2-12/showroom-golden-face.jpg | Bin 0 -> 74661 bytes
+ proofs/legacy-steps-2-12/showroom.jpg             | Bin 0 -> 77452 bytes
+ proofs/legacy-steps-2-12/station.jpg              | Bin 0 -> 130638 bytes
+ proofs/legacy-steps-2-12/swimhole.jpg             | Bin 0 -> 68271 bytes
+ proofs/legacy-steps-2-12/swimstation.jpg          | Bin 0 -> 111021 bytes
+ proofs/legacy-steps-2-12/trail.jpg                | Bin 0 -> 86313 bytes
+ tools/proof_check.py                              | 152 ++++++++++++++++++++++
+ 26 files changed, 497 insertions(+), 13 deletions(-)
+== game code changes (src/ index.html gaitlab.html public/ package*.json):
+(end; empty means none)
