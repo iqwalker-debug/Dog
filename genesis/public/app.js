@@ -25,7 +25,22 @@ let page='Overview',db=[],demo=false,stored=[]
 const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]))
 const states=['Open','Review','Follow-up','Closed']
 // These specifications are used by the editor and the server validator.
+const dimensions=['originality','significance','rigour']
+const grades=['Unassessed','Revise','Supported']
 const books={
+ Visions:{dateLabel:'Vision date',fields:{
+  future:['What do you want your business to become?','text'],people:['Who will benefit?','text'],promise:['What will change for them?','text'],protect:['What must you protect?','text'],question:['What must be true for this to work?','text'],metric:['How will you measure success?','text']}},
+ Deductions:{dateLabel:'Plan date',fields:{
+  vision:['Owner vision','code'],claimID:['Axiom','code'],brief:['Open research brief','code'],because:['Why does the bound matter to this vision?','text'],prediction:['If the assumptions hold, what should you observe?','text'],rival:['What else could explain the result?','text'],failure:['Which observation would disprove the prediction?','text'],test:['Smallest test that separates the explanations','text'],
+  group:['Which people qualify for one invitation each?','text'],prompt:['Neutral yes or no question about past behavior','text'],cutoff:['Minimum yes share of all invited people (%)','int']}},
+ Surveys:{dateLabel:'Survey close date',fields:{
+  claimID:['Linked Axiom','code'],invited:['Unique eligible people invited','int'],yes:['Yes','int'],no:['No','int'],unsure:['Unsure or skipped','int'],context:['Which group might be missing?','text'],check:['Independent record used to check replies','text'],agreement:['Record check',['Unverified','Agrees','Conflicts']]}},
+ Reviews:{dateLabel:'Review date',fields:{
+  claimID:['Theorem','code'],reviewer:['Reviewer role','text'],
+  originality:['Originality',grades],prior:['Closest alternative and source','text'],advance:['What did you add beyond it?','text'],
+  significance:['Significance',grades],benefit:['Who benefited and by how much compared with the alternative?','text'],
+  rigour:['Rigour',grades],challenge:['How did you check the rival explanation and the model assumptions?','text'],
+  scope:['Where does the result apply?','text'],gap:['What limits the claim or prevents a stronger judgment?','text'],next:['Next independent test','text'],decision:['Recommendation',['Hold','Revise','Retire','Advance']]}},
  Axioms:{dateLabel:'Claim date',fields:{
   topic:['Business area',Object.keys(modules)],claim:['Bounded business claim','text'],unit:['Unit of output','text'],
   input:['Input name','text'],low:['Smallest integer input','int'],high:['Largest integer input','int'],
@@ -66,17 +81,58 @@ function prove(a){
  }
  return {edge,value:decimal(model(a,edge)),counter,ok:analytical&&counter===null}
 }
+// Completion bounds for this invitation list, assuming truthful classified replies.
+function surveyBounds(r,cutoff){
+ const n=+r.invited,lo=+r.yes,hi=n-r.no,missing=hi-lo-r.unsure
+ const need=Math.ceil(n*cutoff/100)
+ return {n,lo,hi,missing,need,status:lo>=need?'Supported':hi<need?'Below target':'Unresolved'}
+}
 function stages(xs){
- const index=new Map()
+ const index=new Map(),visions=new Map(),plans=new Map(),results=new Map(),used=new Set()
+ const studies=researchIndex(xs)
  for(const r of xs){
+  if(r.area==='Visions')visions.set(r.name,r)
+  if(r.area==='Briefs')plans.set(r.name,r)
+  if(r.area==='Outcomes'){
+   const a=[...index.values()].find(a=>a.plan?.brief===r.brief)
+   if(a&&r.decision==='Repeat'&&(!a.surveyOK||a.survey.date>r.date||a.hold||!a.confirmed||a.confirmed>r.date))throw Error('Repeat needs a confirmed field test and a supported survey checked against records.')
+   results.set(r.brief,r)
+  }
+  if(r.area==='Surveys'){
+   const a=index.get(r.claimID)
+   if(!a?.plan||a.retired||a.survey||results.has(a.plan.brief)||r.date<a.plan.date)throw Error('Choose a linked Axiom with an open brief and no closed survey.')
+   a.survey=r;a.bounds=surveyBounds(r,a.plan.cutoff)
+   a.surveyOK=a.bounds.status==='Supported'&&r.agreement==='Agrees'&&!/^(pending|unknown|none|tbd|n\/a|-)$/i.test(r.check)
+   continue
+  }
+  if(r.area==='Deductions'){
+   const a=index.get(r.claimID),v=visions.get(r.vision),p=plans.get(r.brief)
+   if(!v||!a||!p||a.plan||used.has(r.brief)||results.has(r.brief)||a.history.some(h=>h.area==='Trials'))throw Error('Use an existing vision, an untested Axiom and an unused open brief.')
+   if(v.date>p.date||r.date<v.date||r.date<a.date||r.date<p.date||r.date>=p.review)throw Error('Link the plan after its inputs and before the review day.')
+   if(v.metric!==p.measure||v.protect!==p.risk)throw Error('Use the exact vision measure and safeguard in the brief.')
+   used.add(r.brief);Object.assign(a,{vision:v,plan:r,study:studies.get(r.brief),date:r.date})
+   continue
+  }
+  if(r.area==='Reviews'){
+   const a=index.get(r.claimID),out=a&&results.get(a.plan?.brief)
+   if(!a?.plan||r.date<a.date||a.retired)throw Error('Select a linked plan in date order. Retired plans are final.')
+   if(r.decision==='Advance'){
+    if(!dimensions.every(k=>r[k]==='Supported'))throw Error('Support each REF criterion separately before advancing.')
+    if(!a.surveyOK||!a.confirmed||a.hold||!out||out.date>r.date||out.date<a.confirmed||out.decision!=='Repeat'||verdict(a.study,out.date).status!=='Target met')throw Error('Require a matching confirmed trial followed by a successful brief with Repeat and a met safeguard.')
+    a.stage='Theory'
+   }else if(a.stage==='Theory')a.stage='Theorem'
+   a.retired=r.decision==='Retire';a.review=r;a.date=r.date
+   ;(a.reviews??=[]).push(r)
+   continue
+  }
   if(r.area==='Axioms'){
    const proof=prove(r)
    index.set(r.name,{claim:r,stage:'Axiom',proof,history:[],hold:!proof.ok,date:r.date})
   }
   if(!['Proofs','Trials'].includes(r.area))continue
   const a=index.get(r.claimID)
-  if(!a||r.date<a.date)throw Error('Select an existing claim with the exact code. Record events in date order.')
-  a.history.push(r);a.date=r.date
+  if(!a||a.retired||r.date<a.date)throw Error('Select an existing claim with the exact code. Record events in date order.')
+  a.history.push(r);a.date=r.date;a.confirmed=null;a.review=null
   if(r.area==='Proofs'){
    if(r.review==='Verified'&&certificate(a.claim)<0)throw Error('This model needs Lean and Arb checks in CI before promotion.')
    if(r.review==='Verified'&&!a.proof.ok)throw Error('The mathematical bound fails. Save a new corrected Axiom.')
@@ -87,7 +143,8 @@ function stages(xs){
    if(+r.x<+a.claim.low||+r.x>+a.claim.high)throw Error('Observed input falls outside the proved domain.')
    const exact=model(a.claim,r.x)===milli(r.observed)
    a.hold=a.hold||!exact||r.review==='Rejected'
-   a.stage=!a.hold&&r.review==='Confirmed'?'Theory':'Theorem'
+   a.stage='Theorem'
+   if(!a.hold&&r.review==='Confirmed')a.confirmed=r.date
   }
  }
  return index
@@ -147,7 +204,7 @@ function verdict({plan:p,sources,result:r},asOf){
  const met=r&&(p.direction==='at least'?milli(r.actual)>=milli(p.threshold):milli(r.actual)<=milli(p.threshold))
  return {gaps,delta,change,status:gaps.length?'Hold':r?(met?'Target met':'Target missed'):day>=p.review?'Review due':'Tracking'}
 }
-const immutable=r=>['Briefs','Sources','Outcomes','Axioms','Proofs','Trials'].includes(r.area)
+const immutable=r=>['Visions','Deductions','Surveys','Reviews','Briefs','Sources','Outcomes','Axioms','Proofs','Trials'].includes(r.area)
 function protectHistory(old,next){
  for(const [i,r] of old.entries())if(immutable(r)&&JSON.stringify(r)!==JSON.stringify(next[i]))throw Error('Add a new review. Evidence history is read-only.')
 }
@@ -164,6 +221,12 @@ function validBook(r){
    kind==='money'?!/^\d{1,8}(\.\d{1,2})?$/.test(v):
    kind==='int'?!/^\d{1,7}$/.test(v):false)return false
  }
+ if(['Visions','Deductions','Surveys','Reviews'].includes(r.area)){
+  if(r.date>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Chicago'}).format(new Date()))return false
+  if(r.decision==='Advance'&&Object.values(r).some(v=>/^(pending|unknown|n\/a|none|tbd|-)$/i.test(v)))return false
+ }
+ if(r.area==='Deductions')return +r.cutoff>0&&+r.cutoff<=100
+ if(r.area==='Surveys')return +r.invited>0&&+r.yes + +r.no + +r.unsure<=+r.invited
  if(r.area==='Axioms')return +r.low<=+r.high&&+r.high-+r.low<=10000
  if(r.area==='Brand')return r.name==='PROFILE'&&r.title.length<=42
  if(r.area==='Proofs'&&r.review==='Verified'&&r.reference.toLowerCase()==='pending')return false
@@ -234,7 +297,7 @@ function validate(xs){
  if(!Array.isArray(xs)||!xs.every(valid))throw Error('Invalid records or missing evidence.')
  const codes=xs.map(r=>r.area+'|'+(r.area==='30-day pilot'?r.date:r.name.trim().toLowerCase()))
  if(new Set(codes).size!==codes.length)throw Error('Duplicate code or pilot date. Edit the existing entry.')
- researchIndex(xs);stages(xs);const holds=constraints(xs);if(holds.length)throw Error(holds.join(' '))
+ stages(xs);const holds=constraints(xs);if(holds.length)throw Error(holds.join(' '))
  return xs
 }
 async function save(xs){

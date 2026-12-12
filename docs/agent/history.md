@@ -114,3 +114,6 @@ Add research briefs, dated evidence and measured outcomes. proof: proofs/genesis
 What: fixed the WCAG 2.2 AA, OWASP ASVS L1 and Core Web Vitals audit findings S1-S6 (see genesis/AUDIT.md).
 Lessons: axe can flag contrast mid-fade; wait for animations before a scan. Lighthouse simulated throttling scales host task times, so an adaptive check alone did not help it; phones now start at lower detail.
 proof: proofs/genesis-fixes.md
+
+## Genesis R&D • 2026-12-12
+Add owner vision, surveys, blind scoring and outcome reviews. proof: proofs/genesis-rd.md

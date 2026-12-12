@@ -70,11 +70,11 @@ function researchView(mode='list',id='',defaults={}){
  const active=[...index.values()].sort((a,b)=>Number(!!a.result)-Number(!!b.result)||a.plan.review.localeCompare(b.plan.review))
  const header='<div class="bar researchTitle"><div><small>Genesis Axiom AI</small><h1>Focused research</h1></div><button data-study="Briefs" class=primary>+ New brief</button></div>'
  let content
- if(mode==='list')content=active.length?weeklyResearch(active)+active.map(researchCard).join(''):'<article class=emptyResearch><h2>Start with a decision you can reverse.</h2><p>Use your records and local sources. Set a target before the test and compare it with the result.</p><div class=quick>'+Object.keys(guides).map(k=>'<button data-study=Briefs data-industry="'+esc(k)+'">'+k+'</button>').join('')+'</div></article>'
+ if(mode==='list')content=active.length?weeklyResearch(active)+scorecard(active)+active.map(researchCard).join(''):'<article class=emptyResearch><h2>Start with a decision you can reverse.</h2><p>Use your records and local sources. Set a target before the test and compare it with the result.</p><div class=quick>'+Object.keys(guides).map(k=>'<button data-study=Briefs data-industry="'+esc(k)+'">'+k+'</button>').join('')+'</div></article>'
  else if(mode==='search')content=searchPanel(entry.plan)
  else if(mode==='print')content=researchCard(entry)+'<button data-study=list>Back to research</button>'
  else content=(entry?'<p>'+esc(entry.plan.question)+' · '+esc(entry.plan.measure)+'</p>':'')+researchForm(mode,id,defaults)
- $('app').innerHTML='<div class=researchPage>'+(demo?'<p class=flag>Fictional research · temporary <button id=leave>Exit sample</button></p>':'')+header+content+'</div>'
+ $('app').innerHTML='<div class=researchPage>'+(demo?'<p class=flag>Fictional research · temporary <button id=leave>Exit sample</button></p>':'')+header+(mode==='list'?visionDesk():'')+content+'</div>'
  scrollTo(0,0)
  if(mode==='print'){document.querySelectorAll('.researchPage details').forEach(d=>d.open=true);window.print();return}
  if(mode==='search'){prepareSearch(id);return}
@@ -85,8 +85,8 @@ function researchView(mode='list',id='',defaults={}){
   if(last&&!defaults.industry){f.elements.industry.value=last.industry;f.elements.market.value=last.market}
   const preset=()=>{
    const [question,measure,risk,alternative]=guides[f.elements.industry.value]
-   for(const [key,value] of Object.entries({question,measure,risk,alternative}))f.elements[key].value=value
-   f.elements.direction.value=['Restaurants','Retail','Professional services'].includes(f.elements.industry.value)?'at most':'at least'
+   for(const [key,value] of Object.entries({question,measure,risk,alternative}))f.elements[key].value=defaults[key]??value
+   f.elements.direction.value=defaults.direction||(['Restaurants','Retail','Professional services'].includes(f.elements.industry.value)?'at most':'at least')
   }
   f.elements.industry.onchange=preset;preset()
  }
@@ -142,3 +142,24 @@ document.addEventListener('click',e=>{
  if(!b||!secret||lane!==0)return
  researchView(b.dataset.study,b.dataset.id,{industry:b.dataset.industry})
 })
+
+// Use all registered studies, including unfavorable outcomes and missing reviews.
+function scorecard(entries){
+ const groups=new Map(),day=shortDate()
+ const abs=x=>x<0n?-x:x
+ for(const e of entries){
+  const p=e.plan,key=JSON.stringify([p.market,p.industry,p.measure])
+  if(!groups.has(key))groups.set(key,{p,w:0,t:0,l:0,weak:0,late:0,open:0,log:[],model:0n,naive:0n})
+  const g=groups.get(key)
+  if(!e.result){if(p.review<=day)g.late++;else g.open++;continue}
+  const v=verdict(e,day),error=abs(v.delta),base=abs(v.change)
+  const label=error<base?'Closer':error===base?'Tie':'Worse'
+  if(v.gaps.length)g.weak++
+  if(error<base)g.w++;else if(error===base)g.t++;else g.l++
+  g.model+=error;g.naive+=base
+  g.log.push('<li>'+esc(p.name)+' · '+label+' · '+decimal(error)+' vs '+decimal(base)+' · '+v.status+' · '+esc(e.result.decision)+'</li>')
+ }
+ return '<article class=scorecard><small>Decision history</small><h2>Did the forecast beat no change?</h2><p>Compare absolute errors in the same measure. Lower is better. Includes all recorded results, even holds. Accuracy alone cannot establish business impact or AI authorship.</p>'+
+ [...groups.values()].map(g=>'<details class=row><summary>'+esc([g.p.industry,g.p.market,g.p.measure].join(' · '))+'</summary><p>'+g.w+' closer · '+g.t+' tied · '+g.l+' worse</p><p>'+g.weak+' held results · '+g.late+' due without a result · '+g.open+' upcoming</p>'+
+ (g.log.length?'<p>Total error · forecast '+decimal(g.model)+' vs unchanged baseline '+decimal(g.naive)+'</p><ol>'+g.log.join('')+'</ol>':'<p>No completed comparison.</p>')+'</details>').join('')+'</article>'
+}

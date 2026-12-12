@@ -8,7 +8,7 @@ const trial={area:'Trials',name:'T1',claimID:'VAN',x:'6',observed:'1',evidence:'
 const stage=xs=>stages(validate(xs)).get('VAN')
 assert.equal(stage([claim]).stage,'Axiom')
 assert.equal(stage([claim,proof]).stage,'Theorem')
-assert.equal(stage([claim,proof,trial]).stage,'Theory')
+assert.equal(stage([claim,proof,trial]).stage,'Theorem')
 assert.throws(()=>stage([claim,trial]))
 assert.throws(()=>stage([{...claim,base:'8'},proof]))
 assert.throws(()=>stage([claim,proof,{...trial,x:'8'}]))
@@ -43,3 +43,25 @@ assert.match(results,/Gmail candidates · 1/);assert.match(results,/Calendar eve
 assert.match((await services('insight',[{name:'UNSHARED'}],env,mock)).text,/Review/)
 assert.match((await services('summary',[],env,async()=>({ok:false}))).text,/unavailable/)
 console.log('PASS simulated provider counts, failures and aggregate-only AI input')
+
+// Check all complete three-way tables and both label orders against direct dominance.
+import vm from 'node:vm'
+import {readFileSync} from 'node:fs'
+import {webcrypto} from 'node:crypto'
+const ctx=vm.createContext({crypto:webcrypto,self:{}})
+for(const file of ['blind','evaluate'])vm.runInContext(readFileSync('/tmp/genesis-deployment/'+file+'.js','utf8'),ctx)
+for(let i=0;i<8;i++){
+ const edges=['AB','BC','CA'].map((p,j)=>i&(1<<j)?p:p[1]+p[0])
+ assert.equal(ctx.winner(edges),[...'ABC'].find(k=>edges.every(e=>e[1]!==k))||'NONE')
+}
+for(const labels of ['ABC','CBA','BAC','CAB','ACB','BCA']){
+ const round=ctx.pairRound(labels)
+ assert.deepEqual(round.key.split(',').sort(),[labels[0],'NONE'])
+}
+for(let n=1;n<=15;n++)for(let lo=0;lo<=n;lo++)for(let hi=lo;hi<=n;hi++)for(let need=1;need<=n;need++){
+ const [answer]=ctx.assess({track:'Survey',data:{lo,hi,need}})
+ const outcomes=new Set(Array.from({length:hi-lo+1},(_,i)=>i+lo>=need))
+ assert.equal(answer.startsWith('Unresolved'),outcomes.size===2)
+}
+assert.match(ctx.assess({track:'Model',data:{...claim,high:'8'}})[0],/8/)
+console.log('PASS 8 tournaments, 6 label orders, recursive survey bounds against enumeration and independent model check')

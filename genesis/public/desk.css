@@ -122,3 +122,4 @@ body.light{color-scheme:light;background:#f1f5fa;color:#142642;--ink:#fff;--dim:
  .researchTitle{margin:8px 0;gap:3px}
 }
 @media print{.weeklyResearch{background:white;color:black}}
+.rd{background:linear-gradient(135deg,#102b34,#101c32);border:1px solid #315363;border-radius:18px;padding:clamp(14px,3vw,28px);margin:14px 0;color:#effbff;overflow-wrap:anywhere}.rd small,.rd li b{color:#82efdb}.rd ol{padding-left:1.35em}.rd li{padding:5px 0}.rd button{margin:4px 0}.business form.desk select{max-width:100%;min-width:0}.business form.desk label{min-width:0}

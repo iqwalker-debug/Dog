@@ -7,11 +7,11 @@ Use fictional records. This is a US pilot in Austin time and USD. No deployment 
 1. Open Home and choose Try sample objective. The sample is temporary.
 2. Open Genesis AI. The sample VAN claim has a numerical proof review.
 3. Choose Log field test. Use a unique code, six dogs, one unused seat and fictional evidence.
-4. Record the practical use, the reviewer role and Confirmed. Save to see Theory.
+4. Record the practical use, the reviewer role and Confirmed. Save to retain Theorem pending evidence review.
 5. Add another trial with six dogs and zero unused seats. Check for Hold.
 6. Exit the sample. The original workspace returns.
 
-Axiom, Theorem and Theory are product labels. A theorem here refers to a bounded arithmetic statement under explicit assumptions. The reviewer checks the mapping from that statement to the business claim. The software cannot validate the truth of free text or establish causation. A Theory needs at least one matching field observation and a confirmed use. It is local evidence. A mismatch blocks promotion until a new proof review. Review records are append-only in the shared workspace. A reviewer role is self-reported. The app does not enforce independent reviewers.
+Axiom, Theorem and Theory are product labels. A theorem here refers to a bounded arithmetic statement under explicit assumptions. The reviewer checks the mapping from that statement to the business claim. The software cannot validate the truth of free text or establish causation. A Theory requires a linked study, matching observation, confirmed use, corroborated survey, successful Repeat and a supported review across all three criteria. It is local evidence. A mismatch blocks promotion until a new proof review. Review records are append-only in the shared workspace. A reviewer role is self-reported. The app does not enforce independent reviewers.
 
 ## Verify the math
 
@@ -68,3 +68,25 @@ Use the Home sample for an Austin Day Trip question with hypothetical data. Publ
 ### Optional owner search
 
 Manual source review works without an API key. For an approved isolated test, configure OPENAI_API_KEY, a web-search-compatible GENESIS_MODEL and GENESIS_WEB_RESEARCH set to enabled on the server. Only the Business owner can request it. Research sources prepares a draft query. Remove sensitive details before approving. Only the edited query and fixed instructions are sent to the Responses API with web search and store disabled. Provider charges can apply. Completed searches require HTTPS citation annotations. Model output is a draft. The owner must inspect the original before recording a finding. Tests use a simulated transport. No live provider or production data is necessary to run them.
+
+## Your own AI R&D team
+
+1. Open Genesis AI → Visions. State who benefits, the promise, measure and safeguard.
+2. Select Design a test. Save a brief with the same measure and safeguard. Set its forecast before observing outcomes.
+3. Create an Axiom. Link a deduction before the review date and any trial. Record a rival explanation, failure condition and minimum test.
+4. Set a neutral behavior question and a minimum yes percentage. Use a positive indicator. For example, ask whether a customer encountered a scheduling conflict.
+5. Record one set of fictional survey totals. Assume truthful replies, unique invitations and a fixed list. The possible yes count ranges from yes to invited minus no. This is a completion bound. It cannot correct selection bias or detect an unmeasured cause.
+6. Run parallel checks in the playbook. Local workers evaluate integer cases, available evidence, alternative explanations and missing replies. Recursive interval checks stop at a decision boundary or a fixed budget. The challenge worker restates the registered rival. No external agents run.
+7. Record the proof, trial, current internal and public sources and outcome. Test the promised benefit separately. A linked Repeat needs a supported survey with corroboration and a confirmed trial.
+8. Review originality, significance and rigour separately. These internal judgments adapt UK REF concepts for businesses. No official rating applies. See https://2021.ref.ac.uk/publications/panel-criteria-and-working-methods-201902/ . A provisional Theory requires Advance. Existing unlinked trials retain their history and show Theorem at most. Begin a fresh study to test them prospectively.
+9. Inspect prior outcomes and draft a new test. Forecasts stay blank. Memory uses matching industry and measure in this workspace. The error scorecard also groups by market. Owners must check unit and time comparability.
+
+The nonidentification example in Theorem 5.1 and GDT motivates the question about indistinguishable explanations. No radial kernel theorem or sample bound transfers to a customer questionnaire here. Theorem C in the test desk refers to the Dec 11 preference-cycle exercise only. These checks are separate from Lean and Arb.
+
+## Blind comparison with ChatGPT
+
+Use the private test desk in a separate referee browser. Freeze the baseline first, challengers, prompt and answer. Use fresh isolated sessions. Copy only the prompt. Paste replies manually. Keep prior answers out of the relabeled round. Print privately before closing. Custom tests use exact strings. A local referee can inspect memory or restart, so use an independent custodian. No remote secrecy, durable commitment or independent identity check is provided.
+
+Proposed pilot, unrun. Choose one recurring decision such as adding a Day Trip day. Freeze de-identified cases and reference outcomes before the comparison. Give ChatGPT with a saved project and Genesis the same history, tools, constraints and time allowance. Include switched visits, missing records and conflicting evidence. Use separate sessions. Randomize order and hide tool labels from scorers. Keep businesses together when splitting development and holdout cases. Score missed material issues and incorrect holds against the key. Count all owner minutes including setup and corrections. Proposed gate is at least 20% lower median paired time with no additional misses or false holds and zero safety violations. Repeat on new cases. If the baseline passes equally well, keep the simpler workflow. A forecast score against no change cannot answer this question.
+
+Separately test willingness to pay at a fixed disclosed price. Count one success per independently sampled eligible business that uses a decision and renews after the first paid month. Keep refusals in the denominator. Example only, 10 successes out of 12 give a two-sided exact 95% binomial interval of 51.59% to 97.91% under independent equal-probability trials. This cannot establish market share or profitability.
