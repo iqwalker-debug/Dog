@@ -33,3 +33,21 @@ with sync_playwright() as w:
  p.click('#sample');p.click('#leave');p.click('.hero a');p.frame_locator('#auditFrame').locator('#cards article').first.wait_for();p.click('#backDesk');assert p.is_visible('#app h1')
  assert not errs
  print('PASS business summary, mobile width, sample exit, audit launch')
+ p.click('#sample')
+ p.locator('#primary button').nth(2).click()
+ p.click('#topics [data-go="Finance"]')
+ p.click('[data-axiom]')
+ assert p.input_value('[name=topic]')=='Finance'
+ p.click('[data-preset="1"]')
+ assert p.input_value('[name=topic]')=='Operations'
+ p.locator('#primary button').nth(1).click()
+ p.click('#topics [data-go="Operations"]')
+ p.click('.topicEvidence summary')
+ p.click('[data-step=Trials]')
+ for k,v in dict(name='TEST-TRIAL',x='6',observed='1',evidence='Fictional seat count',use='Capacity review',reviewer='Reviewer').items():
+  p.fill('[name='+k+']',v)
+ p.select_option('[name=review]','Confirmed')
+ p.click('form.desk button')
+ p.wait_for_selector('#app summary:has-text("Theory")')
+ assert not errs
+ print('PASS topic selection, numeric template, proof review and fictional Theory')

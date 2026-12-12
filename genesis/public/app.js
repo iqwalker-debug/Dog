@@ -231,6 +231,7 @@ function view(s,i=-1){
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('chosen',b.dataset.go===s))
  let rows=db.filter(r=>r.area===s),r=db[i]||{}
  $('app').innerHTML=(demo?'<p class=flag>Fictional sample · changes are temporary. <button id=leave>Exit sample</button></p>':'')+(s==='Overview'?overview():s==='30-day pilot'?pilot(rows,r):editor(rows,r,i))
+ if(lane===0&&Object.hasOwn(modules,s))$('app').querySelector('h1').insertAdjacentHTML('afterend',topicEvidence(s))
  let form=document.querySelector('#app form:not(.desk)')
  if(form)form.onsubmit=async e=>{
  e.preventDefault();let row={...Object.fromEntries(new FormData(form)),area:s}

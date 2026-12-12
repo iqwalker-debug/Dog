@@ -115,12 +115,16 @@ function growth(){
  tile('Retained',rate(t.retained,t.prior),t.retained+' of '+t.prior+' prior households')+tile('Completed',t.v.length,'Visits in 30 days')+tile('Campaigns',list('Campaigns').length,'All recorded')+'</div>'+
  '<article><h2>Acquisition costs</h2>'+btn('Campaigns','Add campaign')+list('Campaigns').map(r=>'<div class=row><b>'+esc(r.name)+' · '+esc(r.channel)+'</b><p>'+rate(+r.paid,+r.leads)+' paid · '+(+r.paid?fmt(cents(r.spend)/+r.paid):'—')+' per new household</p></div>').join('')+'</article>'+btn('Competition')+' '+btn('Benchmarks')
 }
-function catalog(){
- const records=[...stages(db).values()]
+function topicEvidence(topic){
+ const rows=[...stages(db).values()].filter(a=>a.claim.topic===topic)
+ return '<article class=topicEvidence><div class=bar><strong>Evidence · '+esc(topic)+'</strong><button data-axiom="'+esc(topic)+'">+ Axiom</button></div>'+
+ (rows.length?'<details><summary>'+['Axiom','Theorem','Theory'].map(name=>name+' '+rows.filter(a=>a.stage===name).length).join(' · ')+'</summary>'+catalog(rows)+'</details>':'<p>Start with a measurable claim and its assumptions.</p>')+'</article>'
+}
+function catalog(records=[...stages(db).values()]){
  return '<article><h2>Axiom → Theorem → Theory</h2><p>Lean verifies a numerical bound. Arb checks every integer in its domain. A reviewer must check that the business claim matches the equation. A field test applies only to the recorded conditions.</p>'+
  (records.map(({claim:a,stage,proof,history,hold})=>{
  const id=certificate(a)
- return '<details class=row open><summary>'+esc(a.name)+' · '+stage+(hold?' · Hold':'')+'</summary><p>'+esc(a.claim)+'</p><b>y = '+esc(a.slope)+' × x + ('+esc(a.base)+') · '+esc(a.unit)+'</b><p>'+esc(a.input)+' from '+a.low+' to '+a.high+' · '+a.rule+' '+a.limit+'</p><p>'+esc(a.assumptions)+' · '+esc(a.source)+'</p><p class="'+(id>=0?'good':'flag')+'">'+(id>=0?'Lean + Arb · bound'+id:proof.ok?'Local math passes · formal checks pending':'Counterexample at x = '+proof.counter)+' · worst endpoint '+proof.edge+' gives '+proof.value+'</p>'+
+ return '<details class=row open><summary>'+esc(a.name)+' · '+esc(a.topic)+' · '+stage+(hold?' · Hold':'')+'</summary><p>'+esc(a.claim)+'</p><b>y = '+esc(a.slope)+' × x + ('+esc(a.base)+') · '+esc(a.unit)+'</b><p>'+esc(a.input)+' from '+a.low+' to '+a.high+' · '+a.rule+' '+a.limit+'</p><p>'+esc(a.assumptions)+' · '+esc(a.source)+'</p><p class="'+(id>=0?'good':'flag')+'">'+(id>=0?'Lean + Arb · bound'+id:proof.ok?'Local math passes · formal checks pending':'Counterexample at x = '+proof.counter)+' · worst endpoint '+proof.edge+' gives '+proof.value+'</p>'+
  history.map(r=>'<div class=row>'+r.date+' · '+esc(r.reviewer)+' · '+esc(r.review)+'<br>'+esc(r.reference||r.evidence)+(r.area==='Trials'?'<br>Predicted '+decimal(model(a,r.x))+' · observed '+esc(r.observed)+'<br>'+esc(r.use):'')+'</div>').join('')+
  '<button data-verify="'+db.indexOf(a)+'">Download model</button> <button data-forclaim="'+esc(a.name)+'" data-step="Proofs">Record proof</button> '+(stage!=='Axiom'?'<button data-forclaim="'+esc(a.name)+'" data-step="Trials">Log field test</button>':'')+'</details>'
  }).join('')||'<p>Add an Axiom or try the fictional records on Home.</p>')+'</article>'
@@ -145,7 +149,7 @@ function renderPanel(s,i){
  const rows=list(s)
  if(s==='Brand'&&rows.length)i=db.indexOf(rows[0])
  const r=db[i]||{}
- const presets=s==='Axioms'&&i<0?'<article><h2>Verified equations</h2><p>Load a numeric template. Review its assumptions before saving.</p>'+['One handler','Van seats','Boarding'].map((v,j)=>'<button data-preset="'+j+'">'+v+'</button>').join(' ')+'</article>':''
+ const presets=s==='Axioms'&&i<0?'<article><h2>Verified equations</h2><p>Load a numeric Operations template. Review its assumptions before saving.</p>'+['One handler','Van seats','Boarding'].map((v,j)=>'<button data-preset="'+j+'">'+v+'</button>').join(' ')+'</article>':''
  const output=({'Operations desk':operations,Money:money,Growth:growth,'Genesis AI':intelligence})[s]
  $('app').innerHTML=(demo?'<p class=flag>Fictional sample · edits are temporary. <button id=leave>Exit sample</button></p>':'')+
  (output?output():'<h1>'+esc(s)+'</h1>'+presets+recordForm(s,r)+(immutable({area:s})?catalog():'')+rows.map(x=>'<article><div class=bar><b>'+esc(x.name)+' · '+x.date+'</b><button data-edit="'+db.indexOf(x)+'">'+(immutable(x)?'Read':'Edit')+'</button></div><p>'+Object.keys(books[s].fields).map(k=>esc(x[k])).join(' · ')+'</p></article>').join(''))
@@ -186,12 +190,19 @@ async function providers(){
 }
 document.addEventListener('click',e=>{
  const b=e.target
+ if(b.dataset.axiom){
+  view('Axioms')
+  const f=$('app').querySelector('form')
+  f.elements.namedItem('topic').value=b.dataset.axiom
+  f.elements.namedItem('name').focus()
+ }
  if(b.dataset.preset){
   const j=Number(b.dataset.preset)
-  const template={...certified[j],topic:'Operations',input:'Dogs',unit:['dogs','empty seats','free places'][j],
+  const template={...certified[j],input:'Dogs',unit:['dogs','empty seats','free places'][j],
    claim:['One handler covers at most four dogs.','The count of empty van seats is nonnegative.','The count of free boarding places is nonnegative.'][j],
    assumptions:['One qualified handler. Verify group safety separately.','Seven seats, two eligible handlers and verified group.','Four places and verified compatibility.'][j]}
   const form=$('app').querySelector('form')
+  form.elements.namedItem('topic').value='Operations'
   for(const [k,v] of Object.entries(template))form.elements.namedItem(k).value=v
   form.elements.namedItem('name').focus()
  }

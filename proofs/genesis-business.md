@@ -17,3 +17,5 @@ No real owner session, production data, database migration or manual deploy. No 
 
 ## Mocks and stand-ins
 In-memory private store, PGlite, synthetic records, virtual passkey authenticator and mocked provider requests. See genesis/OPERATIONS.md.
+
+Follow-up to 3d43464. The topic links and example template were tested at phone and desktop widths. See proofs/genesis/business.txt.

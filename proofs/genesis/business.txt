@@ -40,3 +40,22 @@ PASS original key still works
 PASS create, encrypted persistence, lock, wrong password, reopen, cross-queue import rejection
 PASS business summary, mobile width, sample exit, audit launch
 ✓ built in 2.49s
+3d43464 follow-up. Fixed an unquoted numeric selector in the test harness. Browser checks rerun.
+353 Today 353
+353 Operations 353
+353 Money 353
+353 Growth 353
+353 Genesis AI 353
+PASS Axiom topic and template
+PASS audit and theory
+1280 Today 1280
+1280 Operations 1280
+1280 Money 1280
+1280 Growth 1280
+1280 Genesis AI 1280
+PASS Axiom topic and template
+PASS audit and theory
+PASS create, encrypted persistence, lock, wrong password, reopen, cross-queue import rejection
+PASS business summary, mobile width, sample exit, audit launch
+PASS topic selection, numeric template, proof review and fictional Theory
+✓ built in 2.82s
