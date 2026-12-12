@@ -76,7 +76,7 @@ What each step built, the flags to see it, and what was learned. Moved out of CL
   under the water. Calibration lesson: read the painting's eye level from where the far waterline meets the wall, then
   test the water's far edge against it in a screenshot; two guesses were wrong before the third fit.
 
-- Violet Crown arch station (step 13): `src/levels/archstation.js` (`?level=archstation`, painting 8 as
+- Violet Crown arch station, step 13, IN PROGRESS (colour gap open, see proof): `src/levels/archstation.js` (`?level=archstation`, painting 8 as
   `public/stations/arch.jpg`). proof: `proofs/step-13-arch-station.md`
   The portrait painting can't fit 16:9 whole: the arch spans 0.10-0.48 of its height and a filled 16:9 screen shows
   ~38%, so `cropY` 0.355 keeps the sign and arch legs and cuts the ring's crest and the painted dogs (head at 0.565).
