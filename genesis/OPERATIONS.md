@@ -103,3 +103,19 @@ Separately test willingness to pay at a fixed disclosed price. Count one success
 8. Test small cases in Operations lab. Each listed method is a limited example. The lab treats historical demand as equally likely, vehicle and assignment locations as a line, transition states as active periods, and the critical path as a fixed dependency graph. Zero entries may hide missing data. No automatic staffing or scheduling. Do not extrapolate a simulated profit or a change in contribution to company net profit.
 
 The product uses scoped retrieval from entered outcomes and rule-based idea generation. No model training, pooled customer benchmarks, continuous external ingestion, or automatic purchases are part of this pilot.
+
+## Owner testing and review
+
+1. Describe one change in plain language. Include the problem and what a better result looks like. The implementation agent writes a failing example and records the checks.
+2. Keep changes on a PR. Run GENESIS_OWNER_CHECKS=1 bash genesis/test.sh with Python Playwright and Chromium available. Set GENESIS_CHROME to a browser executable if necessary. CI runs the same checks with a temporary localhost server and writes a summary to the Actions run. A failed layout blocks the test job.
+3. Build an isolated trial with node genesis/vercel/owner-preview.mjs /tmp/Genesis-Owner-Pilot.html. This uses the actual Business scripts and fictional fixtures. It omits authentication, cloud accounts and persistent records. Open the downloaded file in a JavaScript-capable browser. Use Guide for the checklist. Feedback and templates download locally. No submission occurs.
+4. Request a separate reviewer for the exact head commit. Record findings, evidence and limits. A new commit needs a new review. The review handoff is separate from CI. A requested review is not an approval. Avoid overlapping edits.
+5. Give the owner a trial, the observed result, outstanding risks and a decision on release. Keep CI as the only staging publisher. Owner approval is required before release. There is no unattended merge or production action.
+
+### File integrations
+
+Open Integrations and try all examples. The ten schemas cover bookings, calendars, receipts, costs, leads, labor, surveys, stock, advertising and numeric metrics. Map flat CSV headers or a JSON array of objects. One dataset replaces the prior dataset of that type. Use anonymous codes, matching date windows and settled amounts. Combine payment exports and remove duplicates before mapping. Comparison uses exact booking codes, calendar dates and amounts. No records are written to a ledger or third party. Provider names indicate possible export origins. There is no OAuth setup or live sync in the file lab.
+
+### Axiom studio
+
+Owners can start blank or adapt break-even analysis, PDCA, Pareto analysis and randomized blocks. The linked sources describe the methods. Preloaded examples are fictional. Formula inputs A–F accept basic arithmetic. The calculator rounds illustrative results to six decimals. Financial examples do not certify a result. Save a template before switching methods. The draft copies selected fields only. Confirm all thresholds and the three-decimal forecast before saving. The ROI example subtracts membership cost, owner time and other implementation costs. Zero cost leaves percentage ROI undefined. No membership price is active and no billing occurs.

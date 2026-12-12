@@ -1,10 +1,13 @@
 from playwright.sync_api import sync_playwright
 import json
+import os
+base=os.getenv('GENESIS_URL','http://127.0.0.1:8765')
+width=int(os.getenv('GENESIS_WIDTH','390'))
 with sync_playwright() as w:
- b=w.chromium.launch(args=['--no-sandbox','--disable-gpu'])
- p=b.new_page(viewport={'width':390,'height':840});p.set_default_timeout(2800)
+ b=w.chromium.launch(executable_path=os.getenv('GENESIS_CHROME') or None,args=['--no-sandbox','--disable-gpu'])
+ p=b.new_page(viewport={'width':width,'height':840});p.set_default_timeout(9000)
  errs=[];p.on('pageerror',lambda e:print(e) or errs.append(str(e)))
- p.goto('http://127.0.0.1:8765')
+ p.goto(base)
  def enter(n,passwd,wrong=False):
   if not p.is_visible('#login'):p.click('#toggleLocal')
   p.select_option('#lane',str(n));p.fill('#pass',passwd)
@@ -29,7 +32,7 @@ with sync_playwright() as w:
  lock();enter(0,'test business passphrase')
  p.click('#snapshot summary');p.set_input_files('#summaryFile',dict(name='counts.json',mimeType='application/json',buffer=open('proofs/genesis/summary.txt').readlines()[-1].encode()))
  p.wait_for_selector('#summaryResult:text("Appointment starts")')
- assert p.evaluate('document.documentElement.scrollWidth<=390')
+ assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
  p.click('#sample');p.click('#leave');p.click('.hero a');p.frame_locator('#auditFrame').locator('#cards article').first.wait_for();p.click('#backDesk');assert p.is_visible('#app h1')
  assert not errs
  print('PASS business summary, mobile width, sample exit, audit launch')
@@ -105,7 +108,7 @@ with sync_playwright() as w:
  assert p.input_value('[name=question]')=='Repeat next month'
  assert p.input_value('[name=forecast]')==''
  print('PASS REF hold, scoped Theory and next test')
- p.goto('http://127.0.0.1:8765/blind.html')
+ p.goto(base+'/blind.html')
  p.click('button')
  for i in range(2):
   assert 'key ·' not in p.inner_text('body')
@@ -126,3 +129,26 @@ with sync_playwright() as w:
  assert 'A challenger passed' in p.inner_text('body')
  assert not errs
  print('PASS hidden custom key, incomplete replies, simultaneous reveal and relabeled holdout')
+
+ if os.getenv('GENESIS_PILOT'):
+  p.goto(os.environ['GENESIS_PILOT'])
+  p.click('#pilotPanel [data-go=Integrations]');p.click('#examples')
+  assert '10 of 10' in p.inner_text('#readout') and '2 checks' in p.inner_text('#readout')
+  p.select_option('#sourceType','1');p.fill('#paste','[{"day":"2026-12-01","booking":"V1"},{"day":"2026-12-02","booking":"V2"}]')
+  p.click('#columns');p.click('#applyMap');assert '1 check' in p.inner_text('#readout')
+  assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  p.click('#guide');p.click('#pilotPanel [data-go="Axiom studio"]')
+  assert '−15' in p.inner_text('#calculated') or '-15' in p.inner_text('#calculated')
+  p.fill('#formula','A/0');assert 'Hold' in p.inner_text('#calculated')
+  p.select_option('#kit','1');assert '6' in p.inner_text('#calculated')
+  assert '36.4%' in p.inner_text('#returnResult')
+  assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  with p.expect_download() as dl:p.click('#freezeKit')
+  p.select_option('#kit','2');p.set_input_files('#loadKit',dl.value.path());p.wait_for_selector('#kitNotice:has-text("loaded")')
+  p.fill('#disproof','Too costly');p.click('#draftKit')
+  assert p.input_value('[name=forecast]')=='6.000'
+  p.click('#guide');p.click('#simulate');p.fill('#simmoved','2');assert '$35.00' in p.inner_text('#projection')
+  p.click('#guide');p.click('#checks');p.frame_locator('#auditFrame').locator('#cards article').first.wait_for()
+  p.click('#backDesk');p.click('#blindLink');f=p.frame_locator('#auditFrame');f.locator('button').first.click();f.locator('textarea').first.wait_for()
+  p.click('#backDesk');assert not errs,errs
+  print('PASS',width,'offline trial, audit, integration comparison, JSON mapping, ROI, formula, template round trip, blind test')

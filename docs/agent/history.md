@@ -120,3 +120,6 @@ Add owner vision, surveys, blind scoring and outcome reviews. proof: proofs/gene
 
 ## Profit desk • 2026-12-12
 Connect weekly evidence, scenarios, comparison methods, previews and small operations models. proof: proofs/genesis-profit.md
+
+## Owner pilot • 2026-12-12
+Add browser checks, standalone trial, file mappings and editable Axioms. proof: proofs/genesis-owner.md

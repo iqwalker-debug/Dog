@@ -463,6 +463,8 @@ function view(s,i=-1){
  if(!secret||!allowed(s))return
  if(s==='Audit'){openAudit();return}
  if(lane===0)activate(s)
+ if(lane===0&&s==='Integrations'){integrations();return}
+ if(lane===0&&s==='Axiom studio'){studio();return}
  if(lane===0&&s==='Profit desk'){showProfit();return}
  if(lane===0&&s==='Research'){researchView();return}
  if(lane===0&&(Object.hasOwn(books,s)||panels.slice(1).includes(s))){renderPanel(s,i);return}

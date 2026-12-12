@@ -146,3 +146,4 @@ body.light{color-scheme:light;background:#f1f5fa;color:#142642;--ink:#fff;--dim:
 @media(max-width:680px){.studio .columns,.studio .plays{grid-template-columns:minmax(0,1fr)}.studio .bars>div{font-size:13px}}
 @media(prefers-reduced-motion:no-preference){.studio .bars em,.studio .spark i{animation:barRise .28s ease-out;transform-origin:bottom}@keyframes barRise{from{transform:scaleY(.25);opacity:.4}}}
 .studio #ideas svg{display:block;width:100%;max-width:510px;margin:auto}.studio #ideas label{color:#eefaff}.studio #ideas button{margin:4px}.studio input[type=number]{font-variant-numeric:tabular-nums}
+.studio .pulse h1{color:white}.studio textarea{display:block;box-sizing:border-box;width:100%;padding:12px;font:inherit;line-height:1.4;color:inherit;background:#7f9cb111;border:1px solid #7894aa;border-radius:12px;resize:vertical}.studio #mapping label{margin:10px 0}.studio #columns,.studio #freezeKit,.studio #draftKit{margin:10px 5px 0 0}

@@ -92,7 +92,7 @@ function overview(){
  const t=totals(),n=list('Visits').filter(r=>r.date===today&&live(r)).length
  return '<div class=sunrise><div class=orbit></div><h1>Today</h1><p>'+today+' · Austin, TX</p><small>Central time</small></div><div class=metrics>'+
  tile('On schedule',n,'Visits today')+tile('Net receipts',t.cash.length?fmt(t.receipts):'—','Last 30 days')+tile('To review',attention().length,'Business only')+'</div>'+
- '<div class=quick>'+btn('Profit desk','Profit desk ↗')+btn('Visits','+ Visit')+btn('Ledger','+ Transaction')+btn('Research','Research')+'</div>'+researchLaunch()+alerts()+oldOverview()
+ '<div class=quick>'+btn('Profit desk','Profit desk ↗')+btn('Axiom studio')+btn('Integrations')+btn('Visits','+ Visit')+btn('Ledger','+ Transaction')+btn('Research','Research')+'</div>'+researchLaunch()+alerts()+oldOverview()
 }
 function money(){
  const t=totals(),has=t.cash.length>0

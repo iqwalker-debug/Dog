@@ -86,3 +86,13 @@ for(let c=1;c<=10;c++){
  assert.equal(answers[3][1].includes('NaN'),false)
 }
 console.log('PASS linked weeks, attendance, receipts, crew, clearance, missing comparison, conflict, profit, scenario and small solver tests')
+
+vm.runInContext(readFileSync('/tmp/genesis-deployment/studio.js','utf8'),ctx)
+assert.equal(ctx.ownerMath('(A-B)*C-D',{A:4,B:3,C:50,D:65}),-15)
+for(const s of ['1/0','A+1','1 2','A()','(1+2','a.b','2*3)'])assert.throws(()=>ctx.ownerMath(s,{}))
+assert.equal(ctx.returnModel(100,0,0,0,0).roi,null)
+assert.equal(ctx.returnModel(30,50,1,20,0).net,-40)
+assert.equal(ctx.readTable('a,b\r\n"one,two","he""llo"').rows[0][1],'he"llo')
+assert.throws(()=>ctx.readTable('a,a\n1,2'))
+assert.throws(()=>ctx.readTable('a,b\n1,"x'))
+console.log('PASS custom arithmetic, undefined ROI, cost overrun and CSV parsing checks')

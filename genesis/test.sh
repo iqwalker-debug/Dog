@@ -16,3 +16,14 @@ node genesis/vercel/verify-desk.mjs
 cp genesis/vercel/verify-db.mjs /tmp/genesis-pglite/
 node /tmp/genesis-pglite/verify-db.mjs
 node genesis/vercel/verify-research.mjs
+
+# Use the existing browser test dependency only in CI or on explicit local runs.
+if [[ "${GITHUB_ACTIONS:-}" == true || "${GENESIS_OWNER_CHECKS:-}" == 1 ]]; then
+  if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
+    python -m pip install --disable-pip-version-check playwright==1.62.0
+    if ! command -v google-chrome >/dev/null && ! command -v chromium >/dev/null; then
+      python -m playwright install chromium
+    fi
+  fi
+  python genesis/owner_checks.py
+fi
