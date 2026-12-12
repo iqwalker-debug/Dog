@@ -90,7 +90,7 @@ Added server checks and isolated pilot package. Never bootstrap a first visitor 
 Tests and the game build run in GitHub Actions; pushes to genesis/audit-pilot deploy to Vercel staging only. Owner revocation now works at the storage cap. Audit in genesis/AUDIT.md. Lesson: prove a risk with a script before fixing it. proof: proofs/genesis-ci.md
 
 ## Genesis visuals • 2026-12-12
-ASCII warp surface on the sign-in screen and count-up stat tiles, both off under reduced motion; strict CSP kept (script in fx.js). proof: proofs/genesis-fx.md
+Count-up stat tiles and quick page-entry motion, off under reduced motion; ASCII panel dropped at merge in favour of the orbit canvas. proof: proofs/genesis-fx.md
 
 ## Genesis sign-in • 2026-12-12
 Default to the team form, separate enrollment and isolate the rotated pilot store. No game changes. proof: proofs/genesis-rotation.md
