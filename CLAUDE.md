@@ -34,8 +34,20 @@ of Austin in summer (Ian's paintings in `reference/`). Matching the paintings be
 - Dev server: `npm run dev` (open the URL it prints)
 - Build: `npm run build` (no tests or typecheck exist; the build is the check)
 - Gait test: `gaitlab.html?breed=husky&speed=3.2[&bumpy][&gait=old]`; `window.step(n)` advances
-- Done means: `npm run build` passes, and a Playwright screenshot of the changed level has been
-  compared with its reference painting.
+- Proof check: `python3 tools/proof_check.py` (must pass before every commit, next to the build)
+- Done means: `npm run build` and the proof check pass, and a proof report in `proofs/` shows the
+  changed level's screenshot compared with its reference painting.
+
+## Proof before done
+
+Never call work done without a proof report. Proxies like "it compiles" or a self-report do not count.
+- A proof report is a file in `proofs/`, copied from `proofs/TEMPLATE.md`: every claim marked PASS,
+  FAIL or NOT_RUN with its evidence file, the commit SHA it was checked against, what was skipped
+  and why, and any mock or stand-in used.
+- Evidence is a file saved in this repo (log, screenshot, measurement). A link does not count.
+- Anything marked done in a Markdown file (`DONE`, struck-out text, a checked box, or "step N" in
+  parentheses) carries `proof: proofs/<name>.md` in the same bullet.
+- A PR description links its proof report. "Screenshot in PR comment" counts only if the comment exists.
 
 ## Debug flags and keys
 
@@ -62,7 +74,8 @@ These bias toward caution; on one-line fixes, use judgment instead of asking.
 
 - After each step: screenshot at 3840x2160 with Playwright, compare with `reference/`, list
   the 3 biggest visual gaps, and fix them.
-- Each step adds a section to `docs/agent/history.md` (what, flags, lessons). Keep CLAUDE.md short.
+- Each step adds a section to `docs/agent/history.md` (what, flags, lessons, `proof:` link). Keep
+  CLAUDE.md short.
 - Painted vertex colors carry the palette; textures add luminance detail only (`addDetail`).
 - New dog-controlled levels go through `world.js`, not one-off scenes.
 
@@ -83,6 +96,10 @@ Never:
   so world +x is screen-left. Read eye level where the far waterline meets the wall, then check
   it in a screenshot; guesses were wrong twice.
 - `bleed` in painterly.js is 0.7 on stations and 0 elsewhere.
+- Skill packs: the `dog` cloud environment's setup script links gstack's skills and installs pstack
+  and Matt Pocock's skills as plugins (`.claude/settings.json`); mstack's skills are in
+  `.claude/skills/`. Do not run gstack's `./setup` or `/gstack-upgrade` (they add hooks, a usage log
+  and update checks); keep gstack's `telemetry: off` and `update_check: false`.
 
 ## Docs map (read the relevant file before working in that area)
 
@@ -90,3 +107,4 @@ Never:
 - What each step built and learned (fur, faces, poses, gait, stations): `docs/agent/history.md`
 - Which painting is which: the `reference/` list in `docs/agent/history.md`
 - Asset licenses: `CREDITS.md`
+- Proof reports and their template: `proofs/` (start from `proofs/TEMPLATE.md`)
