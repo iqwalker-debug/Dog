@@ -88,3 +88,7 @@ progress{accent-color:var(--ice)}
 }
 }
 @media print{.orbit{display:none}}
+#gate #codePanel[open] summary,#gate #legacyKey[open] summary{margin-bottom:12px}
+#gate #redeem{margin-top:0}
+#backupValue{user-select:all;overflow-wrap:anywhere}
+#security button{margin-bottom:8px}

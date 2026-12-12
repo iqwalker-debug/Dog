@@ -10,7 +10,7 @@ const scope=r=>lane===0?!queues.includes(r.area):r.area===queues[lane-1]
 const allowed=s=>lane===0?!queues.includes(s):s===queues[lane-1]
 function requireScope(rows){if(!rows.every(scope))throw Error('Import only records from this workspace.')}
 function resetClock(){clearTimeout(timer);if(secret)timer=setTimeout(lock,600000)}
-function lock(){location.reload()}
+function lock(){if(typeof endSession==="function")endSession();location.reload()}
 async function persist(rows){
  if(cloud){const result=await api('save',{rows}); revision=result.revision; return}
  const id=slot(),iv=bytes(12),keyNow=secret

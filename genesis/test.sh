@@ -6,6 +6,7 @@ node genesis/check.mjs
 node genesis/vercel/build.mjs
 (cd /tmp/genesis-deployment && npm install --no-audit --no-fund --silent)
 node genesis/vercel/verify.mjs
+node genesis/vercel/verify-identity.mjs
 rm -rf /tmp/genesis-pglite && mkdir -p /tmp/genesis-pglite
 (cd /tmp/genesis-pglite && npm init -y >/dev/null && npm install --no-audit --no-fund --silent @electric-sql/pglite@0.6.3)
 cp genesis/bridge/summary.mjs genesis/bridge/summary.test.mjs /tmp/genesis-pglite/

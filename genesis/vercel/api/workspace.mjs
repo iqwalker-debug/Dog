@@ -1,3 +1,4 @@
+import {identity} from '../identity.mjs'
 import {createHash} from 'node:crypto'
 import {get,put} from '@vercel/blob'
 import {validate,queues} from '../rules.mjs'
@@ -16,15 +17,22 @@ const store={
   await put(path,JSON.stringify(data),{access:'private',contentType:'application/json',addRandomSuffix:false,allowOverwrite:!!etag,...(etag?{ifMatch:etag}:{})})
  }
 }
-export function createHandler(storage=store,owner=process.env.GENESIS_OWNER_DEVICE){
+export function createHandler(storage=store,owner=process.env.GENESIS_OWNER_DEVICE,authenticate=identity()){
  return async (req,res)=>{
  const reply=(code,obj)=>res.status(code).json(obj)
  res.setHeader('Cache-Control','private, no-store')
+ if(req.method==='GET'&&req.query?.ready==='1'&&idPattern.test(owner||''))return authenticate(req,reply,owner)
  if(req.method!=='POST'||req.headers['content-type']!=='application/json')return reply(405,{error:'Use JSON POST'})
  if(!idPattern.test(owner||''))return reply(503,{error:'Owner device not paired'})
+ let session=false
+ if(req.headers['x-genesis-session']||String(req.body?.op).startsWith('auth.')){
+  const result=await authenticate(req,reply,owner)
+  if(result!==true)return result
+  session=true
+ }
  const token=req.headers['x-genesis-device']
- if(typeof token!=='string'||!idPattern.test(token))return reply(401,{error:'Device required'})
- const id=createHash('sha256').update(token).digest('hex')
+ if(!session&&(typeof token!=='string'||!idPattern.test(token)))return reply(401,{error:'Device required'})
+ const id=session?owner:createHash('sha256').update(token).digest('hex')
  const admin=id===owner
  const {op,lane,revision,rows,device,scopes}=req.body||{}
  try{

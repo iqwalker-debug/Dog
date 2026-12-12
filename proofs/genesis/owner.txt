@@ -1,0 +1,12 @@
+PASS setup, enrollment with virtual authenticator, backup generation
+PASS setup replay denied, passkey sign-in
+PASS recovery and reuse denial
+PASS original key still works
+PASS create, encrypted persistence, lock, wrong password, reopen, cross-queue import rejection
+PASS business summary, mobile width, sample exit, audit launch
+PASS unpaired, anonymous, unknown, scoped read and write, denied self-grant, cross-role denial, closure hold, stale write, revocation, history. In-memory storage double.
+PASS prior owner denied and replacement owner recognized on rotated instance using fictional credentials
+PASS expired setup, wrong origin, unauthorized enrollment, single-use setup and recovery, session revocation, logout
+PASS split, missing, off-app conflict, refunded, duplicate, unknown
+✓ built in 2.33s
+Chromium 131 test browser crashed. Repeated with Chromium 143. Staging reported configured and served code panel.
