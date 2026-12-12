@@ -1,0 +1,48 @@
+Arb OK model 0, 4 integer inputs, precision 160 bits
+Arb OK model 1, 3 integer inputs, precision 160 bits
+Arb OK model 2, 4 integer inputs, precision 160 bits
+Lean checked all stated inequalities. Model assumptions and field evidence require review.
+PASS Arb synthetic median at threshold, straddling, above, below and missed issue
+PASS split, missing, off-app conflict, refunded, duplicate, unknown
+PASS unpaired, anonymous, unknown, scoped read and write, denied self-grant, cross-role denial, closure hold, stale write, revocation, history, revocation at capacity, history cap. In-memory storage double.
+PASS prior owner denied and replacement owner recognized on rotated instance using fictional credentials
+PASS legacy grant without expiry denied, 30-day expiry set on grant, access before expiry, denial after expiry, security events logged without keys or full digests
+PASS expired setup, wrong origin, unauthorized enrollment, single-use setup and recovery, session revocation, logout
+PASS simulated email request, cooldown, redemption, replay, cookie resume and explicit lock
+PASS synthetic PostgreSQL, boundary, mixed sources, missing funding and date limits
+PASS 3 stages, refused shortcuts, contradictory case, history, bound signs and exact median threshold
+PASS crew, overlap, van, boarding, Meet & Greet, group and rabies gates
+PASS simulated provider counts, failures and aggregate-only AI input
+PASS 8 tournaments, 6 label orders, recursive survey bounds against enumeration and independent model check
+PASS synthetic Postgres deployment separation, identity separation and stale write protection
+PASS research evidence, timeline, immutable plan, exact error, hold, guard, source checks and simulated web search
+PASS vision linkage, three separate REF holds, survey gaps, conflicts, retirement and later counterexample
+PASS linked weeks, attendance, receipts, crew, clearance, missing comparison, conflict, profit, scenario and small solver tests
+PASS Axiom topic and template
+PASS audit and unpromoted theorem
+PASS Axiom topic and template
+PASS audit and unpromoted theorem
+PASS setup, enrollment with virtual authenticator, backup generation
+PASS setup replay denied, passkey sign-in
+PASS recovery and reuse denial
+PASS original key still works
+PASS first visit shows code before passkey
+PASS setup, enrollment with virtual authenticator, backup generation
+PASS setup replay denied, passkey sign-in
+PASS recovery and reuse denial
+PASS original key still works
+PASS create, encrypted persistence, lock, wrong password, reopen, cross-queue import rejection
+PASS business summary, mobile width, sample exit, audit launch
+PASS owner-only cloud reconciliation
+PASS create, encrypted persistence, lock, wrong password, reopen, cross-queue import rejection
+PASS business summary, mobile width, sample exit, audit launch
+PASS profit, what-if estimate, saved scenario, live methods and review link
+PASS topic selection, numeric template, proof review and survey workers
+PASS research evidence, safeguard, final result and signed variance plus baseline comparison
+PASS REF hold, scoped Theory and next test
+PASS hidden custom key, incomplete replies, simultaneous reveal and relabeled holdout
+PASS 353 watch, preview, sample, framework link
+PASS 1280 watch, preview, sample, framework link
+✓ built in 2.66s
+Original rows without reconciliation { held: 24, miss: 0, falsehold: 10 }
+Augmented fictional records { held: 14, miss: 0, falsehold: 0 }

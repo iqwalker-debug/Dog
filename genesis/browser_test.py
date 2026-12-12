@@ -34,6 +34,19 @@ with sync_playwright() as w:
  assert not errs
  print('PASS business summary, mobile width, sample exit, audit launch')
  p.click('#sample')
+ p.click("#app [data-go=\"Profit desk\"]")
+ p.wait_for_selector(".pulse .big:has-text(\"$35.00\")")
+ assert "−$15.00" in p.inner_text("#projection")
+ p.fill("#simmoved","2");assert "$35.00" in p.inner_text("#projection")
+ p.click("#pin");p.wait_for_selector("#pinNote:has-text(\"Estimate saved\")")
+ p.fill("#capacity","1");assert "Unstable" in p.inner_text("#signals")
+ p.click("#loadDemand");assert len(p.input_value("#demand").split(","))==14
+ assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
+ p.fill("#ideaGoal","Increase access");p.click("[data-draft='1']")
+ assert "Increase access" in p.input_value("[name=question]") and p.input_value("[name=forecast]")=="35.00"
+ p.click('.chips [data-go="Profit desk"]')
+ p.click("#closeReview");assert p.input_value("[name=brief]")=="DAY-01"
+ print("PASS profit, what-if estimate, saved scenario, live methods and review link")
  p.locator('#primary button').nth(2).click()
  p.click('#topics [data-go="Finance"]')
  p.click('[data-axiom]')

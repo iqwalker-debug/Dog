@@ -6,7 +6,7 @@ const areas=[
  ['Operations desk','Visits','Team','Pipeline','Renewals','Operations','Customer service','Hiring','Company structure','Standards','Licensing','Formation','Legal compliance','Liability','Integrity'],
  ['Money','Ledger','Finance','Audit'],
  ['Growth','Campaigns','Marketing','Competition','Benchmarks','Franchising','Performance'],
- ['Genesis AI','Visions','Research','Axioms','Deductions','Surveys','Proofs','Trials','Reviews','Decisions']]
+ ['Genesis AI','Profit desk','Frameworks','Readings','Reconciliations','Visions','Research','Axioms','Deductions','Surveys','Proofs','Trials','Reviews','Decisions']]
 const icons=['M3 10 12 3 21 10V21H14V14H10V21H3Z','M4 6H20V21H4ZM8 3V9M16 3V9M4 12H20','M3 6H21V19H3ZM21 10H14V15H21M4 6L16 3','M3 18L9 12L13 15L21 6M14 6H21V13','M12 2L15 9L22 12L15 15L12 22L9 15L2 12L9 9Z']
 const shortDate=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Chicago'}).format(new Date())
 const shift=(d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10)
@@ -92,7 +92,7 @@ function overview(){
  const t=totals(),n=list('Visits').filter(r=>r.date===today&&live(r)).length
  return '<div class=sunrise><div class=orbit></div><h1>Today</h1><p>'+today+' · Austin, TX</p><small>Central time</small></div><div class=metrics>'+
  tile('On schedule',n,'Visits today')+tile('Net receipts',t.cash.length?fmt(t.receipts):'—','Last 30 days')+tile('To review',attention().length,'Business only')+'</div>'+
- '<div class=quick>'+btn('Visits','+ Visit')+btn('Ledger','+ Transaction')+btn('Research','Research')+'</div>'+researchLaunch()+alerts()+oldOverview()
+ '<div class=quick>'+btn('Profit desk','Profit desk ↗')+btn('Visits','+ Visit')+btn('Ledger','+ Transaction')+btn('Research','Research')+'</div>'+researchLaunch()+alerts()+oldOverview()
 }
 function money(){
  const t=totals(),has=t.cash.length>0
@@ -143,9 +143,9 @@ function reasoning(a){
  (a.retired?'<p>Retired</p>':'<button data-forclaim="'+esc(a.claim.name)+'" data-step="Reviews">Review the evidence</button>')+'</section>'
 }
 function planOptions(area,k,label,v){
- const type=({claimID:'Axioms',vision:'Visions',brief:'Briefs'})[k]
- const items=list(type).filter(x=>type!=='Briefs'||!list('Outcomes').some(o=>o.brief===x.name)||x.name===v)
- return '<label>'+label+'<select name="'+k+'" required><option value="">Select a record</option>'+items.map(x=>'<option value="'+esc(x.name)+'" '+(v===x.name?'selected':'')+'>'+esc(x.name+' · '+(x.future||x.question||x.claim))+'</option>').join('')+'</select></label>'
+ const type=({frame:'Frameworks',claimID:'Axioms',vision:'Visions',brief:'Briefs'})[k]
+ const items=list(type).filter(x=>type!=='Frameworks'||x.method==='Comparison group').filter(x=>type!=='Briefs'||!list('Outcomes').some(o=>o.brief===x.name)||x.name===v)
+ return '<label>'+label+'<select name="'+k+'" required><option value="">Select a record</option>'+items.map(x=>'<option value="'+esc(x.name)+'" '+(v===x.name?'selected':'')+'>'+esc(x.name+' · '+(x.future||x.question||x.claim||x.title))+'</option>').join('')+'</select></label>'
 }
 function catalog(records=[...stages(db).values()]){
  return '<article><h2>Axiom → Theorem → Theory</h2><p>Lean verifies a numerical bound. Arb checks every integer in its domain. A reviewer must check that the business claim matches the equation. A field test applies only to the recorded conditions.</p>'+
@@ -159,17 +159,17 @@ function catalog(records=[...stages(db).values()]){
 }
 function intelligence(){
  const t=totals()
- return '<h1>Genesis Axiom AI</h1>'+visionDesk()+researchLaunch()+'<p>Rule checks run locally. Review every recommendation before you act.</p>'+alerts()+
+ return '<h1>Genesis Axiom AI</h1>'+btn('Profit desk','Open profit desk →')+visionDesk()+researchLaunch()+'<p>Rule checks run locally. Review every recommendation before you act.</p>'+alerts()+
  '<article><h2>Check your assumptions</h2><p>'+(!t.cash.some(r=>r.channel==='Venmo Business')||!t.cash.some(r=>r.channel==='Stripe')?'Stripe or Venmo entries are missing. Verify both before drawing a conclusion about revenue.':'Verify the dates and reconcile receipts before treating both sources as complete.')+'</p>'+
  btn('Decisions','Record decision')+' '+btn('30-day pilot','Test time saved')+
  '<div id=providerPanel><p id=availability></p><button hidden id=syncSources>Read source counts</button> <button hidden id=askModel>Draft AI review</button><p id=providerResult role=status></p></div></article>'+catalog()
 }
 function recordForm(area,r){
  const spec=books[area],locked=immutable(r)
- const note={Visions:'Use your own words. Start with the future you want for your customers. Save to design a test.',Deductions:'Choose a vision, a matching brief and an untested Axiom. Link them before the review day. Identify one way your reasoning could fail.',Surveys:'Enter fictional totals once per plan. Count each invitee once. Record declined answers as skipped. Leave people who never replied out of the response counts.',Reviews:'UK REF-inspired business review. These are provisional judgments. Compare an alternative, measure the benefit and challenge the method. Advance requires all three supported, a confirmed trial and a successful Repeat result. The Theory applies only within the recorded scope.',Visits:'Enter a time interval on one date. Split overnight care by night. A proposal can be saved before clearance. Review compatibility for all dogs before scheduling.',Ledger:'Use a unique transaction code. Link a visit or campaign code, or enter NONE. Record refunds as positive amounts.',Axioms:'Define y = slope × x + fixed output. Use nonnegative integer inputs and at most three decimal places for coefficients. Only registered numerical bounds qualify for promotion.',Proofs:'Verify the model, assumptions and proof reference before selecting Verified. History cannot be edited.',Trials:'Use independent measurements. A mismatch puts the claim on hold until a new proof review. One observation does not establish general validity.',Renewals:'US tracking only. Enter the actual deadline and jurisdiction from the source record.'}
+ const note={Frameworks:'Register before review day or field testing. Use a unique code. Weekly change checks raw contribution. Comparison subtracts a matched group change. Stress subtracts extra cost. Forecast error checks accuracy only. Enter zero for unused amounts.',Readings:'Use the same periods and USD. Select a comparable group that did not receive the change. Enter one final reading.',Reconciliations:'Use independent totals for two complete weeks. Include Stripe, Venmo Business and other sources. Check every roster, clearance, cost and note. Leave unresolved items on hold. Save a new record to correct a review.',Visions:'Use your own words. Start with the future you want for your customers. Save to design a test.',Deductions:'Choose a vision, a matching brief and an untested Axiom. Link them before the review day. Identify one way your reasoning could fail.',Surveys:'Enter fictional totals once per plan. Count each invitee once. Record declined answers as skipped. Leave people who never replied out of the response counts.',Reviews:'UK REF-inspired business review. These are provisional judgments. Compare an alternative, measure the benefit and challenge the method. Advance requires all three supported, a confirmed trial and a successful Repeat result. The Theory applies only within the recorded scope.',Visits:'Enter a time interval on one date. Split overnight care by night. A proposal can be saved before clearance. Review compatibility for all dogs before scheduling.',Ledger:'Use a unique transaction code. Link a visit or campaign code, or enter NONE. Record refunds as positive amounts.',Axioms:'Define y = slope × x + fixed output. Use nonnegative integer inputs and at most three decimal places for coefficients. Only registered numerical bounds qualify for promotion.',Proofs:'Verify the model, assumptions and proof reference before selecting Verified. History cannot be edited.',Trials:'Use independent measurements. A mismatch puts the claim on hold until a new proof review. One observation does not establish general validity.',Renewals:'US tracking only. Enter the actual deadline and jurisdiction from the source record.'}
  return '<form class=desk><h2>'+(locked?'Read-only evidence':r.name?'Review entry':'New entry')+'</h2><p>'+esc(note[area]||'Use fictional records and codes only.')+'</p><div class=pair>'+
  (area==='Brand'?'<input name=name type=hidden value=PROFILE>':field('Unique code','name','text',r.name))+
- field(spec.dateLabel,'date','date',r.date||today)+Object.entries(spec.fields).map(([k,[label,type]])=>['Deductions','Surveys','Reviews'].includes(area)&&type==='code'?planOptions(area,k,label,r[k]):Array.isArray(type)?pick(k,label,type,r[k]):field(label,k,['money','int','signed'].includes(type)?'number':type==='time'?'time':'text',r[k])).join('')+
+ field(spec.dateLabel,'date','date',r.date||today)+Object.entries(spec.fields).map(([k,[label,type]])=>['Reconciliations','Frameworks','Readings','Deductions','Surveys','Reviews'].includes(area)&&['frame','brief','vision','claimID'].includes(k)?planOptions(area,k,label,r[k]):Array.isArray(type)?pick(k,label,type,r[k]):field(label,k,['money','int','signed'].includes(type)?'number':type==='time'?'time':'text',r[k])).join('')+
  '</div>'+(locked?'':submit())+'</form>'
 }
 function renderPanel(s,i){
@@ -199,7 +199,7 @@ function renderPanel(s,i){
   submitter.disabled=true
   try{
    if(!validBook(row))throw Error('Check the code, date, amounts and limits. Use short codes without spaces. End must follow start.')
-   await save(next);view(s);$('info').textContent=demo?'Sample updated.':'Saved '+row.name
+   await save(next);view(s==='Reconciliations'?'Profit desk':s);if(['Reconciliations','Readings','Frameworks'].includes(s)){view('Profit desk');showProfit(row.brief||list('Frameworks').find(x=>x.name===row.frame)?.brief)}$('info').textContent=demo?'Sample updated.':'Saved '+row.name
   }catch(err){f.querySelector('.warn').textContent=err.message;submitter.disabled=false}
  }
  if(s==='Genesis AI')providers()
@@ -258,7 +258,7 @@ document.addEventListener('click',e=>{
 function fixtures(){
  const claim={area:'Axioms',name:'VAN',topic:'Operations',claim:'Unused van seats cannot fall below zero for 5–7 dogs.',unit:'seats',input:'dogs',...certified[1],assumptions:'Seven seats and two eligible handlers. Verify compatibility separately.',source:'Fictional policy example',date:today}
  const date=shift(today,-7)
- return [{area:'Visions',name:'TRUST',date,future:'Become the most dependable Day Trip option for working families.',people:'Families with changing shifts',promise:'More trips they can actually attend',protect:guides['Pet care'][2],metric:guides['Pet care'][1],question:guides['Pet care'][0]},...sampleResearch(),{...claim,date},
+ return [{area:'Visions',name:'TRUST',date,future:'Become the most dependable Day Trip option for working families.',people:'Families with changing shifts',promise:'More trips they can actually attend',protect:guides['Pet care'][2],metric:guides['Pet care'][1],question:guides['Pet care'][0]},...sampleResearch(),...sampleOperations(today),sampleClose(today),{...claim,date},
  {area:'Deductions',name:'ROUTE',vision:'TRUST',brief:'DAY-01',claimID:'VAN',date,because:'A day change only helps if eligible riders fit. A free seat alone says nothing about demand.',prediction:'An alternate day recovers visits and meets the contribution target.',rival:'Families simply switch days.',failure:'No net new visits or a missed contribution target.',group:'Families invited to both days',prompt:'Last month, did a schedule conflict stop you from booking a trip?',cutoff:'40',test:'Compare matched weeks. Count new and shifted visits separately.'},{area:'Proofs',name:'P1',date:today,claimID:'VAN',reviewer:'Sample reviewer',reference:'Bounds.lean · bound1',review:'Verified'},
  {area:'Visits',name:'TRIP1',customer:'H1',date:today,service:'Day Trip',dog:'D1',start:'09:00',end:'13:00',crew:'A',meet:'Verified',health:'Pending',group:'Unknown',status:'Proposed'},
  ...[125,190,145,240].map((n,i)=>({area:'Ledger',date:shift(today,-21+7*i),kind:'Receipt',channel:i%2?'Stripe':'Venmo Business',name:'R'+i,link:'NONE',amount:String(n)})),

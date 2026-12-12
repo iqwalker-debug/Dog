@@ -190,10 +190,10 @@ async function signIn(method){
   const selected=Number($('teamLane').value)
   const reply=await api('read',{lane:selected})
   lane=selected
-  validate(reply.rows);requireScope(reply.rows)
+  validate(reply.rows,reply.rows);requireScope(reply.rows)
   if(verifyCloud&&selected===0){
    await completeTrial(reply)
-   validate(reply.rows);requireScope(reply.rows)
+   validate(reply.rows,reply.rows);requireScope(reply.rows)
   }
   if(sessionToken==='cookie'&&method!=='resume')rememberSession(Date.now()+600000)
   revision=reply.revision;db=stored=reply.rows;secret=true;cloud=true

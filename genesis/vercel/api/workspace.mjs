@@ -83,7 +83,9 @@ export function createHandler(storage=documentStore('workspace',store),owner=pro
    if(op==='read')return reply(200,{rows:data.workspaces[lane],revision:data.revision,admin})
    if(op!=='save')return reply(403,{error:'Owner access required'})
    try{
-    validate(rows)
+    const previous=data.workspaces[lane]
+    if(!admin&&rows.slice(previous.length).some(r=>r.area==='Reconciliations'||r.area==='Outcomes'&&r.decision==='Repeat'||r.area==='Reviews'&&r.decision==='Advance'))return reply(403,{error:'Owner review required'})
+    validate(rows,previous)
     if(!rows.every(r=>lane===0?!queues.includes(r.area):r.area===queues[lane-1]))throw Error()
     const old=data.workspaces[lane]
     protectHistory(old,rows)

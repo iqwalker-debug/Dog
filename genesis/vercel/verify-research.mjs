@@ -53,3 +53,36 @@ assert.throws(()=>validate([...start,survey,{...survey,name:'NEW'}]))
 assert.throws(()=>validate([...full,{...ref,name:'R2',decision:'Retire'},{...ref,name:'R3'}]))
 assert.equal(stages(validate([...full,{...trial,name:'T2',date:review,observed:'0'}])).get('A').stage,'Theorem')
 console.log('PASS vision linkage, three separate REF holds, survey gaps, conflicts, retirement and later counterexample')
+import {operatingReview,compareFrames,scenarioValue} from '/tmp/genesis-deployment/rules.mjs'
+import vm from 'node:vm'
+import {readFileSync} from 'node:fs'
+import {webcrypto} from 'node:crypto'
+const ctx=vm.createContext({crypto:webcrypto,shift:(d,n)=>new Date(+new Date(d)+86400000*n).toISOString().slice(0,10)})
+vm.runInContext(readFileSync('/tmp/genesis-deployment/profit.js','utf8'),ctx)
+const day={...plan,industry:'Pet care',name:'DAY-01',date:'2026-12-03'}
+const ops=[day,...ctx.sampleOperations(review),ctx.sampleClose(review),{...first,brief:day.name},{...second,brief:day.name},{...result,brief:day.name}]
+validate(ops)
+const measure=operatingReview(ops,day,ctx.sampleClose(review))
+assert.equal(measure.change,3500n)
+assert.deepEqual(compareFrames(ops,day,measure).map(v=>v.amount),[3500n,1500n,2000n])
+assert.equal(scenarioValue({units:'4',moved:'3',price:'50',other:'20',labor:'45'}),-1500n)
+for(const bad of [
+ ops.filter(r=>r.area!=='Reconciliations'),
+ ops.filter(r=>!['V1_5','V1_4','PAYV1_5','PAYV1_4'].includes(r.name)),
+ ops.filter(r=>r.name!=='PAYV1_1'),
+ ops.filter(r=>r.name!=='PEER1'),
+ ops.map(r=>r.name==='PEER1'?{...r,after:'150'}:r),
+ ops.map(r=>r.name==='V1_1'?{...r,meet:'Pending'}:r),
+ ops.map(r=>r.area==='Visits'?{...r,crew:'A'}:r),
+ ops.map(r=>r.name==='CHECK1'?{...r,prior:'6'}:r),
+ ops.map(r=>r.name==='CHECK1'?{...r,conflict:'Unresolved'}:r),
+ ops.map(r=>r.name==='CHECK1'?{...r,coverage:'Incomplete'}:r)
+])assert.throws(()=>validate(bad))
+for(let c=1;c<=10;c++){
+ const answers=ctx.operationsLab([1,2,4,5],c,50,20,[0,3],[4,1])
+ const gain=n=>[1,2,4,5].reduce((v,x)=>v+50*Math.min(x,n)-20*n,0)
+ assert.equal(gain(parseInt(answers[0][1])),Math.max(...Array.from({length:c+1},(_,i)=>gain(i))))
+ assert.equal(answers[2][1],'8 km')
+ assert.equal(answers[3][1].includes('NaN'),false)
+}
+console.log('PASS linked weeks, attendance, receipts, crew, clearance, missing comparison, conflict, profit, scenario and small solver tests')

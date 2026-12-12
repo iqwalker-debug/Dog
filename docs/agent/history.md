@@ -117,3 +117,6 @@ proof: proofs/genesis-fixes.md
 
 ## Genesis R&D • 2026-12-12
 Add owner vision, surveys, blind scoring and outcome reviews. proof: proofs/genesis-rd.md
+
+## Profit desk • 2026-12-12
+Connect weekly evidence, scenarios, comparison methods, previews and small operations models. proof: proofs/genesis-profit.md

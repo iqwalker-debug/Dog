@@ -67,3 +67,9 @@ assert.deepEqual(events.map(e=>[e.op,e.status,e.actor]),[['read',403,fingerprint
 const text=JSON.stringify(events)
 for(const secret of [owner,worker,fingerprint(owner),fingerprint(worker)])assert.ok(!text.includes(secret))
 console.log('PASS legacy grant without expiry denied, 30-day expiry set on grant, access before expiry, denial after expiry, security events logged without keys or full digests')
+
+// A team member with business access must not certify evidence as the owner.
+const rev=data=>data.data.revision
+await call(owner,{op:'grant',device:fingerprint(employee),scopes:[0],revision:rev(snapshot)},200)
+await call(employee,{op:'save',lane:0,revision:rev(snapshot),rows:[...snapshot.data.workspaces[0],{area:'Reconciliations'}]},403)
+console.log('PASS owner-only cloud reconciliation')

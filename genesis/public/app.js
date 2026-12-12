@@ -27,7 +27,42 @@ const states=['Open','Review','Follow-up','Closed']
 // These specifications are used by the editor and the server validator.
 const dimensions=['originality','significance','rigour']
 const grades=['Unassessed','Revise','Supported']
+// Evaluate each predeclared method on the same observed change. No vote pooling.
+const methodNames=['Weekly change','Comparison group','Cost stress','Forecast error']
+function compareFrames(rows,p,audit){
+ const observed=audit.change,results=rows.filter(r=>r.area==='Frameworks'&&r.brief===p.name).map(f=>{
+  const test=rows.find(r=>r.area==='Readings'&&r.frame===f.name)
+  const target=milli(f.minimum)/10n
+  let amount=observed
+  if(f.method==='Comparison group')amount=test?observed-(milli(test.after)-milli(test.before))/10n:null
+  if(f.method==='Cost stress')amount-=milli(f.reserve)/10n
+  if(f.method==='Forecast error'){
+   const diff=observed-milli(f.expected)/10n
+   amount=(diff<0n?-diff:diff)
+  }
+  const decision=amount===null||audit.gaps.some(x=>!x.startsWith('No positive'))?'Wait':
+   (f.method==='Forecast error'?amount<=target:amount>=target)?'Pass':'Fail'
+  return {f,test,amount,decision}
+ })
+ return results
+}
+function scenarioValue(r){
+ const gross=BigInt(r.units)*milli(r.price)/10n,shifted=BigInt(r.moved)*milli(r.price)/10n
+ return gross-shifted-(milli(r.labor)+milli(r.other))/10n
+}
 const books={
+ Frameworks:{dateLabel:'Registration date',fields:{
+  brief:['Open brief','code'],title:['Framework title','text'],method:['Method',methodNames],
+  rival:['Rival explanation','text'],failure:['What would change your mind?','text'],minimum:['Required gain or maximum absolute forecast error (USD)','money'],
+  expected:['Forecast change in contribution (USD)','signed'],reserve:['Stress test extra cost (USD)','money'],evidence:['Required evidence or comparison group','text']}},
+ Readings:{dateLabel:'Measurement date',fields:{frame:['Comparison framework','code'],before:['Comparison week contribution (USD)','signed'],after:['Comparison test period contribution (USD)','signed'],source:['Independent measurement reference','text']}},
+ Scenarios:{dateLabel:'Estimate date',fields:{brief:['Brief','code'],units:['Units','int'],moved:['Shifted','int'],price:['Unit price','money'],labor:['Labor','money'],other:['Other costs','money']}},
+ Reconciliations:{dateLabel:'Reconciliation date',fields:{
+  brief:['Research brief','code'],prior:['Prior week completed units','int'],current:['Test week completed units','int'],
+  salesPrior:['Prior net receipts (USD)','signed'],salesNow:['Test net receipts (USD)','signed'],
+  costPrior:['Prior direct costs (USD)','money'],costNow:['Test direct costs (USD)','money'],
+  evidence:['Independent records code','code'],coverage:['Attendance, labor, costs, refunds and all payment channels',['Incomplete','Reconciled']],
+  conflict:['Roster, notes and eligibility cross-check',['Unresolved','Clear']]}},
  Visions:{dateLabel:'Vision date',fields:{
   future:['What do you want your business to become?','text'],people:['Who will benefit?','text'],promise:['What will change for them?','text'],protect:['What must you protect?','text'],question:['What must be true for this to work?','text'],metric:['How will you measure success?','text']}},
  Deductions:{dateLabel:'Plan date',fields:{
@@ -204,7 +239,7 @@ function verdict({plan:p,sources,result:r},asOf){
  const met=r&&(p.direction==='at least'?milli(r.actual)>=milli(p.threshold):milli(r.actual)<=milli(p.threshold))
  return {gaps,delta,change,status:gaps.length?'Hold':r?(met?'Target met':'Target missed'):day>=p.review?'Review due':'Tracking'}
 }
-const immutable=r=>['Visions','Deductions','Surveys','Reviews','Briefs','Sources','Outcomes','Axioms','Proofs','Trials'].includes(r.area)
+const immutable=r=>['Frameworks','Readings','Scenarios','Reconciliations','Visions','Deductions','Surveys','Reviews','Briefs','Sources','Outcomes','Axioms','Proofs','Trials'].includes(r.area)
 function protectHistory(old,next){
  for(const [i,r] of old.entries())if(immutable(r)&&JSON.stringify(r)!==JSON.stringify(next[i]))throw Error('Add a new review. Evidence history is read-only.')
 }
@@ -225,6 +260,12 @@ function validBook(r){
   if(r.date>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Chicago'}).format(new Date()))return false
   if(r.decision==='Advance'&&Object.values(r).some(v=>/^(pending|unknown|n\/a|none|tbd|-)$/i.test(v)))return false
  }
+ if(['Frameworks','Readings','Scenarios'].includes(r.area)){
+  if(r.date>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Chicago'}).format(new Date()))return false
+  if(r.area==='Scenarios')return +r.units<=10000&&+r.moved<=+r.units&&+r.price>0
+  return r.area==='Frameworks'?milli(r.expected)%10n===0n&&(r.method!=='Cost stress'||+r.reserve>0):milli(r.before)%10n===0n&&milli(r.after)%10n===0n&&!/^(pending|none|unknown|tbd)$/i.test(r.source)
+ }
+ if(r.area==='Reconciliations')return [r.salesPrior,r.salesNow].every(x=>milli(x)%10n===0n)&&! /^(none|unknown|pending|tbd|na|-)$/i.test(r.evidence)&&r.date<=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Chicago'}).format(new Date())
  if(r.area==='Deductions')return +r.cutoff>0&&+r.cutoff<=100
  if(r.area==='Surveys')return +r.invited>0&&+r.yes + +r.no + +r.unsure<=+r.invited
  if(r.area==='Axioms')return +r.low<=+r.high&&+r.high-+r.low<=10000
@@ -293,15 +334,92 @@ function valid(r){
  if(queues.includes(r.area))return /^[A-Za-z0-9_-]{1,32}$/.test(r.name)&& (r.state!=='Closed'||['first','second','source','resolution','follow'].every(k=>r[k]?.trim())&&r.objection==='')
  return Object.hasOwn(modules,r.area)&&['target','actual'].every(k=>r[k]!==undefined&&Number.isFinite(+r[k]))&&['at least','at most'].includes(r.direction)&&!!r.metric?.trim()&&(r.state!=='Closed'||(r.source?.trim()&&!r.objection))
 }
-function validate(xs){
+// Linked operating records. Use consecutive seven-day windows ending on the review date.
+// A weekly difference measures contribution, not the causal effect of an experiment.
+function operatingReview(rows,p,signoff){
+ const shiftDay=n=>new Date(Date.parse(p.review)+86400000*n).toISOString().slice(0,10)
+ const pet=p.industry==='Pet care',gaps=[]
+ const weeks=[-7,0].map(offset=>{
+  const from=shiftDay(offset-6),to=shiftDay(offset)
+  const window=rows.filter(r=>r.date>=from&&r.date<=to)
+  const visits=window.filter(r=>r.area==='Visits'&&r.service==='Day Trip'&&r.status==='Completed')
+  const ids=new Set(visits.map(v=>v.name))
+  const ledger=rows.filter(r=>r.area==='Ledger'&&r.kind!=='Transfer'&&
+   (pet&&ids.has(r.link)||r.link===p.name&&r.date>=from&&r.date<=to))
+  if(pet){
+   if(ids.has(p.name))gaps.push('Use distinct brief and visit codes.')
+   if(!visits.length)gaps.push('Missing completed Day Trip records for '+from+'.')
+   if(window.some(v=>v.area==='Visits'&&v.service==='Day Trip'&&v.status==='Scheduled'))gaps.push('Reconcile unfinished trips.')
+   for(const v of visits){
+    if(!ledger.some(l=>l.link===v.name&&l.kind==='Receipt'))gaps.push('Missing receipt for '+v.name+'.')
+    if([...codes(v.crew)].some(id=>!rows.some(t=>t.area==='Team'&&t.name.toUpperCase()===id&&t.training==='Current'&&t.date<=v.date)))gaps.push('Check staff training for '+v.name+'.')
+   }
+   if(ledger.some(l=>l.link===p.name&&l.kind!=='Expense'))gaps.push('Link pet receipts and refunds to visits.')
+  }
+  if(!ledger.some(l=>l.kind==='Receipt'))gaps.push('Missing receipts for '+from+'.')
+  const sum=kind=>ledger.filter(l=>l.kind===kind).reduce((total,l)=>total+milli(l.amount)/10n,0n)
+  const sales=sum('Receipt')-sum('Refund'),cost=sum('Expense')
+  return {from,to,visits,ledger,sales,cost,net:sales-cost}
+ })
+ const [before,after]=weeks,change=after.net-before.net
+ if(pet){
+  gaps.push(...constraints(rows))
+  if(after.visits.length<=before.visits.length)gaps.push('No increase in completed visits across the entire week.')
+ }
+ if(change<=0n)gaps.push('No positive change in recorded contribution.')
+ if(!signoff)gaps.push('Reconcile both weeks against independent records.')
+ else{
+  if(signoff.date<p.review||signoff.coverage!=='Reconciled'||signoff.conflict!=='Clear')gaps.push('Review coverage, unmatched payments and contrary evidence.')
+  if(pet&&(+signoff.prior!==before.visits.length||+signoff.current!==after.visits.length))gaps.push('Independent attendance totals disagree.')
+  if([before,after].some((w,i)=>w.sales!==milli(i?signoff.salesNow:signoff.salesPrior)/10n||w.cost!==milli(i?signoff.costNow:signoff.costPrior)/10n))gaps.push('Independent financial totals disagree.')
+ }
+ return {weeks,change,gaps:[...new Set(gaps)]}
+}
+function checkOperations(xs,previous){
+ const frames=new Map(),readings=new Set(),briefs=new Map(),reviews=new Map(),links=new Map(),closed=new Set()
+ for(const [i,r] of xs.entries()){
+  if(r.area==='Briefs')briefs.set(r.name,r)
+  if(r.area==='Deductions')links.set(r.claimID,r.brief)
+  if(r.area==='Frameworks'||r.area==='Scenarios'){
+   const p=briefs.get(r.brief)
+   if(!p||closed.has(r.brief)||r.date<p.date)throw Error('Choose an open brief and check dates.')
+   if(r.area==='Frameworks'){
+    if(r.date>=p.review||reviews.has(r.brief)||[...links].some(([id,b])=>b===r.brief&&xs.slice(0,i).some(t=>t.area==='Trials'&&t.claimID===id)))throw Error('Register methods before trials, reconciliation and review day. Start a new brief.')
+    frames.set(r.name,r)
+   }
+  }
+  if(r.area==='Readings'){
+   const f=frames.get(r.frame)
+   if(!f||f.method!=='Comparison group'||closed.has(f.brief)||readings.has(r.frame)||r.date<briefs.get(f.brief).review)throw Error('Choose an unmeasured comparison on or after review day.')
+   readings.add(r.frame)
+  }
+  if(r.area==='Reconciliations'){
+   if(!briefs.has(r.brief)||closed.has(r.brief))throw Error('Choose an open brief.')
+   if(reviews.get(r.brief)?.date>r.date)throw Error('Reconcile in date order.')
+   reviews.set(r.brief,r)
+  }
+  if(r.area==='Outcomes')closed.add(r.brief)
+  if(i<previous.length&&JSON.stringify(previous[i])===JSON.stringify(r))continue
+  if(r.area==='Outcomes'&&r.decision==='Repeat'||r.area==='Reviews'&&r.decision==='Advance'){
+   const id=r.brief||links.get(r.claimID),p=briefs.get(id),audit=reviews.get(id)
+   if(p&&(p.industry==='Pet care'||audit||[...frames.values()].some(f=>f.brief===id))){
+    if(audit?.date>r.date)throw Error('The review must precede the decision.')
+    const op=operatingReview(xs,p,audit),gaps=op.gaps
+    for(const item of compareFrames(xs.slice(0,i),p,op))if(item.decision!=='Pass'||item.test?.date>r.date)gaps.push('Review framework '+item.f.name+'.')
+    if(gaps.length)throw Error('Profit desk · '+gaps.join(' '))
+   }
+  }
+ }
+}
+function validate(xs,previous=[]){
  if(!Array.isArray(xs)||!xs.every(valid))throw Error('Invalid records or missing evidence.')
  const codes=xs.map(r=>r.area+'|'+(r.area==='30-day pilot'?r.date:r.name.trim().toLowerCase()))
  if(new Set(codes).size!==codes.length)throw Error('Duplicate code or pilot date. Edit the existing entry.')
- stages(xs);const holds=constraints(xs);if(holds.length)throw Error(holds.join(' '))
+ stages(xs);checkOperations(xs,previous);const holds=constraints(xs);if(holds.length)throw Error(holds.join(' '))
  return xs
 }
 async function save(xs){
- validate(xs);requireScope(xs);protectHistory(db,xs)
+ validate(xs,db);requireScope(xs);protectHistory(db,xs)
  if(!demo){await persist(xs);stored=xs}
  db=xs
 }
@@ -345,6 +463,7 @@ function view(s,i=-1){
  if(!secret||!allowed(s))return
  if(s==='Audit'){openAudit();return}
  if(lane===0)activate(s)
+ if(lane===0&&s==='Profit desk'){showProfit();return}
  if(lane===0&&s==='Research'){researchView();return}
  if(lane===0&&(Object.hasOwn(books,s)||panels.slice(1).includes(s))){renderPanel(s,i);return}
  page=s;$('navPicker').value=s
