@@ -6,13 +6,14 @@ with sync_playwright() as w:
  errs=[];p.on('pageerror',lambda e:print(e) or errs.append(str(e)))
  p.goto('http://127.0.0.1:8765')
  def enter(n,passwd,wrong=False):
+  if not p.is_visible('#login'):p.click('#toggleLocal')
   p.select_option('#lane',str(n));p.fill('#pass',passwd)
   if p.is_visible('#repeat'):p.fill('#repeat',passwd)
   p.click('#enter')
   if wrong:p.wait_for_selector('#notice:text("Locked")')
   else:p.wait_for_selector('#app h1')
  def lock():
-  p.click('#lock');p.wait_for_selector('#login')
+  p.click('#lock');p.wait_for_selector('#team')
  a='fictional HR passphrase';c='fictional customer passphrase'
  enter(1,a)
  assert p.inner_text('#app h1')=='HR reconciliation'

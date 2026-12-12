@@ -1,39 +1,73 @@
 'use strict'
 let cloud=false,revision=-1,deviceKey,deviceId
 const hex=b=>Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join('')
+function entered(){return $('credential').value.trim().toLowerCase()}
 async function identify(){
- deviceKey=$('credential').value.trim()
- if(!/^[a-f0-9]{64}$/.test(deviceKey))throw Error('Enter a private key or create one first.')
- deviceId=hex(await crypto.subtle.digest('SHA-256',encode.encode(deviceKey)))
- $('fingerprint').textContent=deviceId
+ const value=entered()
+ if(!/^[a-f0-9]{64}$/.test(value))throw Error('Paste the full 64-character private key from your password manager.')
+ const digest=hex(await crypto.subtle.digest('SHA-256',encode.encode(value)))
+ if(value!==entered())throw Error('Key changed. Try again.')
+ deviceId=digest
+ $('fingerprint').textContent=digest
+ $('keySummary').textContent='Access ID · '+digest.slice(0,8)+'…'+digest.slice(-4)
+ $('keyInfo').hidden=false
 }
 async function api(op,extra={}){
  const r=await fetch('/api/workspace',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','X-Genesis-Device':deviceKey},body:JSON.stringify({op,lane,revision,...extra})})
  if(!r.headers.get('content-type')?.includes('application/json'))throw Error('Team access unavailable. Use local mode.')
  const body=await r.json()
+ if(r.status===403&&op==='read'){
+  $('keyInfo').open=true
+  throw Error('This key has no access to '+vaults[extra.lane]+'. Check the selected workspace and Access ID below. Keep your original key.')
+ }
  if(!r.ok)throw Error(body.error||'Access denied')
  return body
 }
-$('generate').onclick=async()=>{
- if($('credential').value&&!confirm('Replace the key in this field? Save your previous key first.'))return
- $('credential').value=hex(bytes(32));await identify()
- $('teamNote').textContent='Save the private key before leaving this page.'
+function clearKey(){
+ $('credential').value='';$('credential').type='password';$('reveal').textContent='Show'
+ $('teamNote').textContent='';$('fingerprint').textContent='';$('keyInfo').hidden=true
+ $('keyInfo').open=$('enroll').open=false
+ deviceId=undefined
 }
-$('credential').oninput=()=>{$('fingerprint').textContent='';if(/^[a-f0-9]{64}$/.test($('credential').value))identify()}
-$('reveal').onclick=()=>{const show=$('credential').type==='password';$('credential').type=show?'text':'password';$('reveal').textContent=show?'Hide key':'Show key'}
-$('join').onclick=async()=>{
- $('join').disabled=true
+function signLabel(){$('join').textContent='Sign in to '+vaults[+$('teamLane').value]}
+$('teamLane').onchange=()=>{signLabel();$('teamNote').textContent=''}
+$('toggleLocal').onclick=()=>{
+ const local=$('login').hidden
+ clearKey();state()
+ $('login').hidden=!local;$('team').hidden=local
+ $('toggleLocal').textContent=local?'Back to team sign-in':'Use local passphrase'
+}
+$('generate').onclick=async()=>{
+ if(entered()){$('teamNote').textContent='Clear the private key field first. A new key cannot restore access.';return}
+ $('credential').value=hex(bytes(32));await identify();$('keyInfo').open=true
+ $('teamNote').textContent='Save your private key now. Share only the Access ID for approval.'
+}
+$('copyID').onclick=async()=>{
+ try{await identify();await navigator.clipboard.writeText(deviceId);$('copyID').textContent='Access ID copied'}
+ catch{$('teamNote').textContent='Select the Access ID and copy it manually.'}
+}
+$('credential').oninput=()=>{
+ $('keyInfo').hidden=true;$('fingerprint').textContent='';$('teamNote').textContent='';$('copyID').textContent='Copy Access ID'
+ if(/^[a-f0-9]{64}$/.test(entered()))identify().catch(()=>{})
+}
+$('reveal').onclick=()=>{const show=$('credential').type==='password';$('credential').type=show?'text':'password';$('reveal').textContent=show?'Hide':'Show'}
+$('team').onsubmit=async e=>{
+ e.preventDefault()
+ const controls=['join','teamLane','generate','toggleLocal','reveal']
+ for(const id of controls)$(id).disabled=true
+ $('credential').readOnly=true;$('join').textContent='Signing in…';$('teamNote').textContent=''
  try{
   await identify()
   const selected=Number($('teamLane').value)
+  deviceKey=entered()
   const reply=await api('read',{lane:selected})
   lane=selected
   validate(reply.rows);requireScope(reply.rows)
   revision=reply.revision;db=stored=reply.rows;secret=true;cloud=true
   $('permissions').hidden=!reply.admin
-  $('credential').value='';openWorkspace('Team pilot')
- }catch(e){$('teamNote').textContent=e.message}
- finally{$('join').disabled=false}
+  clearKey();openWorkspace('Team pilot')
+ }catch(err){deviceKey=undefined;$('teamNote').textContent=err.message}
+ finally{for(const id of controls)$(id).disabled=false;$('credential').readOnly=false;signLabel()}
 }
 async function loadGrants(){
  const r=await api('permissions')

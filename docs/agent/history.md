@@ -85,3 +85,6 @@ Local encrypted workspaces, aggregate-only database adapter. No game changes. pr
 
 ## Vercel team staging • 2026-12-12
 Added server checks and isolated pilot package. Never bootstrap a first visitor as owner. proof: proofs/genesis-team.md
+
+## Genesis sign-in • 2026-12-12
+Default to the team form, separate enrollment and isolate the rotated pilot store. No game changes. proof: proofs/genesis-rotation.md

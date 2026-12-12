@@ -6,7 +6,47 @@
 @media(max-width:850px){aside{position:static;width:auto;padding:13px}aside strong{margin:0 4px 9px;font-size:22px}#navPicker{display:block;margin:0}nav{display:none}main{margin:0;padding:16px}.pair{grid-template-columns:1fr}.grid{gap:6px}.grid article{padding:10px;font-size:12px}.num{font-size:24px}h1{font-size:34px}article,form,.box{padding:14px}.hero{padding:20px}}
 @media print{aside,button,a,form,#toolbar{display:none}main{margin:0;padding:0}article{break-inside:avoid}}
 [hidden]{display:none!important}#gate{max-width:535px;margin:2vh auto;padding:20px}#gate h1{font-size:32px}#summaryResult{white-space:pre-line} </style>
-<div id=gate><small>Genesis · Business pilot</small><h1>Choose a workspace</h1><details class=box id=team><summary>Team access · Vercel</summary><p>Fictional data only. Use a different private key for each person. Save your key in a password manager. Only share the access ID.</p><label>Private key<input type=password id=credential autocomplete=off maxlength=64></label><button id=generate>Create team key</button> <button id=reveal>Show key</button><p class=muted>Generating a key does not grant access. Keep your private key to sign in again.</p><label>Team workspace<select id=teamLane><option value=0>Business</option><option value=1>HR</option><option value=2>Customer service</option></select></label><button id=join class=primary>Open team workspace</button><p id=teamNote role=status></p><small>Access ID · safe to share with the owner</small><p id=fingerprint style="overflow-wrap:anywhere;user-select:all;font-family:monospace"></p><p class=muted>This page does not save your private key. Team records do not sync with local workspaces.</p></details><form id=login><h2>Local workspaces</h2><p>Use fictional records only. Each workspace has a separate passphrase on this browser. There is no recovery service.</p><label>Workspace<select id=lane><option value=0>Business</option><option value=1>HR</option><option value=2>Customer service</option></select></label><label>Passphrase · 16 characters minimum<input required type=password minlength=16 id=pass autocomplete=off></label><label id=confirmBox>Repeat passphrase<input type=password id=repeat autocomplete=off></label><button id=enter class=primary>Open</button><p role=alert id=notice></p><p id=legacy></p></form><a href="audit.html">Try the fictional audit →</a></div><div id=shell hidden><aside><strong><span>◈</span> Genesis</strong><select id=navPicker aria-label="Workspace section"></select><nav id=nav></nav></aside>
+<style>
+body:has(#shell[hidden]){background:radial-gradient(ellipse at top left,#d8eee5,transparent 52%),#f1f5f2;min-height:100vh;margin:0}
+#gate{max-width:498px;padding:clamp(16px,4vw,28px);margin:0 auto;padding-top:clamp(20px,6vh,76px)}
+#gate .brand{display:flex;align-items:center;gap:10px;font:26px Georgia;color:#143c39;margin:0 0 22px}
+#gate .brand i{display:grid;place-items:center;background:#103f3d;color:#bbf3d5;width:38px;height:38px;border-radius:12px;font:26px Georgia}
+#gate .brand small{margin-left:auto;font:600 11px system-ui;letter-spacing:1px}
+#gate form{border:1px solid #d4e0da;box-shadow:0 10px 38px #2143370b;border-radius:20px;padding:clamp(19px,5vw,29px)}
+#gate h1{font:normal 32px Georgia;margin:0 0 7px;color:#153931;letter-spacing:-.6px}
+#gate p{font-size:14px;line-height:1.45}
+#gate input,#gate select,#gate button{font-size:16px;min-height:47px}
+#gate label{font-size:14px;font-weight:650}
+#gate .entry{position:relative}
+#credential{padding-right:74px;margin-bottom:0}
+#reveal{position:absolute;right:3px;top:9px;min-height:40px;font-size:14px;border:0;background:#eff6f1}
+#gate .primary{width:100%;margin-top:6px}
+#gate .hint{font-size:13px;margin:7px 0 13px}
+#gate .switch{border:0;background:transparent;padding:6px 0;font-size:14px;text-decoration:underline;text-underline-offset:4px}
+#gate .opts{padding:0 6px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+#gate details{border-top:1px solid #d6e4db;margin-top:16px;padding-top:15px;font-size:14px}
+#gate summary{color:#23594e}
+#teamNote:not(:empty),#notice:not(:empty){background:#fff0d5;color:#763d05;border-radius:10px;padding:11px;margin:10px 0}
+#gate p:empty{display:none}
+#fingerprint{font:13px monospace;background:#f1f6f3;overflow-wrap:anywhere;padding:10px;user-select:all}
+#gate .footnote{font-size:12px;text-align:center;margin-top:22px}
+#gate input:focus,#gate select:focus{outline:2px solid #25846d;outline-offset:2px}
+</style>
+<div id=gate>
+<div class=brand><i aria-hidden=true>◈</i> Genesis <small>Private pilot</small></div>
+<form id=team>
+<h1>Team sign-in</h1>
+<p>Use the private key you saved when you joined.</p>
+<label for=teamLane>Workspace</label><select id=teamLane><option value=0>Business</option><option value=1>HR</option><option value=2>Customer service</option></select>
+<label for=credential>Private key</label>
+<div class=entry><input type=password id=credential name=credential autocomplete=current-password autocapitalize=none spellcheck=false autocorrect=off placeholder="Paste your saved key" aria-describedby=keyHelp required><button type=button id=reveal>Show</button></div>
+<p id=keyHelp class=hint>Keep this key private. Your Access ID cannot sign you in.</p>
+<button type=submit id=join class=primary>Sign in to Business</button>
+<p id=teamNote role=alert></p>
+<details id=keyInfo hidden><summary id=keySummary>Check Access ID</summary><p>Share only this ID with the owner to request access.</p><p id=fingerprint></p><button type=button id=copyID>Copy Access ID</button></details>
+<details id=enroll><summary>New team member?</summary><p>Create a key only if you have never signed in. Save it in your password manager, then send the owner your Access ID for approval.</p><button type=button id=generate>Create a new key</button></details>
+</form>
+<form id=login hidden><h2>Local sign-in</h2><p>This opens records stored only in this browser. Your team key does not unlock local records. There is no recovery service.</p><label>Workspace<select id=lane><option value=0>Business</option><option value=1>HR</option><option value=2>Customer service</option></select></label><label>Passphrase · 16 characters minimum<input required type=password minlength=16 id=pass autocomplete=off></label><label id=confirmBox>Repeat passphrase<input type=password id=repeat autocomplete=off></label><button id=enter class=primary>Open</button><p role=alert id=notice></p><p id=legacy></p></form><div class=opts><button class=switch id=toggleLocal>Use local passphrase</button><a class=switch href="audit.html">Try sample audit</a></div><p class=footnote>Fictional records only · Sign out before sharing this device.</p></div><div id=shell hidden><aside><strong><span>◈</span> Genesis</strong><select id=navPicker aria-label="Workspace section"></select><nav id=nav></nav></aside>
 <main><div class=bar id=toolbar><small id=label></small><button id=lock>Lock</button><div><button id=export>Export</button> <button id=restore>Import</button><input hidden type=file id=file accept=".json"></div></div>
 <p class=muted>Preview · Fictional data only. Lock before switching workspaces. Exports are unencrypted.</p><div role=status id=info></div><details class=box id=snapshot><summary>WWW · Inspect aggregate snapshot</summary><p>Load an anonymous summary from the read-only adapter. This view does not save the file.</p><input id=summaryFile type=file accept=".json"><p id=summaryResult></p></details><details hidden id=permissions class=box><summary>Owner · Team permissions</summary><p>Select an access ID or paste its ID. Clear all permissions to revoke access. Previously exported copies remain outside this control.</p><div id=assigned></div><label>Access ID<input id=grantID maxlength=64></label><div class=bar><label>Business<input type=checkbox data-scope=0></label><label>HR<input type=checkbox data-scope=1></label><label>Customer service<input type=checkbox data-scope=2></label><button id=grant>Apply access</button></div><p id=adminNote></p><small>Recent access changes</small><div id=log style="white-space:pre-line"></div></details><div id=app></div>
 <footer>Prototype · Use fictional records only. Local encryption only. No central user accounts. Entries stay in this browser. Export before changing devices or preview URLs. No messages, personnel actions or payments are sent.</footer></main>
