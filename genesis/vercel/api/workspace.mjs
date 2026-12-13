@@ -4,6 +4,7 @@ import {identity} from '../identity.mjs'
 import {createHash} from 'node:crypto'
 import {get,put} from '@vercel/blob'
 import {validate,queues,protectHistory} from '../rules.mjs'
+import {createReporter} from '../sentry.mjs'
 
 const path=process.env.GENESIS_INSTANCE?'genesis/'+process.env.GENESIS_INSTANCE+'/pilot-v2.json':'genesis/pilot-v2.json'
 const idPattern=/^[a-f0-9]{64}$/
@@ -24,7 +25,7 @@ const store={
   await put(path,JSON.stringify(data),{access:'private',contentType:'application/json',addRandomSuffix:false,allowOverwrite:!!etag,...(etag?{ifMatch:etag}:{})})
  }
 }
-export function createHandler(storage=documentStore('workspace',store),owner=process.env.GENESIS_OWNER_DEVICE,authenticate=identity(),{log=securityLog,now=Date.now,days=deviceDays}={}){
+export function createHandler(storage=documentStore('workspace',store),owner=process.env.GENESIS_OWNER_DEVICE,authenticate=identity(),{log=securityLog,now=Date.now,days=deviceDays,report=createReporter()}={}){
  return async (req,res)=>{
  let actor='anonymous'
  const reply=(code,obj)=>{
@@ -70,7 +71,7 @@ export function createHandler(storage=documentStore('workspace',store),owner=pro
   const allowed=admin?[0,1,2]:live?data.devices[id]||[]:[]
   if(['providers','summary','insight','research'].includes(op)){
    if(!admin||lane!==0)return reply(403,{error:'Business owner required'})
-   try{return reply(200,await services(op,data.workspaces[0],process.env,fetch,req.body.query))}catch{return reply(503,{error:'Source unavailable. Verify provider setup.'})}
+   try{return reply(200,await services(op,data.workspaces[0],process.env,fetch,req.body.query))}catch(e){await report(e,op);return reply(503,{error:'Source unavailable. Verify provider setup.'})}
   }
   if(op==='permissions'&&admin)return reply(200,{devices:data.devices,expires:data.expires,revision:data.revision,history:data.history.slice(-20)})
   if(op==='grant'&&admin){
@@ -102,7 +103,7 @@ export function createHandler(storage=documentStore('workspace',store),owner=pro
   if(!revoke&&Buffer.byteLength(JSON.stringify(data))>1500000)return reply(413,{error:'Pilot capacity reached'})
   await storage.write(data,etag)
   return reply(200,{revision:data.revision})
- }catch{return reply(503,{error:'Storage unavailable or changed. Lock and reopen.'})}
+ }catch(e){await report(e,typeof req.body?.op==='string'?req.body.op:req.method);return reply(503,{error:'Storage unavailable or changed. Lock and reopen.'})}
  }
 }
 export default createHandler()

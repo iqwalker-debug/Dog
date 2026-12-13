@@ -43,8 +43,21 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: python3 tools/proof_check.py
+  secrets:
+    # Secret scan of the full history with gitleaks (settings in .gitleaks.toml).
+    # Built from the Go module proxy; go.sum and the checksum database verify the source.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+      - run: go install github.com/zricethezav/gitleaks/v8@v8.30.1
+      - run: ~/go/bin/gitleaks git --redact --no-banner --log-opts="--all" -c .gitleaks.toml .
   staging:
-    needs: [test, game]
+    needs: [test, game, secrets]
     # Push to genesis/audit-pilot, or a manual run from any branch (to stage a PR before merge).
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/genesis/audit-pilot')
     runs-on: ubuntu-latest

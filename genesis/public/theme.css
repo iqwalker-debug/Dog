@@ -14,7 +14,7 @@ button:hover,a:hover,aside button:hover,aside a:hover,aside .chosen{background:#
 button:active,a:active{transform:translateY(1px)}
 .primary,.hero a,#demo{background:linear-gradient(110deg,#72f3ce,#88e8ff);color:#071928;border:0;font-weight:700;box-shadow:0 6px 28px #47ffdb12}
 .primary:hover,.hero a:hover,#demo:hover{color:#071928;box-shadow:0 4px 28px #62ffe939}
-#gate{max-width:1180px;padding:32px 5vw;min-height:100svh;display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:5%}
+div#gate{max-width:1180px;padding:32px 5vw;min-height:100svh;display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:5%}
 #gate .brand,aside strong{font:600 26px system-ui;color:white;letter-spacing:-1px}
 #gate .brand{margin:0;position:relative;z-index:1}
 #gate .brand i{background:linear-gradient(135deg,#99ffe0,#80b5ff);color:#0c1931}

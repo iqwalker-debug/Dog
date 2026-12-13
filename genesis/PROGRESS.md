@@ -9,8 +9,11 @@ Newest first. One dated line per change. Evidence lives in proofs/ and genesis/A
 - No general rate limit on the API.
 - Own repo, real multi-tenant storage: Ian decides.
 - Harness hooks do not run in cloud sessions (no workspace trust). Live test on Ian's Mac CLI is open.
+- Sentry: off until Ian sets SENTRY_DSN in Vercel staging. Renovate: needs the Renovate GitHub App, and renovate.json on main.
+- Venmo reconciler: tested on synthetic files only. Needs one real Venmo statement export to confirm the column names.
 
 ## Log
+- 2026-12-13: gitleaks (CI job + pre-commit), optional Sentry reports, Venmo statement reconciler in the audit page, Renovate config; audit page HOLD box no longer fills the screen. proof: proofs/genesis-tools.md
 - 2026-12-13: Business map, status legend, 24 px targets, owner map at /map/ from reference/genesis-pilot. proof: proofs/genesis-top.md
 - 2026-12-12: Live harness test: verifier PASS; project hooks not loaded in the cloud container. proof: proofs/genesis-harness.md
 - 2026-12-12: Agent harness added (stop gate, rules and memory, fence, verifier). proof: proofs/genesis-harness.md

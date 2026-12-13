@@ -133,3 +133,8 @@ proof: proofs/genesis-harness.md
 What: Business map with a status legend, 24 px targets, and ChatGPT's owner map served at /map/ under a strict CSP.
 Lessons: compare Lighthouse with compression on; the map scored 83 uncompressed and 97 compressed.
 proof: proofs/genesis-top.md
+
+## Genesis repo tools • 2026-12-13
+What: gitleaks in CI and pre-commit; Sentry error reports with no SDK (off without SENTRY_DSN); a Venmo statement reconciler in the audit page that flags Venmo-paid Day Trips missing from bookings and checks the 7-seat van; Renovate config for Genesis only.
+Lessons: the gitleaks release download is blocked here, so CI builds it from the Go module proxy (checksum database verifies it). An unquoted "$1,020.50" splits a CSV row, so the reconciler refuses rows with the wrong column count. The audit page inherited the sign-in screen's full-height #gate style.
+proof: proofs/genesis-tools.md
