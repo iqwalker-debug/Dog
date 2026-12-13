@@ -4,7 +4,7 @@ import {buildOwnerMap} from './owner-map.mjs'
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 const out='/tmp/genesis-deployment/'
 mkdirSync(out+'api',{recursive:true})
-for(const asset of ['index.html','app.js','vault.js','audit.html','vercel.json','team.js','theme.css','motion.js','fx.js','desk.js','profit.js','studio.js','desk.css','research.js','blind.html','blind.js','evaluate.js','favicon.svg','venmo.js'])copyFileSync('../public/'+asset,out+asset)
+for(const asset of ['index.html','app.js','vault.js','audit.html','vercel.json','team.js','theme.css','motion.js','fx.js','desk.js','profit.js','studio.js','desk.css','research.js','blind.html','blind.js','evaluate.js','favicon.svg','reconcile.js','reconcile.html','reconcile-page.js'])copyFileSync('../public/'+asset,out+asset)
 buildOwnerMap('../../reference/genesis-pilot/dist/',out+'map/')
 for(const asset of ['package.json','api/workspace.mjs','identity.mjs','services.mjs','database.mjs','sentry.mjs'])copyFileSync(asset,out+asset)
 const js=read('../public/app.js','utf8')

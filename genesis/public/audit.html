@@ -28,7 +28,7 @@
 <div id=edit><label for=extra>Add any other unresolved concerns</label><p>Include the source and consequence. This text keeps the review on hold.</p><textarea id=extra placeholder="Example — Staff roster missing. Coverage is unknown."></textarea></div>
 <details><summary>Visit register</summary><div id=list></div></details></div>
 <footer>Read-only comparison. The report covers the rows supplied. It cannot verify attendance, safe capacity, collection obligations or complete exports. Correct the source files and rerun. Save a report before clearing the session. No data leaves this page unless you export or print it.</footer>
-<script src=venmo.js></script>
+<script src=reconcile.js></script>
 <script>
 let venmoFlags=[]
 if(window.parent!==window){
@@ -137,7 +137,7 @@ let files=keys.map(id=>$(id).files[0])
 if(files.some(f=>f&&f.size>2000000))throw Error('Limit each CSV to 2 MB.')
 let values=await Promise.all(files.map(f=>f?.text()))
 venmoFlags=[]
-if(values[4]&&GenesisVenmo.isStatement(values[4])){if(!values[0])throw Error('Select the bookings file.');let r=GenesisVenmo.reconcile(values[0],values[4]);values[4]=r.csv;venmoFlags=r.flags}
+if(values[4]&&GenesisReconcile.isStatement(values[4])){if(!values[0])throw Error('Select the bookings file.');let R=GenesisReconcile,r=R.reconcile(R.readBookings(values[0]),R.readVenmo(values[4]),[]);values[4]=R.linkedCsv(r,'Venmo');venmoFlags=r.flags.filter(f=>f.kind!=='unpaid-trip'&&f.kind!=='amount').map(f=>[f.ref,R.TITLES[f.kind]+'. '+f.message,'Venmo statement • '+f.date+(f.amount?' • '+R.usd(f.amount):'')])}
 if(token===version)show(values,'Imported · '+new Date().toLocaleString())
 }catch(e){if(token===version)$('error').textContent='HOLD · '+e.message}}
 function link(a,s,name){a.href=URL.createObjectURL(new Blob([s],{type:'text/plain;charset=utf-8'}));a.download=name}

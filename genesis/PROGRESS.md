@@ -13,6 +13,7 @@ Newest first. One dated line per change. Evidence lives in proofs/ and genesis/A
 - Venmo reconciler: tested on synthetic files only. Needs one real Venmo statement export to confirm the column names.
 
 ## Log
+- 2026-12-13: Payment reconciler: stand-alone reconcile.html + portable www_reconcile.py (same rules, parity test), market check in reconcile/MARKET.md. proof: proofs/genesis-tools.md
 - 2026-12-13: gitleaks (CI job + pre-commit), optional Sentry reports, Venmo statement reconciler in the audit page, Renovate config; audit page HOLD box no longer fills the screen. proof: proofs/genesis-tools.md
 - 2026-12-13: Business map, status legend, 24 px targets, owner map at /map/ from reference/genesis-pilot. proof: proofs/genesis-top.md
 - 2026-12-12: Live harness test: verifier PASS; project hooks not loaded in the cloud container. proof: proofs/genesis-harness.md

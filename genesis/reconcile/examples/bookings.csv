@@ -1,0 +1,6 @@
+id,date,time,service,status,amount
+T01,2026-12-12,08:00,Day Trip,confirmed,45
+T02,2026-12-19,08:00,Day Trip,confirmed,45
+T03,2026-12-26,08:00,Day Trip,confirmed,45
+W01,2026-12-12,10:00,Walk,confirmed,25
+T04,2026-12-27,08:00,Day Trip,cancelled,45

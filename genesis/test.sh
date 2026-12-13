@@ -17,7 +17,8 @@ cp genesis/vercel/verify-db.mjs /tmp/genesis-pglite/
 node /tmp/genesis-pglite/verify-db.mjs
 node genesis/vercel/verify-research.mjs
 node genesis/vercel/verify-sentry.mjs 2>&1 | grep -v 'not a valid https DSN'
-node genesis/vercel/verify-venmo.mjs
+node genesis/vercel/verify-reconcile.mjs
+python3 -I genesis/reconcile/www_reconcile.py --self-test
 # Owner map from ChatGPT's reference pilot: its own checks, then the built page under strict CSP.
 for c in engine entries-test playbooks globe pilot; do node reference/genesis-pilot/checks/$c.cjs; done
 node -e "const h=require('fs').readFileSync('/tmp/genesis-deployment/map/index.html','utf8');if(/<script>/.test(h)||!h.includes(\"script-src 'self';\"))process.exit(1)"

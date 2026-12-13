@@ -27,7 +27,7 @@ try:
             pg.set_input_files('#' + k, os.path.join(tmp, k + '.csv'))
         pg.evaluate("document.getElementById('setup').open=true")
         pg.click('#run')
-        pg.wait_for_selector('text=Venmo-paid Day Trip with no booking')
+        pg.wait_for_selector('text=Venmo-paid Day Trips missing from bookings')
         body = pg.text_content('body')
         assert not errors, errors
         assert pg.inner_text('#error') == ''
@@ -35,6 +35,30 @@ try:
         assert 'Venmo record 1 • 9001' in body and 'Payer 0' not in body
         assert pg.evaluate("document.getElementById('gate').getBoundingClientRect().height") < 400
         print('PASS audit page reads a raw Venmo statement: 1 linked, 1 Venmo-only Day Trip flagged, no payer names')
+        ex = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'reconcile', 'examples')
+        for width in (320, 390, 1280):
+            pg = b.new_page(viewport={'width': width, 'height': 844})
+            errors = []
+            pg.on('pageerror', lambda e: errors.append(str(e)))
+            pg.on('console', lambda m: m.type == 'error' and errors.append(m.text))
+            pg.goto('http://127.0.0.1:8774/reconcile.html')
+            pg.set_input_files('#b', os.path.join(ex, 'bookings.csv'))
+            pg.set_input_files('#v', os.path.join(ex, 'venmo.csv'))
+            pg.set_input_files('#s', os.path.join(ex, 'stripe.csv'))
+            pg.click('#run')
+            pg.wait_for_selector('#report:not([hidden])')
+            assert not errors, errors
+            assert pg.locator('#cards article').count() == 6, pg.locator('#cards article').count()
+            assert pg.inner_text('#missing') == '1' and pg.inner_text('#over') == '0'
+            body = pg.text_content('body')
+            assert 'Payer 01' not in body and 'example.invalid' not in body
+            assert pg.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'sideways scroll'
+            pg.click('#demo')
+            assert pg.text_content('#origin').startswith('Synthetic sample')
+            if width == 390 and os.environ.get('GENESIS_SHOT'):
+                pg.evaluate('scrollTo(0,0)')
+                pg.screenshot(path=os.environ['GENESIS_SHOT'])
+            print(f'PASS {width} reconcile page: 6 items, 1 Venmo-only Day Trip, no payer data, no sideways scroll')
 finally:
     srv.kill()
     shutil.rmtree(tmp)

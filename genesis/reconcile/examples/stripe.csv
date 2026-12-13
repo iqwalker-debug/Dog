@@ -1,0 +1,5 @@
+id,Created date (UTC),Amount,Amount Refunded,Currency,Status,Description,Customer Email,booking_id (metadata)
+ch_1,2026-12-11 14:00,25.00,0.00,usd,Paid,Walk,x@example.invalid,W01
+ch_2,2026-12-20 14:00,45.00,0.00,usd,Paid,Booking T04,x@example.invalid,
+ch_3,2026-12-21 14:00,30.00,0.00,usd,Paid,Gift card,x@example.invalid,
+ch_4,2026-12-21 14:00,99.00,0.00,usd,Failed,T03,x@example.invalid,
