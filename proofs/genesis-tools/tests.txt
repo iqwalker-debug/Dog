@@ -1,0 +1,136 @@
+PASS split, missing, off-app conflict, refunded, duplicate, unknown
+found 0 vulnerabilities
+{"event":"genesis.security","at":"2026-12-13T03:57:48.821Z","op":"research","status":403,"actor":"7d7c41f785e9"}
+{"event":"genesis.security","at":"2026-12-13T03:57:48.821Z","op":"read","status":503,"actor":"anonymous"}
+{"event":"genesis.security","at":"2026-12-13T03:57:48.821Z","op":"read","status":401,"actor":"anonymous"}
+{"event":"genesis.security","at":"2026-12-13T03:57:48.822Z","op":"read","status":403,"actor":"8f74a49b7cb2"}
+{"event":"genesis.security","at":"2026-12-13T03:57:48.822Z","op":"grant","status":200,"actor":"owner"}
+{"event":"genesis.security","at":"2026-12-13T03:57:48.822Z","op":"read","status":403,"actor":"7d7c41f785e9"}
+{"event":"genesis.security","at":"2026-12-13T03:57:48.822Z","op":"grant","status":403,"actor":"7d7c41f785e9"}
+{"event":"genesis.security","at":"2026-12-13T03:57:48.823Z","op":"save","status":400,"actor":"7d7c41f785e9"}
+{"event":"genesis.security","at":"2026-12-13T03:57:48.823Z","op":"save","status":400,"actor":"7d7c41f785e9"}
+{"event":"genesis.security","at":"2026-12-13T03:57:48.824Z","op":"save","status":200,"actor":"7d7c41f785e9"}
+{"event":"genesis.security","at":"2026-12-13T03:57:48.825Z","op":"save","status":409,"actor":"7d7c41f785e9"}
+{"event":"genesis.security","at":"2026-12-13T03:57:48.825Z","op":"grant","status":200,"actor":"owner"}
+{"event":"genesis.security","at":"2026-12-13T03:57:48.825Z","op":"read","status":403,"actor":"7d7c41f785e9"}
+{"event":"genesis.security","at":"2026-12-13T03:57:48.825Z","op":"save","status":403,"actor":"7d7c41f785e9"}
+{"event":"genesis.security","at":"2026-12-13T03:57:48.835Z","op":"grant","status":413,"actor":"owner"}
+{"event":"genesis.security","at":"2026-12-13T03:57:48.837Z","op":"grant","status":200,"actor":"owner"}
+{"event":"genesis.security","at":"2026-12-13T03:57:48.840Z","op":"read","status":403,"actor":"7d7c41f785e9"}
+PASS unpaired, anonymous, unknown, scoped read and write, denied self-grant, cross-role denial, closure hold, stale write, revocation, history, revocation at capacity, history cap. In-memory storage double.
+{"event":"genesis.security","at":"2026-12-13T03:57:48.843Z","op":"read","status":403,"actor":"4c38e09177ca"}
+PASS prior owner denied and replacement owner recognized on rotated instance using fictional credentials
+PASS legacy grant without expiry denied, 30-day expiry set on grant, access before expiry, denial after expiry, security events logged without keys or full digests
+{"event":"genesis.security","at":"2026-12-13T03:57:48.846Z","op":"grant","status":200,"actor":"owner"}
+{"event":"genesis.security","at":"2026-12-13T03:57:48.846Z","op":"save","status":403,"actor":"7d7c41f785e9"}
+PASS owner-only cloud reconciliation
+PASS expired setup, wrong origin, unauthorized enrollment, single-use setup and recovery, session revocation, logout
+{"event":"genesis.security","at":"2026-12-13T03:57:49.094Z","op":"auth.code","status":200,"actor":"anonymous"}
+{"event":"genesis.security","at":"2026-12-13T03:57:49.095Z","op":"auth.code","status":403,"actor":"anonymous"}
+{"event":"genesis.security","at":"2026-12-13T03:57:49.095Z","op":"auth.logout","status":200,"actor":"anonymous"}
+{"event":"genesis.security","at":"2026-12-13T03:57:49.095Z","op":"read","status":401,"actor":"anonymous"}
+PASS simulated email request, cooldown, redemption, replay, cookie resume and explicit lock
+PASS synthetic PostgreSQL, boundary, mixed sources, missing funding and date limits
+{"format":"www-summary-1","from":"2026-12-11","until":"2026-12-12","counts":{"appointments":4,"confirmed":3,"marked_paid":3,"check_funding":1,"missing_amount":1,"off_app":1,"mixed_sources":1}}
+PASS 3 stages, refused shortcuts, contradictory case, history, bound signs and exact median threshold
+PASS crew, overlap, van, boarding, Meet & Greet, group and rabies gates
+PASS simulated provider counts, failures and aggregate-only AI input
+PASS 8 tournaments, 6 label orders, recursive survey bounds against enumeration and independent model check
+PASS synthetic Postgres deployment separation, identity separation and stale write protection
+PASS research evidence, timeline, immutable plan, exact error, hold, guard, source checks and simulated web search
+PASS vision linkage, three separate REF holds, survey gaps, conflicts, retirement and later counterexample
+PASS linked weeks, attendance, receipts, crew, clearance, missing comparison, conflict, profit, scenario and small solver tests
+PASS custom arithmetic, undefined ROI, cost overrun and CSV parsing checks
+PASS sentry reporter
+PASS reconciler: browser engine matches Python on 6 flags; van, ambiguity and bad files
+PASS self-test: 6 flag kinds, van limit, privacy, bad-file refusals
+[
+  [ 'bookings', 'Fix', [ 'solo', 'follow' ] ],
+  [ 'team', 'Keep', [ 'follow' ] ],
+  [ 'money', 'Keep', [ 'follow' ] ],
+  [ 'research', 'Fix', [ 'source', 'follow' ] ],
+  [ 'marketing', 'Change', [ 'follow' ] ],
+  [ 'visits', 'Keep', [ 'follow' ] ],
+  [ 'profit', 'Keep', [ 'follow' ] ]
+]
+PASS solo apply, recheck, undo, reject repeat undo, reapply
+PASS research source is context, hold clears, undo disabled
+PASS bookings follow-up, no export, undo, original unchanged
+PASS research follow-up, no export, undo, original unchanged
+PASS visits follow-up, no export, undo, original unchanged
+PASS team follow-up, no export, undo, original unchanged
+PASS marketing follow-up, no export, undo, original unchanged
+PASS profit follow-up, no export, undo, original unchanged
+PASS money follow-up, no export, undo, original unchanged
+PASS stale date or changed task, proposal, team
+PASS Meet & Greet, simultaneous bookings, past visits disallow solo offer
+PASS team custom Fix, hold retained, undo
+PASS visits custom Fix, hold retained, undo
+PASS money custom Fix, hold retained, undo
+PASS profit custom Fix, hold retained, undo
+PASS marketing invalid lead totals rejected before Fix
+Long issue text length 757
+PASS booking multiple conflicts, valid input
+PASS overlap added after preview invalidates booking follow-up
+PASS concurrent duplicate cannot create two tasks
+PASS ICS folding, Unicode, injection, no recipients or auto-send, bad date
+PASS ratio badge rejects altered or missing counts
+PASS journey only moves from checks to scheduling review, and back
+{ pass: 22, fail: 0 }
+PASS goal needs an objective, owner, metric, action, valid date and direction
+PASS unmeasured open goal stays open, evidence hold remains visible
+PASS closed goal rejects unresolved objections or missing evidence
+PASS closed goal requires a finite measurement for actual
+PASS closed goal requires a finite measurement for target
+PASS zero and fractional goal measurements retain their meaning
+PASS proposed visit may lack clearance, scheduled and completed group visits may not
+PASS uncleared group history permits a verified solo walk only after meeting
+PASS five Day Trip dogs require two eligible handlers, eighth dog blocked
+PASS ledger rejects invalid amounts, duplicates and missing links
+PASS receipts, refunds and costs change net cash, transfers do not
+PASS pending decision appears when due and cannot be reviewed without a result
+PASS future follow-up stays out of today’s reminders
+{ pass: 13, fail: 0 }
+PASS 30 baselines, 109 single-input solutions, plus capacity and missing-data cases
+{
+  count: 87543,
+  bad: 0,
+  worst: 0.1456331999198639,
+  worstCase: [ 256, 250, 55 ]
+}
+PASS 8 templates, 52 audio files, offline AI and web search gates
+PASS create, encrypted persistence, lock, wrong password, reopen, cross-queue import rejection
+PASS business summary, mobile width, sample exit, audit launch
+PASS business map: 17 areas, hold/watch/on track/no records, legend, tile opens area
+PASS profit, what-if estimate, saved scenario, live methods and review link
+PASS topic selection, numeric template, proof review and survey workers
+PASS research evidence, safeguard, final result and signed variance plus baseline comparison
+PASS REF hold, scoped Theory and next test
+PASS hidden custom key, incomplete replies, simultaneous reveal and relabeled holdout
+PASS 390 offline trial, audit, integration comparison, JSON mapping, ROI, formula, template round trip, blind test
+PASS create, encrypted persistence, lock, wrong password, reopen, cross-queue import rejection
+PASS business summary, mobile width, sample exit, audit launch
+PASS business map: 17 areas, hold/watch/on track/no records, legend, tile opens area
+PASS profit, what-if estimate, saved scenario, live methods and review link
+PASS topic selection, numeric template, proof review and survey workers
+PASS research evidence, safeguard, final result and signed variance plus baseline comparison
+PASS REF hold, scoped Theory and next test
+PASS hidden custom key, incomplete replies, simultaneous reveal and relabeled holdout
+PASS 1280 offline trial, audit, integration comparison, JSON mapping, ROI, formula, template round trip, blind test
+## Genesis owner checks
+
+| Layout | Width | Result |
+|---|---|---|
+| Phone layout | 390 px | PASS |
+| Desktop layout | 1280 px | PASS |
+
+Fictional records only. Chromium checked the sample decision, saved forecast, workspace isolation, review holds and blind scoring.
+
+These checks do not approve a release. Confirm independent review and ask Ian before release.
+PASS 320 owner map: 7 areas, strict CSP, no page errors, no sideways scroll, quick fix applied and undone, 5-step tour, globe, recall, journey, no sound
+PASS 390 owner map: 7 areas, strict CSP, no page errors, no sideways scroll, quick fix applied and undone, 5-step tour, globe, recall, journey, no sound
+PASS 1280 owner map: 7 areas, strict CSP, no page errors, no sideways scroll, quick fix applied and undone, 5-step tour, globe, recall, journey, no sound
+PASS audit page reads a raw Venmo statement: 1 linked, 1 Venmo-only Day Trip flagged, no payer names
+PASS 320 reconcile page: 6 items, 1 Venmo-only Day Trip, no payer data, no sideways scroll
+PASS 390 reconcile page: 6 items, 1 Venmo-only Day Trip, no payer data, no sideways scroll
+PASS 1280 reconcile page: 6 items, 1 Venmo-only Day Trip, no payer data, no sideways scroll

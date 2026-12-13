@@ -8,13 +8,17 @@
  control.type='button'
  control.className='motion'
  let paused=reduce.matches, root, visible=false, frame=0, last=0, phase=0
+ // Adaptive detail: a slow frame halves the strands and points, so phones keep
+ // each frame far below the 50 ms long-task limit.
+ const small=matchMedia('(max-width: 600px), (pointer: coarse)').matches
+ let strands=small?28:56, stride=small?2:1, ready=document.readyState==='complete'
  const {sin,cos,PI}=Math
  const points=Array.from({length:241},(_,i)=>{
   const a=i*PI/120
   return [cos(2*a),sin(2*a),cos(3*a),sin(3*a),a]
  })
  function draw(){
-  const w=root.clientWidth,h=root.clientHeight,d=Math.min(devicePixelRatio,2)
+  const start=performance.now(), w=root.clientWidth,h=root.clientHeight,d=Math.min(devicePixelRatio,2)
   if(!w||!h)return
   if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){
    canvas.width=Math.round(w*d);canvas.height=Math.round(h*d)
@@ -30,13 +34,14 @@
    ctx.beginPath();ctx.arc(r*cos(a),r*sin(a),i%7===0?1.15:.6,0,7);ctx.fill()
   }
   const tilt=.45+.22*cos(phase*.7)
-  for(let j=0;j<56;j++){
-   const u=j/55,t=u*2*PI,off=.37*cos(t+phase),deep=.54*sin(t+phase)
+  for(let j=0;j<strands;j++){
+   const u=j/(strands-1),t=u*2*PI,off=.37*cos(t+phase),deep=.54*sin(t+phase)
    const hue=162+104*u
    ctx.strokeStyle='hsla('+hue+',95%,65%,.32)'
    ctx.lineWidth=Math.max(.52,scale*.009)
    ctx.beginPath()
-   for(const [cx,sy,c,s,a] of points){
+   for(let p=0;p<points.length;p+=stride){
+    const [cx,sy,c,s,a]=points[p]
     const r=2.02+.86*c+off+.14*cos(a*5+t+phase)
     const z=1.13*s+deep, y=r*sy
     const k=scale*8/(8+z*cos(tilt)+y*sin(tilt))
@@ -44,6 +49,7 @@
    }
    ctx.stroke()
   }
+  if(performance.now()-start>8&&strands>14){strands=Math.ceil(strands/2);stride=Math.min(stride*2,4)}
  }
  function tick(now){
   if(now-last>=40){
@@ -56,7 +62,7 @@
   cancelAnimationFrame(frame)
   control.textContent=paused?'▶':'Ⅱ'
   control.setAttribute('aria-label',paused?'Play animation':'Pause animation')
-  if(!root||!visible||document.hidden)return
+  if(!ready||!root||!visible||document.hidden)return
   draw()
   if(!paused)frame=requestAnimationFrame(tick)
  }
@@ -78,4 +84,7 @@
  for(const id of ['gate','shell'])observer.observe(document.getElementById(id),{attributes:true,attributeFilter:['hidden']})
  observer.observe(document.getElementById('app'),{childList:true})
  attach()
+ // Start after load and an idle moment, so the first draws do not delay input.
+ const start=()=>(window.requestIdleCallback||setTimeout)(()=>{ready=true;refresh()},{timeout:2000})
+ if(ready){ready=false;start()}else addEventListener('load',start,{once:true})
 })()

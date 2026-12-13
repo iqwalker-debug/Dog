@@ -1,17 +1,17 @@
-# Proof report: Genesis owner access
-Commit: 46d1769068901871ae046e8bc045b50d639937c0
+# Proof report: Owner pilot
+Commit: 36a186ec99d97496ccad7d0009bf7ad64454bf80
 Date: 2026-12-12
-Checked by: Codex, working tree based on this commit
+Checked by: Codex, working tree from the listed commit
 
 ## Claims
 | # | Claim | Status | Evidence | Notes |
 |---|-------|--------|----------|-------|
-| 1 | Passkey setup and return | PASS | proofs/genesis/owner.txt | Chromium virtual authenticator |
-| 2 | Recovery, single use and existing access | PASS | proofs/genesis/owner.txt | Simulated private store |
-| 3 | Physical iPhone Face ID and cloud owner sign-in | NOT_RUN | | owner action |
+| 1 | Offline owner pilot at phone and desktop widths | PASS | proofs/genesis/owner.txt | Local Chromium |
+| 2 | File mapping, review holds and template round trip | PASS | proofs/genesis/owner.txt | Synthetic |
+| 3 | Independent review, real provider sync, ROI and iOS hardware | NOT_RUN | | No release |
 
 ## Skipped
-No production deployment, live owner sign-in, transactional email service or employee passkey enrollment.
+No production, staging, billing or account changes.
 
 ## Mocks and stand-ins
-Local Node test server, fictional credentials and Chromium virtual CTAP2 with user verification. Staging configuration and protected HTML checked separately.
+Fictional business records, simulated transports and browser viewports. First offline test exposed a missing embedded stylesheet and disabled blind form submission. Retested after embedding CSS and enabling sandboxed form events. Last line of the test file is the standalone HTML SHA-256.

@@ -86,6 +86,12 @@ Local encrypted workspaces, aggregate-only database adapter. No game changes. pr
 ## Vercel team staging • 2026-12-12
 Added server checks and isolated pilot package. Never bootstrap a first visitor as owner. proof: proofs/genesis-team.md
 
+## Genesis CI and audit • 2026-12-12
+Tests and the game build run in GitHub Actions; pushes to genesis/audit-pilot deploy to Vercel staging only. Owner revocation now works at the storage cap. Audit in genesis/AUDIT.md. Lesson: prove a risk with a script before fixing it. proof: proofs/genesis-ci.md
+
+## Genesis visuals • 2026-12-12
+Count-up stat tiles and quick page-entry motion, off under reduced motion; ASCII panel dropped at merge in favour of the orbit canvas. proof: proofs/genesis-fx.md
+
 ## Genesis sign-in • 2026-12-12
 Default to the team form, separate enrollment and isolate the rotated pilot store. No game changes. proof: proofs/genesis-rotation.md
 
@@ -97,3 +103,43 @@ Add owner passkey and single-use recovery on the stable staging hostname. Keep t
 
 ## Genesis first sign-in • 2026-12-12
 Check for registered credentials before offering passkey sign-in. Support a direct tap retry. proof: proofs/genesis-first-signin.md
+
+## Business operations and bounded claims • 2026-12-12
+Five business tabs, formal bound checks, paired measurement uncertainty, new stores and simulated providers. proof: proofs/genesis-business.md
+
+## Genesis Axiom AI • 2026-12-12
+Add research briefs, dated evidence and measured outcomes. proof: proofs/genesis-research.md
+
+## Genesis standards fixes • 2026-12-12
+What: fixed the WCAG 2.2 AA, OWASP ASVS L1 and Core Web Vitals audit findings S1-S6 (see genesis/AUDIT.md).
+Lessons: axe can flag contrast mid-fade; wait for animations before a scan. Lighthouse simulated throttling scales host task times, so an adaptive check alone did not help it; phones now start at lower detail.
+proof: proofs/genesis-fixes.md
+
+## Genesis R&D • 2026-12-12
+Add owner vision, surveys, blind scoring and outcome reviews. proof: proofs/genesis-rd.md
+
+## Profit desk • 2026-12-12
+Connect weekly evidence, scenarios, comparison methods, previews and small operations models. proof: proofs/genesis-profit.md
+
+## Owner pilot • 2026-12-12
+Add browser checks, standalone trial, file mappings and editable Axioms. proof: proofs/genesis-owner.md
+
+## Genesis agent harness • 2026-12-12
+What: stop gate, rules and memory files, fence (deny list, ask before push, edit guard), read-only verifier for genesis/.
+Lessons: project hooks load at session start, so the session that adds them cannot test them live.
+proof: proofs/genesis-harness.md
+
+## Genesis top-tier pass 1 • 2026-12-13
+What: Business map with a status legend, 24 px targets, and ChatGPT's owner map served at /map/ under a strict CSP.
+Lessons: compare Lighthouse with compression on; the map scored 83 uncompressed and 97 compressed.
+proof: proofs/genesis-top.md
+
+## Genesis repo tools • 2026-12-13
+What: gitleaks in CI and pre-commit; Sentry error reports with no SDK (off without SENTRY_DSN); a Venmo statement reconciler in the audit page that flags Venmo-paid Day Trips missing from bookings and checks the 7-seat van; Renovate config for Genesis only.
+Lessons: the gitleaks release download is blocked here, so CI builds it from the Go module proxy (checksum database verifies it). An unquoted "$1,020.50" splits a CSV row, so the reconciler refuses rows with the wrong column count. The audit page inherited the sign-in screen's full-height #gate style.
+proof: proofs/genesis-tools.md
+
+## Genesis: sound cut from the owner map • 2026-12-13
+What: /map/ no longer ships the 52 mp3 cues; build-time edits remove the Listen buttons and the tour's Listen step. /map/ went from 1.57 MB to 0.44 MB.
+Lessons: replacing `x.querySelector(...).onclick=` with a statement that starts with `(` needs a leading `;`, or JavaScript joins it to the line before (the globe broke until fixed). Each edit asserts its match count so a new pilot version fails the build instead of shipping sound.
+proof: proofs/genesis-tools.md
