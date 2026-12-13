@@ -35,3 +35,24 @@ for(const d of [256,280,293,320,375,390,430,524,710]){
 }
 console.log({count,bad,worst,worstCase})
 assert.equal(bad,0)
+// A paused tap must update the visual targets before another input can arrive.
+const exercise=new Function('assert',pick('const limitGlobe=', 'function globePoint(')+`
+let yaw=0,tilt=0,anim={},scheduled=7,trail=9,drawn=[],queued=0,cancelled=[]
+let still=true
+const paused=()=>still
+const cancelAnimationFrame=n=>cancelled.push(n)
+function paint(){scheduled=0;drawn.push([yaw,tilt])}
+const requestPaint=()=>queued++
+`+pick(' function moveTo(a,b,duration=285)', ' function choose(id){')+`
+moveTo(-37,-44);moveTo(55,-6)
+assert.deepEqual(drawn,[[-37,-44],[55,-6]])
+assert.deepEqual(cancelled,[7])
+assert.equal(queued,0)
+assert.equal(anim,null)
+assert.equal(trail,0)
+still=false;moveTo(0,0)
+assert.equal(queued,1)
+assert.equal(anim.dyaw,-55)
+`)
+exercise(assert)
+console.log('PASS rapid paused selections repaint immediately and animated selections queue one frame')

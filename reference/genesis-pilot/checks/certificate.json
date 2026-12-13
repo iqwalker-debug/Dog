@@ -6,7 +6,7 @@
   "arb": "python-flint 0.9.0, 160 bits",
   "rounding": "Nearest 0.1 percentage point. Exact ties round up. A zero denominator is unknown.",
   "proof_sha256": "fdceb81a3abb30da4df12400237c82429fd6727fe976ee065630d03d72d97233",
-  "paths_sha256": "d7329799ac5f521c78d9f96d7bd2375dccb00a50688b01cb97cd06a4c9dfd683",
+  "paths_sha256": "f11045c1e9d89388ac2dabf6a0440e47a790f3f22389a3de4315941b20c1348a",
   "states": {
     "before": [
       {

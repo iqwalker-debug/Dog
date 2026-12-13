@@ -4875,7 +4875,14 @@ function businessGlobe(focus){
  }
  function moveTo(a,b,duration=285){
   const dyaw=wrapGlobe(a-yaw),dtilt=limitGlobe(b,-65,65)-tilt
-  if(paused()||Math.abs(dyaw)+Math.abs(dtilt)<.04){yaw+=dyaw;tilt+=dtilt;anim=null}
+  // Keep the new hit targets and selection in the same frame when motion is off.
+  if(paused()){
+   yaw+=dyaw;tilt+=dtilt;anim=null;trail=0
+   if(scheduled)cancelAnimationFrame(scheduled)
+   paint(performance.now())
+   return
+  }
+  if(Math.abs(dyaw)+Math.abs(dtilt)<.04){yaw+=dyaw;tilt+=dtilt;anim=null}
   else anim={yaw,tilt,dyaw,dtilt,t:performance.now(),duration}
   requestPaint()
  }
