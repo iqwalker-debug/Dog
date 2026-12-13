@@ -1,0 +1,33 @@
+commit fcadc14c67e38d39f89e8b84d4fbb5396e216181
+Sun Dec 13 03:46:56 UTC 2026
+Python 3.13.18
+PASS self-test: safe plan, unsafe set refused, 7-seat limit, hold, exact vs brute force (400 cases, incl. largest option), bad-input refusals
+PASS self-test: pass/fail/missing/booked/same-day/after-service cases, cancelled ignored, bad-input refusals
+PASS self-test: nights from stays, 4-dog limit, incompatible pairs per night, cancelled ignored, bad-input refusals
+PASS self-test: by-service join, week window, refunds and money out, reconcile gaps, privacy, partial status, bad-file refusals
+PASS unsafe set refused: exit 1, NO SAFE PLAN, no two incompatible dogs in one run
+PASS all checks
+check.sh exit 0
+
+--- seat planner on examples (expect 12-19 SAFE, 12-26 NO SAFE PLAN, exit 1)
+# WWW Day Trip seat plan (1.0 (2026-12-13))
+
+Method: exact search over every grouping. An incompatible pair is never seated together.
+Limits: uses only the conflicts file. A pair that is not in the file is treated as compatible.
+Every dog also needs a Meet & Greet before its first service: run www_meet_greet.py.
+
+## 2026-12-19: SAFE PLAN
+Booked Day Trip dogs in the app: 5. Seats: 1 run(s) x 7.
+- Run 1 (5/7): Biscuit, Juno, K.M., Pepper, Ollie
+Flag: Venmo-paid Day Trips can be missing from app bookings. Run www_reconcile.py first, and add any missing dog before you trust this count.
+
+## 2026-12-26: NO SAFE PLAN
+Booked Day Trip dogs in the app: 4. Seats: 1 run(s) x 7.
+Why: the incompatible pairs leave no safe grouping for every dog. No dog was seated with an incompatible dog.
+Largest safe option (option only, you decide who waits):
+- Run 1 (3): S., Juno, Biscuit
+- Not seated in this option: R.
+Incompatible pairs booked this day: Juno + R.; R. + S.
+Flag: Venmo-paid Day Trips can be missing from app bookings. Run www_reconcile.py first, and add any missing dog before you trust this count.
+
+exit 1
