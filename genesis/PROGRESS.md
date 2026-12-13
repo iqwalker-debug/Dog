@@ -11,6 +11,7 @@ Newest first. One dated line per change. Evidence lives in proofs/ and genesis/A
 - Harness hooks do not run in cloud sessions (no workspace trust). Live test on Ian's Mac CLI is open.
 
 ## Log
+- 2026-12-13: Business map, status legend, 24 px targets, owner map at /map/ from reference/genesis-pilot. proof: proofs/genesis-top.md
 - 2026-12-12: Live harness test: verifier PASS; project hooks not loaded in the cloud container. proof: proofs/genesis-harness.md
 - 2026-12-12: Agent harness added (stop gate, rules and memory, fence, verifier). proof: proofs/genesis-harness.md
 - 2026-12-12: Standards audit fixes S1-S6 (zod override, security log, 30-day key expiry, phone animation cost, theme name). proof: proofs/genesis-fixes.md

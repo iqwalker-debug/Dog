@@ -128,3 +128,8 @@ Add browser checks, standalone trial, file mappings and editable Axioms. proof: 
 What: stop gate, rules and memory files, fence (deny list, ask before push, edit guard), read-only verifier for genesis/.
 Lessons: project hooks load at session start, so the session that adds them cannot test them live.
 proof: proofs/genesis-harness.md
+
+## Genesis top-tier pass 1 • 2026-12-13
+What: Business map with a status legend, 24 px targets, and ChatGPT's owner map served at /map/ under a strict CSP.
+Lessons: compare Lighthouse with compression on; the map scored 83 uncompressed and 97 compressed.
+proof: proofs/genesis-top.md
