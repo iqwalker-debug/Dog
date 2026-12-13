@@ -14,6 +14,7 @@ Checked by: Claude (claude-opus-5-5), https://claude.ai/code/session_01RTjLHcCon
 | 5 | Reconciler (reconcile.js and www_reconcile.py) links by booking ID, flags Venmo-only Day Trips, unpaid trips, cancelled-paid, the 7-seat van; refuses bad files; JS and Python give identical flags | PASS | proofs/genesis-tools/tests.txt | verify-reconcile.mjs + --self-test, synthetic data |
 | 6 | Audit page accepts a raw Venmo statement and shows the flag, with no payer names | PASS | proofs/genesis-tools/tests.txt, proofs/genesis-tools/audit-venmo-phone.png | venmo_check.py, 390 px |
 | 6b | Stand-alone reconcile.html works at 320, 390, 1280 px with no page errors or sideways scroll | PASS | proofs/genesis-tools/tests.txt, proofs/genesis-tools/reconcile-phone.png | venmo_check.py |
+| 6c | Owner map has no sound: no mp3 deployed or fetched, no Listen buttons; quick fix, 5-step tour, globe, recall and journey run with no page errors at 320, 390, 1280 px | PASS | proofs/genesis-tools/tests.txt | map_check.py |
 | 7 | Renovate config validates | PASS | proofs/genesis-tools/renovate.txt | renovate@41 validator |
 | 8 | genesis/test.sh with owner checks passes | PASS | proofs/genesis-tools/tests.txt | exit 0 |
 | 9 | Sentry receives a real event from staging | NOT_RUN | | Ian has not created a DSN |

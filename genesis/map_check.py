@@ -13,6 +13,8 @@ def check(page, width):
     errs, csp = [], []
     page.on('pageerror', lambda e: errs.append(str(e)))
     page.on('console', lambda m: csp.append(m.text) if 'Content Security Policy' in m.text or 'Refused' in m.text else None)
+    media = []
+    page.on('request', lambda r: media.append(r.url) if r.resource_type == 'media' or r.url.endswith('.mp3') else None)
     page.goto(base + '/map/')
     page.wait_for_selector('[data-hub="bookings"]')
     assert page.locator('[data-hub]').count() == 7
@@ -26,7 +28,38 @@ def check(page, width):
     page.wait_for_function("document.body.innerText.includes('undone')")
     assert not errs, errs
     assert not csp, csp
-    print(f'PASS {width} owner map: 7 areas, strict CSP, no page errors, no sideways scroll, quick fix applied and undone')
+    # Sound is cut: no Listen buttons anywhere, the tour still runs to its end, no audio is fetched.
+    assert page.locator('#quickDialog[open]').count() == 1
+    assert page.locator('button.listen').count() == 0, 'Listen button left'
+    assert not media, media
+    page.goto(base + '/map/')
+    page.wait_for_selector('[data-hub="bookings"]')
+    page.fill('#findMap', 'Tour')
+    page.click('#findResults [data-pick]:has-text("Tour")')
+    steps = 0
+    while page.locator('#mapTour:not([hidden]) [data-tour="next"]').count():
+        assert page.locator('button.listen').count() == 0
+        steps += 1
+        page.click('#mapTour [data-tour="next"]')
+    assert steps == 5, steps
+    page.click('#globeToggle')
+    page.wait_for_selector('#planetView[open]')
+    assert page.locator('button.listen').count() == 0
+    page.goto(base + '/map/')
+    page.wait_for_selector('[data-hub="bookings"]')
+    page.fill('#findMap', 'Recall')
+    page.click('#findResults [data-pick]:has-text("Recall")')
+    page.wait_for_selector('#endMemory')
+    page.goto(base + '/map/')
+    page.wait_for_selector('[data-hub="bookings"]')
+    page.fill('#findMap', 'journey')
+    page.click('#findResults [data-pick]:has-text("Journey")')
+    page.wait_for_selector('#hBack')
+    assert page.locator('button.listen').count() == 0
+    assert not errs, errs
+    assert not media, media
+    assert not errs, errs
+    print(f'PASS {width} owner map: 7 areas, strict CSP, no page errors, no sideways scroll, quick fix applied and undone, 5-step tour, globe, recall, journey, no sound')
 
 server = ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory='/tmp/genesis-deployment'))
 Thread(target=server.serve_forever, daemon=True).start()

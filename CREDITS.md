@@ -10,4 +10,5 @@
 
 ## Genesis owner map (genesis/ app, not the game)
 - `reference/genesis-pilot/` (page, SVG art, voice cues in `dist/cues/*.mp3`): supplied by Ian's ChatGPT pilot,
-  commit 57b3b3a. How the cues were made and their license are not verified. Served at `/map/` on staging only.
+  commit 57b3b3a. How the cues were made and their license are not verified. The page is served at `/map/` on staging
+  only; since 13 Dec 2026 the cues are not deployed (sound cut).

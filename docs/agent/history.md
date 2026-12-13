@@ -138,3 +138,8 @@ proof: proofs/genesis-top.md
 What: gitleaks in CI and pre-commit; Sentry error reports with no SDK (off without SENTRY_DSN); a Venmo statement reconciler in the audit page that flags Venmo-paid Day Trips missing from bookings and checks the 7-seat van; Renovate config for Genesis only.
 Lessons: the gitleaks release download is blocked here, so CI builds it from the Go module proxy (checksum database verifies it). An unquoted "$1,020.50" splits a CSV row, so the reconciler refuses rows with the wrong column count. The audit page inherited the sign-in screen's full-height #gate style.
 proof: proofs/genesis-tools.md
+
+## Genesis: sound cut from the owner map • 2026-12-13
+What: /map/ no longer ships the 52 mp3 cues; build-time edits remove the Listen buttons and the tour's Listen step. /map/ went from 1.57 MB to 0.44 MB.
+Lessons: replacing `x.querySelector(...).onclick=` with a statement that starts with `(` needs a leading `;`, or JavaScript joins it to the line before (the globe broke until fixed). Each edit asserts its match count so a new pilot version fails the build instead of shipping sound.
+proof: proofs/genesis-tools.md
