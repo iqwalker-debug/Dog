@@ -1,0 +1,15 @@
+PASS self-test: safe plan, unsafe set refused, 7-seat limit, hold, exact vs brute force (400 cases, incl. largest option), bad-input refusals
+PASS self-test: pass/fail/missing/booked/same-day/after-service cases, cancelled ignored, bad-input refusals
+PASS self-test: cap = per-handler x handlers (4 per handler), holiday ceiling 12, incompatible pairs, cancelled ignored, bad-input refusals
+PASS self-test: by-service join, week window, refunds and money out, reconcile gaps, privacy, partial status, bad-file refusals
+PASS unsafe set refused: exit 1, NO SAFE PLAN, no two incompatible dogs in one run
+PASS all checks
+--- boarding examples, --handlers 1
+Status: HOLD - review the nights below before you confirm anyone
+Nights with boarding: 4. Handlers on duty: 1. Dogs per handler: 4. Cap: 4 a night; holiday ceiling 12 (2026-12-18 to 2027-01-03; 12 assumes 3 handlers).
+--- boarding examples, --handlers 2
+Status: HOLD - review the nights below before you confirm anyone
+Nights with boarding: 4. Handlers on duty: 2. Dogs per handler: 4. Cap: 8 a night; holiday ceiling 12 (2026-12-18 to 2027-01-03; 12 assumes 3 handlers).
+--- boarding examples, --handlers 3
+Status: HOLD - review the nights below before you confirm anyone
+Nights with boarding: 4. Handlers on duty: 3. Dogs per handler: 4. Cap: 12 a night; holiday ceiling 12 (2026-12-18 to 2027-01-03; 12 assumes 3 handlers).

@@ -5,9 +5,9 @@ They use the same `bookings.csv` as the payment reconciler (`www_reconcile.py`),
 
 | Tool | What it does | Exit code 1 means |
 |---|---|---|
-| `www_seats.py` | Seats Day Trip dogs in the 7-seat van with no incompatible pair. Exact search. | A date has NO SAFE PLAN |
+| `www_seats.py` | Seats Day Trip dogs in the 7-seat van with no incompatible pair. Exact search. Marks runs over 4 dogs: second handler required. | A date has NO SAFE PLAN |
 | `www_meet_greet.py` | Flags dogs with no passed Meet & Greet before their first service. | A dog is BLOCK or CHECK |
-| `www_boarding.py` | Flags nights with more than 4 boarding dogs or an incompatible pair. | A night is over 4 or unsafe |
+| `www_boarding.py` | Flags nights over 4 dogs per handler (`--handlers N`, 12 max on 18 Dec 2026–3 Jan 2027) or with an incompatible pair. | A night is over its cap or unsafe |
 | `www_money_week.py` | Stripe + Venmo money in for one week, by service, with reconcile gaps. | Gaps or a missing file |
 
 Exit code 0 = clean, 1 = items to review, 2 = an input file is wrong (nothing is guessed).
@@ -18,7 +18,7 @@ Exit code 0 = clean, 1 = items to review, 2 = an input file is wrong (nothing is
 ./check.sh                       # every self-test, plus the unsafe-set refusal test
 python3 www_seats.py --bookings examples/bookings.csv --conflicts examples/conflicts.csv [--date 2026-12-26] [--runs 2] [--hold 1]
 python3 www_meet_greet.py --bookings examples/bookings.csv --meet-greets examples/meet_greets.csv
-python3 www_boarding.py --bookings examples/bookings.csv --conflicts examples/conflicts.csv
+python3 www_boarding.py --bookings examples/bookings.csv --conflicts examples/conflicts.csv [--handlers 2]
 python3 www_reconcile.py --bookings examples/bookings.csv --venmo examples/venmo.csv --stripe examples/stripe.csv --out report
 python3 www_money_week.py --week-start 2026-12-07 --venmo examples/venmo.csv --stripe examples/stripe.csv --bookings examples/bookings.csv --flags report/flags.csv
 ```
@@ -44,7 +44,7 @@ Dates are YYYY-MM-DD. A dog is matched by name or initials, not case-sensitive. 
 1. The seat planner never puts an incompatible pair in one run. A separate `verify()` check runs on every plan before it prints.
 2. If no safe plan seats every booked dog, it prints NO SAFE PLAN and exits 1. It shows the largest safe group as an option only. You decide who waits.
 3. The search is exact (backtracking over every grouping). The self-test compares it with brute force on 400 random cases.
-4. `--seats` cannot go above 7. Boarding is fixed at 4 per night.
+4. `--seats` cannot go above 7. One handler takes up to 4 van dogs. Boarding cap = 4 x handlers on duty (`--handlers`, default 1). Holiday ceiling 12 (assumes 3 handlers).
 5. Every count says that Venmo-paid Day Trips can be missing from app bookings. Run the reconciler first. Use `--hold N` to keep seats for them.
 
 ## Privacy
