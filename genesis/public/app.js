@@ -20,7 +20,7 @@ const modules={
 'Customer service':['Track response time and service recovery. Open a customer case for disputes.','First response (minutes)']}
 const queues=['HR reconciliation','Customer reconciliation']
 const groups={'Workspace':['Overview','Audit','30-day pilot'],'Resolution':queues,'Business':Object.keys(modules)}
-const sections=Object.values(groups).flat(),key='genesis-pilot-1'
+const key='genesis-pilot-1'
 let page='Overview',db=[],demo=false,stored=[]
 const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]))
 const states=['Open','Review','Follow-up','Closed']

@@ -13,6 +13,7 @@ Newest first. One dated line per change. Evidence lives in proofs/ and genesis/A
 - Venmo reconciler: tested on synthetic files only. Needs one real Venmo statement export to confirm the column names.
 
 ## Log
+- 2026-12-13: Cleanup: removed a committed .pyc (30.7 KB) and one unused variable; .gitignore __pycache__. genesis/ 406,231 -> 375,521 bytes. Open: /map/ is 1.57 MB of the 1.88 MB deploy (a second copy of the app code plus 1.3 MB of audio cues). proof: proofs/genesis-tools.md
 - 2026-12-13: Payment reconciler: stand-alone reconcile.html + portable www_reconcile.py (same rules, parity test), market check in reconcile/MARKET.md. proof: proofs/genesis-tools.md
 - 2026-12-13: gitleaks (CI job + pre-commit), optional Sentry reports, Venmo statement reconciler in the audit page, Renovate config; audit page HOLD box no longer fills the screen. proof: proofs/genesis-tools.md
 - 2026-12-13: Business map, status legend, 24 px targets, owner map at /map/ from reference/genesis-pilot. proof: proofs/genesis-top.md
