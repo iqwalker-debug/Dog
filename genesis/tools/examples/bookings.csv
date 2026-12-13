@@ -1,0 +1,19 @@
+id,date,end_date,time,service,status,amount,dog
+M01,2026-12-05,,10:00,Meet & Greet,confirmed,0,Biscuit
+M02,2026-12-06,,10:00,Meet & Greet,confirmed,0,R.
+T01,2026-12-19,,08:00,Day Trip,confirmed,45,Biscuit
+T02,2026-12-19,,08:00,Day Trip,confirmed,45,Juno
+T03,2026-12-19,,08:00,Day Trip,confirmed,45,K.M.
+T04,2026-12-19,,08:00,Day Trip,confirmed,45,Pepper
+T05,2026-12-19,,08:00,Day Trip,confirmed,45,Ollie
+T06,2026-12-26,,08:00,Day Trip,confirmed,45,R.
+T07,2026-12-26,,08:00,Day Trip,confirmed,45,S.
+T08,2026-12-26,,08:00,Day Trip,confirmed,45,Juno
+T09,2026-12-26,,08:00,Day Trip,confirmed,45,Biscuit
+T10,2026-12-27,,08:00,Day Trip,cancelled,45,Ollie
+W01,2026-12-12,,10:00,Walk,confirmed,25,Pepper
+B01,2026-12-23,2026-12-27,,Boarding,confirmed,240,Juno
+B02,2026-12-24,2026-12-26,,Boarding,confirmed,120,S.
+B03,2026-12-24,2026-12-26,,Boarding,confirmed,120,Ollie
+B04,2026-12-25,2026-12-26,,Boarding,confirmed,60,Pepper
+B05,2026-12-25,2026-12-27,,Boarding,confirmed,120,R.

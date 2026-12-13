@@ -1,0 +1,10 @@
+Account Statement - (@synthetic-test)
+,ID,Datetime,Type,Status,Note,From,To,Amount (total),Amount (fee),Funding Source,Destination
+,9001,2026-12-12T07:00:00,Payment,Complete,"T01 day trip for B.",Payer 01,Business,"+ $45.00",0,Venmo balance,
+,9002,2026-12-18T19:00:00,Payment,Complete,"Day trip Saturday",Payer 01,Business,"+ $45.00",0,Venmo balance,
+,9003,2026-12-05T09:00:00,Payment,Complete,"day-trip M.",Payer 01,Business,"+ $45.00",0,Venmo balance,
+,9004,2026-12-10T09:00:00,Payment,Complete,"thanks!",Payer 01,Business,"+ $1,020.50",0,Venmo balance,
+,9005,2026-12-10T09:00:00,Payment,Pending,"T03",Payer 01,Business,"+ $45.00",0,Venmo balance,
+,9006,2026-12-10T09:00:00,Payment,Complete,"refund",Payer 01,Business,"- $10.00",0,Venmo balance,
+,,,,,,,,,,,
+,,,,,,,In Venmo,,,,
