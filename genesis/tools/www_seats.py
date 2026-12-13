@@ -16,8 +16,9 @@ Run:
 import argparse, csv, io, itertools, os, random, re, sys
 from datetime import date
 
-VERSION = '1.0 (2026-12-13)'
+VERSION = '1.2 (2026-12-13)'
 VAN_SEATS = 7
+SOLO_HANDLER_MAX = 4  # 1 handler up to 4 dogs; 5-7 need a 2nd handler (Ian confirmed 4, 13 Dec 2026)
 NODE_LIMIT = 2_000_000  # stop and say so; never fall back to a guess
 TRIP = re.compile(r'day\s*-?\s*trip|\btrip\b', re.I)
 VENMO_NOTE = ('Venmo-paid Day Trips can be missing from app bookings. '
@@ -207,14 +208,15 @@ def plan_day(dogs, pairs, runs=1, seats=VAN_SEATS, hold=0):
                 blockers=blockers, why=why)
 
 
-def report(day, dogs, r, runs, seats, hold):
+def report(day, dogs, r, runs, seats, hold, solo=SOLO_HANDLER_MAX):
     out = [f'## {day}: {r["status"]}',
            f'Booked Day Trip dogs in the app: {len(dogs)}. Seats: {runs} run(s) x {seats - hold}'
            + (f' ({hold} held for Venmo-only trips)' if hold else '') + '.']
     if r['status'] == 'SAFE PLAN':
         for n, g in enumerate(r['plan'], 1):
             if g:
-                out.append(f'- Run {n} ({len(g)}/{seats - hold}): ' + ', '.join(g))
+                note = f' [SECOND HANDLER REQUIRED: >{solo} dogs]' if len(g) > solo else ''
+                out.append(f'- Run {n} ({len(g)}/{seats - hold}){note}: ' + ', '.join(g))
     else:
         out.append(f'Why: {r["why"]}. No dog was seated with an incompatible dog.')
         if r.get('option') is not None:
@@ -230,6 +232,7 @@ def report(day, dogs, r, runs, seats, hold):
 
 
 def run(bookings_text, conflicts_text, only=None, runs=1, seats=VAN_SEATS, hold=0):
+    solo = SOLO_HANDLER_MAX
     if not 1 <= seats <= VAN_SEATS:
         raise InputError(f'--seats must be 1 to {VAN_SEATS}. The van holds {VAN_SEATS} dogs.')
     if not 0 <= hold < seats:
@@ -242,8 +245,9 @@ def run(bookings_text, conflicts_text, only=None, runs=1, seats=VAN_SEATS, hold=
     text = [f'# WWW Day Trip seat plan ({VERSION})', '',
             'Method: exact search over every grouping. An incompatible pair is never seated together.',
             'Limits: uses only the conflicts file. A pair that is not in the file is treated as compatible.',
-            'Every dog also needs a Meet & Greet before its first service: run www_meet_greet.py.', '']
-    text += [report(d, trips.get(d, []), results[d], runs, seats, hold) + '\n' for d in days]
+            'Every dog also needs a Meet & Greet before its first service: run www_meet_greet.py.',
+            f'Handler rule: 1 handler up to {solo} dogs per run; more needs a second handler.', '']
+    text += [report(d, trips.get(d, []), results[d], runs, seats, hold, solo) + '\n' for d in days]
     return results, '\n'.join(text)
 
 
@@ -262,8 +266,14 @@ def self_test():
     conf = 'dog_a,dog_b\n'
     # 1. Seven compatible dogs: one safe run.
     b = head + ''.join(f'T{k},2026-12-19,Day Trip,confirmed,D{k}\n' for k in range(7))
-    r, _ = run(b, conf)
+    r, text7 = run(b, conf)
     assert r['2026-12-19']['status'] == 'SAFE PLAN' and len(r['2026-12-19']['plan'][0]) == 7
+    assert 'SECOND HANDLER REQUIRED' in text7, text7
+    # Handler rule: 4 dogs per handler.
+    b4 = head + ''.join(f'T{k},2026-12-18,Day Trip,confirmed,D{k}\n' for k in range(4))
+    assert 'SECOND HANDLER REQUIRED' not in run(b4, conf)[1]
+    b5 = head + ''.join(f'T{k},2026-12-18,Day Trip,confirmed,D{k}\n' for k in range(5))
+    assert 'SECOND HANDLER REQUIRED: >4' in run(b5, conf)[1]
     # 2. Unsafe set: three dogs that all clash, one van. Must refuse, never force.
     b = head + 'T1,2026-12-20,Day Trip,confirmed,R.\nT2,2026-12-20,Day Trip,confirmed,S.\nT3,2026-12-20,Day Trip,confirmed,K.\n'
     c = conf + 'R.,S.\nS.,K.\nR.,K.\n'
