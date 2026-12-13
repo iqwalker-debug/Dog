@@ -92,3 +92,4 @@ progress{accent-color:var(--ice)}
 #gate #redeem{margin-top:0}
 #backupValue{user-select:all;overflow-wrap:anywhere}
 #security button{margin-bottom:8px}
+summary{min-height:24px;padding-block:3px}

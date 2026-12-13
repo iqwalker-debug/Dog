@@ -88,11 +88,27 @@ function attention(){
 function alerts(){
  return '<article><h2>Needs a decision</h2>'+ (attention().map(({r,reason})=>'<div class="row bar"><div><small>'+esc(r.area)+' · '+r.date+'</small><br><b>'+esc(r.name)+'</b><p>'+esc(reason)+'</p></div><button data-edit="'+db.indexOf(r)+'">Review</button></div>').join('')||'<p>No flagged entries in this workspace. Check source coverage before you rely on this result.</p>')+'</article>'
 }
+// Area map: one tile per business area. Status uses shape + word + color, never color alone.
+const areaStates={hold:['■','Hold'],watch:['▲','Watch'],ok:['●','On track'],empty:['○','No records']}
+function areaState(area){
+ const fs=db.filter(r=>r.area===area).map(flag)
+ if(!fs.length)return 'empty'
+ if(fs.includes('Hold'))return 'hold'
+ return fs.every(f=>['On target','Closed'].includes(f))?'ok':'watch'
+}
+const legend=()=>'<ul class=legend aria-label="Status key">'+Object.entries(areaStates).map(([k,[icon,word]])=>'<li class="st '+k+'"><span aria-hidden=true>'+icon+'</span>'+word+'</li>').join('')+'</ul>'
+function areaMap(){
+ const areas=Object.keys(modules),st=areas.map(areaState)
+ const n=k=>st.filter(x=>x===k).length
+ return '<article class=areamap><div class=bar><h2>Business map</h2><small>'+n('ok')+' on track · '+n('watch')+' watch · '+n('hold')+' hold</small></div>'+legend()+
+ '<div class=tiles>'+areas.map((a,i)=>{const [icon,word]=areaStates[st[i]],c=db.filter(r=>r.area===a).length
+  return '<button class="tile st '+st[i]+'" data-go="'+esc(a)+'"><b>'+esc(a)+'</b><span><i aria-hidden=true>'+icon+'</i> '+word+(c?' · '+c:'')+'</span></button>'}).join('')+'</div></article>'
+}
 function overview(){
  const t=totals(),n=list('Visits').filter(r=>r.date===today&&live(r)).length
  return '<div class=sunrise><div class=orbit></div><h1>Today</h1><p>'+today+' · Austin, TX</p><small>Central time</small></div><div class=metrics>'+
- tile('On schedule',n,'Visits today')+tile('Net receipts',t.cash.length?fmt(t.receipts):'—','Last 30 days')+tile('To review',attention().length,'Business only')+'</div>'+
- '<div class=quick>'+btn('Profit desk','Profit desk ↗')+btn('Axiom studio')+btn('Integrations')+btn('Visits','+ Visit')+btn('Ledger','+ Transaction')+btn('Research','Research')+'</div>'+researchLaunch()+alerts()+oldOverview()
+ tile('On schedule',n,'Visits today')+tile('Net receipts',t.cash.length?fmt(t.receipts):'—','Last 30 days')+tile('To review',attention().length,'Business only')+'</div>'+areaMap()+
+ '<div class=quick><a class=switch href="map/">Owner map ↗</a>'+btn('Profit desk','Profit desk ↗')+btn('Axiom studio')+btn('Integrations')+btn('Visits','+ Visit')+btn('Ledger','+ Transaction')+btn('Research','Research')+'</div>'+researchLaunch()+alerts()+oldOverview()
 }
 function money(){
  const t=totals(),has=t.cash.length>0

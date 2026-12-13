@@ -147,3 +147,26 @@ body.light{color-scheme:light;background:#f1f5fa;color:#142642;--ink:#fff;--dim:
 @media(prefers-reduced-motion:no-preference){.studio .bars em,.studio .spark i{animation:barRise .28s ease-out;transform-origin:bottom}@keyframes barRise{from{transform:scaleY(.25);opacity:.4}}}
 .studio #ideas svg{display:block;width:100%;max-width:510px;margin:auto}.studio #ideas label{color:#eefaff}.studio #ideas button{margin:4px}.studio input[type=number]{font-variant-numeric:tabular-nums}
 .studio .pulse h1{color:white}.studio textarea{display:block;box-sizing:border-box;width:100%;padding:12px;font:inherit;line-height:1.4;color:inherit;background:#7f9cb111;border:1px solid #7894aa;border-radius:12px;resize:vertical}.studio #mapping label{margin:10px 0}.studio #columns,.studio #freezeKit,.studio #draftKit{margin:10px 5px 0 0}
+/* Status system (12 Dec 2026): shape + word + color. Tokens meet 4.5:1 on cards in both themes. */
+:root{--st-ok:#7ef0c9;--st-watch:#ffc46b;--st-hold:#ff8f80;--st-empty:#a9b7cb}
+.light{--st-ok:#0b6b58;--st-watch:#8a5300;--st-hold:#b3261e;--st-empty:#4b5d73}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;list-style:none;margin:8px 0 12px;padding:0;font-size:13px}
+.legend li{display:flex;align-items:center;gap:6px}
+.st.ok{--st:var(--st-ok)}.st.watch{--st:var(--st-watch)}.st.hold{--st:var(--st-hold)}.st.empty{--st:var(--st-empty)}
+.legend .st span,.tile.st i{color:var(--st);font-style:normal}
+.areamap .bar{align-items:baseline;flex-wrap:wrap;gap:4px 12px}
+.areamap .bar small{color:var(--st-empty);letter-spacing:0;text-transform:none;font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:64px;padding:10px 12px;text-align:left;border:1px solid var(--border);border-left:4px solid var(--st);border-radius:12px;background:transparent}
+.tile b{font-size:14px;line-height:1.25}
+.tile span{font-size:12px;color:var(--st)}
+.tile.empty{opacity:.85}
+@media(hover:hover) and (pointer:fine){.tile:hover{transform:translateY(-1px)}}
+.tile:active{transform:scale(.97)}
+.tile{transition:transform 160ms cubic-bezier(.23,1,.32,1),background 160ms ease}
+@media(max-width:600px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tile{min-height:58px;padding:9px 10px}}
+@media(prefers-reduced-motion:reduce){.tile{transition:none}.tile:hover,.tile:active{transform:none}}
+/* WCAG 2.2 target size (2.5.8): every control at least 24 px tall. */
+summary{min-height:24px;padding-block:3px}
+#gate .remember input{min-height:24px;width:24px;flex:none}
+.light .tile,.tile.st{border-left-color:var(--st)}

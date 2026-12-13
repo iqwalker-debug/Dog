@@ -445,8 +445,7 @@ function item(r){
 }
 function oldOverview(){
  const open=db.filter(r=>r.state&&r.state!=='Closed').sort((a,b)=>a.date.localeCompare(b.date))
- const held=open.filter(r=>flag(r)==='Hold')
- return '<div class="hero compact"><small>Audit desk</small><h2>Do the records agree?</h2><p>Compare bookings, calendar entries and receipts. Review each difference.</p><a href="audit.html">Open audit →</a></div><div class=grid>'+count('Open items',open.length)+count('On hold',held.length)+count('Pilot days',db.filter(r=>r.area==='30-day pilot').length+'/30')+'</div><div class=pair>'+queues.map((q,i)=>'<article><h2>'+q+'</h2><p>'+'Restricted workspace · '+(i?'Service disputes and remedies':'Team concerns and follow-up')+'</p>'+go(q)+'</article>').join('')+'</div><article><div class=bar><h2>Review queue</h2>'+go('Goals')+'</div>'+(open.map(item).join('')||'<p>No open entries. Add a goal or try fictional cases.</p>')+'</article><div class=bar>'+go('30-day pilot')+'<button id=sample>'+(demo?'Exit sample':'Try sample objective')+'</button></div>'
+ return '<div class="hero compact"><small>Audit desk</small><h2>Do the records agree?</h2><p>Compare bookings, calendar entries and receipts. Review each difference.</p><a href="audit.html">Open audit →</a></div><div class=pair>'+queues.map((q,i)=>'<article><h2>'+q+'</h2><p>'+'Restricted workspace · '+(i?'Service disputes and remedies':'Team concerns and follow-up')+'</p>'+go(q)+'</article>').join('')+'</div><article><div class=bar><h2>Review queue</h2>'+go('Goals')+'</div>'+(open.map(item).join('')||'<p>No open entries. Add a goal or try fictional cases.</p>')+'</article><div class=bar>'+go('30-day pilot')+''+(demo?'':'<button id=sample>Try sample objective</button>')+'</div>'
 }
 function pilot(rows,r){
  const n=rows.length,{median,met}=pilotRate(rows)
@@ -486,7 +485,7 @@ document.onclick=e=>{
  if(b.dataset.go)view(b.dataset.go)
  if(b.dataset.edit)view(db[b.dataset.edit].area,Number(b.dataset.edit))
  if(['sample','leave'].includes(b.id)){
- demo=!demo;db=demo?[{area:"Goals",owner:"Pilot",name:"Example objective",state:"Review",action:"Verify baseline",date:"2027-01-11",source:"Sample",metric:"Checks",target:"10",actual:"2",direction:"at least",objection:""}].concat(fixtures()):stored;view("Overview")}
+ demo=!demo;db=demo?[{area:"Goals",owner:"Pilot",name:"Example objective",state:"Review",action:"Verify baseline",date:"2027-01-11",source:"Sample",metric:"Checks",target:"10",actual:"2",direction:"at least",objection:""},{area:"Finance",owner:"Pilot",name:"Margin check",state:"Closed",action:"Compare receipts and costs",date:"2026-12-31",source:"Sample ledger",metric:"Operating margin (%)",target:"15",actual:"18",direction:"at least",objection:""},{area:"Liability",owner:"Pilot",name:"Coverage question",state:"Review",action:"Confirm policy limit",date:"2027-01-05",source:"Sample",metric:"Unresolved coverage questions",target:"0",actual:"1",direction:"at most",objection:"Policy document missing"}].concat(fixtures()):stored;view("Overview")}
 }
 $('export').onclick=()=>{let a=document.createElement('a');a.download=demo?'sample.json':'genesis-workspace.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 $('restore').onclick=()=>$('file').click()

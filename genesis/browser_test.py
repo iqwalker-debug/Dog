@@ -37,6 +37,12 @@ with sync_playwright() as w:
  assert not errs
  print('PASS business summary, mobile width, sample exit, audit launch')
  p.click('#sample')
+ assert p.locator('.areamap .tile').count()==17
+ for area,word in [('Liability','Hold'),('Finance','On track'),('Goals','Watch'),('Hiring','No records')]:
+  assert word in p.inner_text('.areamap [data-go="'+area+'"]'),area
+ assert p.locator('.legend li').count()==4
+ p.click('.areamap [data-go="Liability"]');assert p.inner_text('#app h1')=='Liability';p.evaluate("view('Overview')")
+ print('PASS business map: 17 areas, hold/watch/on track/no records, legend, tile opens area')
  p.click("#app [data-go=\"Profit desk\"]")
  p.wait_for_selector(".pulse .big:has-text(\"$35.00\")")
  assert "−$15.00" in p.inner_text("#projection")
