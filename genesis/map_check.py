@@ -1,6 +1,6 @@
 """Owner map check: the built /map/ page (from reference/genesis-pilot) under its strict CSP.
 Serves /tmp/genesis-deployment (run genesis/vercel/build.mjs first). Fictional sample only."""
-import functools, os, sys
+import functools, os, shutil, sys
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from threading import Thread
 from playwright.sync_api import sync_playwright
@@ -33,7 +33,7 @@ Thread(target=server.serve_forever, daemon=True).start()
 base = f'http://127.0.0.1:{server.server_port}'
 try:
     with sync_playwright() as w:
-        b = w.chromium.launch(executable_path=os.getenv('GENESIS_CHROME') or None, args=['--no-sandbox', '--disable-gpu'])
+        b = w.chromium.launch(executable_path=os.getenv('GENESIS_CHROME') or shutil.which('google-chrome') or shutil.which('chromium') or None, args=['--no-sandbox', '--disable-gpu'])
         for width in (320, 390, 1280):
             p = b.new_page(viewport={'width': width, 'height': 840}); p.set_default_timeout(9000)
             check(p, width); p.close()
