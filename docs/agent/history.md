@@ -76,3 +76,24 @@ What each step built, the flags to see it, and what was learned. Moved out of CL
   under the water. Calibration lesson: read the painting's eye level from where the far waterline meets the wall, then
   test the water's far edge against it in a screenshot; two guesses were wrong before the third fit.
 
+
+## Genesis standalone pilot • 2026-12-12
+Isolated static workspace under genesis/public. Keep case data fictional and payment groups separate from visits. No game flags or game changes. proof: proofs/genesis.md
+
+## Genesis access pilot • 2026-12-12
+Local encrypted workspaces, aggregate-only database adapter. No game changes. proof: proofs/genesis-access.md
+
+## Vercel team staging • 2026-12-12
+Added server checks and isolated pilot package. Never bootstrap a first visitor as owner. proof: proofs/genesis-team.md
+
+## Genesis sign-in • 2026-12-12
+Default to the team form, separate enrollment and isolate the rotated pilot store. No game changes. proof: proofs/genesis-rotation.md
+
+## Genesis motion • 2026-12-12
+Animated sign-in and audit card, reduced motion, responsive theme and explicit TEST-01 owner verification. proof: proofs/genesis-motion.md
+
+## Genesis owner access • 2026-12-12
+Add owner passkey and single-use recovery on the stable staging hostname. Keep team key and local access separate. proof: proofs/genesis-owner.md
+
+## Genesis first sign-in • 2026-12-12
+Check for registered credentials before offering passkey sign-in. Support a direct tap retry. proof: proofs/genesis-first-signin.md

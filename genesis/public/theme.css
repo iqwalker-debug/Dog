@@ -1,0 +1,94 @@
+@media screen {
+:root{color-scheme:dark;--ice:#76f8d6;--border:#29344b;--ink:#080d19;--dim:#aab9d1;--panel:#101a2b}
+body,body:has(#shell[hidden]){background:radial-gradient(ellipse at 16% 0,#152442,transparent 65%),var(--ink);color:#f1f6ff;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;min-height:100svh}
+h1,#gate h1,.hero h2{font:600 clamp(28px,3vw,40px)/1.16 system-ui;letter-spacing:-.045em;color:#f7f9ff}
+p,.muted,footer,.hero p{color:var(--dim)}
+small,aside small,summary,#gate summary,.hero small,aside strong span{color:var(--ice)}
+article,form,.box,.audit details,.stats div,section{background:var(--panel);border-color:var(--border)}
+button,a,input,textarea,select,#reveal,#fingerprint{background:#0a1121;color:#e4f3ff;border-color:#35425a;border-radius:11px;transition:background .18s,box-shadow .18s,transform .18s}
+input,textarea,select{font-size:16px;min-width:0;max-width:100%}
+input[type=checkbox]{width:auto}
+input::placeholder{color:#93a3bb}
+:focus-visible,#gate input:focus,#gate select:focus{outline:2px solid var(--ice);outline-offset:3px}
+button:hover,a:hover,aside button:hover,aside a:hover,aside .chosen{background:#1a3046;color:white;box-shadow:0 0 0 1px #54828b}
+button:active,a:active{transform:translateY(1px)}
+.primary,.hero a,#demo{background:linear-gradient(110deg,#72f3ce,#88e8ff);color:#071928;border:0;font-weight:700;box-shadow:0 6px 28px #47ffdb12}
+.primary:hover,.hero a:hover,#demo:hover{color:#071928;box-shadow:0 4px 28px #62ffe939}
+#gate{max-width:1180px;padding:32px 5vw;min-height:100svh;display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:5%}
+#gate .brand,aside strong{font:600 26px system-ui;color:white;letter-spacing:-1px}
+#gate .brand{margin:0;position:relative;z-index:1}
+#gate .brand i{background:linear-gradient(135deg,#99ffe0,#80b5ff);color:#0c1931}
+#gate .brand small{letter-spacing:1.7px;color:#b8c6e3}
+.artboard{position:relative;align-self:center}
+.orbit{position:relative;background:radial-gradient(ellipse closest-side,#6752ea42,transparent),radial-gradient(ellipse closest-side at 30% 55%,#00ffc81c,transparent)}
+.artboard .orbit{aspect-ratio:1}
+.orbit canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.orbit .motion,#gate .motion{position:absolute;bottom:4px;right:4px;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;font:600 14px system-ui;background:#0d182999;color:#c0d7f8;z-index:2}
+.access{min-width:0}
+#gate form{background:linear-gradient(145deg,#17243af2,#0e1628f2);border:1px solid #344158;box-shadow:0 30px 70px #0003,inset 0 1px #ffffff0d;border-radius:24px}
+#gate h1{font-size:32px}
+#gate input,#gate select{min-height:50px}
+#gate .entry #reveal{min-height:38px;top:12px;right:6px;color:var(--ice);font-size:14px;background:#182a3f}
+#gate details,.line,.row{border-color:var(--border)}
+#gate .switch{color:#bad2ff;font-size:13px}
+#gate .footnote{margin:8px 0;color:#94a5c1}
+#teamNote:not(:empty),#notice:not(:empty),.flag,section.hold{background:#362818;color:#ffce8f;border-color:#72583a}
+.good,section:not(.hold){color:var(--ice);background:#103434;border-color:#205154}
+#info:not(.good),.hold h2,.warn,#error{color:#ffd399}
+aside,header{background:#0a1120;border-right:1px solid var(--border)}
+aside button,aside a{background:transparent}
+aside .chosen{color:var(--ice);box-shadow:inset 3px 0 var(--ice)}
+#toolbar{border-bottom:1px solid var(--border);padding-bottom:12px;justify-content:flex-start}
+#label{margin-right:auto}
+#toolbar button{padding:9px 12px;font-size:14px}
+.hero{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(112deg,#103035,#101e37 64%,#201b46);border:1px solid #375061;padding:clamp(18px,3vw,36px)}
+.hero .orbit{position:absolute;inset:0 0 0 auto;width:42%;z-index:-1}
+.hero p,.hero h2{max-width:60%}
+.hero h2{font-size:clamp(24px,2.5vw,34px);margin:12px 0}
+.num,.stats strong{color:var(--ice);font-variant-numeric:tabular-nums}
+.grid article:nth-child(2) .num,.stats div:nth-child(2) strong{color:#ffcc87}
+.grid article:nth-child(3) .num,.stats div:nth-child(3) strong{color:#b7afff}
+progress{accent-color:var(--ice)}
+#app{margin-bottom:24px}
+.audit article{border-left-color:#f1b468}
+.audit .grid,.stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.audit .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.audit label,.stats div,.pair>*{min-width:0;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes enter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+ #gate form,#app>h1,.hero,.grid article,.stats div{animation:enter .38s cubic-bezier(.22,.68,.27,1) backwards}
+ .grid article:nth-child(2),.stats div:nth-child(2){animation-delay:.055s}
+ .grid article:nth-child(3),.stats div:nth-child(3){animation-delay:.11s}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;transform:none!important}}
+@media(max-width:850px){
+ #gate{display:block;max-width:490px;padding:14px 14px 30px}
+ .artboard .orbit{height:clamp(112px,21svh,200px);aspect-ratio:auto;margin:-10px 0 0}
+ #gate .brand{font-size:22px}
+ #gate .brand i{width:32px;height:32px}
+ #gate form{padding:18px;margin-bottom:6px}
+ #gate .opts{gap:4px}
+ #gate h1{font-size:27px}
+ #gate .hint{margin-bottom:5px}
+ #gate details{padding-top:11px;margin-top:12px}
+ #gate .footnote{margin-top:0}
+ aside{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border)}
+ aside strong{margin:0;font-size:20px;white-space:nowrap}
+ #toolbar{gap:5px}
+ #toolbar button{padding:10px;font-size:13px}
+ .audit .grid{grid-template-columns:100%}
+}
+@media(max-width:600px){
+ .hero .orbit{width:42%;height:50%}
+ .hero p{max-width:100%;margin-top:18px}
+ .hero h2{min-height:2.4em}
+ .hero .motion{width:40px;height:40px;bottom:auto;top:calc(200% - 48px);right:10px}
+ .hero .orbit canvas{top:6px}
+ .audit nav span{font-size:10px}
+}
+}
+@media print{.orbit{display:none}}
+#gate #codePanel[open] summary,#gate #legacyKey[open] summary{margin-bottom:12px}
+#gate #redeem{margin-top:0}
+#backupValue{user-select:all;overflow-wrap:anywhere}
+#security button{margin-bottom:8px}

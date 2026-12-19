@@ -1,0 +1,1 @@
+Isolated branch. Run Chromium with fictional records. Check desktop and mobile overflow, module navigation, team/customer separation, closure guard, scoped persistence, 30-day paired median and missed errors. Recheck existing audit with redacted 8-row schedule. No business data shipped. Exit when working paths and negative controls pass. No game changes.

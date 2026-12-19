@@ -1,0 +1,2 @@
+PASS synthetic PostgreSQL, boundary, mixed sources, missing funding and date limits
+{"format":"www-summary-1","from":"2026-12-11","until":"2026-12-12","counts":{"appointments":4,"confirmed":3,"marked_paid":3,"check_funding":1,"missing_amount":1,"off_app":1,"mixed_sources":1}}

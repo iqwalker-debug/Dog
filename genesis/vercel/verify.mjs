@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict'
+import {createHash,randomBytes} from 'node:crypto'
+import {createHandler} from '/tmp/genesis-deployment/api/workspace.mjs'
+const key=()=>randomBytes(32).toString('hex')
+const fingerprint=k=>createHash('sha256').update(k).digest('hex')
+const owner=key(),employee=key(),unassigned=key()
+let snapshot={data:{revision:0,devices:{},workspaces:[[],[],[]],history:[]}}
+const store={read:async()=>structuredClone(snapshot),write:async(data,etag)=>{
+ if(etag!==snapshot.etag)throw Error('Conflict')
+ snapshot={data,etag:String(data.revision)}
+}}
+const fn=createHandler(store,fingerprint(owner))
+async function call(k,body,expected,handler=fn){
+ let status,result
+ await handler({method:'POST',headers:{'content-type':'application/json','x-genesis-device':k},body},{setHeader(){},status(n){status=n;return this},json(obj){result=obj}})
+ assert.equal(status,expected);return result
+}
+const read={op:'read',lane:1},grant={op:'grant',device:fingerprint(employee),scopes:[1],revision:0}
+await call(owner,read,503,createHandler(store,''))
+await call('',read,401)
+await call(unassigned,read,403)
+await call(owner,grant,200)
+await call(employee,read,200)
+await call(employee,{...read,lane:2},403)
+await call(employee,grant,403)
+const row={area:'HR reconciliation',date:'2026-12-12',owner:'Lead',name:'H-1',action:'Review',state:'Open'}
+const save={op:'save',lane:1,rows:[row],revision:1}
+await call(employee,{...save,rows:[{...row,area:'Customer reconciliation'}]},400)
+await call(employee,{...save,rows:[{...row,state:'Closed'}]},400)
+await call(employee,save,200)
+assert.deepEqual((await call(owner,read,200)).rows,[row])
+await call(employee,save,409)
+await call(owner,{...grant,revision:2,scopes:[]},200)
+await call(employee,read,403)
+await call(employee,{...save,revision:3},403)
+assert.equal((await call(owner,{op:'permissions'},200)).history.length,2)
+console.log('PASS unpaired, anonymous, unknown, scoped read and write, denied self-grant, cross-role denial, closure hold, stale write, revocation, history. In-memory storage double.')
+const nextOwner=key()
+const rotated=createHandler(store,fingerprint(nextOwner))
+await call(owner,read,403,rotated)
+assert.equal((await call(nextOwner,read,200,rotated)).admin,true)
+console.log('PASS prior owner denied and replacement owner recognized on rotated instance using fictional credentials')
