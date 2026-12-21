@@ -23,7 +23,7 @@ PER_HANDLER = 4  # dogs per handler: Ian confirmed 4 (13 Dec 2026)
 HOLIDAY_START = '2026-12-18'
 HOLIDAY_END = '2027-01-03'
 HOLIDAY_CAP = 12
-NIGHT_MAX = 12  # outside the holiday window too: 12 max = 3 handlers (Ian, Jadyn, Leah); Ian's card 21 Dec 2026
+NIGHT_MAX = 8  # outside 18 Dec-3 Jan: 8 max even with 3 handlers (Ian's card, 21 Dec 2026 2:17 PM CT; replaces 12)
 BOARD = re.compile(r'board', re.I)
 VENMO_NOTE = ('Counts use app bookings only. A stay paid by Venmo and not booked in the app is not counted. '
               'Run www_reconcile.py and add any missing stay first.')
@@ -186,10 +186,10 @@ def self_test():
     assert kinds(check(nb(12, '2026-12-25'), none, handlers=3)) == ['full']
     assert kinds(check(nb(9, '2026-12-25'), none, handlers=2)) == ['over']
     assert kinds(check(nb(13, '2026-12-25'), none, handlers=4)) == ['over']
-    # Outside the holiday: 3 handlers allow 12; 13 is over even with 4 handlers.
-    assert kinds(check(nb(12, '2026-12-10'), none, handlers=3)) == ['full']
-    f13 = check(nb(13, '2026-12-10'), none, handlers=4)
-    assert kinds(f13) == ['over'] and 'no handler count' in f13[0][2], f13
+    # Outside the holiday, the ceiling is 8 whatever the handler count.
+    assert kinds(check(nb(8, '2026-12-10'), none, handlers=4)) == ['full']
+    f9 = check(nb(9, '2026-12-10'), none, handlers=4)
+    assert kinds(f9) == ['over'] and 'no handler count' in f9[0][2], f9
 
     # 3. Incompatible pair still flagged regardless of cap; cancelled & non-boarding ignored.
     b = ('id,date,end_date,service,status,dog\n'
@@ -212,7 +212,7 @@ def self_test():
             raise AssertionError('accepted bad input: ' + msg)
         except InputError as e:
             assert msg in str(e), (msg, e)
-    print('PASS self-test: cap = per-handler x handlers (4 per handler), night ceiling 12 (normal and holiday), incompatible pairs, cancelled ignored, bad-input refusals')
+    print('PASS self-test: cap = per-handler x handlers (4 per handler), normal-night ceiling 8, holiday ceiling 12, incompatible pairs, cancelled ignored, bad-input refusals')
 
 
 def main(argv=None):
