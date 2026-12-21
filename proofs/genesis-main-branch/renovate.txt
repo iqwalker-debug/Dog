@@ -1,0 +1,146 @@
+npm warn EBADENGINE Unsupported engine {
+npm warn EBADENGINE   package: 'renovate@45.47.1',
+npm warn EBADENGINE   required: { node: '^24.22.3 || ^26.13.1', pnpm: '^11.0.0' },
+npm warn EBADENGINE   current: { node: 'v22.23.5', npm: '10.9.9' }
+npm warn EBADENGINE }
+npm warn EBADENGINE Unsupported engine {
+npm warn EBADENGINE   package: '@renovatebot/base-image@14.17.0',
+npm warn EBADENGINE   required: { node: '>=24.10.0' },
+npm warn EBADENGINE   current: { node: 'v22.23.5', npm: '10.9.9' }
+npm warn EBADENGINE }
+npm warn EBADENGINE Unsupported engine {
+npm warn EBADENGINE   package: '@renovatebot/detect-tools@5.0.0',
+npm warn EBADENGINE   required: { node: '>=24.10.0', pnpm: '>=10.0.0' },
+npm warn EBADENGINE   current: { node: 'v22.23.5', npm: '10.9.9' }
+npm warn EBADENGINE }
+npm warn EBADENGINE Unsupported engine {
+npm warn EBADENGINE   package: '@renovatebot/good-enough-parser@4.0.3',
+npm warn EBADENGINE   required: { node: '>=24.10.0', pnpm: '>=10.0.0' },
+npm warn EBADENGINE   current: { node: 'v22.23.5', npm: '10.9.9' }
+npm warn EBADENGINE }
+npm warn EBADENGINE Unsupported engine {
+npm warn EBADENGINE   package: '@renovatebot/osv-offline@4.5.13',
+npm warn EBADENGINE   required: { node: '>=24.11.0', pnpm: '>=10.0.0' },
+npm warn EBADENGINE   current: { node: 'v22.23.5', npm: '10.9.9' }
+npm warn EBADENGINE }
+npm warn EBADENGINE Unsupported engine {
+npm warn EBADENGINE   package: '@renovatebot/pep440@6.0.1',
+npm warn EBADENGINE   required: { node: '>=24.10.0', pnpm: '>=10.0.0' },
+npm warn EBADENGINE   current: { node: 'v22.23.5', npm: '10.9.9' }
+npm warn EBADENGINE }
+npm warn EBADENGINE Unsupported engine {
+npm warn EBADENGINE   package: '@renovatebot/pgp@2.0.7',
+npm warn EBADENGINE   required: { node: '>=24.10.0', pnpm: '>=10.0.0' },
+npm warn EBADENGINE   current: { node: 'v22.23.5', npm: '10.9.9' }
+npm warn EBADENGINE }
+npm warn EBADENGINE Unsupported engine {
+npm warn EBADENGINE   package: '@renovatebot/ruby-semver@6.0.0',
+npm warn EBADENGINE   required: { node: '>=24.10.0', pnpm: '>=10.0.0' },
+npm warn EBADENGINE   current: { node: 'v22.23.5', npm: '10.9.9' }
+npm warn EBADENGINE }
+npm warn EBADENGINE Unsupported engine {
+npm warn EBADENGINE   package: '@containerbase/base@15.1.53',
+npm warn EBADENGINE   required: { node: '>=24.10.0' },
+npm warn EBADENGINE   current: { node: 'v22.23.5', npm: '10.9.9' }
+npm warn EBADENGINE }
+npm warn EBADENGINE Unsupported engine {
+npm warn EBADENGINE   package: '@renovatebot/osv-offline-db@4.5.13',
+npm warn EBADENGINE   required: { node: '>=24.11.0', pnpm: '>=10.0.0' },
+npm warn EBADENGINE   current: { node: 'v22.23.5', npm: '10.9.9' }
+npm warn EBADENGINE }
+npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
+npm warn deprecated boolean@3.2.0: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
+npm warn deprecated rimraf@2.4.5: Rimraf versions prior to v4 are no longer supported
+npm warn deprecated glob@6.0.4: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+npm warn deprecated glob@13.0.7: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+ INFO: Validating /home/user/Dog/renovate.json as global config
+ WARN: Config migration necessary
+       "oldConfig": {
+         "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+         "extends": ["config:recommended"],
+         "description": "Genesis only. The dog game's packages are left alone. No automerge: Ian approves each PR.",
+         "includePaths": ["genesis/**", ".github/workflows/**"],
+         "baseBranchPatterns": ["main"],
+         "timezone": "America/Chicago",
+         "schedule": ["before 6am on monday"],
+         "prConcurrentLimit": 3,
+         "automerge": false,
+         "dependencyDashboard": true,
+         "vulnerabilityAlerts": {"enabled": true, "schedule": ["at any time"]},
+         "packageRules": [
+           {
+             "matchUpdateTypes": ["minor", "patch"],
+             "groupName": "Genesis minor and patch updates"
+           },
+           {"matchUpdateTypes": ["major"], "dependencyDashboardApproval": true}
+         ]
+       },
+       "newConfig": {
+         "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+         "extends": ["config:recommended"],
+         "description": "Genesis only. The dog game's packages are left alone. No automerge: Ian approves each PR.",
+         "includePaths": ["genesis/**", ".github/workflows/**"],
+         "baseBranchPatterns": ["main"],
+         "timezone": "America/Chicago",
+         "schedule": ["before 6am on monday"],
+         "prConcurrentLimit": 3,
+         "automerge": false,
+         "dependencyDashboard": {"enabled": true},
+         "vulnerabilityAlerts": {"enabled": true, "schedule": ["at any time"]},
+         "packageRules": [
+           {
+             "matchUpdateTypes": ["minor", "patch"],
+             "groupName": "Genesis minor and patch updates"
+           },
+           {"matchUpdateTypes": ["major"], "dependencyDashboardApproval": true}
+         ]
+       }
+ WARN: Config migration diff:
+         {
+           "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+           "extends": [
+             "config:recommended"
+           ],
+           "description": "Genesis only. The dog game's packages are left alone. No automerge: Ian approves each PR.",
+           "includePaths": [
+             "genesis/**",
+             ".github/workflows/**"
+           ],
+           "baseBranchPatterns": [
+             "main"
+           ],
+           "timezone": "America/Chicago",
+           "schedule": [
+             "before 6am on monday"
+           ],
+           "prConcurrentLimit": 3,
+           "automerge": false,
+       -   "dependencyDashboard": true,
+       +   "dependencyDashboard": {
+       +     "enabled": true
+       +   },
+           "vulnerabilityAlerts": {
+             "enabled": true,
+             "schedule": [
+               "at any time"
+             ]
+           },
+           "packageRules": [
+             {
+               "matchUpdateTypes": [
+                 "minor",
+                 "patch"
+               ],
+               "groupName": "Genesis minor and patch updates"
+             },
+             {
+               "matchUpdateTypes": [
+                 "major"
+               ],
+               "dependencyDashboardApproval": true
+             }
+           ]
+         }
+ INFO: Config validated successfully against 1 file(s)

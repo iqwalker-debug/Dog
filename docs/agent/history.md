@@ -143,3 +143,8 @@ proof: proofs/genesis-tools.md
 What: /map/ no longer ships the 52 mp3 cues; build-time edits remove the Listen buttons and the tour's Listen step. /map/ went from 1.57 MB to 0.44 MB.
 Lessons: replacing `x.querySelector(...).onclick=` with a statement that starts with `(` needs a leading `;`, or JavaScript joins it to the line before (the globe broke until fixed). Each edit asserts its match count so a new pilot version fails the build instead of shipping sound.
 proof: proofs/genesis-tools.md
+
+## Genesis: CI on main • 2026-12-21
+What: genesis.yml runs on pushes to main (tests, build, secret scan; no deploy), and Renovate targets main.
+Lessons: a workflow limited to a pilot branch goes silent when the pilot merges. Update branch filters in the same PR as the merge.
+proof: proofs/genesis-main-branch.md
