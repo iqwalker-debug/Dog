@@ -7,7 +7,7 @@ They use the same `bookings.csv` as the payment reconciler (`www_reconcile.py`),
 |---|---|---|
 | `www_seats.py` | Seats Day Trip dogs in the 7-seat van with no incompatible pair. Exact search. Marks runs over 4 dogs: second handler required. | A date has NO SAFE PLAN |
 | `www_meet_greet.py` | Flags dogs with no passed Meet & Greet before their first service. | A dog is BLOCK or CHECK |
-| `www_boarding.py` | Flags nights over 4 dogs per handler (`--handlers N`; 8 max on normal nights, 12 max on 18 Dec 2026–3 Jan 2027) or with an incompatible pair. | A night is over its cap or unsafe |
+| `www_boarding.py` | Flags nights over 4 dogs per handler (`--handlers N`; 12 max on any night) or with an incompatible pair. | A night is over its cap or unsafe |
 | `www_money_week.py` | Stripe + Venmo money in for one week, by service, with reconcile gaps. | Gaps or a missing file |
 
 Exit code 0 = clean, 1 = items to review, 2 = an input file is wrong (nothing is guessed).
@@ -44,7 +44,7 @@ Dates are YYYY-MM-DD. A dog is matched by name or initials, not case-sensitive. 
 1. The seat planner never puts an incompatible pair in one run. A separate `verify()` check runs on every plan before it prints.
 2. If no safe plan seats every booked dog, it prints NO SAFE PLAN and exits 1. It shows the largest safe group as an option only. You decide who waits.
 3. The search is exact (backtracking over every grouping). The self-test compares it with brute force on 400 random cases.
-4. `--seats` cannot go above 7. One handler takes up to 4 van dogs. Boarding cap = 4 x handlers on duty (`--handlers`, default 1), at most 8 on a normal night. Holiday ceiling 12 (assumes 3 handlers).
+4. `--seats` cannot go above 7. One handler takes up to 4 van dogs. Boarding cap = 4 x handlers on duty (`--handlers`, default 1), at most 12 on any night (3 handlers). Holiday ceiling 12 (assumes 3 handlers).
 5. Every count says that Venmo-paid Day Trips can be missing from app bookings. Run the reconciler first. Use `--hold N` to keep seats for them.
 
 ## Privacy
