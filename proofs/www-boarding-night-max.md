@@ -1,6 +1,6 @@
-# Proof report: 8-dog ceiling on normal boarding nights
+# Proof report: 12-dog ceiling on every boarding night
 
-Commit: 4f1d5741f7b9f9be85f628f106e7f5ca988c0403
+Commit: bd3daca7d0f5bfe5e7bfbfda37521d421afa57a4
 Date: 2026-12-21
 Checked by: Claude (Opus 5.5), https://claude.ai/code/session_01RTjLHaZWfrwaFJrZNVmV9B
 
@@ -8,7 +8,7 @@ Checked by: Claude (Opus 5.5), https://claude.ai/code/session_01RTjLHaZWfrwaFJrZ
 | # | Claim | Status | Evidence | Notes |
 |---|-------|--------|----------|-------|
 | 1 | All self-tests and the unsafe-set test pass | PASS | proofs/www-boarding-night-max/check.log | `genesis/tools/check.sh` |
-| 2 | Normal night: 8 dogs with 4 handlers = full; 9 = over, "no handler count makes this safe" | PASS | proofs/www-boarding-night-max/check.log | www_boarding.py self-test |
+| 2 | Normal night: 12 dogs with 3 handlers = full; 13 with 4 handlers = over, "no handler count makes this safe" | PASS | proofs/www-boarding-night-max/check.log | www_boarding.py self-test |
 | 3 | Works on real exports | NOT_RUN | | no real files in this session |
 
 ## Skipped
