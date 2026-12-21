@@ -1,6 +1,6 @@
 PASS self-test: safe plan, unsafe set refused, 7-seat limit, hold, exact vs brute force (400 cases, incl. largest option), bad-input refusals
 PASS self-test: pass/fail/missing/booked/same-day/after-service cases, cancelled ignored, bad-input refusals
-PASS self-test: cap = per-handler x handlers (4 per handler), night ceiling 12 (normal and holiday), incompatible pairs, cancelled ignored, bad-input refusals
+PASS self-test: cap = per-handler x handlers (4 per handler), normal-night ceiling 8, holiday ceiling 12, incompatible pairs, cancelled ignored, bad-input refusals
 PASS self-test: by-service join, week window, refunds and money out, reconcile gaps, privacy, partial status, bad-file refusals
 PASS unsafe set refused: exit 1, NO SAFE PLAN, no two incompatible dogs in one run
 PASS all checks

@@ -1,6 +1,6 @@
 # Proof report: 8-dog ceiling on normal boarding nights
 
-Commit: 4f1d5741f7b9f9be85f628f106e7f5ca988c0403
+Commit: f05c9727c798f2e6ccd0fa47d999afac50f777d5
 Date: 2026-12-21
 Checked by: Claude (Opus 5.5), https://claude.ai/code/session_01RTjLHaZWfrwaFJrZNVmV9B
 
