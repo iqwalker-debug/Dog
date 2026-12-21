@@ -1,0 +1,9 @@
+commit f3d9da18160952d451553bd3e69cd42b94d40efe
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 1.91s
+exit 0
+
+10 done marker(s), 10 with valid proof, 0 without.
+exit 0

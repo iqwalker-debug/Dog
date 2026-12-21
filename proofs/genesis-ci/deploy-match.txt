@@ -1,0 +1,11 @@
+Deployed file SHA-1 (Vercel list_deployment_files, dpl_6mEwX2eZu1aJrJwjxb6v67Q4ui9q) vs local build of f6c7a24:
+734e616b31e27c250f4abd5bd0542f58c3fa421e  api/workspace.mjs
+eb6f086c7705c8b865a9a5153f70f5109e34a98e  app.js
+9ec5ca40d72656d0dd07421bb19c63730e367bb5  audit.html
+ebee853b38697a8aad25277a429bb4034b126846  index.html
+3f1731e33dd7248af255d9da8b841dfb1822b403  package.json
+37ecc308679b84ae6389bbf39cafc59d53ec7df1  rules.mjs
+642cd57d85eb1d7736665b3a87d005cdd984dc0d  team.js
+234ed66f79198700e3048494f0fdcc08e5efdcbb  vault.js
+1d4fc666c89761c6999e11a680724b05a7cc6c8d  vercel.json
+Vercel uids: 734e616b api/workspace.mjs, eb6f086c app.js, 9ec5ca40 audit.html, ebee853b index.html, 3f1731e3 package.json, 37ecc308 rules.mjs, 642cd57d team.js, 234ed66f vault.js, 1d4fc666 vercel.json

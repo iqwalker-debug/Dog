@@ -1,0 +1,5 @@
+Long tasks, Chromium, DevTools 4x CPU throttle, 412x823 @1.75x, 8 s
+current long tasks 2 max 61 ms, blocking sum 20 ms over 8 s
+old.html long tasks 87 max 125 ms, blocking sum 3680 ms over 8 s
+current long tasks 2 max 59 ms, blocking sum 13 ms over 8 s
+old.html long tasks 84 max 168 ms, blocking sum 3808 ms over 8 s

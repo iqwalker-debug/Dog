@@ -1,0 +1,14 @@
+Before fix (f6c7a24 workspace.mjs):
+state bytes 1513033 owner revoke -> 413 { error: 'Pilot capacity reached' }
+After fix (f3d9da18160952d451553bd3e69cd42b94d40efe):
+state bytes 123062 owner revoke -> 200 { revision: 6 }
+script:
+import {createHash,randomBytes} from 'node:crypto'
+import {createHandler} from '/tmp/genesis-deployment/api/workspace.mjs'
+const fp=k=>createHash('sha256').update(k).digest('hex'),owner=randomBytes(32).toString('hex')
+const hist=Array.from({length:12300},(_,i)=>({at:new Date().toISOString(),device:fp(String(i)),scopes:[1]}))
+let snap={data:{revision:5,devices:{[fp('emp')]:[1]},workspaces:[[],[],[]],history:hist},etag:'e'}
+const store={read:async()=>structuredClone(snap),write:async(d)=>{snap={data:d,etag:'e2'}}}
+const fn=createHandler(store,fp(owner));let status,body
+await fn({method:'POST',headers:{'content-type':'application/json','x-genesis-device':owner},body:{op:'grant',device:fp('emp'),scopes:[],revision:5}},{setHeader(){},status(n){status=n;return this},json(o){body=o}})
+console.log('state bytes',Buffer.byteLength(JSON.stringify(snap.data)),'owner revoke ->',status,body)

@@ -1,0 +1,53 @@
+== Guard (PreToolUse) tests
+exit 2 genesis/SPEC.md | Blocked by .claude/hooks/guard.sh: genesis/SPEC.md is owned by Ian. Propose the change in PROGRESS.md or in your reply.
+exit 2 .env | Blocked by .claude/hooks/guard.sh: .env is fenced. Use the Vercel or GitHub secret store, never a file.
+exit 2 genesis/.env.local | Blocked by .claude/hooks/guard.sh: .env.local is fenced. Use the Vercel or GitHub secret store, never a file.
+exit 2 secrets/key.txt | Blocked by .claude/hooks/guard.sh: Files under secrets/ are fenced. Secrets never go in Git.
+exit 0 genesis/RULES.md | 
+exit 0 genesis/public/app.js | 
+
+== SessionStart output (first 6 lines)
+===== genesis/RULES.md (loaded by .claude/hooks/session-start.sh; applies to work in genesis/) =====
+# Genesis standing rules (Ian, 12 Dec 2026)
+
+1. CI is the only staging deployer. Deploy with the genesis workflow, never by hand or with a pasted token.
+2. No production publish, promote or alias change without Ian's explicit yes.
+3. No secrets in Git, notes or logs. No .env files. Secrets live in Vercel or GitHub secret stores.
+
+== Stop gate: deliberate failing test (one assertion broken in a temp edit of verify.mjs)
+ genesis/CLAUDE.md         | 57 +++++++++++++++++++++++++----------------------
+ genesis/vercel/verify.mjs |  4 ++--
+ 2 files changed, 32 insertions(+), 29 deletions(-)
+-- round 1
+exit 2
+Stop gate: genesis/test.sh failed (round 1 of 3). Fix this before you finish.
+Last 40 lines:
+PASS split, missing, off-app conflict, refunded, duplicate, unknown
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  actual: 403,
+-- round 2
+exit 2
+Stop gate: genesis/test.sh failed (round 2 of 3). Fix this before you finish.
+Last 40 lines:
+PASS split, missing, off-app conflict, refunded, duplicate, unknown
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  actual: 403,
+-- round 3
+exit 2
+Stop gate: genesis/test.sh failed (round 3 of 3). Fix this before you finish.
+Last 40 lines:
+PASS split, missing, off-app conflict, refunded, duplicate, unknown
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  actual: 403,
+-- round 4
+exit 0
+{
+  "systemMessage": "Stop gate: genesis/test.sh still fails after 3 rounds. Stopping so a human decides."
+}
+
+== Stop gate: test fixed, Genesis files changed
+exit 0 stderr-lines 0
+
+== Live check in the session that wrote these files: an Edit to genesis/SPEC.md was NOT blocked.
+Reason: Claude Code reads project hooks when a session starts. This session started before the hooks existed.
+The edit was reverted at once. A fresh session is needed for a live test (not run: it spends API credit).

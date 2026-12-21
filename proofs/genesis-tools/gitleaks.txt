@@ -1,0 +1,8 @@
+3:29AM INF 99 commits scanned.
+3:29AM INF scanned ~6475513 bytes (6.48 MB) in 2.77s
+3:29AM INF no leaks found
+exit 0
+--- planted fake keys in a temp dir (expect leaks found, exit 1):
+3:29AM INF scanned ~45 bytes (45 bytes) in 2.4ms
+3:29AM WRN leaks found: 1
+exit 1

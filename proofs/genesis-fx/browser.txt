@@ -1,0 +1,5 @@
+commit 2ce0a54f0814140e83ba5ecd674611830936a4ce (API 404s expected: static server has no /api)
+phone | width 390 | pressed matrix(1, 0, 0, 1, 0, 1) | tiles [ '0', '0', '0/30' ] | errors []
+desktop | width 1280 | pressed matrix(1, 0, 0, 1, 0, 1) | tiles [ '0', '0', '0/30' ] | errors []
+phone-reduced | width 390 | pressed none | tiles [ '0', '0', '0/30' ] | errors []
+PASS

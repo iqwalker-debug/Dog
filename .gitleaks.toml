@@ -1,0 +1,8 @@
+# Secret scan settings (gitleaks). Default rules, plus one reviewed false positive.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Game save-slot name in localStorage (old Pawbound commits), not a secret"
+regexTarget = "match"
+regexes = ["SAVE_KEY = 'pawbound(3d)?-save-v[0-9]+'"]

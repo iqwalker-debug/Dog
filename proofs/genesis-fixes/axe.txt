@@ -1,0 +1,10 @@
+== team sign-in: violations 0, passes 22
+== local sign-in: violations 0, passes 22
+== business overview: violations 0, passes 23
+== overview with sample: violations 0, passes 23
+== page Goals: violations 0, passes 25
+== page Finance: violations 0, passes 25
+== page 30-day pilot: violations 0, passes 24
+== page HR reconciliation: violations 0, passes 24
+== audit.html: violations 0, passes 23
+== keyboard tab order: BUTTON[focus visible] > teamLane[focus visible] > remember[focus visible] > usePass[focus visible] > SUMMARY[focus visible] > SUMMARY[focus visible] > SUMMARY[focus visible] > toggleLocal[focus visible]

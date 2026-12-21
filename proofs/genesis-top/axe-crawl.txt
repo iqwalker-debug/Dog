@@ -1,0 +1,6 @@
+before 320 px: screens 48 axe violations 0 sideways scroll 0 targets under 24px 5 page errors 0
+before 390 px: screens 48 axe violations 0 sideways scroll 0 targets under 24px 50 page errors 0
+before 1280 px: screens 48 axe violations 0 sideways scroll 0 targets under 24px 50 page errors 0
+after 320 px: screens 48 axe violations 0 sideways scroll 0 targets under 24px 0 page errors 0
+after 390 px: screens 48 axe violations 0 sideways scroll 0 targets under 24px 0 page errors 0
+after 1280 px: screens 48 axe violations 0 sideways scroll 0 targets under 24px 0 page errors 0

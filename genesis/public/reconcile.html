@@ -1,0 +1,26 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Payment reconcile | Venmo, Stripe and bookings</title><link rel=icon href="favicon.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#182a41;font:15px/1.5 system-ui}main,nav{max-width:1050px;margin:auto;padding:20px 4%}header{background:#12263d;color:white}nav,.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}nav b{font-size:20px}nav span{color:#8ce3c9}small,nav span,.tag{font:600 12px/1.6 system-ui;letter-spacing:.06em;text-transform:uppercase}h1{font:normal 40px Georgia;margin:12px 0}h2{font-size:20px;margin:6px 0}p{margin:6px 0 12px;color:#465d74}button,a{display:inline-block;padding:10px 14px;background:white;border:1px solid #c9d4df;border-radius:8px;font:600 14px system-ui;color:#163653;cursor:pointer;text-decoration:none}button:hover,.primary{background:#116758;color:white}details,article,section{background:white;border:1px solid #dce2e9;border-radius:14px;padding:18px;margin:14px 0;overflow-wrap:anywhere}summary{cursor:pointer;font-weight:650}section{background:#e0f4eb;border-color:#c1e7d3}section.hold{background:#fff1d7;border-color:#f1d19f}.hold h2,.warn{color:#944200}.stats,.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.grid{grid-template-columns:1fr 1fr}.stats div{padding:12px;border:1px solid #dae3ed;border-radius:12px;background:white}strong{display:block;font-size:28px}.line{padding:12px 0;border-top:1px solid #dae3ed}input,textarea{max-width:100%;display:block;margin:6px 0}textarea{width:100%;font:inherit;border:1px solid #b9c8d4;border-radius:6px;padding:8px}label{font-weight:600}#error{color:#982c20}#links a{margin:4px}article{border-left:4px solid #e9a03d}footer{font-size:13px;color:#445975}pre{white-space:pre-wrap;font-size:13px} [hidden]{display:none!important}
+@media(max-width:600px){.grid{grid-template-columns:1fr}.stats{gap:6px}.stats div{padding:8px;font-size:12px}strong{font-size:24px}h1{font-size:32px}main{padding:12px}button{padding:9px 10px}article,section,details{padding:13px}}
+@media print{button,details,#controls,#edit,nav{display:none}body{background:white}article,.line{break-inside:avoid}main{padding:0}#notes{white-space:pre-wrap}}
+</style>
+<link rel=stylesheet href="theme.css"><body class=audit><header><nav><b>◈ &nbsp; Payment reconcile</b><span>Files stay on this device &nbsp; / &nbsp; v1.0</span></nav></header>
+<main><a href="index.html">← Workspace</a><div id=controls class=bar><button id=demo>Try sample</button><button id=clear>Clear</button></div>
+<h1>Venmo, Stripe and bookings</h1>
+<p>Find Venmo-paid Day Trips that are missing from bookings, payments with no booking, and dates over the 7-seat van.</p>
+<details id=setup open><summary>Choose files</summary>
+<p>The files are read in this browser. Nothing is uploaded or saved. Payer names and emails are never read.</p>
+<div class=grid><label>1 &nbsp; Bookings CSV (<code>id,date,service,status</code>, optional <code>amount</code>)<input id=b type=file accept=".csv,text/csv"></label>
+<label>2 &nbsp; Venmo statement CSV, as downloaded<input id=v type=file accept=".csv,text/csv"></label>
+<label>3 &nbsp; Stripe payments export (optional)<input id=s type=file accept=".csv,text/csv"></label></div>
+<p>Do not open and re-save the Venmo file in a spreadsheet first. Maximum 5 MB per file.</p>
+<button class=primary id=run>Run reconcile</button></details>
+<div id=error role=alert></div>
+<div id=report hidden><div class=bar><small id=origin></small><div><a id=dlsum>Summary</a> <a id=dlv>Venmo links</a> <a id=dls>Stripe links</a></div></div>
+<section id=gate aria-live=polite><h2 id=status></h2><div id=scope></div></section>
+<div class=stats><div>Venmo-only Day Trips<strong id=missing></strong></div><div>Over the van<strong id=over></strong></div><div>Items to review<strong id=total></strong></div></div>
+<h2>Open items</h2><div id=cards></div>
+<details><summary>Day Trip dogs per date</summary><div id=seats></div></details></div>
+<footer>Covers only the rows in these files. It cannot see cash, other apps, or an export that stops early. A link by date is a guess; confirm it. A difference is not a debt.</footer>
+<script src=reconcile.js></script><script src=reconcile-page.js></script></main></html>

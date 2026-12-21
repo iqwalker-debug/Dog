@@ -33,7 +33,7 @@ async function unlock(e){
   secret=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},raw,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
   if(blob){
    let plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(blob.iv),additionalData:encode.encode(slot())},secret,new Uint8Array(blob.cipher))
-   db=stored=validate(JSON.parse(new TextDecoder().decode(plain)))
+   const saved=JSON.parse(new TextDecoder().decode(plain));db=stored=validate(saved,saved)
    requireScope(db)
   }else await persist([])
   $('pass').value=$('repeat').value=''

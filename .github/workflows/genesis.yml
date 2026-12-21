@@ -1,0 +1,84 @@
+name: genesis
+# Tests the Genesis business pilot and the game build. Deploys only to the Vercel
+# "staging" environment. Production deploys stay manual and need Ian's approval.
+on:
+  push:
+    branches: [genesis/audit-pilot]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: genesis-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install python-flint==0.9.0
+      - name: Verify all registered numerical claims with Lean and Arb
+        run: |
+          curl -fsSL https://github.com/leanprover/lean4/releases/download/v4.12.0/lean-4.12.0-linux.tar.zst -o /tmp/lean.tar.zst
+          echo "2659fc3bfb3955c118e727346c4d894799c69cfbbc2238f6d625fd4f5ad2d929  /tmp/lean.tar.zst" | sha256sum -c -
+          tar --zstd -xf /tmp/lean.tar.zst -C /tmp
+          PATH="/tmp/lean-4.12.0-linux/bin:$PATH" python genesis/math/verify.py
+          python genesis/math/pilot.py
+      - run: genesis/test.sh
+  game:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # proof_check.py checks that proof commits exist
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build
+      - run: python3 tools/proof_check.py
+  secrets:
+    # Secret scan of the full history with gitleaks (settings in .gitleaks.toml).
+    # Built from the Go module proxy; go.sum and the checksum database verify the source.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+      - run: go install github.com/zricethezav/gitleaks/v8@v8.30.1
+      - run: ~/go/bin/gitleaks git --redact --no-banner --log-opts="--all" -c .gitleaks.toml .
+  staging:
+    needs: [test, game, secrets]
+    # Push to genesis/audit-pilot, or a manual run from any branch (to stage a PR before merge).
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/genesis/audit-pilot')
+    runs-on: ubuntu-latest
+    environment: genesis-staging
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Stop if the deploy token is missing
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: test -n "$VERCEL_TOKEN" || { echo "::error::Add the VERCEL_TOKEN secret to the genesis-staging environment"; exit 1; }
+      - run: node genesis/vercel/build.mjs
+      - name: Deploy to staging only
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: >-
+          npx -y vercel@69.1.0 deploy /tmp/genesis-deployment
+          --environment staging
+          --project prj_zmCxgGvfdZd4ATw94zS0m4zBw7YT
+          --scope iqwalker-5660s-projects
+          --meta gitSha=${{ github.sha }}
+          --yes --token "$VERCEL_TOKEN"

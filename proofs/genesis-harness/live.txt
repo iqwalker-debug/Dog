@@ -1,0 +1,18 @@
+Live harness test, 12 Dec 2026 ~23:20 UTC (Ian: "Do it")
+
+1. Guard in this running cloud session: Edit to genesis/SPEC.md NOT blocked (second try). Reverted at once.
+2. Fresh child session: `claude -p ... --model haiku --max-turns 3` in /home/user/Dog.
+   - Debug log: project settings WERE read: "Adding 12 deny rule(s) to destination 'projectSettings'" and "Adding 1 ask rule(s) ... Bash(git push:*)".
+   - Project hooks were NOT registered: "Registered 9 hooks from 51 plugins"; only plugin SessionStart hooks ran
+     (cargo, megapowers, superpowers, solofounder, unreal, agent-protocols). No session-start.sh, guard.sh or stop-gate.sh entry.
+   - Log line: "Hosted session with no workspace trust". Likely cause (not confirmed): this hosted container runs
+     project hooks only for a trusted workspace.
+   - The child could not call a model: "Authentication error · Claude Code isn't signed in inside this container".
+     So the SessionStart, guard and stop-gate checks could not run live here. 0 API spend.
+3. Verifier subagent (Agent tool, model haiku, one run): the agent type loaded live from .claude/agents/verifier.md.
+   VERDICT: PASS
+   - bash genesis/test.sh: exit 0
+   - python3 tools/proof_check.py: exit 0
+   - revoke fix present at genesis/vercel/api/workspace.mjs:101
+   - git diff --stat 611cba6 316ba46 -- genesis/public genesis/vercel: empty (no app code changed)
+   - python3 -m json.tool .claude/settings.json: exit 0

@@ -24,3 +24,34 @@ assert.equal((await call(recovery)).status,403)
 assert.equal((await call({op:'auth.logout'},next)).status,200)
 assert.equal((await call({op:'read'},next)).status,401)
 console.log('PASS expired setup, wrong origin, unauthorized enrollment, single-use setup and recovery, session revocation, logout')
+// The delivery transport is replaced. No real recipient or credential is used.
+process.env.GENESIS_OWNER_EMAIL='owner@example.invalid'
+process.env.GENESIS_FROM='sender@example.invalid'
+process.env.RESEND_API_KEY='fictional'
+let mailed
+globalThis.fetch=async(url,opts)=>{
+ assert.equal(url,'https://api.resend.com/emails')
+ const message=JSON.parse(opts.body)
+ assert.deepEqual(message.to,['owner@example.invalid'])
+ mailed=message.text.split('\n').at(-1)
+ return {ok:true}
+}
+assert.equal((await call({op:'auth.email'})).status,200)
+assert.equal((await call({op:'auth.email'})).status,429)
+assert.ok(mailed&&mailed.length===32)
+const {createHandler}=await import('/tmp/genesis-deployment/api/workspace.mjs')
+let cookie
+const server=createHandler({read:async()=>({data:{revision:0,workspaces:[[]]}})},owner,auth)
+async function post(body,session){
+ let status,result
+ await server({body,method:'POST',headers:{host:'test.invalid',origin,'content-type':'application/json','x-genesis-session':session,cookie:cookie?.split(';')[0]}},{status(n){status=n;return this},json(o){result=o},setHeader(k,v){if(k==='Set-Cookie')cookie=v}})
+ return {status,result}
+}
+assert.equal((await post({op:'auth.code',code:mailed,remember:true})).result.session,'cookie')
+assert.match(cookie,/Secure; HttpOnly; SameSite=Strict; Path=\/; Max-Age=600/)
+assert.equal((await post({op:'read',lane:0},'cookie')).result.admin,true)
+assert.equal((await post({op:'auth.code',code:mailed})).status,403)
+assert.equal((await post({op:'auth.logout'},'cookie')).status,200)
+assert.match(cookie,/Max-Age=0/)
+assert.equal((await post({op:'read',lane:0},'cookie')).status,401)
+console.log('PASS simulated email request, cooldown, redemption, replay, cookie resume and explicit lock')
