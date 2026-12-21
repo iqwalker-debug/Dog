@@ -49,7 +49,7 @@ function researchCard(entry){
  '<p><b>Test design</b> · '+esc(guides[p.industry][4])+'</p>'+
  (r?'<div class=reading><b>Actual minus forecast</b> '+decimal(delta)+'<br><b>Change from baseline</b> '+decimal(change)+'<p>'+esc(r.evidence)+' · '+r.date+' · '+esc(r.guard)+'</p><p>'+esc(r.lesson)+'</p><strong>'+esc(r.decision)+'</strong> · Recorded decision only. A result does not prove causation.</div>':'')+
  (gaps.length?'<div class=flag>'+gaps.map(esc).join('<br>')+'</div>':'')+
- '<details><summary>Evidence · '+sources.length+'</summary>'+sources.map(s=>'<section class=row><b>'+sourceLink(s.url,s.title)+'</b><p>'+esc(s.kind)+' · '+s.date+' through '+s.expires+' · '+s.position+'</p><p>'+esc(s.finding)+' · '+esc(s.url)+'</p></section>').join('')+'</details>'+
+ '<details><summary>Evidence · '+sources.length+'</summary>'+sources.map(s=>'<section class=row><b>'+sourceLink(s.url,s.title)+'</b><p>'+esc(s.kind)+' · '+esc(s.date)+' through '+esc(s.expires)+' · '+esc(s.position)+'</p><p>'+esc(s.finding)+' · '+esc(s.url)+'</p></section>').join('')+'</details>'+
  (r?'':action('Sources','Add evidence')+' '+action('Outcomes','Log result')+' '+action('search','Research sources'))+' '+action('print','Print brief')+'</article>'
 }
 function weeklyResearch(entries){

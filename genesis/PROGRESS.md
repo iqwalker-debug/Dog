@@ -13,6 +13,7 @@ Newest first. One dated line per change. Evidence lives in proofs/ and genesis/A
 - Venmo reconciler: tested on synthetic files only. Needs one real Venmo statement export to confirm the column names.
 
 ## Log
+- 2026-12-21: Merged main (PR 21 + WWW ops tools) into PR 18; PR 18 now targets main. Review fixes on ChatGPT commits: research evidence fields escaped (research.js:52), header CSP frame-ancestors 'self'. test.sh 84 PASS. proof: proofs/genesis-tools.md
 - 2026-12-13: Sound cut from /map/ (Ian): no mp3 cues deployed, Listen buttons and the Listen tour step removed. /map/ 1,567,048 -> 435,384 bytes; site 1,878,041 -> 711,191 bytes. Cues stay in reference/ for ChatGPT's pilot checks. proof: proofs/genesis-tools.md
 - 2026-12-13: Cleanup: removed a committed .pyc (30.7 KB) and one unused variable; .gitignore __pycache__. genesis/ 406,231 -> 375,521 bytes. Open: /map/ is 1.57 MB of the 1.88 MB deploy (a second copy of the app code plus 1.3 MB of audio cues). proof: proofs/genesis-tools.md
 - 2026-12-13: Payment reconciler: stand-alone reconcile.html + portable www_reconcile.py (same rules, parity test), market check in reconcile/MARKET.md. proof: proofs/genesis-tools.md

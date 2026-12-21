@@ -20,6 +20,7 @@ Checked by: Claude (claude-opus-5-5), https://claude.ai/code/session_01RTjLHcCon
 | 9 | Sentry receives a real event from staging | NOT_RUN | | Ian has not created a DSN |
 | 10 | Venmo reconciler reads Ian's real Venmo export | NOT_RUN | | no real export; column names taken from Venmo's statement CSV layout |
 | 11 | Renovate opens PRs | NOT_RUN | | needs the Renovate GitHub App and renovate.json on main |
+| 12 | Main merged in; research fields escaped; frame-ancestors 'self'; tests pass | PASS | proofs/genesis-tools/tests-2026-12-21.txt | |
 
 ## Skipped
 - Safari/iPhone run of the audit page: no WebKit in the container.
