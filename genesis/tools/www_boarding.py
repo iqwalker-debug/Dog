@@ -23,6 +23,7 @@ PER_HANDLER = 4  # dogs per handler: Ian confirmed 4 (13 Dec 2026)
 HOLIDAY_START = '2026-12-18'
 HOLIDAY_END = '2027-01-03'
 HOLIDAY_CAP = 12
+NIGHT_MAX = 8  # outside the holiday window: 8 max (2 handlers), per crew records of Ian's card, Dec 2026
 BOARD = re.compile(r'board', re.I)
 VENMO_NOTE = ('Counts use app bookings only. A stay paid by Venmo and not booked in the app is not counted. '
               'Run www_reconcile.py and add any missing stay first.')
@@ -64,7 +65,7 @@ def is_holiday(night):
 
 def night_cap(night, handlers=1):
     cap = PER_HANDLER * handlers
-    return min(cap, HOLIDAY_CAP) if is_holiday(night) else cap
+    return min(cap, HOLIDAY_CAP) if is_holiday(night) else min(cap, NIGHT_MAX)
 
 
 def read_nights(text):
@@ -132,10 +133,11 @@ def check(nights, pairs, handlers=1):
             if frozenset((key(x), key(y))) in pairs:
                 flags.append(('incompatible', night, f'{x} ({bx}) and {y} ({by}) are incompatible and both board this night.'))
         if len(dogs) > cap:
-            label = f'limit for {handlers} handler(s)' + (f' (holiday ceiling {HOLIDAY_CAP})' if is_holiday(night) else '')
+            label = f'limit for {handlers} handler(s)' + (f' (holiday ceiling {HOLIDAY_CAP})' if is_holiday(night) else f' (normal-night ceiling {NIGHT_MAX})')
             need = -(-len(dogs) // PER_HANDLER)
-            fix = (f' Needs {need} handlers at {PER_HANDLER} each.' if len(dogs) <= HOLIDAY_CAP or not is_holiday(night)
-                   else ' Over the holiday ceiling: no handler count makes this safe.')
+            ceiling = HOLIDAY_CAP if is_holiday(night) else NIGHT_MAX
+            fix = (f' Needs {need} handlers at {PER_HANDLER} each.' if len(dogs) <= ceiling
+                   else ' Over the night ceiling: no handler count makes this safe.')
             flags.append(('over', night, f'{len(dogs)} dogs, over the {label} of {cap}: ' + ', '.join(d for d, _ in dogs) + '.' + fix))
         elif len(dogs) == cap:
             flags.append(('full', night, f'Full ({cap}/{cap}). Accept no more stays for this night.'))
@@ -148,7 +150,7 @@ def summary(nights, flags, handlers=1):
     out = [f'# WWW boarding capacity check ({VERSION})', '',
            f'Status: {"HOLD - review the nights below before you confirm anyone" if bad else "No night over the limit or with an incompatible pair"}',
            f'Nights with boarding: {len(nights)}. Handlers on duty: {handlers}. Dogs per handler: {PER_HANDLER}'
-           + f'. Cap: {PER_HANDLER * handlers} a night; holiday ceiling {HOLIDAY_CAP} ({HOLIDAY_START} to {HOLIDAY_END}; 12 assumes 3 handlers).',
+           + f'. Cap: {PER_HANDLER * handlers} a night; most {NIGHT_MAX} on a normal night; holiday ceiling {HOLIDAY_CAP} ({HOLIDAY_START} to {HOLIDAY_END}; 12 assumes 3 handlers).',
            f'Flag: {VENMO_NOTE}',
            'Limits: uses only the conflicts file. A pair that is not in the file is treated as compatible.', '']
     for kind, title in (
@@ -184,8 +186,10 @@ def self_test():
     assert kinds(check(nb(12, '2026-12-25'), none, handlers=3)) == ['full']
     assert kinds(check(nb(9, '2026-12-25'), none, handlers=2)) == ['over']
     assert kinds(check(nb(13, '2026-12-25'), none, handlers=4)) == ['over']
-    # Outside the holiday, 4 handlers allow 16 (no ceiling).
-    assert kinds(check(nb(16, '2026-12-10'), none, handlers=4)) == ['full']
+    # Outside the holiday, the ceiling is 8 whatever the handler count.
+    assert kinds(check(nb(8, '2026-12-10'), none, handlers=4)) == ['full']
+    f9 = check(nb(9, '2026-12-10'), none, handlers=4)
+    assert kinds(f9) == ['over'] and 'no handler count' in f9[0][2], f9
 
     # 3. Incompatible pair still flagged regardless of cap; cancelled & non-boarding ignored.
     b = ('id,date,end_date,service,status,dog\n'
@@ -208,7 +212,7 @@ def self_test():
             raise AssertionError('accepted bad input: ' + msg)
         except InputError as e:
             assert msg in str(e), (msg, e)
-    print('PASS self-test: cap = per-handler x handlers (4 per handler), holiday ceiling 12, incompatible pairs, cancelled ignored, bad-input refusals')
+    print('PASS self-test: cap = per-handler x handlers (4 per handler), normal-night ceiling 8, holiday ceiling 12, incompatible pairs, cancelled ignored, bad-input refusals')
 
 
 def main(argv=None):
