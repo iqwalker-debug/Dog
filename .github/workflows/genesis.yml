@@ -3,7 +3,7 @@ name: genesis
 # "staging" environment. Production deploys stay manual and need Ian's approval.
 on:
   push:
-    branches: [genesis/audit-pilot]
+    branches: [main, genesis/audit-pilot]
   pull_request:
   workflow_dispatch:
 permissions:

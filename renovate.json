@@ -3,7 +3,7 @@
   "extends": ["config:recommended"],
   "description": "Genesis only. The dog game's packages are left alone. No automerge: Ian approves each PR.",
   "includePaths": ["genesis/**", ".github/workflows/**"],
-  "baseBranchPatterns": ["genesis/audit-pilot"],
+  "baseBranchPatterns": ["main"],
   "timezone": "America/Chicago",
   "schedule": ["before 6am on monday"],
   "prConcurrentLimit": 3,

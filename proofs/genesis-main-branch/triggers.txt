@@ -1,0 +1,3 @@
+push branches: ['main', 'genesis/audit-pilot']
+staging if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/genesis/audit-pilot')
+renovate base: ['main']
