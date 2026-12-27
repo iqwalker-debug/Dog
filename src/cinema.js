@@ -6,9 +6,10 @@ import { Pass, FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
 export const CINEMA = typeof location !== 'undefined' && new URLSearchParams(location.search).get('look') !== 'paint';
 export const SUMMER = CINEMA && new URLSearchParams(location.search).get('look') === 'summer'; // bright midday anime summer, on trial
 export const LENS = 50; // degrees tall: a longer lens than the watercolor's 70, so the dogs fill more of the frame
-export const SUN = { offset: [-15, 15, -30], color: '#ffc98a', power: 3.6 }; // offset = toward the sun, ahead and left of the start view
+export const SUN = SUMMER ? { offset: [12.17, 32.68, -48.82], color: '#fff4e2', power: 4.1 } // 60 m out at azimuth 14, elevation 33 degrees
+  : { offset: [-15, 15, -30], color: '#ffc98a', power: 3.6 }; // offset = toward the sun, ahead and left of the start view
 
-if (CINEMA) THREE.ShaderChunk.lights_fragment_end += /* glsl */`
+if (CINEMA && !SUMMER) THREE.ShaderChunk.lights_fragment_end += /* glsl */`
   { float rim = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0) * saturate(normal.y*0.7 + 0.45); // low sun catches every outline
     reflectedLight.directDiffuse += diffuseColor.rgb * rim * vec3(2.4,1.7,0.95); }`;
 
@@ -34,16 +35,17 @@ const FINAL = /* glsl */`
     float n = float((R+1)*(R+1)), W = 0.; vec3 o = vec3(0);
     for(int k=0;k<4;k++){ vec3 a=m[k]/n, v=abs(s[k]/n-a*a); float w=1./(1e-5+pow(v.r+v.g+v.b,2.)); o+=a*w; W+=w; }
     return o/W; }
-  float spark(vec2 uv){ return step(.90, luma(texture2D(tDiffuse, uv).rgb)) * step(.55, hash(floor(uv*resolution/resolution.y*270.))) * step(Z(uv), 60.); }
+  float spark(vec2 uv){ if (hash(floor(uv*resolution/resolution.y*270.)) < .55 || luma(texture2D(tDiffuse, uv).rgb) < .90) return 0.; return step(Z(uv), 60.); } // cheapest test first
   float stars(vec2 px){ float g=0.; for(int k=1;k<=10;k++){ float f=float(k)*2.4, a=1.-float(k)/11.; g+=(spark(vUv+vec2(f*px.x,0))+spark(vUv-vec2(f*px.x,0))+spark(vUv+vec2(0,f*px.y))+spark(vUv-vec2(0,f*px.y)))*a*a; } return min(g*.09,1.); }
   void main(){
     float page = resolution.y/1080.; vec2 px = pow(page,.6)/resolution, pos = vUv*resolution/page;
     float z = mix(Z(vUv), 1., flat_), sky = step(399., z);
     vec3 soft = paint(vUv, px*.7), col = texture2D(tDiffuse, vUv).rgb; col = mix(soft, col, .35);
     // soft distance: focus on the dogs, the far bank melts a little
-    float blur = smoothstep(22., 120., z)*(1.-sky)*2.6; vec3 acc = col; float W = 1.;
+    float blur = smoothstep(22., 120., z)*(1.-sky)*2.6;
+    if (blur > 0.) { vec3 acc = col; float W = 1.;
     for(int k=0;k<14;k++){ float a=float(k)*2.4, r=sqrt(float(k)+.5)*blur; vec2 q=vUv+vec2(cos(a),sin(a))*r*px; float ok=step(20.,Z(q)); acc+=texture2D(tDiffuse,q).rgb*ok; W+=ok; }
-    col = mix(col, acc/W, smoothstep(0.,1.,blur));
+    col = mix(col, acc/W, smoothstep(0.,1.,blur)); }
     vec4 g = texture2D(tGlow, vUv);
     vec3 gold = vec3(1.,.70,.38); vec2 asp = vec2(resolution.x/resolution.y, 1.); float ds = length((vUv-sunUv)*asp);
     vec3 air = mix(vec3(.50,.60,.74), gold, exp(-1.6*ds)*sunOn);
@@ -52,7 +54,7 @@ const FINAL = /* glsl */`
     col = 1.-(1.-clamp(col,0.,1.))*(1.-min(g.rgb*.32,1.));
     col += gold*g.a*.34*sunOn*(1.-.8*sky);                                        // sun shafts
     col += gold*sunOn*(.34*exp(-7.*ds*ds) + .5*exp(-90.*ds*ds));
-    col += vec3(1.,.90,.68)*stars(px*1.2)*step(h - mistY,.1);
+    if (h - mistY <= .1) col += vec3(1.,.90,.68)*stars(px*1.2);
     float l = luma(col); col = mix(vec3(l), col, .92);
     col *= mix(vec3(.86,.98,1.14), vec3(1.05,1.0,.92), smoothstep(.10,.60,l));   // cool shade, gold light
     col = clamp(col,0.,1.); col = mix(col, col*col*(3.-2.*col), .55);
@@ -69,6 +71,55 @@ const BRIGHT = /* glsl */`${DEPTH} uniform vec2 sunUv; uniform float cut;
 const BLUR = /* glsl */`uniform sampler2D tDiffuse; uniform vec2 dir; varying vec2 vUv;
   void main(){ vec4 s = vec4(0); float W = 0.; for(int k=-6;k<=6;k++){ float w = exp(-float(k*k)/14.); s += texture2D(tDiffuse, vUv+dir*float(k))*w; W += w; } gl_FragColor = s/W; }`;
 
+// ---- summer: a crisp midday page. No paint, no mist, no distance blur; clean edges, clean color, a star with lens ghosts. ----
+const SUMMER_VERT = /* glsl */`uniform sampler2D tDepth; uniform vec2 sunUv, resolution; uniform float sunOn, flat_; varying vec2 vUv; varying float vSun;
+  void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); // how much of the sun is clear: a ring of depth taps, once per corner
+    vec2 c = clamp(sunUv, .01, .99), off = max(abs(sunUv-.5)-.5, 0.); float open = 0.;
+    for(int k=0;k<12;k++){ float a = float(k)*2.4, r = .004*sqrt(float(k)); open += step(.99999, texture2D(tDepth, clamp(c + vec2(cos(a)*resolution.y/resolution.x, sin(a))*r, .005, .995)).r); }
+    vSun = sunOn*(1.-flat_)*open/12.*smoothstep(.75, .0, length(off)); }`;
+const SUMMER_FINAL = /* glsl */`
+  uniform sampler2D tGlow; ${DEPTH}
+  vec3 T(vec2 uv){ return texture2D(tDiffuse, uv).rgb; }
+  vec3 smoothEdge(vec2 uv, vec2 px){ // FXAA: the scene has no multisampling, and the paint filter that hid the stairs is gone
+    vec3 m = T(uv); float a = luma(T(uv-px)), b = luma(T(uv+vec2(px.x,-px.y))), c = luma(T(uv+vec2(-px.x,px.y))), d = luma(T(uv+px)), l = luma(m), lo = min(l, min(min(a,b), min(c,d))), hi = max(l, max(max(a,b), max(c,d)));
+    if (hi-lo < max(.04, hi*.10)) return m*(1. + (l - (a+b+c+d)*.25)*.5); // flat enough: sharpen instead
+    vec2 dir = vec2(c+d-a-b, a+c-b-d); dir = clamp(dir/(min(abs(dir.x),abs(dir.y)) + max((a+b+c+d)*.03125, .008)), -6., 6.)*px;
+    vec3 A = .5*(T(uv-dir/6.)+T(uv+dir/6.)), B = A*.5 + .25*(T(uv-dir*.5)+T(uv+dir*.5)); float lb = luma(B); return lb < lo || lb > hi ? A : B; }
+  void main(){
+    vec2 px = 1./resolution, w = px*max(resolution.y/1080., 1.);
+    vec3 col = smoothEdge(vUv, px); float z = mix(Z(vUv), 400., flat_);
+    if (z < 22.) { // drawn line on the near side of a depth step
+      float gap = max(max(Z(vUv+vec2(w.x,0)), Z(vUv-vec2(w.x,0))), max(Z(vUv+vec2(0,w.y)), Z(vUv-vec2(0,w.y)))) - z;
+      col = mix(col, col*vec3(.50,.46,.66), smoothstep(.10, .35, gap/z)*smoothstep(22., 6., z)*.6); }
+    float shade = 0.; if (z < 399.) { vec3 P = world(vUv); float up = P.y - mistY; // cloud shadows cross the land, not the water
+      if (up > .02) shade = smoothstep(.52, .60, noise(P.xz*.035 + time*vec2(.030,.012))*.8 + noise(P.xz*.13 + time*.03)*.2)*smoothstep(.02, .3, up)*mix(1., .3, smoothstep(2.5, 6., up)); }
+    col *= mix(vec3(1.), vec3(.60,.68,.86), shade);
+    float l = luma(col); col = max(mix(vec3(l), col, 1.12 + .35*shade), 0.)*1.035;
+    col *= mix(vec3(.97,.98,1.07), vec3(1.), smoothstep(.05,.45,l));             // blue-violet in the darks only
+    col = clamp(col, 0., 1.); col = mix(col, col*col*(3.-2.*col), .22);
+    col *= 1. - .20*smoothstep(.45, .85, col.b-col.r);                            // exposure lifts the zenith and its reflection to azure: bring the cobalt back
+    col += (1.-col)*min(texture2D(tGlow, vUv).rgb, 1.);                           // bloom and sun flare
+    vec2 q = vUv-.5; col *= 1.-dot(q,q)*.10;
+    gl_FragColor = vec4(clamp(col,0.,1.), 1.);
+  }`;
+const SUMMER_BRIGHT = /* glsl */`${DEPTH} // only the near-whites of clouds and wet glints glow, not pale stones or fur
+  void main(){ vec2 px = 1./resolution; vec3 c = vec3(0); for(int j=0;j<2;j++) for(int i=0;i<2;i++) c += texture2D(tDiffuse, vUv+(vec2(i,j)*2.-1.)*px).rgb*.25;
+    float ok = max(step(399., Z(vUv)), step(world(vUv).y - mistY, .1)); gl_FragColor = vec4(c*smoothstep(.90, .99, luma(c))*ok, 0.); }`;
+
+const SUMMER_FLARE = /* glsl */`uniform sampler2D tGlow; uniform vec2 sunUv; varying float vSun; ${DEPTH} // over the blurred glow, still at quarter size
+  float disc(vec2 p, vec2 c, float r, float soft){ return smoothstep(r, r*(1.-soft), length(p-c)); }
+  void main(){ vec3 col = texture2D(tGlow, vUv).rgb*.30;
+    if (vSun > 0.) {
+      vec2 asp = vec2(resolution.x/resolution.y, 1.), d = (vUv-sunUv)*asp, c = (vUv-.5)*asp, s = (sunUv-.5)*asp; float r = length(d), an = atan(d.y, d.x); vec2 u = d/max(r, 1e-4);
+      float q = r*resolution.y*.25, ray = pow(abs(cos(an*3.+.4)), min(90., .1*q*q))*.9 + pow(abs(cos(an*7.+1.1)), min(60., .018*q*q))*.4; // never thinner than a small-buffer pixel
+      vec3 fl = vec3(1.,.99,.96)*(1.6*exp(-pow(r/.013, 2.)) + .5*exp(-r/.028) + ray*exp(-r/.085)*.75);     // the star
+      fl += vec3(.62,.80,1.)*(.30*exp(-r/.22) + .14*exp(-r/.6) + .30*pow(noise(u*9. + 7.), 4.)*exp(-r/.8));           // soft halo and long faint rays
+      float k = (an + 1.15)*20.; fl += clamp(vec3(1.-abs(k+.7), 1.-abs(k), 1.-abs(k-.7)), 0., 1.)*vec3(1.,.8,1.)*.26*exp(-r/.6); // one ray split into a rainbow
+      fl += vec3(.35,1.,.75)*disc(c, s*.42, .030, .35)*.10 + vec3(1.,.45,.55)*disc(c, s*.20, .016, .5)*.13 + vec3(.45,.65,1.)*disc(c, -s*.18, .055, .25)*.055
+          + vec3(1.,.40,.75)*disc(c, -s*.34, .024, .4)*.10 + vec3(.55,1.,.55)*disc(c, -s*.46, .085, .15)*.035; // ghosts lie on the line through the page centre
+      col += fl*vSun; }
+    gl_FragColor = vec4(col, 1.); }`;
+
 export class CinemaPass extends Pass {
   constructor() {
     super();
@@ -76,8 +127,8 @@ export class CinemaPass extends Pass {
       time: { value: 0 }, unproj: { value: new THREE.Matrix4() }, sunUv: { value: new THREE.Vector2(0.3, 1.1) }, sunOn: { value: 0 }, tGlow: { value: null }, cut: { value: 0.62 }, flat_: { value: 0 }, mistY: { value: 0 },
       saturation: { value: 1 }, glint: { value: 0 }, bleed: { value: 0 } }; // the last three keep the paint pass's interface
     this.uniforms = shared;
-    const quad = (fragmentShader, uniforms) => new FullScreenQuad(new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader, uniforms, depthTest: false, depthWrite: false }));
-    this.bright = quad(BRIGHT, shared); this.final = quad(FINAL, shared);
+    const quad = (fragmentShader, uniforms, vertexShader = VERT) => new FullScreenQuad(new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, depthTest: false, depthWrite: false }));
+    this.bright = quad(SUMMER ? SUMMER_BRIGHT : BRIGHT, shared); this.final = quad(SUMMER ? SUMMER_FINAL : FINAL, shared); if (SUMMER) this.flare = quad(SUMMER_FLARE, shared, SUMMER_VERT);
     this.blurU = { tDiffuse: { value: null }, dir: { value: new THREE.Vector2() } }; this.blur = quad(BLUR, this.blurU);
     this.a = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }); this.b = this.a.clone();
     this.sun = new THREE.Vector3(); this.ao = this.camera = null; this.toSun = SUN.offset;
@@ -96,11 +147,12 @@ export class CinemaPass extends Pass {
       u.sunUv.value.set(this.sun.x * 0.5 + 0.5, this.sun.y * 0.5 + 0.5); u.sunOn.value = this.sun.z < 1 ? 1 : 0;
     }
     renderer.setRenderTarget(this.a); this.bright.render(renderer);
-    for (const s of [1, 2.6]) for (const [src, dst, x, y] of [[this.a, this.b, 1, 0], [this.b, this.a, 0, 1]]) {
+    for (const s of SUMMER ? [1.8] : [1, 2.6]) for (const [src, dst, x, y] of [[this.a, this.b, 1, 0], [this.b, this.a, 0, 1]]) {
       this.blurU.tDiffuse.value = src.texture; this.blurU.dir.value.set(x * s / src.width, y * s / src.height);
       renderer.setRenderTarget(dst); this.blur.render(renderer);
     }
     u.tGlow.value = this.a.texture;
+    if (SUMMER) { renderer.setRenderTarget(this.b); this.flare.render(renderer); u.tGlow.value = this.b.texture; }
     renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer); this.final.render(renderer);
   }
 }
