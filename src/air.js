@@ -1,9 +1,10 @@
 // Life in the summer air: petals, dandelion seeds, butterflies and a far flock of white birds.
 // Two instanced draw calls; every position comes from a seed and the clock in the vertex shader, so nothing is stored per frame.
 import * as THREE from 'three';
+import { brush } from './scenery.js';
 
 const HEAD = /* glsl */`
-  attribute vec4 seed; attribute float kind; uniform float uT; uniform vec3 uEye, uFlock; varying vec2 vP; varying vec4 vC; varying float vK, vBlur;
+  attribute vec4 seed; attribute float kind; uniform float uT; uniform vec3 uEye, uFlock; uniform vec4 uBrush[4]; varying vec2 vP; varying vec4 vC; varying float vK, vBlur;
   vec3 h3(float n){ return fract(sin(vec3(n, n+17.3, n+41.9)*vec3(12.9898,78.233,37.719))*43758.5453); }
   mat3 turn(vec3 a, float t){ float s = sin(t), c = cos(t); vec3 k = a*(1.-c); return mat3(k.x*a+vec3(c,a.z*s,-a.y*s), k.y*a+vec3(-a.z*s,c,a.x*s), k.z*a+vec3(a.y*s,-a.x*s,c)); }
   vec3 wrap(vec3 p, vec3 box, vec3 mid){ return mid + mod(p - mid + box*.5, box) - box*.5; } // endless box of air around the lens`;
@@ -46,6 +47,7 @@ const WING_V = /* glsl */`${HEAD}
       float t = uT*(.35+.2*r.x) + r.y*50.; vec3 box = vec3(17., 1., 17.);
       p = wrap(seed.xyz*box, box, uEye*vec3(1.,0.,1.)) + vec3(sin(t)*1.6+sin(t*2.7)*.5, 0., cos(t*1.2)*1.6);
       p.y = uEye.y - .75 + 1.9*seed.y + .28*sin(uT*2.1+r.z*9.) + .12*sin(uT*5.3+r.x*9.);
+      for (int i = 0; i < 4; i++) p.y += 1.1*smoothstep(2.6, .6, distance(p.xz, uBrush[i].zw))*smoothstep(.3, 1.2, distance(uBrush[i].xy, uBrush[i].zw)); // up and away from a running dog
       go = vec2(cos(t)*1.6+cos(t*2.7)*1.35, -sin(t*1.2)*1.9); size = (.10+.04*r.y)*smoothstep(4., 5.5, distance(p, uEye)); // never a giant at the lens
       a = .55 + .85*sin(uT*(17.+6.*r.x)+r.z*6.)*(.55+.45*sin(uT*.8+r.y*20.));
       q = vec3(sg*s*cos(a), s*sin(a), vP.y); vC = vec4(r.z < .5 ? vec3(1.,.36,.03) : r.z < .75 ? vec3(1.,.95,.80) : vec3(.16,.42,1.), 1.);
@@ -80,7 +82,7 @@ function swarm(scene, geo, kinds, u, vertexShader, fragmentShader, transparent) 
 
 /** Fills the air around the lens. Returns update(t, camera, player): call it once a frame. */
 export function makeAir(scene) {
-  const u = { uT: { value: 0 }, uEye: { value: new THREE.Vector3() }, uFlock: { value: new THREE.Vector3() } };
+  const u = { uT: { value: 0 }, uEye: { value: new THREE.Vector3() }, uFlock: { value: new THREE.Vector3() }, uBrush: brush };
   swarm(scene, new THREE.PlaneGeometry(2, 2), [230, 130], u, MOTE_V, MOTE_F, true);
   swarm(scene, new THREE.PlaneGeometry(2, 2, 4, 1), [22, 13], u, WING_V, WING_F, false);
   return (t, camera, player) => {
