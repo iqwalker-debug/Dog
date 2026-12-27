@@ -7,6 +7,7 @@ import { gaitFrameMs, OLD_GAIT } from './gait.js';
 import { BREED_ORDER } from './breeds.js';
 import { placeTree, updateTrees } from './trees.js';
 import { addDetail, TEX } from './textures.js';
+import { makeSky, makeLeafPool, makeGrass } from './scenery.js';
 export { addDetail, TEX, placeTree };
 
 export const LEVEL_ORDER = ['swimhole', 'trail', 'bluff', 'creek', 'river', 'station', 'swimstation'];
@@ -52,20 +53,27 @@ export function terrain(scene, { w, d, cx = 0, cz = 0, seg = 1.6, height, color,
   const m = new THREE.Mesh(g, mat); m.receiveShadow = true; scene.add(m); return m;
 }
 
-/** Live-oak style tree: curved trunk + clustered leaf blobs (instanced via a shared pool). */
+/** Trees, bushes, leaf clumps and far tree lines (clumps share one instanced pool). */
 export function makeForest(scene, rnd, max = 5000) {
-  const blobs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ roughness: 0.9 }), max);
-  blobs.castShadow = blobs.receiveShadow = true; blobs.count = 0; scene.add(blobs);
-  const bark = new THREE.MeshStandardMaterial({ color: '#6d5a44', roughness: 1 });
-  const cols = ['#b9d04a', '#94b83b', '#6e9a34', '#d8dc5c', '#5a8a30', '#c7d84f', '#e2c94a'].map((c) => new THREE.Color(c));
-  const blob = (x, y, z, s, c) => {
-    if (blobs.count >= max) return;
-    M.compose(SV.set(x, y, z), Q.setFromEuler(EU.set(rnd() * 3, rnd() * 3, rnd() * 3)), new THREE.Vector3(s * (1 + rnd() * 0.4), s * (0.6 + rnd() * 0.3), s * (1 + rnd() * 0.4)));
-    blobs.setMatrixAt(blobs.count, M); blobs.setColorAt(blobs.count, c); blobs.count++;
-    blobs.instanceMatrix.needsUpdate = true; if (blobs.instanceColor) blobs.instanceColor.needsUpdate = true;
-  };
+  const pool = makeLeafPool(scene, max);
+  const blob = (x, y, z, s, c) => pool.add(x, y, z, s * (1 + rnd() * 0.4), s * (0.7 + rnd() * 0.3), s * (1 + rnd() * 0.4), rnd() * 6.28, c);
   return {
     blob,
+    /**
+     * Far bank of trees that closes the horizon: n rounded crowns between points a and b (Vector3, feet on the ground).
+     * h = [min, max] height m, depth = how far the band goes back, cols = hex list.
+     */
+    treeline(a, b, { n = 30, h = [7, 12], depth = 8, cols = ['#8fb04a', '#6f9a3c', '#a9bf4e', '#57853a', '#c2c552'] } = {}) {
+      const back = new THREE.Vector3(b.z - a.z, 0, a.x - b.x).normalize();
+      for (let i = 0; i < n; i++) {
+        const k = (i + rnd()) / n, dd = (rnd() - 0.5) * depth, H = h[0] + rnd() * (h[1] - h[0]), c = new THREE.Color(cols[(rnd() * cols.length) | 0]);
+        const x = a.x + (b.x - a.x) * k + back.x * dd, z = a.z + (b.z - a.z) * k + back.z * dd, y = a.y + (b.y - a.y) * k;
+        for (let j = 0; j < 7; j++) { // a skirt of low clumps, then a dome
+          const u = j / 6, r = H * 0.3 * (1 - u * 0.45), q = rnd() * 6.28, off = H * 0.24 * (1 - u);
+          blob(x + Math.cos(q) * off, y + H * (0.16 + u * 0.66), z + Math.sin(q) * off, r, c.clone().multiplyScalar(0.8 + u * 0.35));
+        }
+      }
+    },
     /** Real branching tree (EZ-Tree). base Vector3, height m; yellow 0..1 picks golden aspens. */
     tree(base, h = 7, lean = null, spread = 3.6, yellow = 0) {
       return placeTree(scene, base, { height: h * 1.25, rnd, variant: rnd() < yellow ? 5 : (rnd() * 5) | 0 });
@@ -74,31 +82,61 @@ export function makeForest(scene, rnd, max = 5000) {
   };
 }
 
-/** Clear water plane with fresnel + ripple normals (same look as the swimming hole). */
-export function makeWater(scene, { w, d, cx = 0, cz = 0, y = 0, color = '#138a80', clear = 0.38, opacity = 0.5 }) {
-  const uniforms = { uTime: { value: 0 } };
-  const mat = new THREE.MeshStandardMaterial({ color, transparent: true, opacity, roughness: 0.08, depthWrite: false });
+/**
+ * Clear painted water. With ground(x, z) the bed depth is baked into a small texture, so the color runs
+ * gold shallows -> jade -> deep teal and fades out at the shore, as in the paintings.
+ * area {x0,x1,z0,z1} = where the bed is sampled; outside it the edge value repeats.
+ */
+export function makeWater(scene, { w, d, cx = 0, cz = 0, y = 0, color = '#138a80', clear = 0.38, opacity = 0.5, ground = null, area = null, deep = '#0b4f58', maxDepth = 2.2, trees = '#5f8a34' }) {
+  const N = 256, A = area || { x0: cx - w / 2, x1: cx + w / 2, z0: cz - d / 2, z1: cz + d / 2 };
+  const data = new Uint8Array(N * N * 4).fill(128);
+  if (ground) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const dep = y - ground(A.x0 + (i + 0.5) / N * (A.x1 - A.x0), A.z0 + (j + 0.5) / N * (A.z1 - A.z0));
+    data[(j * N + i) * 4] = THREE.MathUtils.clamp(dep / maxDepth, 0, 1) * 255;
+  }
+  const depthTex = new THREE.DataTexture(data, N, N); depthTex.magFilter = depthTex.minFilter = THREE.LinearFilter; depthTex.needsUpdate = true;
+  const uniforms = { uTime: { value: 0 }, uDepth: { value: depthTex }, uArea: { value: new THREE.Vector4(A.x0, A.z0, A.x1 - A.x0, A.z1 - A.z0) }, uDeep: { value: new THREE.Color(deep) }, uTrees: { value: new THREE.Color(trees) } };
+  const mat = new THREE.MeshStandardMaterial({ color, transparent: true, opacity, roughness: 0.12, depthWrite: false });
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uTime = uniforms.uTime;
+    Object.assign(sh.uniforms, uniforms);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uTime; varying vec3 vW;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
-        transformed.z += sin(position.x*0.8+uTime*1.3)*0.03 + cos(position.y*0.9+uTime)*0.03;`)
+      .replace('#include <common>', '#include <common>\nvarying vec3 vW;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvW = (modelMatrix*vec4(transformed,1.)).xyz;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uTime; varying vec3 vW;')
+      .replace('#include <common>', `#include <common>
+        uniform float uTime; uniform sampler2D uDepth; uniform vec4 uArea; uniform vec3 uDeep, uTrees; varying vec3 vW;
+        float w_h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+        float w_n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+          return mix(mix(w_h(i),w_h(i+vec2(1,0)),f.x),mix(w_h(i+vec2(0,1)),w_h(i+vec2(1,1)),f.x),f.y); }
+        float w_wave(vec2 p){ // choppy overlapping ripples: sharp crests, round troughs
+          vec2 b = p + 0.6*vec2(w_n(p*0.7+uTime*0.25), w_n(p*0.7-uTime*0.2+5.));
+          return (1.-abs(2.*w_n(b*1.5+vec2(uTime*0.35,0.))-1.))*0.55 + (1.-abs(2.*w_n(b*3.3-vec2(0.,uTime*0.5))-1.))*0.30 + w_n(b*7.+uTime*0.7)*0.15; }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        vec2 q = vW.xz;
-        float dx = cos(q.x*1.7+uTime*1.6)*0.5 + cos((q.x+q.y)*2.9-uTime*2.1)*0.3 + cos(q.y*0.6+q.x*4.1+uTime)*0.2;
-        float dz = sin(q.y*1.9-uTime*1.4)*0.5 + sin((q.x-q.y)*3.3+uTime*1.8)*0.3 + sin(q.x*0.7+q.y*4.3-uTime)*0.2;
-        normal = normalize(normal + (viewMatrix*vec4(dx*0.2,0.,dz*0.2,0.)).xyz);`)
+        float wDist = length(cameraPosition - vW), wCalm = 1.0/(1.0 + wDist*0.05);
+        float w0 = w_wave(vW.xz), wx = w_wave(vW.xz+vec2(0.08,0.))-w0, wz = w_wave(vW.xz+vec2(0.,0.08))-w0;
+        vec3 wN = normalize(vec3(-wx*2.2*wCalm, 1.0, -wz*2.2*wCalm));
+        normal = normalize((viewMatrix*vec4(wN,0.)).xyz);`)
       .replace('#include <opaque_fragment>', `
         vec3 V = normalize(cameraPosition - vW);
-        float fres = pow(1.0 - max(dot(V, vec3(0.,1.,0.)), 0.0), 3.0);
-        diffuseColor.a = mix(${clear.toFixed(2)}, 0.9, fres);
-        outgoingLight = mix(outgoingLight, vec3(0.35,0.62,0.78), fres*0.45);
+        float dep = ${ground ? 'texture2D(uDepth, (vW.xz-uArea.xy)/uArea.zw).r' : '0.55'};
+        float fres = 0.03 + 0.97*pow(1.0 - clamp(dot(V, wN), 0., 1.), 4.0);
+        vec3 body = mix(diffuse, uDeep, smoothstep(0.35, 1.0, dep)) * (0.82 + 0.4*w0);
+        float see = ${ground ? `mix(${clear.toFixed(2)}*0.5, ${clear.toFixed(2)}+0.5, smoothstep(0.05, 0.9, dep))` : clear.toFixed(2)};
+        // reflection: tree band low down, sky above it, broken into strokes by the ripples
+        vec3 Rf = reflect(-V, wN); float ry = abs(Rf.y);
+        float band = smoothstep(0.42, 0.16, ry + (w_n(vec2(atan(Rf.x,Rf.z)*14., 1.))-0.5)*0.22);
+        vec3 refl = mix(mix(vec3(0.46,0.70,0.84), vec3(0.08,0.32,0.66), smoothstep(0.1,0.8,ry)), uTrees*(0.45+0.5*w0), band*0.8);
+        outgoingLight = mix(body, refl, clamp(fres*1.15, 0., 0.85));
+        // pale crest strokes near the viewer, then sun sparks (bright enough for the paint pass to star them)
+        float crest = smoothstep(0.74, 0.90, w0) * smoothstep(45., 4., wDist);
+        outgoingLight += vec3(0.55,0.75,0.72)*crest*0.22;
+        vec3 Hs = normalize(V + normalize(vec3(-0.42,0.80,0.30)));
+        float spark = smoothstep(0.955, 0.985, dot(wN, Hs)) * step(0.80, w_n(vW.xz*4.5 + uTime*1.1));
+        outgoingLight += vec3(1.6,1.5,1.2)*spark;
+        diffuseColor.a = clamp(max(see, fres*0.95) + crest*0.12 + spark, 0., 0.97) ${ground ? '* smoothstep(0.0, 0.03, dep)' : ''};
         #include <opaque_fragment>`);
   };
+  mat.customProgramCacheKey = () => 'water' + !!ground + clear;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d, 1, 1).rotateX(-Math.PI / 2), mat);
   m.position.set(cx, y, cz); m.renderOrder = 2; scene.add(m);
   return { mesh: m, uniforms };
@@ -141,25 +179,7 @@ export function runLevel(cfg) {
   sun.shadow.bias = -0.0008;
   scene.add(sun, sun.target);
 
-  // sky + clouds
-  scene.add(new THREE.Mesh(new THREE.SphereGeometry(320, 32, 16), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, fog: false,
-    vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: 'varying vec3 vP; void main(){ float h = clamp(vP.y,0.,1.); gl_FragColor = vec4(mix(vec3(0.76,0.88,0.97), vec3(0.17,0.47,0.86), pow(h,0.45)),1.); }',
-  })));
-  const cloudTex = softTexture((g, s) => {
-    for (let i = 0; i < 16; i++) {
-      const x = s * (0.15 + Math.random() * 0.7), y = s * (0.45 + Math.random() * 0.15), r = s * (0.07 + Math.random() * 0.12);
-      const grd = g.createRadialGradient(x, y, 0, x, y, r);
-      grd.addColorStop(0, 'rgba(255,255,255,0.95)'); grd.addColorStop(1, 'rgba(255,255,255,0)');
-      g.fillStyle = grd; g.beginPath(); g.arc(x, y, r, 0, 6.28); g.fill();
-    }
-  });
-  for (let i = 0; i < 16; i++) {
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, fog: false, depthWrite: false }));
-    const a = rnd() * 6.28; sp.position.set(Math.cos(a) * 220, 45 + rnd() * 60, Math.sin(a) * 220);
-    sp.scale.set(80 + rnd() * 60, 38, 1); scene.add(sp);
-  }
+  if (!cfg.station) makeSky(scene, cfg.sky);
 
   // ---- painted station (step 9): fixed camera, a painting as the backdrop, a shadow-only floor ----
   const st = cfg.station;
@@ -179,9 +199,10 @@ export function runLevel(cfg) {
       grd.addColorStop(0, '#000'); grd.addColorStop(1, '#fff'); g.fillStyle = grd; g.fillRect(0, 0, size, size);
     });
     alphaTex.colorSpace = THREE.NoColorSpace;
+    const paint = new THREE.Color().setScalar(1 / R.renderer.toneMappingExposure); // cancel the exposure: show the painting as painted
     const layers = [
-      { d: st.farDist ?? 150, mesh: new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, fog: false, toneMapped: false })) },
-      { d: st.nearDist ?? 40, mesh: new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, alphaMap: alphaTex, transparent: true, fog: false, toneMapped: false, depthWrite: false })) },
+      { d: st.farDist ?? 150, mesh: new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, color: paint, fog: false, toneMapped: false })) },
+      { d: st.nearDist ?? 40, mesh: new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, color: paint, alphaMap: alphaTex, transparent: true, fog: false, toneMapped: false, depthWrite: false })) },
     ];
     const fitBackdrop = () => { // each layer covers the viewport from the base camera, with margin for the drift
       const margin = 1.12;
@@ -200,6 +221,7 @@ export function runLevel(cfg) {
     floor.position.y = st.floorY ?? 0; floor.receiveShadow = true; scene.add(floor);
     scene.add(new THREE.HemisphereLight('#fff6e0', '#d8c79a', st.fill ?? 0.9)); // paintings are high-key: lift the dogs to match
     R.painterly.uniforms.saturation.value = st.saturation ?? 1.0; // the painting already carries the palette
+    R.painterly.uniforms.glint.value = st.glint ?? 0;            // no stars on the painting's white clouds
     R.painterly.uniforms.bleed.value = st.bleed ?? 0.7;         // soften the seam where 3D dogs meet the painting
 
     // time of day: ?hour= (default from the level). Noon = high white-gold sun; 17-18 = low, long, orange.
@@ -236,8 +258,8 @@ export function runLevel(cfg) {
     };
   }
 
-  const ctx = { scene, rnd, groundH, waterY, THREE, scatter: (...a) => scatter(scene, ...a), terrain: (o) => terrain(scene, o), forest: makeForest(scene, rnd), makeRiverbedMaterial };
-  const water = waterY !== null && cfg.water !== false ? makeWater(scene, { y: waterY, ...(cfg.waterOpts || { w: 400, d: 400 }) }) : null;
+  const ctx = { scene, rnd, groundH, waterY, THREE, scatter: (...a) => scatter(scene, ...a), grass: (...a) => makeGrass(scene, ...a), terrain: (o) => terrain(scene, o), forest: makeForest(scene, rnd), makeRiverbedMaterial };
+  const water = waterY !== null && cfg.water !== false ? makeWater(scene, { y: waterY, ground: st ? null : groundH, area: { x0: cfg.bounds.x0 - 20, x1: cfg.bounds.x1 + 20, z0: cfg.bounds.z0 - 30, z1: cfg.bounds.z1 + 20 }, ...(cfg.waterOpts || { w: 400, d: 400 }) }) : null;
   const animated = cfg.build(ctx) || [];
 
   // ---- dogs ----
@@ -433,7 +455,7 @@ export function runLevel(cfg) {
     toastT -= dt;
     toastEl.textContent = `🦴 ${got}/${TREATS}  ·  🎾 ${fetchScore}` + (toastT > 0 ? `\n${toastMsg}` : '');
     toastEl.style.whiteSpace = 'pre';
-    if (hud.style.display === 'block') hud.textContent = `${(1 / dt).toFixed(0)} fps · ${dog.mode} · wet ${dog.wet.toFixed(2)} · gait ${OLD_GAIT ? 'old' : gaitFrameMs().toFixed(2) + 'ms'}`;
+    if (hud.style.display === 'block') hud.textContent = `${(1 / dt).toFixed(0)} fps · ${canvas.width}×${canvas.height} · ${dog.mode} · wet ${dog.wet.toFixed(2)} · gait ${OLD_GAIT ? 'old' : gaitFrameMs().toFixed(2) + 'ms'}`;
     requestAnimationFrame(tick);
   }
   tick();
