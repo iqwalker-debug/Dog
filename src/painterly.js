@@ -8,6 +8,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 import { CINEMA, CinemaPass } from './cinema.js';
+import { UpscalePass } from './upscale.js';
 const NOISE = /* glsl */`
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -162,12 +163,13 @@ export function createPainterlyRenderer(canvas) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const forced = parseFloat(new URLSearchParams(location.search).get('scale'));
-  // 4K setting: draws at 3840x2160 (or the largest 4K-bounded size for the window's shape) and turns dynamic resolution off
+  // 4K setting: the canvas is 3840x2160 (or the largest 4K-bounded size for the window's shape); the scene is drawn smaller and upscaled into it
   let uhd = new URLSearchParams(location.search).get('res') === '4k';
   try { uhd ||= localStorage.getItem('dog-4k') === '1'; } catch { /* storage blocked: start in auto */ }
-  let scale = forced > 0 ? forced : 0.75; // internal render scale; paint filter hides upscaling
+  let scale = 1, inner = [1, 1], outer = [1, 1]; // inner = pixels the scene is drawn at, outer = the canvas
   const composer = new EffectComposer(renderer);
   const painterly = CINEMA ? new CinemaPass() : new ShaderPass(PainterlyShader);
+  const upscale = new UpscalePass();
 
   function setup(scene, camera) {
     composer.passes.length = 0;
@@ -186,43 +188,46 @@ export function createPainterlyRenderer(canvas) {
     painterly.camera = camera;
     composer.addPass(new OutputPass()); // tone map + sRGB first, so we paint in display colors
     composer.addPass(painterly);
-    resize();
+    composer.addPass(upscale);
+    resize(); restart();
   }
 
   function resize() {
-    const w = window.innerWidth, h = window.innerHeight;
-    const dpr = uhd && !(forced > 0) ? Math.min(3840 / w, 2160 / h) : Math.min(window.devicePixelRatio, 2) * scale;
-    renderer.setPixelRatio(dpr);
-    renderer.setSize(w, h, false);
-    composer.setPixelRatio(dpr);
-    composer.setSize(w, h);
-    painterly.uniforms.resolution.value.set(w * dpr, h * dpr);
+    const w = window.innerWidth, h = window.innerHeight, dpr = uhd ? Math.min(3840 / w, 2160 / h) : Math.min(window.devicePixelRatio, 2);
+    renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
+    outer = [canvas.width, canvas.height]; inner = outer.map((n) => Math.max(1, Math.round(n * scale)));
+    composer.setPixelRatio(1); composer.setSize(...inner); upscale.setOuter(...outer);
+    painterly.uniforms.resolution.value.set(...inner);
   }
   window.addEventListener('resize', resize);
 
   const btn = Object.assign(document.createElement('button'), { type: 'button', id: 'res4k', title: 'Draw at 4K (K)', style: 'position:fixed;right:66px;bottom:12px;height:44px;min-width:44px;padding:0 14px;border:0;border-radius:22px;background:#0006;color:#fff;font:600 13px system-ui;cursor:pointer' });
-  const label = (fps) => { btn.textContent = uhd ? '4K on' + (fps ? ` · ${Math.round(fps)} fps` : '') : '4K off'; btn.setAttribute('aria-pressed', uhd); };
-  const toggle = () => { uhd = !uhd; try { localStorage.setItem('dog-4k', uhd ? '1' : '0'); } catch { /* not saved */ } label(); resize(); };
+  const label = (fps) => { btn.textContent = uhd ? '4K on' + (fps ? ` · ${Math.round(fps)} fps · drawn at ${inner[0]}×${inner[1]}` : '') : '4K off'; btn.setAttribute('aria-pressed', uhd); };
+  const toggle = () => { uhd = !uhd; try { localStorage.setItem('dog-4k', uhd ? '1' : '0'); } catch { /* not saved */ } label(); restart(); };
   btn.addEventListener('click', () => { toggle(); btn.blur(); });
   addEventListener('keydown', (e) => { if (e.code === 'KeyK' && !e.repeat) toggle(); });
   label(); document.body.appendChild(btn);
 
-  // dynamic resolution: holds 60fps by trading internal pixels (timed on the real clock; the game's dt is capped)
-  let acc = 0, frames = 0, last = performance.now();
+  // dynamic resolution: holds 60 fps by trading inner pixels (timed on the real clock; the game's dt is capped)
+  const fit = (mp) => Math.min(1, Math.sqrt(mp * 1e6 / (outer[0] * outer[1]))); // scale that draws mp megapixels
+  let acc = 0, frames = 0, last = performance.now(), wait = 0, rest = 6, raised = false; // wait = half seconds until the next try upward
+  function restart() { resize(); scale = forced > 0 ? forced : capture ? 1 : fit(1.8); resize(); wait = rest = 6; raised = false; acc = -1; frames = 0; }
   function render(dt) {
     painterly.uniforms.time.value += dt;
     composer.render(dt);
-    const now = performance.now(); acc += Math.min((now - last) / 1000, 0.25); last = now; frames++;
-    if (acc > 1.0) {
-      const fps = frames / acc;
-      if (uhd) label(fps);
-      else if (!(forced > 0)) {
-        if (fps < 57 && scale > 0.5) { scale -= 0.05; resize(); }
-        else if (fps > 59.5 && scale < 1.0) { scale += 0.05; resize(); }
+    const now = performance.now(); acc += Math.min((now - last) / 1000, 0.25); last = now;
+    if (acc <= 0) return; // settling after a restart
+    frames++;
+    if (acc > 0.5) {
+      const fps = frames / acc, was = scale; label(fps);
+      if (!(forced > 0) && !capture) {
+        if (fps < 55) { scale = Math.max(fit(0.8), scale * Math.max(0.8, Math.sqrt(fps / 60))); rest = raised ? Math.min(rest * 2, 120) : rest; wait = rest; raised = false; }
+        else if (--wait <= 0 && fps > 58) { scale = Math.min(1, scale * 1.06); wait = 6; raised = true; }
+        if (scale !== was) resize();
       }
       acc = 0; frames = 0;
     }
   }
 
-  return { renderer, composer, painterly, setup, render, resize };
+  return { renderer, composer, painterly, setup, render, resize, size: () => inner };
 }

@@ -334,8 +334,7 @@ function tick() {
   updateTrees(t);
   R.render(dt);
   if (hud.style.display === 'block') {
-    const px = R.renderer.getPixelRatio();
-    hud.textContent = `${(1 / dt).toFixed(0)} fps · internal ${Math.round(innerWidth * px)}×${Math.round(innerHeight * px)} · ${dog.mode} · wet ${dog.wet.toFixed(2)}`;
+    hud.textContent = `${(1 / dt).toFixed(0)} fps · drawn at ${R.size().join('×')} · ${dog.mode} · wet ${dog.wet.toFixed(2)}`;
   }
   requestAnimationFrame(tick);
 }

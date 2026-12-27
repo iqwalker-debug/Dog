@@ -499,7 +499,7 @@ export function runLevel(cfg) {
     toastT -= dt;
     toastEl.textContent = `🦴 ${got}/${TREATS}  ·  🎾 ${fetchScore}` + (toastT > 0 ? `\n${toastMsg}` : '');
     toastEl.style.whiteSpace = 'pre';
-    if (hud.style.display === 'block') hud.textContent = `${(1 / dt).toFixed(0)} fps · ${canvas.width}×${canvas.height} · ${dog.mode} · wet ${dog.wet.toFixed(2)} · gait ${OLD_GAIT ? 'old' : gaitFrameMs().toFixed(2) + 'ms'}`;
+    if (hud.style.display === 'block') hud.textContent = `${(1 / dt).toFixed(0)} fps · drawn at ${R.size().join('×')} of ${canvas.width}×${canvas.height} · ${dog.mode} · wet ${dog.wet.toFixed(2)} · gait ${OLD_GAIT ? 'old' : gaitFrameMs().toFixed(2) + 'ms'}`;
     requestAnimationFrame(tick);
   }
   tick();
