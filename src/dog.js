@@ -15,19 +15,25 @@ function colorize(geo, fn) {
   return geo;
 }
 
+function withLen(geo, fn) { // per-vertex fur length
+  const P = geo.attributes.position, a = new Float32Array(P.count), v = new THREE.Vector3();
+  for (let i = 0; i < P.count; i++) a[i] = fn(v.fromBufferAttribute(P, i));
+  geo.setAttribute('aLen', new THREE.BufferAttribute(a, 1)); return geo;
+}
+
 export function createDog(opts = {}) {
   const key = typeof opts === 'string' ? opts : opts.breed || 'golden';
   const B = BREEDS[key];
   const W = B.width, S = B.size, D = B.depth ?? 0.82; // D = torso depth (vertical)
   const coat = new THREE.Color(B.coat), second = new THREE.Color(B.second);
-  const tint = (part, p) => coat.clone().lerp(second, THREE.MathUtils.clamp(B.mark(p, part), 0, 1));
+  const tint = (part, p) => { const c = coat.clone().lerp(second, THREE.MathUtils.clamp(B.mark(p, part), 0, 1)); B.paint?.(p, part, c); return c; };
 
   const group = new THREE.Group();
   const rig = new THREE.Group(); rig.scale.setScalar(S); group.add(rig);
   const furs = [];
   const skinMat = new THREE.MeshStandardMaterial({ color: '#b8b8b8', vertexColors: true, roughness: 0.9 });
   const dark = new THREE.MeshStandardMaterial({ color: '#1a1412', roughness: 0.3 });
-  const eyeMat = new THREE.MeshStandardMaterial({ color: '#3b2210', roughness: 0.05 });
+  const eyeMat = new THREE.MeshStandardMaterial({ color: '#a8622a', roughness: 0.05 });
   const tongueMat = new THREE.MeshStandardMaterial({ color: '#e46f7c', roughness: 0.3 });
   const fl = B.furLen;
   const wool = B.curl > 0.5; // doodles: fur columns for legs, long wavy ears, teddy head (reference/dog-doodle-*.png)
@@ -35,7 +41,7 @@ export function createDog(opts = {}) {
   function furred(geo, parent, furScale = 1, extra = {}) {
     const holder = new THREE.Group();
     const skin = new THREE.Mesh(geo, skinMat); skin.castShadow = true; holder.add(skin);
-    const f = makeFur(geo, { length: fl * furScale, curl: B.curl, shells: B.shells, density: B.curl > 0.5 ? 40 : 58, ...extra }); // finer strands: the paint pass softens them instead of blocking them
+    const f = makeFur(geo, { length: fl * furScale, curl: B.curl, shells: B.shells, density: wool ? 40 : 58, sheen: B.sheen, ...(wool && { comb: [0, -0.25, 0] }), ...extra }); // finer strands: the paint pass softens them instead of blocking them
     holder.add(f); furs.push(f); parent.add(holder);
     return holder;
   }
@@ -44,24 +50,28 @@ export function createDog(opts = {}) {
   // ---- body: chest, ribs, hips, neck, shoulders, thighs blended like clay ----
   const body = smoothUnion([
     sdf.ellipsoid(v3(0, 0.0, 0.3), v3(0.23 * W, 0.29 * D, 0.28)),
-    sdf.capsule(v3(0, 0.03, 0.3), v3(0, 0.06, -0.32), 0.215 * W * D, 0.17 * W * D),
+    sdf.capsule(v3(0, 0.03, 0.3), v3(0, 0.06, -0.32), 0.24 * W * D, 0.205 * W * D),
     sdf.ellipsoid(v3(0, 0.06, -0.42), v3(0.2 * W, 0.21 * D, 0.23)),
+    sdf.ellipsoid(v3(0, 0.05, -0.08), v3(0.235 * W, 0.2 * D, 0.34)), // ribs and loin: no pinched waist from behind
     sdf.capsule(v3(0, 0.12, 0.38), v3(0, 0.36, 0.6), 0.16 * W, 0.12 * W),
     sdf.ellipsoid(v3(0.15 * W, -0.04, 0.3), v3(0.09, 0.2, 0.13)),
     sdf.ellipsoid(v3(-0.15 * W, -0.04, 0.3), v3(0.09, 0.2, 0.13)),
     sdf.ellipsoid(v3(0.13 * W, -0.06, -0.42), v3(0.1, 0.21, 0.16)),
     sdf.ellipsoid(v3(-0.13 * W, -0.06, -0.42), v3(0.1, 0.21, 0.16)),
   ], 0.1);
-  furred(sculpt(body, v3(0, 0.08, 0.05), 0.85, 44, (p) => tint('body', p)), rig);
+  // long coats: sleek back, feathered chest, belly and breeches
+  const feathered = fl > 0.06 && !wool;
+  const bodyLen = (p) => (feathered ? 0.6 + 0.8 * THREE.MathUtils.smoothstep(-p.y, -0.08, 0.14) + 0.3 * THREE.MathUtils.smoothstep(-p.z, 0.45, 0.6) : 1);
+  furred(withLen(sculpt(body, v3(0, 0.08, 0.05), 0.85, 44, (p) => tint('body', p)), bodyLen), rig);
 
   // ---- head: skull + upper muzzle + brows + cheeks + lips, eye sockets carved; separate opening jaw ----
   const neck = new THREE.Group(); neck.position.set(0, 0.4, 0.64); rig.add(neck);
-  const head = new THREE.Group(); neck.add(head);
   const sn = B.snout, frenchie = key === 'frenchie';
+  const head = new THREE.Group(); head.scale.setScalar(frenchie ? 1.25 : 1); neck.add(head);
   const skullR = frenchie ? v3(0.165, 0.15, 0.145) : v3(0.13 * W, 0.13, 0.15);
   const muzzleR = frenchie ? 0.095 : 0.072;
   const muzzleEnd = 0.06 + sn;
-  const eyeX = (frenchie ? 0.085 : 0.065) * W, eyeY = frenchie ? 0.035 : 0.05, eyeZ = frenchie ? 0.115 : 0.105;
+  const eyeX = (frenchie ? 0.076 : 0.065) * W, eyeY = frenchie ? 0.035 : 0.05, eyeZ = frenchie ? 0.1 : 0.096;
   const parts = [
     sdf.ellipsoid(v3(0, 0.04, -0.02), skullR),
     sdf.capsule(v3(0, -0.02, 0.05), v3(0, -0.035, muzzleEnd), muzzleR, muzzleR * 0.82),         // upper muzzle
@@ -81,22 +91,19 @@ export function createDog(opts = {}) {
   headSdf = smoothSubtract(headSdf, sdf.sphere(v3(eyeX, eyeY, eyeZ + 0.015), 0.03), 0.02);
   headSdf = smoothSubtract(headSdf, sdf.sphere(v3(-eyeX, eyeY, eyeZ + 0.015), 0.03), 0.02);
 
+  const eyeDist = (p) => Math.hypot(Math.abs(p.x) - eyeX, p.y - eyeY, p.z - eyeZ);
+  const headTint = (p) => tint('head', p).multiplyScalar(0.25 + 0.75 * THREE.MathUtils.smoothstep(eyeDist(p), 0.026, frenchie ? 0.06 : 0.044)); // dark eye rims
   // fur is short on the muzzle and around the eyes, longer on skull and cheeks
   const faceLen = (p) => {
     const muzzle = THREE.MathUtils.smoothstep(p.z, 0.04, 0.1);
-    const nearEye = Math.min(Math.hypot(Math.abs(p.x) - eyeX, p.y - eyeY, p.z - eyeZ), 0.1) / 0.1;
-    return Math.max(0.15, (1 - 0.8 * muzzle) * (0.3 + 0.7 * nearEye));
-  };
-  const withLen = (geo, fn) => {
-    const P = geo.attributes.position, a = new Float32Array(P.count), v = new THREE.Vector3();
-    for (let i = 0; i < P.count; i++) a[i] = fn(v.fromBufferAttribute(P, i));
-    geo.setAttribute('aLen', new THREE.BufferAttribute(a, 1)); return geo;
+    const nearEye = Math.min(eyeDist(p), 0.1) / 0.1;
+    return Math.max(0.12, (1 - 0.8 * muzzle) * (0.08 + 0.92 * nearEye * nearEye));
   };
   const headFur = wool ? 1.15 : 0.75;
-  furred(withLen(sculpt(headSdf, v3(0, 0, 0.08), 0.34, 40, (p) => tint('head', p)), faceLen), head, headFur);
+  furred(withLen(sculpt(headSdf, v3(0, 0, 0.08), 0.34, 40, headTint), faceLen), head, headFur);
 
   // nose: wide leather pad with nostrils
-  const noseZ = muzzleEnd + muzzleR * 0.82 - 0.012;
+  const noseZ = muzzleEnd + muzzleR * 0.82 - 0.012 + headFur * fl * 0.16; // clear of the muzzle fur
   const nose = new THREE.Group(); nose.position.set(0, -0.02, noseZ); head.add(nose);
   const noseW = frenchie ? 0.05 : 0.034;
   plain(new THREE.SphereGeometry(1, 18, 12), dark, v3(0, 0, 0), nose).scale.set(noseW, noseW * 0.72, noseW * 0.7);
@@ -106,12 +113,12 @@ export function createDog(opts = {}) {
   // eyes: brown iris, pupil, catch-light; lids = vertical squash
   const eyes = [-1, 1].map((s) => {
     const g = new THREE.Group(); g.position.set(s * eyeX, eyeY, eyeZ + 0.004); head.add(g);
-    const r = frenchie ? 0.03 : 0.022;
-    plain(new THREE.SphereGeometry(r, 16, 12), eyeMat, v3(0, 0, 0), g);
-    plain(new THREE.SphereGeometry(r * 0.55, 12, 8), new THREE.MeshStandardMaterial({ color: '#050403', roughness: 0.05 }), v3(0, 0, r * 0.62), g);
-    plain(new THREE.SphereGeometry(r * 0.18, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffffff' }), v3(-s * r * 0.3, r * 0.35, r * 0.9), g);
+    const r = frenchie ? 0.031 : 0.025;
+    plain(new THREE.SphereGeometry(r, 16, 12), B.blueEye && s > 0 ? new THREE.MeshStandardMaterial({ color: '#a9cbe0', roughness: 0.05 }) : eyeMat, v3(0, 0, 0), g);
+    plain(new THREE.SphereGeometry(r * 0.48, 12, 8), new THREE.MeshStandardMaterial({ color: '#050403', roughness: 0.05 }), v3(0, 0, r * 0.66), g);
+    plain(new THREE.SphereGeometry(r * 0.22, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffffff' }), v3(-s * r * 0.3, r * 0.35, r * 0.9), g);
     const lid = plain(new THREE.SphereGeometry(r * 1.12, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.6), skinMat, v3(0, 0, 0), g);
-    lid.material = new THREE.MeshStandardMaterial({ color: tint('head', v3(s * eyeX, eyeY + 0.03, eyeZ)).multiplyScalar(0.8), roughness: 0.9 });
+    lid.material = new THREE.MeshStandardMaterial({ color: tint('head', v3(s * eyeX, eyeY + 0.03, eyeZ)).multiplyScalar(0.35), roughness: 0.9 });
     return { g, lid };
   });
 
@@ -134,18 +141,19 @@ export function createDog(opts = {}) {
     const pivot = new THREE.Group(); head.add(pivot);
     let geo;
     if (B.ears === 'flop') {
-      pivot.position.set(s * 0.15 * W, 0.09, -0.01);
+      pivot.position.set(s * (0.112 * W + fl * 0.3), 0.115, -0.03); // rooted on the skull, hanging against the cheek
       geo = wool
-        ? new THREE.SphereGeometry(1, 14, 10).scale(0.032, 0.135, 0.085).rotateZ(s * 0.22).translate(s * 0.045, -0.1, 0)
-        : new THREE.SphereGeometry(1, 14, 10).scale(0.03, 0.105, 0.07).rotateZ(s * 0.18).translate(s * 0.04, -0.07, 0);
+        ? new THREE.SphereGeometry(1, 14, 10).scale(0.026, 0.14, 0.075).rotateZ(s * 0.24).translate(s * 0.045, -0.11, 0)
+        : new THREE.SphereGeometry(1, 14, 10).scale(0.024, 0.12, 0.066).rotateZ(s * 0.24).translate(s * 0.034, -0.09, 0);
     } else if (B.ears === 'erect') {
       pivot.position.set(s * 0.075, 0.15, -0.04);
       geo = new THREE.ConeGeometry(0.055, 0.13, 8).scale(1, 1, 0.45).rotateZ(-s * 0.25).translate(s * 0.015, 0.06, 0);
     } else { // bat
       pivot.position.set(s * 0.1, 0.14, -0.03);
-      geo = new THREE.ConeGeometry(0.07, 0.15, 10).scale(1, 1, 0.4).rotateZ(-s * 0.35).translate(s * 0.03, 0.06, 0);
+      geo = new THREE.SphereGeometry(1, 14, 10).scale(0.052, 0.1, 0.022).rotateZ(-s * 0.3).translate(s * 0.03, 0.05, 0);
+      plain(new THREE.SphereGeometry(1, 12, 8).scale(0.034, 0.075, 0.012).rotateZ(-s * 0.3).translate(s * 0.031, 0.052, 0.02), new THREE.MeshStandardMaterial({ color: '#c98f7e', roughness: 0.9 }), v3(0, 0, 0), pivot);
     }
-    furred(colorize(geo, (p) => tint('ear', p)), pivot, B.ears === 'flop' ? (wool ? 1.5 : 1.1) : 0.4);
+    furred(withLen(colorize(geo, (p) => tint('ear', p).multiplyScalar(0.78)), (p) => (B.ears === 'flop' ? THREE.MathUtils.clamp(0.35 - p.y * 4, 0.35, 1) : 1)), pivot, B.ears === 'flop' ? (wool ? 0.9 : 0.7) : 0.25, { comb: B.ears === 'flop' ? [0, -1, 0] : [0, 0.5, 0] });
     return { pivot, s, ang: 0, vel: 0 };
   });
 
@@ -166,7 +174,9 @@ export function createDog(opts = {}) {
     const r = THREE.MathUtils.lerp(T.r0, T.r1, i / Math.max(1, T.n - 1));
     const part = i >= T.n - 2 && T.n > 2 ? 'tailTip' : 'tail';
     const geo = new THREE.CapsuleGeometry(r, T.len, 4, 8).rotateX(Math.PI / 2).translate(0, 0, -T.len / 2);
-    furred(colorize(geo, (p) => tint(part, p)), seg, T.fur, { droop: 0.6 });
+    const P = geo.attributes.position, step = (T.r1 - T.r0) / Math.max(1, T.n - 1) / r; // taper into the next segment
+    for (let j = 0; j < P.count; j++) { const k = 1 - step * P.getZ(j) / T.len; P.setXY(j, P.getX(j) * k, P.getY(j) * k); }
+    furred(colorize(geo, (p) => tint(part, p)), seg, T.fur, { droop: 0.6, comb: [0, 0, -0.4], ...(!wool && { density: 80 }) });
     parent = seg;
   }
 
@@ -175,11 +185,12 @@ export function createDog(opts = {}) {
   const segLen = (B.legH / S - top - pawR) / 2;
   const legs = [[-1, 0.3, true], [1, 0.3, true], [-1, -0.42, false], [1, -0.42, false]].map(([s, z, front], i) => {
     const hip = new THREE.Group(); hip.position.set(s * 0.13 * W, -top, z); rig.add(hip);
+    const comb = { comb: [0, wool ? -0.3 : -0.7, -0.2] };
     const knee = new THREE.Group(); knee.position.y = -segLen; hip.add(knee);
     const rU = (front ? 0.07 : 0.085) * (wool ? 1.15 : 1), rL = wool ? 0.062 : 0.05;
-    furred(colorize(new THREE.CapsuleGeometry(rU, segLen, 4, 10).translate(0, -segLen / 2, 0), (p) => tint('leg', p)), hip, wool ? 1.1 : 0.7);
-    furred(colorize(new THREE.CapsuleGeometry(rL, segLen, 4, 10).translate(0, -segLen / 2, 0), (p) => tint('paw', p)), knee, wool ? 0.95 : 0.5);
-    furred(colorize(new THREE.SphereGeometry(1, 12, 8).scale(0.055, pawR, 0.075).translate(0, -segLen, 0.025), (p) => tint('paw', p)), knee, wool ? 0.7 : 0.4);
+    furred(withLen(colorize(new THREE.CapsuleGeometry(rU, segLen, 4, 10).translate(0, -segLen / 2, 0), (p) => tint('leg', p)), (p) => 1 + 0.55 * Math.max(-1, p.y / segLen)), hip, wool ? 1 : 0.65, comb); // shorter toward the knee
+    furred(colorize(new THREE.CapsuleGeometry(rL, segLen, 4, 10).translate(0, -segLen / 2, 0), (p) => tint('paw', p)), knee, wool ? 0.85 : 0.42, comb);
+    furred(colorize(new THREE.SphereGeometry(1, 12, 8).scale(0.055, pawR, 0.075).translate(0, -segLen, 0.025), (p) => tint('paw', p)), knee, wool ? 0.7 : 0.4, comb);
     return {
       hip, knee, front, restU: front ? -0.04 : 0.32, restK: front ? 0.06 : -0.62,
       phase: [0, Math.PI, Math.PI * 0.5, Math.PI * 1.5][i],
@@ -192,18 +203,24 @@ export function createDog(opts = {}) {
   // ---- gear ----
   if (B.gear) {
     const gm = new THREE.MeshStandardMaterial({ color: B.gear.color, roughness: 0.6 });
-    const off = fl * 0.7;
-    const collar = new THREE.Mesh(new THREE.TorusGeometry(1, 0.09, 8, 28), gm);
-    collar.scale.set(0.15 * W + off, 0.15 + off, 0.15);
-    collar.position.set(0, 0.3, 0.53); collar.rotation.x = -0.75; rig.add(collar);
-    if (B.gear.type === 'harness') {
-      for (const [z, r] of [[0.38, 0.24], [0.08, 0.22]]) {
-        const band = new THREE.Mesh(new THREE.TorusGeometry(1, 0.035, 6, 32), gm);
-        band.scale.set(r * W * (0.6 + 0.4 * D) + off * 0.6, 0.29 * D + off * 0.6, 1); band.position.set(0, 0.03, z); band.rotation.x = z > 0.2 ? -0.35 : 0;
-        rig.add(band);
+    const off = 0.008 + fl * (wool ? 0.75 : 0.45);
+    // walk out from c along d until clear of the body, so straps lie on the coat
+    const reach = (c, d) => { let r = 0.05; const q = v3(0, 0, 0); for (let i = 0; i < 14; i++) r += (off - body(q.copy(c).addScaledVector(d, r))) * 0.8; return r; };
+    const strap = (y, z, tilt, wide) => {
+      const geo = new THREE.TorusGeometry(1, 0.5, 6, 40), P = geo.attributes.position, c = v3(0, y, z), d = v3(0, 0, 0), X = v3(1, 0, 0);
+      for (let i = 0; i < P.count; i++) {
+        const a = Math.atan2(P.getY(i), P.getX(i)), h = Math.hypot(P.getX(i), P.getY(i)) - 1, w = P.getZ(i) * 2;
+        const r = reach(c, d.set(Math.cos(a), Math.sin(a), 0).applyAxisAngle(X, tilt)) + h * 0.02;
+        P.setXYZ(i, Math.cos(a) * r, Math.sin(a) * r, w * wide);
       }
-      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.2 * W, 0.04, 0.34), gm);
-      plate.position.set(0, 0.29 * D + 0.03 + off * 0.6, 0.22); rig.add(plate);
+      geo.computeVertexNormals(); plain(geo, gm, c, rig).rotation.x = tilt;
+    };
+    strap(0.25, 0.5, -0.83, 0.02); // collar, square to the neck
+    if (B.gear.type === 'harness') {
+      strap(0.03, 0.08, 0, 0.034); strap(0.05, 0.36, -0.5, 0.034);
+      const plate = new THREE.BoxGeometry(0.2 * W, 0.03, 0.24, 6, 1, 6).translate(0, 0, 0.18), P = plate.attributes.position, up = v3(0, 1, 0);
+      for (let i = 0; i < P.count; i++) P.setY(i, P.getY(i) + reach(v3(P.getX(i), 0, P.getZ(i)), up));
+      plate.computeVertexNormals(); plain(plate, gm, v3(0, 0, 0), rig);
     }
   }
 
@@ -346,7 +363,7 @@ export function createDog(opts = {}) {
       blinkT -= dt; if (blinkT < -0.14) blinkT = 2.5 + Math.random() * 3;
       const bliss = !inWater && idle > 2.5 ? THREE.MathUtils.smoothstep(Math.sin(idle * 0.6), 0.2, 0.6) : 0; // eyes-closed contentment
       const shut = Math.max(blinkT < 0 ? 1 : 0, bliss, inWater ? 0 : 0.12, shakeT > 0 ? 0.9 : 0);
-      eyes.forEach((e) => (e.lid.rotation.x = THREE.MathUtils.lerp(e.lid.rotation.x, -0.9 + shut * 1.85, 1 - Math.exp(-dt * 25))));
+      eyes.forEach((e) => (e.lid.rotation.x = THREE.MathUtils.lerp(e.lid.rotation.x, -1.2 + shut * 2.15, 1 - Math.exp(-dt * 25))));
       head.rotation.x = inWater ? 0.15 + Math.sin(t * 2.6 + 0.5) * 0.04 : 0.05 + Math.sin(gait * 2) * 0.04 * run;
       splashT = Math.max(0, splashT - dt);
 
