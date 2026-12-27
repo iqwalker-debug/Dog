@@ -1,0 +1,8 @@
+{"rest mirror":[15,19036],"lab mirror":[0.5,1809.5],"whiteDoodle mirror":[0.5,1799.5],"doodle mirror":[0.5,2009.5],"rest shadow":[49,204432],"lab shadow":[1,3619],"whiteDoodle shadow":[1,3599],"doodle shadow":[1,4019],"rest main":[161,714603],"lab main":[3,18048],"whiteDoodle main":[3,22134],"doodle main":[3,24326],"rest quad":[16,16]}
+errors []
+whole frame, after:
+{
+ "calls": 257.5,
+ "tris": 1032718.5,
+whole frame, before (0c9034e): calls 538, tris 1544389
+dogs before: {"lab mirror":[6,5598],"whiteDoodle mirror":[6,5373],"doodle mirror":[8,6092],"lab shadow":[36,29080],"whiteDoodle shadow":[32,27488],"doodle shadow":[36,29120],"lab main":[55.5,142860],"doodle main":[57,178640],"whiteDoodle main":[50,150036.5]}

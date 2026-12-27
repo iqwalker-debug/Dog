@@ -1,0 +1,18 @@
+1 golden meshes 56 mode land
+2 doodle meshes 2 mode land
+3 husky meshes 56 mode land
+4 lab meshes 2 mode land
+5 frenchie meshes 53 mode land
+6 redGolden meshes 59 mode land
+7 bernedoodle meshes 57 mode land
+8 creamGolden meshes 59 mode land
+9 whiteDoodle meshes 2 mode land
+0 collie meshes 55 mode land
+swap errors []
+blocked files: meshes 57 [
+  'Failed to load resource: net::ERR_FAILED',
+  'Failed to load resource: net::ERR_FAILED'
+]
+slow files: game started, meshes 0
+later 2 []
+showroom []

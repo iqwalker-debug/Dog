@@ -6,6 +6,7 @@ import { SUMMER } from './cinema.js';
 import { sculpt, sdf, smoothUnion, smoothSubtract } from './sculpt.js';
 import { BREEDS } from './breeds.js';
 import { createGait } from './gait.js';
+import { isBaked, loadBaked, wear, NECK_BASE } from './dogmesh.js';
 
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -46,6 +47,9 @@ export function createDog(opts = {}) {
   const group = new THREE.Group();
   const rig = new THREE.Group(); rig.scale.setScalar(S); group.add(rig);
   const furs = [];
+  // a dog with a Blender model wears that; its own parts are only built if the model cannot be loaded
+  const baked = isBaked(key), late = [], build = (part) => (baked ? late.push(part) : part());
+  let skin = null, gone = false;
   const skinMat = drawn(new THREE.MeshStandardMaterial({ color: SUMMER ? (B.curl > 0.5 ? '#d2c8cc' : '#ffffff') : '#b8b8b8', vertexColors: true, roughness: 0.9 }), B.sheen);
   const dark = drawn(new THREE.MeshStandardMaterial({ color: '#1a1412', roughness: 0.3 }));
   const eyeMat = new THREE.MeshStandardMaterial({ color: '#a8622a', roughness: 0.05 });
@@ -81,10 +85,11 @@ export function createDog(opts = {}) {
   // long coats: sleek back, feathered chest, belly and breeches
   const feathered = fl > 0.06 && !wool;
   const bodyLen = (p) => (feathered ? 0.6 + 0.8 * THREE.MathUtils.smoothstep(-p.y, -0.08, 0.14) + 0.3 * THREE.MathUtils.smoothstep(-p.z, 0.45, 0.6) : 1);
-  furred(withLen(sculpt(body, v3(0, 0.08, 0.05), 0.85, 44, (p) => tint('body', raw(p))), (p) => bodyLen(raw(p))), rig);
+  build(() => furred(withLen(sculpt(body, v3(0, 0.08, 0.05), 0.85, 44, (p) => tint('body', raw(p))), (p) => bodyLen(raw(p))), rig));
 
   // ---- head: skull + upper muzzle + brows + cheeks + lips, eye sockets carved; separate opening jaw ----
   const neck = new THREE.Group(); neck.position.set(0, 0.4, 0.64); rig.add(neck);
+  const neckBase = new THREE.Group(); if (baked) { neckBase.position.set(...NECK_BASE); rig.add(neckBase); neckBase.attach(neck); } // the whole neck bends, not just the head
   const sn = B.snout * (SUMMER ? 0.92 : 1), frenchie = key === 'frenchie';
   const head = new THREE.Group(); head.scale.setScalar((frenchie ? 1.25 : 1) * (SUMMER ? 1.08 : 1)); neck.add(head);
   const skullR = frenchie ? v3(0.165, 0.15, 0.145) : v3(0.13 * W, 0.13, 0.15);
@@ -121,22 +126,24 @@ export function createDog(opts = {}) {
     return Math.max(0.12, (1 - 0.8 * muzzle) * (0.08 + 0.92 * nearEye * nearEye));
   };
   const headFur = wool ? 1.15 : 0.75;
-  furred(withLen(sculpt(headSdf, v3(0, 0, 0.08), 0.34, 40, headTint), faceLen), head, headFur, SUMMER && wool ? { keep: (p) => eyeDist(p) > 0.05 && p.z < muzzleEnd + 0.035, size: 0.42, comb: [0, -0.7, -0.35] } : {});
+  build(() => furred(withLen(sculpt(headSdf, v3(0, 0, 0.08), 0.34, 40, headTint), faceLen), head, headFur, SUMMER && wool ? { keep: (p) => eyeDist(p) > 0.05 && p.z < muzzleEnd + 0.035, size: 0.42, comb: [0, -0.7, -0.35] } : {}));
 
   // nose: wide leather pad with nostrils
   const noseZ = muzzleEnd + muzzleR * 0.82 - 0.012 + headFur * fl * 0.16; // clear of the muzzle fur
   const nose = new THREE.Group(); nose.position.set(0, -0.02, noseZ); head.add(nose);
   const noseW = frenchie ? 0.05 : 0.034;
-  plain(new THREE.SphereGeometry(1, 18, 12), dark, v3(0, 0, 0), nose).scale.set(noseW, noseW * 0.72, noseW * 0.7);
+  build(() => plain(new THREE.SphereGeometry(1, 18, 12), dark, v3(0, 0, 0), nose).scale.set(noseW, noseW * 0.72, noseW * 0.7));
   const nostril = new THREE.MeshBasicMaterial({ color: '#050404' });
-  for (const s of [-1, 1]) plain(new THREE.SphereGeometry(noseW * 0.28, 8, 6), nostril, v3(s * noseW * 0.42, -noseW * 0.2, noseW * 0.52), nose);
+  build(() => { for (const s of [-1, 1]) plain(new THREE.SphereGeometry(noseW * 0.28, 8, 6), nostril, v3(s * noseW * 0.42, -noseW * 0.2, noseW * 0.52), nose); });
 
   // eyes: brown iris, pupil, catch-light; lids = vertical squash
   const eyes = [-1, 1].map((s) => {
     const g = new THREE.Group(); g.position.set(s * eyeX, eyeY, eyeZ + 0.004); head.add(g);
     const r = (frenchie ? 0.031 : 0.025) * (SUMMER ? (frenchie ? 1.2 : 1.42) : 1);
+    const lid = new THREE.Group(); g.add(lid);
+    if (SUMMER) { g.rotation.y = s * 0.42; g.scale.set(1, 1.08, 0.62); }
+    build(() => {
     if (SUMMER) {
-      g.rotation.y = s * 0.42; g.scale.set(1, 1.08, 0.62);
       const geo = new THREE.SphereGeometry(r, 20, 14), P = geo.attributes.position, U = geo.attributes.uv;
       for (let i = 0; i < P.count; i++) U.setXY(i, 0.5 + P.getX(i) / r * 0.5, 0.5 + P.getY(i) / r * 0.5);
       plain(geo, eyeMaterial(B.blueEye && s > 0 ? '#8fc4ea' : '#8a4a22'), v3(0, 0, 0), g);
@@ -146,8 +153,8 @@ export function createDog(opts = {}) {
     plain(new THREE.SphereGeometry(r * 0.48, 12, 8), new THREE.MeshStandardMaterial({ color: '#050403', roughness: 0.05 }), v3(0, 0, r * 0.66), g);
     plain(new THREE.SphereGeometry(r * 0.22, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffffff' }), v3(-s * r * 0.3, r * 0.35, r * 0.9), g);
     }
-    const lid = plain(new THREE.SphereGeometry(r * 1.12, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.6), skinMat, v3(0, 0, 0), g);
-    lid.material = drawn(new THREE.MeshStandardMaterial({ color: tint('head', v3(s * eyeX, eyeY + 0.03, eyeZ)).multiplyScalar(SUMMER ? 0.7 : 0.35), roughness: 0.9 }));
+    plain(new THREE.SphereGeometry(r * 1.12, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.6), skinMat, v3(0, 0, 0), lid).material = drawn(new THREE.MeshStandardMaterial({ color: tint('head', v3(s * eyeX, eyeY + 0.03, eyeZ)).multiplyScalar(SUMMER ? 0.7 : 0.35), roughness: 0.9 }));
+    });
     return { g, lid };
   });
 
@@ -158,13 +165,12 @@ export function createDog(opts = {}) {
     sdf.capsule(v3(0, -0.01, 0.0), v3(0, -0.012, sn * 0.85 + 0.03), (frenchie ? 0.06 : 0.045) * jr, (frenchie ? 0.055 : 0.04) * jr),
     sdf.ellipsoid(v3(0, -0.03, 0.0), v3(0.06, 0.04, 0.06)),
   ], 0.04);
-  furred(withLen(sculpt(jawSdf, v3(0, -0.02, 0.07), 0.2, 28, (p) => tint('head', v3(p.x, p.y - 0.065, p.z + 0.04))), () => 0.35), jaw, headFur);
+  build(() => furred(withLen(sculpt(jawSdf, v3(0, -0.02, 0.07), 0.2, 28, (p) => tint('head', v3(p.x, p.y - 0.065, p.z + 0.04))), () => 0.35), jaw, headFur));
   const mouthMat = new THREE.MeshStandardMaterial({ color: '#5b2329', roughness: 0.5 });
-  const mouth = plain(new THREE.SphereGeometry(1, 14, 10), mouthMat, v3(0, 0.02, sn * 0.45 + 0.02), jaw);
-  mouth.scale.set(0.05, 0.022, Math.max(0.06, sn * 0.5));
+  build(() => plain(new THREE.SphereGeometry(1, 14, 10), mouthMat, v3(0, 0.02, sn * 0.45 + 0.02), jaw).scale.set(0.05, 0.022, Math.max(0.06, sn * 0.5)));
   const tongue = new THREE.Group(); tongue.position.set(0, 0.012, sn * 0.5); jaw.add(tongue);
   const tg = new THREE.CapsuleGeometry(0.03, 0.11, 6, 10).rotateX(Math.PI / 2).translate(0, 0, 0.07);
-  plain(tg, tongueMat, v3(0, 0, 0), tongue).scale.set(frenchie ? 1.7 : 1.4, 0.35, 1);
+  build(() => plain(tg, tongueMat, v3(0, 0, 0), tongue).scale.set(frenchie ? 1.7 : 1.4, 0.35, 1));
 
   // ---- ears ----
   const ears = [-1, 1].map((s) => {
@@ -183,7 +189,7 @@ export function createDog(opts = {}) {
       geo = new THREE.SphereGeometry(1, 14, 10).scale(0.052, 0.1, 0.022).rotateZ(-s * 0.3).translate(s * 0.03, 0.05, 0);
       plain(new THREE.SphereGeometry(1, 12, 8).scale(0.034, 0.075, 0.012).rotateZ(-s * 0.3).translate(s * 0.031, 0.052, 0.02), new THREE.MeshStandardMaterial({ color: '#c98f7e', roughness: 0.9 }), v3(0, 0, 0), pivot);
     }
-    furred(withLen(colorize(geo, (p) => tint('ear', p).multiplyScalar(0.78)), (p) => (B.ears === 'flop' ? THREE.MathUtils.clamp(0.35 - p.y * 4, 0.35, 1) : 1)), pivot, B.ears === 'flop' ? (wool ? 0.9 : 0.7) : 0.25, { comb: B.ears === 'flop' ? [0, -1, 0] : [0, 0.5, 0], ...(SUMMER && wool && { size: 0.42 }) });
+    build(() => furred(withLen(colorize(geo, (p) => tint('ear', p).multiplyScalar(0.78)), (p) => (B.ears === 'flop' ? THREE.MathUtils.clamp(0.35 - p.y * 4, 0.35, 1) : 1)), pivot, B.ears === 'flop' ? (wool ? 0.9 : 0.7) : 0.25, { comb: B.ears === 'flop' ? [0, -1, 0] : [0, 0.5, 0], ...(SUMMER && wool && { size: 0.42 }) }));
     return { pivot, s, ang: 0, vel: 0 };
   });
 
@@ -206,7 +212,7 @@ export function createDog(opts = {}) {
     const geo = new THREE.CapsuleGeometry(r, T.len, 4, 8).rotateX(Math.PI / 2).translate(0, 0, -T.len / 2);
     const P = geo.attributes.position, step = (T.r1 - T.r0) / Math.max(1, T.n - 1) / r; // taper into the next segment
     for (let j = 0; j < P.count; j++) { const k = 1 - step * P.getZ(j) / T.len; P.setXY(j, P.getX(j) * k, P.getY(j) * k); }
-    furred(colorize(geo, (p) => tint(part, p)), seg, T.fur, { droop: 0.6, comb: [0, 0, -0.4], ...(!wool && { density: 80 }), ...(SUMMER && wool && { size: 0.44, keep: (p) => p.z > -T.len - r * 0.45 }) });
+    build(() => furred(colorize(geo, (p) => tint(part, p)), seg, T.fur, { droop: 0.6, comb: [0, 0, -0.4], ...(!wool && { density: 80 }), ...(SUMMER && wool && { size: 0.44, keep: (p) => p.z > -T.len - r * 0.45 }) }));
     parent = seg;
   }
 
@@ -216,9 +222,10 @@ export function createDog(opts = {}) {
   // paw: a pad with four toes, creased between them, dark claws at the tips
   const pawSdf = smoothUnion([sdf.ellipsoid(v3(0, 0.004, -0.004), v3(0.046, pawR * 0.95, 0.056)),
     ...[-0.037, -0.0125, 0.0125, 0.037].map((x) => sdf.ellipsoid(v3(x, -0.012, Math.abs(x) > 0.02 ? 0.05 : 0.064), v3(0.0145, 0.03, 0.034)))], 0.012);
-  const pawBase = sculpt(pawSdf, v3(0, 0, 0.025), 0.1, 30, (p) => { const c = tint('paw', p), crease = Math.min(...[-0.025, 0, 0.025].map((x) => Math.abs(p.x - x)));
+  let pawBase;
+  const makePaw = () => sculpt(pawSdf, v3(0, 0, 0.025), 0.1, 30, (p) => { const c = tint('paw', p), crease = Math.min(...[-0.025, 0, 0.025].map((x) => Math.abs(p.x - x)));
     return p.z > 0.088 && p.y < -0.012 ? c.set('#1d1816') : p.z > 0.045 ? c.multiplyScalar(0.55 + 0.45 * THREE.MathUtils.smoothstep(crease, 0.001, 0.007)) : c; }).translate(0, -segLen, 0.022);
-  const pawGeo = () => pawBase.clone();
+  const pawGeo = () => (pawBase ??= makePaw()).clone();
   const legs = [[-1, 0.3, true], [1, 0.3, true], [-1, -0.42, false], [1, -0.42, false]].map(([s, z, front], i) => {
     const hip = new THREE.Group(); hip.position.set(s * 0.13 * W, -top, Z(z)); rig.add(hip);
     const comb = { comb: [0, wool ? -0.3 : -0.7, -0.2], ...(SUMMER && wool && { size: 0.48 }) };
@@ -229,9 +236,11 @@ export function createDog(opts = {}) {
       return new THREE.LatheGeometry(c.getPoints(14), 14).scale(0.92, 1, deep);
     };
     const L = segLen;
+    build(() => {
     furred(withLen(colorize(limb([[-L - rK, 0.004], [-L - rK * 0.5, rK * 0.85], [-L, rK], [-L * 0.55, (rK + rU) * 0.5], [0, rU], [rU * 0.8, rU * 0.7], [rU * 1.2, 0.004]], front ? 1.1 : 1.3), (p) => tint('leg', p)), (p) => 1 + 0.55 * Math.max(-1, p.y / segLen)), hip, wool ? 1 : 0.65, comb); // shorter toward the knee
     furred(colorize(limb([[-L - 0.02, 0.004], [-L, rL], [-L * 0.86, rL], [-L * 0.72, rW], [-L * 0.55, rL], [-L * 0.25, (rL + rK) * 0.52], [0, rK], [rK * 0.7, rK * 0.6], [rK, 0.004]], 1.15), (p) => tint('paw', p)), knee, wool ? 0.85 : 0.42, comb);
     furred(pawGeo(), knee, wool ? 0.45 : 0.22, { ...comb, shells: SUMMER ? 3 : Math.min(B.shells, 8) });
+    });
     return {
       hip, knee, front, restU: front ? -0.04 : 0.32, restK: front ? 0.06 : -0.62,
       phase: [0, Math.PI, Math.PI * 0.5, Math.PI * 1.5][i],
@@ -248,7 +257,7 @@ export function createDog(opts = {}) {
     const off = 0.008 + fl * (wool ? 0.75 : 0.45);
     // walk out from c along d until clear of the body, so straps lie on the coat
     const reach = (c, d) => { let r = 0.05; const q = v3(0, 0, 0); for (let i = 0; i < 14; i++) r += (off - body(q.copy(c).addScaledVector(d, r))) * 0.8; return r; };
-    const strap = (y, z, tilt, wide) => {
+    const strap = (y, z, tilt, wide) => build(() => {
       const geo = new THREE.TorusGeometry(1, 0.5, 6, 40), P = geo.attributes.position, c = v3(0, y, z), d = v3(0, 0, 0), X = v3(1, 0, 0);
       for (let i = 0; i < P.count; i++) {
         const a = Math.atan2(P.getY(i), P.getX(i)), h = Math.hypot(P.getX(i), P.getY(i)) - 1, w = P.getZ(i) * 2;
@@ -256,16 +265,27 @@ export function createDog(opts = {}) {
         P.setXYZ(i, Math.cos(a) * r, Math.sin(a) * r, w * wide);
       }
       geo.computeVertexNormals(); plain(geo, gm, c, rig).rotation.x = tilt;
-    };
+    });
     strap(0.25, 0.5, -0.83, 0.02); // collar, square to the neck
     const nape = v3(0, 1, 0).applyAxisAngle(v3(1, 0, 0), -0.83); clip.set(0, 0.25, 0.5).addScaledVector(nape, reach(v3(0, 0.25, 0.5), nape)); // top of the collar
     if (B.gear.type === 'harness') {
       strap(0.03, Z(0.08), 0, 0.034); strap(0.05, Z(0.36), -0.5, 0.034);
-      const plate = new THREE.BoxGeometry(0.2 * W, 0.03, 0.24, 6, 1, 6).translate(0, 0, Z(0.18)), P = plate.attributes.position, up = v3(0, 1, 0);
+      const up = v3(0, 1, 0);
+      build(() => {
+      const plate = new THREE.BoxGeometry(0.2 * W, 0.03, 0.24, 6, 1, 6).translate(0, 0, Z(0.18)), P = plate.attributes.position;
       for (let i = 0; i < P.count; i++) P.setY(i, P.getY(i) + reach(v3(P.getX(i), 0, P.getZ(i)), up));
       plate.computeVertexNormals(); plain(plate, gm, v3(0, 0, 0), rig);
+      });
       clip.set(0, reach(v3(0, 0, Z(0.18)), up) + 0.02, Z(0.18)); // the harness ring sits on the back
     }
+  }
+
+  if (baked) {
+    const joints = { body: rig, neck: neckBase, head, jaw, tongue }, inv = {}, base = new THREE.Matrix4();
+    [0, 1].forEach((i) => { joints['ear' + i] = ears[i].pivot; joints['lid' + i] = eyes[i].lid; }); tailSegs.forEach((s, i) => (joints['tail' + i] = s));
+    group.updateMatrixWorld(true); base.copy(rig.matrixWorld);
+    for (const n in joints) inv[n] = joints[n].matrixWorld.clone().invert().multiply(base); // the pose the model was made in
+    loadBaked(key, (made) => { if (gone) return; skin = wear(made, { rig, group, joints, inv, legs, gear: !!B.gear, wool, S, segLen, pawR }); if (skin.clip) clip.fromArray(skin.clip); }, () => gone || late.forEach((part) => part()));
   }
 
   // ---- droplets ----
@@ -288,7 +308,7 @@ export function createDog(opts = {}) {
 
   let t = Math.random() * 10, gait = 0, splashT = 0, shakeT = 0, wet = 0, landTime = 0;
   let prevY = 0, prevVy = 0, mode = 'swim', mouthOpen = 0, idle = 0, blinkT = 2;
-  let poseMode = 'auto', pose = 'stand', sitB = 0, lieB = 0, sniffing = false, sniffB = 0;
+  let poseMode = 'auto', pose = 'stand', sitB = 0, lieB = 0, sniffing = false, sniffB = 0, swimB = 0;
   const wagBase = tailRoot.rotation.x;
 
   const api = {
@@ -311,6 +331,7 @@ export function createDog(opts = {}) {
     collarWorld(out = new THREE.Vector3()) { return rig.localToWorld(out.copy(clip)); },
     setFurDetail(k) { furs.forEach((f) => f.userData.fur.setShells(Math.ceil((k / 24) * (SUMMER ? f.userData.fur.shells : B.shells)))); },
     dispose() {
+      gone = true; skin?.dispose();
       group.traverse((o) => { o.geometry?.dispose(); o.dispose?.(); });
       drops.geometry.dispose(); drops.removeFromParent();
     },
@@ -364,9 +385,9 @@ export function createDog(opts = {}) {
         const k = 1 - Math.exp(-dt * 4);
         sitB = THREE.MathUtils.lerp(sitB, pose === 'sit' ? 1 : 0, k);
         lieB = THREE.MathUtils.lerp(lieB, pose === 'lie' ? 1 : 0, k);
-        const lieDrop = (B.legH - 0.22 * S);
-        rig.position.y += -0.3 * B.legH * sitB - lieDrop * lieB;
-        rig.rotation.x += -0.42 * sitB;
+        const lieDrop = (B.legH - (baked ? 0.27 : 0.22) * S);
+        rig.position.y += -(baked ? 0.36 : 0.3) * B.legH * sitB - lieDrop * lieB;
+        rig.rotation.x += -(baked ? 0.55 : 0.42) * sitB;
         legs.forEach((l) => {
           if (l.front) {
             l.hip.rotation.x = THREE.MathUtils.lerp(l.hip.rotation.x, 0.42, sitB);
@@ -384,24 +405,24 @@ export function createDog(opts = {}) {
         wagAmp *= 1 - 0.6 * lieB;
       }
       sniffB = THREE.MathUtils.lerp(sniffB, sniffing && !inWater ? 1 : 0, 1 - Math.exp(-dt * 5));
-      neck.rotation.x = 0.75 * sniffB;
+      neck.rotation.x = (baked ? 0.5 : 0.75) * sniffB; neckBase.rotation.x = 1.1 * sniffB + (baked ? 0.3 * sitB : 0);
       if (sniffB > 0.5) { mouthOpen = 0.02; nose.scale.setScalar(1 + Math.sin(t * 30) * 0.06); }
 
       // tail wag travels down the chain
-      tailRoot.rotation.x = wagBase + tailLift;
+      tailRoot.rotation.x = baked && T.root < 0 ? THREE.MathUtils.lerp(wagBase + tailLift, 0.42 - 0.75 * lieB, Math.min(1, sitB + lieB)) : wagBase + tailLift; // a long tail lies on the ground
       tailRoot.rotation.y = Math.sin(t * wagSpeed) * wagAmp;
       tailSegs.forEach((s, i) => { if (i) s.rotation.y = Math.sin(t * wagSpeed - i * 0.7) * wagAmp * 0.35; });
 
       if (shakeT > 0) {
         const env = Math.sin(Math.min(shakeT / 1.1, 1) * Math.PI);
         rig.rotation.z = Math.sin(t * 42) * 0.45 * env;
-        neck.rotation.z = Math.sin(t * 42 - 0.8) * 0.6 * env;
+        neck.rotation.z = Math.sin(t * 42 - 0.8) * 0.6 * env; if (baked) neckBase.rotation.z = neck.rotation.z * 0.4;
         tailRoot.rotation.z = Math.sin(t * 42 - 1.6) * 0.8 * env;
         if (wet > 0.05) emitDrops(Math.ceil(dt * 220 * env * wet), 3.5);
         shakeT -= dt;
       } else {
         rig.rotation.z = inWater ? Math.sin(t * 1.7) * 0.04 : planted.bank;
-        neck.rotation.z = 0; tailRoot.rotation.z = 0;
+        neck.rotation.z = neckBase.rotation.z = 0; tailRoot.rotation.z = 0;
       }
       // jaw, tongue, blink, happy squint
       jaw.rotation.x = THREE.MathUtils.lerp(jaw.rotation.x, mouthOpen, 1 - Math.exp(-dt * 10));
@@ -409,7 +430,7 @@ export function createDog(opts = {}) {
       tongue.scale.z = 1 + Math.sin(t * 9) * 0.08;
       blinkT -= dt; if (blinkT < -0.14) blinkT = 2.5 + Math.random() * 3;
       const bliss = !inWater && idle > 2.5 ? THREE.MathUtils.smoothstep(Math.sin(idle * 0.6), 0.2, 0.6) : 0; // eyes-closed contentment
-      const shut = Math.max(blinkT < 0 ? 1 : 0, bliss, inWater ? 0 : SUMMER ? 0.08 : 0.12, shakeT > 0 ? 0.9 : 0);
+      const shut = Math.max(blinkT < 0 ? 1 : 0, bliss, baked ? 0.18 : inWater ? 0 : SUMMER ? 0.08 : 0.12, shakeT > 0 ? 0.9 : 0);
       eyes.forEach((e) => (e.lid.rotation.x = THREE.MathUtils.lerp(e.lid.rotation.x, -1.2 + shut * 2.15, 1 - Math.exp(-dt * 25))));
       head.rotation.x = inWater ? 0.15 + Math.sin(t * 2.6 + 0.5) * 0.04 : 0.05 + Math.sin(gait * 2) * 0.04 * run;
       splashT = Math.max(0, splashT - dt);
@@ -426,6 +447,11 @@ export function createDog(opts = {}) {
       });
 
       furs.forEach((f) => f.userData.fur.setWet(wet));
+      swimB = THREE.MathUtils.lerp(swimB, inWater ? 1 : 0, 1 - Math.exp(-dt * 6));
+      if (skin) {
+        skin.wet.value = wet; tongue.scale.x = tongue.scale.y = tongue.visible ? 1 : 0.01;
+        skin.update({ swim: swimB, sit: sitB, lie: lieB, ground: groundFn || (() => groundY) });
+      }
 
       for (let i = 0; i < DROPS; i++) {
         if (dLife[i] <= 0) continue;

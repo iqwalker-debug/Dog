@@ -171,3 +171,9 @@ proof: proofs/feel-river.md
 What: `tools/blender/plants.py` models and bakes the plants of `?look=summer` on Golden River: far trees and meadow clumps are one card each, near trees are heaps of baked leaf clumps, flowers are low-triangle meshes with baked petals. `src/flora.js` draws them.
 Lessons: turn cards toward the lens, so one card does the work of three crossed ones. Keep each picture 2% inside its atlas cell and bleed its edge color outward, or small mipmaps draw dotted lines. Light belongs in the picture of a whole clump; light per leaf reads as noise.
 proof: proofs/summer-plants.md
+
+## Summer dogs from Blender • 2026-12-27
+What: `tools/blender/dogs.py` models, grooms, paints and exports the lab and the doodle; `src/dogmesh.js` skins one mesh to the joints of `dog.js` and solves a real leg (shoulder, elbow, wrist; hip, knee, hock) from the paw the gait planted. The full mesh is used within 9 m, a light one beyond, in shadows and in the mirror. Other breeds, and golden and paint, keep the built dogs.
+Flags: `?look=summer`. Rebuild with `python tools/blender/dogs.py lab|doodle public` (needs the bpy module, two minutes each).
+Lessons: paint in 3D per texel and no seam shows. Open shells need their winding checked, or the eye vanishes and the lid shows instead. Skin the straps with the coat's weights, or the shoulder pokes through. Black coats need a wide soft sheen; a hard band reads as a patch.
+proof: proofs/blender-dogs.md
