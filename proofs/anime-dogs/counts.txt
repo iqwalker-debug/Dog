@@ -1,0 +1,4 @@
+stat.cjs, ?level=river&look=summer&capture, whole frame after the river merge: 115.5 calls, 224,116 triangles
+dogs in it: main 4.5 calls / 73,675 triangles (3 dogs, plus the mirror), shadow 3 / 11,238
+lab alone: main 3 calls / 18,048, shadow 1 / 3,620, mirror 0.5 / 1,810
+triangles near: lab 18,032 with harness, doodle 26,108 with harness; files: lab 623 KB, doodle 1,025 KB (were 1,078 and 1,598)

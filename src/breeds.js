@@ -2,6 +2,7 @@
 // Dog-local space: +z forward, +y up, origin = torso center.
 // mark(p, part) returns 0..1 = how much of the secondary color shows at point p.
 // paint(p, part, c) optionally edits that color c for a third tone; sheen = sky light on black coats.
+// model = the Blender model of the summer look (tools/blender/dogs.py); breeds without one are built in code.
 import * as THREE from 'three';
 
 const under = (p, y0 = -0.08, soft = 0.08) => THREE.MathUtils.smoothstep(-p.y, -y0 - soft, -y0 + soft);
@@ -26,13 +27,13 @@ export const BREEDS = {
     gear: { type: 'harness', color: '#d8364a' },
   },
   doodle: {
-    name: 'Red Goldendoodle', size: 0.95, legH: 0.66, width: 1.0, snout: 0.14, ears: 'flop', tail: 'pom',
+    model: 'doodle', name: 'Red Goldendoodle', size: 0.95, legH: 0.66, width: 1.0, snout: 0.14, ears: 'flop', tail: 'pom',
     coat: '#c67f50', second: '#e5b184', furLen: 0.11, curl: 0.9, shells: 22,
     mark: (p, part) => (part === 'head' && p.z > 0.08 ? 0.6 : 0.2), // paler muzzle
     gear: { type: 'harness', color: '#2f63c9' },
   },
   whiteDoodle: {
-    name: 'White Doodle', size: 0.95, legH: 0.64, width: 1.0, snout: 0.14, ears: 'flop', tail: 'pom',
+    model: 'doodle', name: 'White Doodle', size: 0.95, legH: 0.64, width: 1.0, snout: 0.14, ears: 'flop', tail: 'pom',
     coat: '#efe6cf', second: '#fff8e8', furLen: 0.12, curl: 0.9, shells: 22,
     mark: () => 0.3, gear: null,
   },
@@ -52,7 +53,7 @@ export const BREEDS = {
     gear: { type: 'collar', color: '#2aa6a0' },
   },
   lab: {
-    name: 'Black Lab', size: 1.0, legH: 0.66, width: 0.95, snout: 0.18, ears: 'flop', tail: 'otter',
+    model: 'lab', name: 'Black Lab', size: 1.0, legH: 0.66, width: 0.95, snout: 0.18, ears: 'flop', tail: 'otter',
     coat: '#20232b', sheen: '#4a566e', second: '#3a3f4c', furLen: 0.034, curl: 0, shells: 14,
     mark: () => 0, gear: { type: 'harness', color: '#7b3fb0' },
   },

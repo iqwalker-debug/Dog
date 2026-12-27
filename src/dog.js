@@ -285,7 +285,7 @@ export function createDog(opts = {}) {
     [0, 1].forEach((i) => { joints['ear' + i] = ears[i].pivot; joints['lid' + i] = eyes[i].lid; }); tailSegs.forEach((s, i) => (joints['tail' + i] = s));
     group.updateMatrixWorld(true); base.copy(rig.matrixWorld);
     for (const n in joints) inv[n] = joints[n].matrixWorld.clone().invert().multiply(base); // the pose the model was made in
-    loadBaked(key, (made) => { if (gone) return; skin = wear(made, { rig, group, joints, inv, legs, gear: !!B.gear, wool, S, segLen, pawR }); if (skin.clip) clip.fromArray(skin.clip); }, () => gone || late.forEach((part) => part()));
+    loadBaked(key, (made) => { if (gone) return; skin = wear(made, { rig, group, joints, inv, legs, gear: B.gear?.type, coat: wool ? 'wool' : fl > 0.06 ? 'long' : 'short', S, segLen, pawR }); if (skin.clip) clip.fromArray(skin.clip); }, () => gone || late.forEach((part) => part()));
   }
 
   // ---- droplets ----
