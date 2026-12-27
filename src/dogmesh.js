@@ -42,7 +42,7 @@ const LIGHT = /* glsl */`
     vec3 n = normalize(mix(normal, G, max(calm*0.85, smoothN))); float u = dot(G, up), lock = (stroke - 0.5)*(1. - calm*0.75)*coat, soft = mix(0.07, 0.12, calm), g0 = dot(G, L);
     float nl = mix(g0, dot(n, L), 0.45) + lock*0.42 - (1. - vCol.r)*0.55, sun = smoothstep(-soft, soft, nl - 0.22)*shade;
     float turn = smoothstep(-0.7, 0.6, dot(n, normalize(up + V*0.35))), full = smoothstep(0.15, 0.95, nl); // a slow turn inside each group gives legs, chest and neck their volume
-    float open = smoothstep(-0.09, 0.09, vCol.b - 0.78 + calm*0.34 + min(u, 0.)*mix(1.5, 0.7, calm) + max(u, 0.)*0.3 + lock*0.4), top = smoothstep(0.15, 0.55, u + lock*0.25); // second step of the shade: belly, inner legs, throat go deeper; the back takes the sky
+    float open = smoothstep(-0.09, 0.09, vCol.b - 0.78 + calm*0.34 + min(u, 0.)*mix(1.5, 0.7, calm) + max(u, 0.)*0.3 + lock*0.28), top = smoothstep(0.15, 0.55, u + lock*0.25); // second step of the shade: belly, inner legs, throat go deeper; the back takes the sky
     float pale = smoothstep(0.45, 0.85, dot(D, vec3(0.33)));
     vec3 dim = D*shadeTint*mix(0.76, 1.0, turn)*mix(vec3(1.), vec3(0.73,0.73,0.83), pale)*mix(vec3(0.60,0.60,0.74), vec3(1.), max(open, ink*0.6))*mix(vec3(0.60,0.62,0.80), vec3(1.), vCol.r) + D*vec3(0.05,0.13,0.24)*top*(1. - ink) + vec3(0.004,0.005,0.008) + ink*vec3(0.012,0.012,0.014);
     vec3 lit = D*mix(vec3(0.60,0.60,0.70), vec3(0.88,0.87,0.86), full)*mix(vec3(0.84,0.85,0.94), vec3(1.), smoothstep(-0.2, 0.5, u + lock*0.5)) + ink*vec3(0.010,0.010,0.011);
@@ -100,6 +100,7 @@ export function wear(skin, { rig, group, joints, inv, legs, gear, coat, S, segLe
   mesh.onBeforeShadow = () => range(far);
   mesh.onBeforeRender = (r, s, camera) => { // the mirror's camera looks up from under the water
     px.value = r.getDrawingBufferSize(buf).y / 1080; at.setFromMatrixPosition(mesh.matrixWorld); eyeAt.setFromMatrixPosition(camera.matrixWorld);
+    mesh.skeleton.update(); // three.js may have marked it done in the last frame's shadow pass, and the skin would trail its joints
     range(eyeAt.y < at.y - 0.4 || eyeAt.distanceTo(at) > NEAR ? far : near);
   };
   const flag = new THREE.Object3D(); flag.userData.fur = {}; rig.add(flag); // tells mirror.js that this body belongs in the reflection
