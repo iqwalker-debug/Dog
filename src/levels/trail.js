@@ -80,7 +80,7 @@ function onPath(s, lateral = 0, out = new THREE.Vector3()) {
 
 // ---------- oak tunnel: real trees, leaf clumps overhead, layered understory, far trees closing the horizon ----------
 const canopy = makeForest(scene, rnd, 1200); // overhead clumps: lit from below, their shade comes from the dapple cards
-scene.children.at(-1).castShadow = scene.children.at(-1).receiveShadow = false;
+canopy.mesh.castShadow = canopy.mesh.receiveShadow = false;
 const forest = makeForest(scene, rnd, 3600);
 const cols = (...a) => a.map((c) => new THREE.Color(c));
 const sunLeaf = cols('#d3dc62', '#bccf5c', '#e6e070', '#a5c45c').map((c) => c.multiplyScalar(1.7)), midLeaf = cols('#93b45a', '#aec262', '#83a65a', '#c3cc66'), lowLeaf = cols('#7ba372', '#8fb07c', '#6b9870', '#a8bb7c');

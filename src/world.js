@@ -58,7 +58,7 @@ export function makeForest(scene, rnd, max = 5000) {
   const pool = makeLeafPool(scene, max);
   const blob = (x, y, z, s, c) => pool.add(x, y, z, s * (1 + rnd() * 0.4), s * (0.7 + rnd() * 0.3), s * (1 + rnd() * 0.4), rnd() * 6.28, c);
   return {
-    blob,
+    blob, mesh: pool.mesh,
     /**
      * Far bank of trees that closes the horizon: n rounded crowns between points a and b (Vector3, feet on the ground).
      * h = [min, max] height m, depth = how far the band goes back, cols = hex list,
