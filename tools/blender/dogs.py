@@ -232,7 +232,7 @@ def box(uv, r): return np.stack([r[0] + uv[:, 0] * (r[2] - r[0]), r[1] + uv[:, 1
 TILE = dict(web=(0, .957, .62, .997), plate=(.64, .905, .80, .997), eye=(.82, .91, .90, .99), eye2=(.915, .91, .995, .99), metal=(.42, .908, .45, .948), nose=(0, .905, .12, .950), tongue=(.14, .905, .30, .950), lid=(.32, .905, .40, .950))
 FUR_TOP = 0.9                 # coat islands stay below this line; the tiles above it are painted by hand
 
-skin = part(skin_f, (-.42, GROUND - .03, -1.12), (.42, .92, 1.10), .0065, COAT_TRIS, lambda V: np.clip(0.25 + sm(V[:, 2], .60, .72) * sm(V[:, 1], .2, .32) + 0.6 * sm(-V[:, 1], -g - .12, -g - .05), 0, 1))
+skin = part(skin_f, (-.42, GROUND - .03, -1.12), (.42, .92, 1.10), .0065, COAT_TRIS, lambda V: np.clip(0.25 + sm(V[:, 2], .60, .72) * sm(V[:, 1], .2, .32) + 0.6 * sm(-V[:, 1], -g - .12, -g - .05), 0, SPEC.get('face', 1)))
 jaw_f = lambda P: field(P, JAWS); jaw = part(jaw_f, (-.16, .18, .55), (.16, .46, .95), .005, 900)
 log('skin', len(tris(skin)), 'jaw', len(tris(jaw)))
 
