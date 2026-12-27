@@ -160,3 +160,9 @@ What: new default look in `src/cinema.js` on all 7 levels, chosen by Ian from th
 Flags: `?look=paint` brings back the watercolor. Painted stations use `setFlat` (the picture has no depth) and default to hour 17.
 Lessons: clamp color before a contrast curve, or bright leaves turn cyan. A strongly orange sun plus a contrast curve turns fur neon; tint the sun lightly and lower saturation. A low sun behind the graffiti wall hides it, so there the light comes from the side while the shafts come from ahead.
 proof: proofs/golden-look.md
+
+## Game feel and sound: Golden River • 2026-12-27
+What: `src/feel.js` makes every sound in code (no audio files): river bed, footsteps on sand and in water, paddling, throw, splash, thud, catch, treat, win, shake. Paws throw droplets or dust, a catch pauses the world for 0.07 s, and running widens the view from 70 to 77 degrees. Reduced motion turns off the pause and the wider view. A level opts in with `feel: true`; only river has it.
+Flags: M or the corner button mutes; the choice is saved.
+Lessons: GL points are square, which reads as confetti at 4K; a round alpha-tested dot fixed it. Band-passed noise loses most of its level, so measure each cue offline (footsteps were 15x quieter than the splash). Shift alone does not unlock browser audio.
+proof: proofs/feel-river.md

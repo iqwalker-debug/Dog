@@ -1,0 +1,11 @@
+step peak 0.132 length 0.04s
+wade peak 0.173 length 0.07s
+paddle peak 0.145 length 0.19s
+throw peak 0.239 length 0.2s
+splash peak 0.466 length 0.29s
+thud peak 0.306 length 0.09s
+catch peak 0.391 length 0.15s
+treat peak 0.197 length 0.25s
+win peak 0.215 length 0.67s
+shake peak 0.174 length 0.84s
+mix peak 0.342

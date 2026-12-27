@@ -302,6 +302,9 @@ export function createDog(opts = {}) {
     /** height function (x, z) -> y so paws land on rocks and slopes */
     setGround(fn) { groundFn = fn; },
     get pose() { return pose; },
+    /** called with the paw's world position each time a moving paw lands */
+    set onStep(fn) { planted.onStep = fn; },
+    get shaking() { return shakeT > 0; },
     sniff(on = true) { sniffing = on; },
     wetten(amount) { wet = Math.min(1, wet + amount); landTime = 0; }, // wading
     mouthWorld(out = new THREE.Vector3()) { return jaw.localToWorld(out.set(0, 0.02, sn * 0.6 + 0.05)); },

@@ -17,6 +17,7 @@ in `reference/` stays behind `?look=paint`. Picture quality beats adding feature
   MarchingCubes), `fur.js` (shell fur), `gait.js` (planted paws, 2-bone IK), `breeds.js` (11 breeds)
 - `src/world.js` - shared engine for dog-controlled levels: sky, water, terrain, forest, player,
   buddy AI, treats, fetch
+- `src/feel.js` - code-made sounds, splash/dust specks; a level opts in with `feel: true` (river)
 - `src/levels/*.js` - one file per level; `station.js` + `swimstation.js` are painted stations
   (the painting is the scene, only the dogs are 3D: the route to reference quality on weak GPUs)
 - `src/trees.js` (EZ-Tree oaks), `src/textures.js` (Poly Haven CC0 detail), `public/stations/`

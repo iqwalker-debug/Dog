@@ -132,7 +132,7 @@ export function createGait({ legs, rig, group, B, S, segLen, pawR }) {
           const e = ease(sw.t);
           foot = tmp.set(THREE.MathUtils.lerp(sw.from.x, tx, e), 0, THREE.MathUtils.lerp(sw.from.z, tz, e));
           foot.y = THREE.MathUtils.lerp(sw.from.y, ground(tx, tz), e) + Math.sin(sw.t * Math.PI) * stepH;
-          if (sw.t >= 1) { s.planted.set(tx, ground(tx, tz), tz); s.swing = null; swinging--; }
+          if (sw.t >= 1) { s.planted.set(tx, ground(tx, tz), tz); s.swing = null; swinging--; if (moving) api.onStep?.(s.planted); }
           foot = foot.clone();
         }
         // a paw left too far behind (sharp turn, teleport) gets picked up next frame
