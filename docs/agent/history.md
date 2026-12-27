@@ -197,3 +197,8 @@ proof: proofs/anime-dogs.md
 What: the water depth picture has a second, finer channel that is signed around the waterline; `src/mirror.js` cuts a ragged, lapping edge from it with a foam line. The bank has small coves. Cloud lobes in `tools/sky_bake.c` are large and smooth in shade, small in sun. Trunks darken into the crown.
 Lessons: a mirror picture fits only the camera it was drawn with. Move the camera through `camera.lookAt`, before the mirror is drawn (`tools/dog_sheet.cjs` does), and fade to a water color outside the picture instead of repeating its edge. Blend by distance to a dog; a yes/no test draws a box.
 proof: proofs/river-shore.md
+
+## Pee checkpoints and poop • 2026-12-27
+What: hydrants and cones on river, creek and bluff are checkpoints (`src/marks.js`). Stop beside one: the dog lifts a leg, the level is saved in this browser and stamina refills. R or the button goes back to the last one. Running now costs stamina. Poop gives 30 s of more speed and half the stamina. The swimming hole and trail have their own engines and do not have this yet.
+Lessons: a sign over the object must write depth, or outlines draw through it. Hide empty speck pools and far signs: that cut the cost from 9-20 draw calls to 5-6. Pick spots by a screenshot; rocks and plants hid three of them.
+proof: proofs/pee-checkpoints.md

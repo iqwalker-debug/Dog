@@ -21,6 +21,7 @@ watercolor after the paintings in `reference/` stay behind flags. Picture qualit
 - `src/dogmesh.js` - summer look: lab and doodles as one skinned mesh from `tools/blender/dogs.py`
 - `src/world.js` - shared engine for dog-controlled levels: sky, water, terrain, forest, player,
   buddy AI, treats, fetch
+- `src/marks.js` - pee checkpoints, poop and stamina for `runLevel` levels; the rules are the `RULES` numbers at its top
 - `src/feel.js` - code-made sounds, splash/dust specks; a level opts in with `feel: true` (river)
 - `src/levels/*.js` - one file per level; `station.js` + `swimstation.js` are painted stations
   (the painting is the scene, only the dogs are 3D: the route to reference quality on weak GPUs)
