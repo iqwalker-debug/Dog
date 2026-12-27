@@ -1,0 +1,4 @@
+golden before vs after: mean error 3457.59 (0.0527594)
+golden before vs before, second run: mean error 1657.68 (0.0252945)
+paint before vs after: mean error 2769.61 (0.0422615)
+paint before vs before, second run: mean error 1558.94 (0.0237879)

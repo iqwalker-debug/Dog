@@ -192,3 +192,8 @@ proof: proofs/summer-levels.md
 What: the light in `src/dogmesh.js` now draws two clean groups (warm sun, blue-violet shade) whose border breaks along the locks, a slow turn inside each, a thin rim and almost no outline; the paint is nearly flat. The skin keeps the normals of the smooth body, so locks show in the outline and at the border only. Each dog build is one file in `tools/blender/dogs/`, and a breed opts in with `model:` in `src/breeds.js`. `tools/dog_sheet.cjs` takes the close-ups.
 Lessons: contrast in the paint reads as clay; put it in the light. Neutralize the sun's color on black and white coats, or they turn brown and cream. A UV angle limit over about 65 degrees folds islands and prints the eye socket on the brow. Straps need weights blurred along the loop.
 proof: proofs/anime-dogs.md
+
+## River shoreline, cloud towers and the water mirror • 2026-12-27
+What: the water depth picture has a second, finer channel that is signed around the waterline; `src/mirror.js` cuts a ragged, lapping edge from it with a foam line. The bank has small coves. Cloud lobes in `tools/sky_bake.c` are large and smooth in shade, small in sun. Trunks darken into the crown.
+Lessons: a mirror picture fits only the camera it was drawn with. Move the camera through `camera.lookAt`, before the mirror is drawn (`tools/dog_sheet.cjs` does), and fade to a water color outside the picture instead of repeating its edge. Blend by distance to a dog; a yes/no test draws a box.
+proof: proofs/river-shore.md
