@@ -24,18 +24,20 @@ const FRAG = /* glsl */`
       float wave = sin(x*(34. - age*2.5))*exp(-x*x/(wd*wd))*smoothstep(0., 0.25, age)*exp(-age*0.55)*smoothstep(5., 4., age)*uRings[i].w*smoothstep(34., 10., dist);
       s += q/max(r, 1e-3)*wave*0.13; crest += pow(max(wave, 0.), 2.); }
     vec3 N = normalize(vec3(-s.x, 1., -s.y));
-    float dep = texture2D(uDepth, (p-uArea.xy)/uArea.zw).r, reef = dep + (w_d(p*0.6).x - 0.5)*0.6*smoothstep(0.15, 0.5, dep);
+    vec2 bed = texture2D(uDepth, (p-uArea.xy)/uArea.zw).rg; float n1 = w_d(p*0.9 + 3.).x, n4 = w_d(p*3.7).x;
+    float shore = bed.g - 0.5 - 0.02 - 0.10*n1 - 0.03*n4 + 0.010*sin(uTime*0.8 + p.y*0.7 + n1*6.), wade = smoothstep(0., 0.10, shore); // metres of water at a ragged edge that laps in and out
+    float dep = bed.r, reef = dep + (w_d(p*0.6).x - 0.5)*0.6*smoothstep(0.15, 0.5, dep);
     // mirror: a tilted facet moves the picture along the view, much less across it
     vec2 vd = -V.xz/length(V.xz), rel; float reach = 30.;
     // the picture may be a frame old: look it up where the mirrored ray lands (a dog in its way, else the far bank), so it does not swim as the camera moves
     for (int i = 0; i < 4; i++) { rel = uDogs[i].xz - p; float t = max(dot(rel, vd), 0.); if (abs(rel.x*vd.y - rel.y*vd.x) < 0.8 && t*V.y < 1.1*length(V.xz) && dot(rel, vd) > -0.6) reach = min(reach, t); }
     vec3 hit = vW + vec3(-V.x, V.y, -V.z)*reach; vec4 vM = uMirrorM*vec4(hit.x, -hit.z, V.y*reach, 1.); vec2 uv = vM.xy/vM.w + vec2(dot(s, vec2(-vd.y, vd.x))*0.6, dot(s, vd)*1.3);
-    vec3 refl = texture2D(tMirror, clamp(uv, 0.002, 0.998)).rgb;
+    vec3 refl = texture2D(tMirror, clamp(uv, 0.002, 0.998)).rgb; vec2 over = abs(uv - 0.5); refl = mix(refl, vec3(0.16,0.36,0.42), vM.w > 0. ? smoothstep(0.5, 0.6, max(over.x, over.y)) : 1.); // beyond the picture: far bank and sky, blended
     float c = max(dot(V, N), 0.), fres = max(0.03 + 0.93*pow(1. - c, 3.6), 0.94*smoothstep(0.38, 0.10, c)), nearDog = 1.; // clear underfoot, a full mirror from about 12 m out
     vec3 body = mix(mix(vec3(0.07,0.70,0.66), vec3(0.0,0.34,0.58), smoothstep(0.18, 0.55, reef)), vec3(0.004,0.07,0.33), smoothstep(0.5, 1.0, reef));
     float thick = mix(0.20, 0.93, smoothstep(0.04, 0.90, reef));
     for (int i = 0; i < 4; i++) nearDog *= smoothstep(0.35, 1.35, distance(p, uDogs[i].xz));
-    thick *= mix(0.35, 1., nearDog); fres *= mix(0.6, 1., smoothstep(0., 0.3, nearDog)); // clear over a wading dog's legs
+    thick *= wade; fres *= mix(0.25, 1., wade); thick *= mix(0.35, 1., nearDog); fres *= mix(0.6, 1., smoothstep(0., 0.3, nearDog)); // clear over a wading dog's legs
     float foam = 0.;
     for (int i = 0; i < 4; i++) { // a moving dog trails foam: two arms opening behind the shoulders and a churned middle
       float sp = length(uWake[i]); if (sp < 0.15) continue;
@@ -43,7 +45,7 @@ const FRAG = /* glsl */`
       float arm = smoothstep(0.10 + back*0.05, 0., abs(side - 0.22 - back*0.30)), churn = smoothstep(0.30 + back*0.08, 0., side)*0.8*smoothstep(0.5, 1.2, back);
       foam = max(foam, max(arm, churn)*step(0., back)*exp(-back*0.55)*smoothstep(0.2, 1.8, sp)); }
     float n9 = w_d(p*9. + uTime*0.4).x; foam *= smoothstep(0.30, 0.62, n9*0.6 + w_d(p*23. - uTime*0.3).x*0.4 + foam*0.25);
-    foam = max(foam, 0.75*smoothstep(0.012, 0., abs(dep - 0.022 - 0.012*sin(uTime*0.7 + p.y*0.9)))*smoothstep(0.35, 0.6, n9)); // water lapping at the shore
+    foam = max(foam, 0.85*smoothstep(0., 0.008, shore)*smoothstep(0.034 + 0.02*n9, 0.010, shore)*smoothstep(0.25, 0.55, n9*0.6 + n4*0.5)); foam = max(foam, 0.35*smoothstep(0.014, 0., abs(shore - 0.075 - 0.03*n4))*smoothstep(0.45, 0.65, n9)); // a soft line at the edge and a broken one behind it
     // lay mirror over water over bed: alpha is what hides the bed
     float a = 1. - (1. - thick)*(1. - fres);
     vec3 col = (refl*fres + body*thick*(1. - fres))/a;
@@ -53,7 +55,7 @@ const FRAG = /* glsl */`
       light += 1.3*smoothstep(0.9990, 0.9997, dot(reflect(-V, normalize(N + vec3(g.x, 0., g.y))), normalize(uToSun))); }
     col += vec3(0.92,0.98,1.)*light; a = max(a, min(light, 1.));
     col = mix(col, vec3(0.90,0.97,1.), foam*0.9); a = max(a, foam*0.9);
-    gl_FragColor = vec4(col, a*smoothstep(0., 0.02, dep));
+    gl_FragColor = vec4(col, a*smoothstep(0., 0.015, shore));
   }`;
 
 /** Water plane plus its mirror. Call render() each frame before the main pass. */

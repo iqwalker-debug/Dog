@@ -55,8 +55,10 @@ const farTreeMat = () => baked('trees', THREE.MeshBasicMaterial, { head: CARD, b
 // a crown is a heap of clump pictures, each opened toward the lens from its middle (color.g = half size / 4 m, 0 on the trunk)
 const OPEN = `if (color.g > 0.) { vec3 z = normalize((vec4(cameraPosition - (modelMatrix*instanceMatrix*vec4(position, 1.)).xyz, 0.)*instanceMatrix).xyz), x = normalize(cross(vec3(0., 1., 0.), z));
   vec2 k = sign(fract(uv*2.) - 0.5)*color.g*4.; transformed += x*k.x - cross(z, x)*k.y; }`;
-const treeMat = () => baked('leaf', THREE.MeshBasicMaterial, { head: 'attribute vec4 color;', vary: 'varying float vLit;', begin: `vLit = color.r; ${OPEN} transformed.xz += blow(ip + position)*0.05*smoothstep(2., 5., position.y);`,
-  shade: 'diffuseColor.rgb *= mix(vec3(0.76,0.84,1.0), vec3(1.30,1.22,1.04), smoothstep(0.25, 0.85, vLit));' }); // light through the crown was traced in Blender
+// limbs rise into the crown and sink into its shade; short and bare they read as stumps
+const STEM = 'if (color.g <= 0.) { float k = smoothstep(0.5, 2.4, position.y); transformed.y *= 1. + 0.45*k; transformed.xz *= 1. - 0.7*k; vBark = 0.42 - 0.42*smoothstep(0., 1.2, position.y); }';
+const treeMat = () => baked('leaf', THREE.MeshBasicMaterial, { head: 'attribute vec4 color;', vary: 'varying float vLit, vBark;', begin: `vLit = color.r; vBark = 1.; ${STEM} ${OPEN} transformed.xz += blow(ip + position)*0.05*smoothstep(2., 5., position.y);`,
+  shade: 'diffuseColor.rgb *= mix(vec3(0.76,0.84,1.0), vec3(1.30,1.22,1.04), smoothstep(0.25, 0.85, vLit))*mix(vec3(0.16,0.19,0.24), vec3(1.), vBark);' }); // light through the crown was traced in Blender
 
 const quad = (rects) => { // one card per instance
   const g = new THREE.PlaneGeometry(2, 1).translate(0, 0.5, 0); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));

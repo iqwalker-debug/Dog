@@ -91,8 +91,10 @@ static float field(const Cloud *c, V p, int oct, float *crease) { // > 0 inside;
   V r = {p.x * .8f + p.z * .6f, p.y, p.z * .8f - p.x * .6f}; float q = 1 / (8 * z), wob = tex(fib, r, q * 9);
   V a = add(p, (V){wob, -wob, wob}, z * .035f);
   float l1 = tex(lobe, a, q / .20f), l2 = oct > 1 ? tex(lobe, r, q / .088f) : .6f, l3 = oct > 2 ? tex(lobe, a, q / .037f) : .6f, l4 = oct > 3 ? tex(lobe, r, q / .017f) : .6f;
-  float vary = cl(.25f, 1.6f, .9f + 3.2f * tex(fib, r, q * 4.3f)), torn = ss(.02f, .20f, tex(fib, p, q * 5)); // some faces smooth, some bubbling, some edges torn
-  s += z * (1 - .8f * c->wisp) * ((l1 - .72f) * .15f + (l2 - .66f) * .050f * vary + (l3 - .66f) * .020f * vary + (l4 - .66f) * .007f);
+  float vary = cl(.10f, 1.9f, .9f + 4.6f * tex(fib, r, q * 4.3f)), torn = ss(.02f, .20f, tex(fib, p, q * 5)); // some faces smooth, some bubbling, some edges torn
+  V o = add(p, c->c, -1); float lit = c->wisp > 0 ? 1 : ss(-.45f, .5f, dot(o, c->light) / c->R + .25f * (o.y / c->R)), top = c->wisp > 0 ? 0 : ss(.25f, .95f, o.y / c->R); // heads bubble toward the light, the shade side stays broad and smooth
+  s += z * (1 - .8f * c->wisp) * ((l1 - .72f) * mix(.13f, .20f, lit) + (l2 - .66f) * .062f * vary * mix(.30f, 1, lit) + (l3 - .66f) * .017f * vary * mix(.25f, 1, lit) + (l4 - .66f) * .009f * mix(.3f, 1, lit));
+  if (oct > 1 && top > 0) s -= z * top * .22f * fmaxf(0, tex(fib, (V){a.x * .35f + a.y * .5f, a.y * 1.1f, a.z}, q * 11) - .02f); // the wind tears the tops
   if (oct > 2) s -= z * torn * .10f * fmaxf(0, tex(fib, a, q * 14) + .06f);
   if (crease) *crease = l1 * .36f + l2 * .34f + l3 * .2f + l4 * .1f;
   if (c->wisp > 0) { V m = {p0.x * .83f + p0.z * .55f, p0.y, p0.z * .83f - p0.x * .55f}; V k = {m.x * .20f + m.y * .30f, m.y, m.z * .7f}; // k: long along the wind
@@ -136,9 +138,9 @@ int main(int argc, char **argv) {
         float open = 1 - cl(0, 1, body(c, add(p, (V){0, 1, 0}, z * .16f)) / (z * .16f)), hgt = ss(0, .9f, (p.y - c->base) / z), shade = expf(-tau * .075f);
         e = c->R * .06f; V big = norm((V){body(c, add(p, (V){1, 0, 0}, -e)) - body(c, add(p, (V){1, 0, 0}, e)), body(c, add(p, (V){0, 1, 0}, -e)) - body(c, add(p, (V){0, 1, 0}, e)), body(c, add(p, (V){0, 0, 1}, -e)) - body(c, add(p, (V){0, 0, 1}, e))}); // which way the whole billow faces: one bright side, one blue side
         float deep = 0; for (int m = 1; m <= 8; m++) deep += cl(0, 1, body(c, add(p, l, c->R * .11f * m)) / (c->R * .10f)); // long shadow: what stands between here and the light
-        float L = 1.35f * expf(-deep * .8f) * shade * ss(-.22f, .62f, nl) * mix(.22f, 1, ss(-.15f, .55f, dot(big, l))), am = (.66f + .20f * nn.y + .14f * big.y) * mix(.62f, 1, open) * mix(.70f, 1, hgt) * mix(.55f, 1.15f, ss(.35f, .85f, cr)); if (c->wisp > 0) { float roof = 0; for (int m = 1; m <= 4; m++) roof += cl(0, 1, field(c, add(p, norm(add(l, (V){0, 1, 0}, .8f)), z * .05f * m), 2, 0) / (z * .07f)); L = .06f + 1.0f * expf(-roof * .75f); am = .80f + .15f * open; }
+        float L = 1.5f * expf(-deep * .9f) * shade * ss(-.22f, .62f, nl) * mix(.22f, 1, ss(-.15f, .55f, dot(big, l))), am = (.66f + .20f * nn.y + .14f * big.y) * mix(.74f, 1, open) * mix(.80f, 1, hgt) * mix(.86f, 1.06f, ss(.35f, .85f, cr)); if (c->wisp > 0) { float roof = 0; for (int m = 1; m <= 4; m++) roof += cl(0, 1, field(c, add(p, norm(add(l, (V){0, 1, 0}, .8f)), z * .05f * m), 2, 0) / (z * .07f)); L = .06f + 1.0f * expf(-roof * .75f); am = .80f + .15f * open; }
         L += .30f * open * ss(.62f, .08f, -dot(big, d)) * (c->wisp > 0 ? 0 : 1); // each billow is bright where it turns away
-        float rim = powf(sd, 8) * expf(-f / (z * .02f)) * .25f, cc[3] = {.17f * am + .98f * L + rim, .33f * am + .90f * L + rim, .74f * am + .78f * L + rim};
+        float rim = powf(sd, 8) * expf(-f / (z * .02f)) * .25f, cc[3] = {.19f * am + .98f * L + rim, .39f * am + .90f * L + rim, .82f * am + .78f * L + rim};
         for (int k = 0; k < 3; k++) col[k] += T * a * fminf(1, cc[k]); far += T * a * s; T *= 1 - a; s += step; } }
     if (T < .999f) { float A = 1 - T, hz = 1 - expf(-far / A / 80.f), foot = .9f * ss(.09f, .03f, d.y), q[3] = {.40f, .68f, .93f}; for (int k = 0; k < 3; k++) col[k] = mix(mix(col[k], q[k] * A, hz), sky[k] * A, foot); } // the foot melts into the haze
     for (int k = 0; k < 3; k++) { float v = cl(0, 1, sky[k] * T + col[k]); out[((size_t)j * W + i) * 3 + k] = (unsigned char)(powf(v, 1 / 2.2f) * 255 + .5f); }
