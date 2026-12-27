@@ -1,9 +1,9 @@
 // Shared painted scenery: sky with cumulus, leaf clumps, tree lines and grass tufts.
 // Everything here is drawn in code (no image files) and instanced, so a whole bank of trees is one draw call.
 import * as THREE from 'three';
-import { CINEMA } from './cinema.js';
+import { CINEMA, SUMMER } from './cinema.js';
 
-const wind = { value: 0 }; // one clock for every leaf and blade
+export const wind = { value: 0 }; // one clock for every leaf and blade
 export const updateWind = (t) => { wind.value = t; };
 
 const GLSL_NOISE = /* glsl */`
@@ -52,19 +52,28 @@ export function makeSky(scene, { radius = 320, cover = 0.45, sun = [-0.4, 0.8, 0
   m.renderOrder = -20; scene.add(m); return m;
 }
 
-function paintTexture(size, draw) {
+export function paintTexture(size, draw) {
   const c = document.createElement('canvas'); c.width = c.height = size; draw(c.getContext('2d'), size);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
-let leafTex, bladeTex;
+let leafTex, clumpTex, bladeTex;
 // a spray of small oak leaves; brightness varies per leaf, the instance color carries the hue
-export const leafTexture = () => leafTex ??= paintTexture(256, (g, s) => {
+export const leafTexture = () => leafTex ??= SUMMER ? paintTexture(512, crispLeaves(105, 0.055)) : paintTexture(256, (g, s) => {
   for (let i = 0; i < 150; i++) {
     const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * s * 0.41, l = s * (0.045 + Math.random() * 0.045), v = 150 + (i / 150) * 105 | 0;
     g.save(); g.translate(s / 2 + Math.cos(a) * r, s / 2 + Math.sin(a) * r); g.rotate(a + (Math.random() - 0.5) * 2);
     g.fillStyle = `rgb(${v},${v},${v * 0.92 | 0})`; g.beginPath(); g.ellipse(0, 0, l, l * 0.45, 0, 0, 6.28); g.fill(); g.restore();
   }
 });
+// summer: larger pointed leaves, each with a lit half and a shaded half, dark ones underneath so the gaps read as depth
+const crispLeaves = (n, size) => (g, s) => {
+  for (let i = 0; i < n; i++) {
+    const k = i / n, a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * s * (0.33 + 0.085 * Math.sin(a * 5 + 1) - 0.05 * k), l = s * size * (1 + Math.random() * 0.6), v = 95 + k * 150;
+    g.save(); g.translate(s / 2 + Math.cos(a) * r, s / 2 + Math.sin(a) * r); g.rotate(a + (Math.random() - 0.5) * 1.8);
+    for (const [side, m] of [[-1, 1], [1, 0.76]]) { const w = v * m | 0; g.fillStyle = `rgb(${w},${w},${w * 0.9 | 0})`; g.beginPath(); g.moveTo(-l, 0); g.quadraticCurveTo(-l * 0.1, side * l * 0.86, l * 1.15, 0); g.closePath(); g.fill(); }
+    g.restore();
+  }
+};
 const bladeTexture = () => bladeTex ??= paintTexture(256, (g, s) => {
   for (let i = 0; i < 34; i++) {
     const x = s * (0.12 + Math.random() * 0.76), h = s * (0.45 + Math.random() * 0.5), bend = (Math.random() - 0.5) * s * 0.35, w = s * (0.012 + Math.random() * 0.014);
@@ -73,12 +82,21 @@ const bladeTexture = () => bladeTex ??= paintTexture(256, (g, s) => {
   }
 });
 
+// summer: clear groups of light and shade with a crisp edge between them, and leaf cut-outs that stay full far away
+const SUMMER_LEAF = (up) => up ? 'diffuseColor.rgb *= mix(vec3(0.55,0.72,0.55), vec3(1.15,1.12,0.92), lift);' : `
+        float leafV = texture2D(map, vMapUv).g, group = wn.y*0.38 + 0.53 + (fn-0.5)*0.55 + (n_v(vFolW.xz*2.1 + vFolW.y*1.9)-0.5)*0.35 + (leafV-0.5)*0.22;
+        lift = smoothstep(0.40, 0.56, group)*0.62 + smoothstep(0.62, 0.74, group)*0.38;
+        diffuseColor.rgb *= mix(vec3(0.30,0.55,0.46), vec3(1.50,1.42,0.66), lift);
+        vec2 fw = fwidth(vMapUv)*512.; diffuseColor.a *= 1. + 0.28*max(0., log2(max(max(fw.x, fw.y), 1.)));`;
+
+const VN = SUMMER ? 'vNormal + 1e-4' : 'vNormal'; // opposite normals on one card can cancel to zero, and normalize(0) paints a NaN
+
 /**
  * Leaf / blade material: sunlit side warm yellow-green, shade side cool deep green, light glowing through, wind sway.
  * sway = metres of tip movement; up = true for grass (sways from the root, lit like the ground it stands on).
  */
 export function foliageMaterial({ map, sway = 0.05, up = false, color = '#ffffff', alphaTest = 0.45 } = {}) {
-  const mat = new THREE.MeshStandardMaterial({ map, color, alphaTest, side: THREE.DoubleSide, roughness: 1 });
+  const opt = { map, color, alphaTest, side: THREE.DoubleSide }, mat = SUMMER ? new THREE.MeshLambertMaterial(opt) : new THREE.MeshStandardMaterial({ ...opt, roughness: 1 }); // Lambert: cheaper, and no grey sheen against the sun
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uWindT = wind; sh.uniforms.uSway = { value: sway };
     sh.vertexShader = sh.vertexShader
@@ -97,12 +115,12 @@ export function foliageMaterial({ map, sway = 0.05, up = false, color = '#ffffff
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vFolW; varying float vFolY; ${GLSL_NOISE}`)
       // keep the vertex normal on both faces of a card: a card is a dab of paint on the canopy, not a sheet
-      .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;')
+      .replace('#include <normal_fragment_begin>', `float faceDirection = 1.0; vec3 normal = normalize(${VN});${SUMMER ? ' normal = normalize(mix(normal, normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz), 0.65));' : ''} vec3 nonPerturbedNormal = normal;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float fn = n_v(vFolW.xz*0.9 + vFolW.y*0.7), fn2 = n_v(vFolW.zx*3.4 - vFolW.y*2.9)*0.65 + n_v(vFolW.xz*9. + vFolW.y*8.)*0.35;
-        vec3 wn = normalize((vec4(normalize(vNormal), 0.0) * viewMatrix).xyz);
+        vec3 wn = normalize((vec4(normalize(${VN}), 0.0) * viewMatrix).xyz);
         float lift = ${up ? 'clamp(vFolY, 0., 1.)' : 'smoothstep(0.12, 0.88, wn.y*0.34 + 0.46 + (fn-0.5)*0.35 + (fn2-0.5)*1.25)'};
-        diffuseColor.rgb *= mix(vec3(0.42,0.66,0.60), vec3(1.45,1.32,0.86), lift) * (0.82 + 0.36*fn2);`)
+        ${SUMMER ? SUMMER_LEAF(up) : 'diffuseColor.rgb *= mix(vec3(0.42,0.66,0.60), vec3(1.45,1.32,0.86), lift) * (0.82 + 0.36*fn2);'}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += diffuseColor.rgb * mix(0.14, 0.34, lift);`); // sun through the leaf
   };
@@ -130,14 +148,14 @@ function cards(n, place) {
 /** Instanced pool of leafy clumps (unit radius). Replaces the old green balls. */
 export function makeLeafPool(scene, max) {
   const M = new THREE.Matrix4(), E = new THREE.Euler(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3();
-  const geo = cards(22, (i) => {
-    const y = 1 - 2 * (i + 0.5) / 22, a = i * 2.4, r = Math.sqrt(1 - y * y); // even spread over a ball
+  const N = SUMMER ? 14 : 22, geo = cards(N, (i) => {
+    const y = 1 - 2 * (i + 0.5) / N, a = i * 2.4, r = Math.sqrt(1 - y * y); // even spread over a ball
     P.set(Math.cos(a) * r, y, Math.sin(a) * r).multiplyScalar(0.62);
-    return { m: new THREE.Matrix4().compose(P, Q.setFromEuler(E.set(Math.sin(i * 7.1) * 1.2, i * 1.9, i * 2.7)), S.setScalar(0.52)), normal: (v, o) => o.copy(v).normalize() };
+    return { m: new THREE.Matrix4().compose(P, Q.setFromEuler(E.set(Math.sin(i * 7.1) * 1.2, i * 1.9, i * 2.7)), S.setScalar(SUMMER ? 0.6 : 0.52)), normal: (v, o) => o.copy(v).normalize() };
   });
-  const map = leafTexture();
+  const map = SUMMER ? clumpTex ??= paintTexture(512, crispLeaves(260, 0.032)) : leafTexture();
   const im = new THREE.InstancedMesh(geo, foliageMaterial({ map }), max);
-  im.customDepthMaterial = foliageDepth(map); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.count = 0; scene.add(im);
+  im.customDepthMaterial = foliageDepth(map); im.castShadow = im.receiveShadow = !SUMMER; im.frustumCulled = false; im.count = 0; scene.add(im);
   return {
     mesh: im,
     add(x, y, z, sx, sy, sz, rotY, color) {
@@ -149,10 +167,10 @@ export function makeLeafPool(scene, max) {
 }
 
 /** Grass tufts: place(i) -> { p: Vector3, h: height m, w: width m, c: Color }. */
-export function makeGrass(scene, n, place, { sway = 0.12 } = {}) {
+export function makeGrass(scene, n, place, { sway = 0.12, map = bladeTexture() } = {}) {
   const M = new THREE.Matrix4(), E = new THREE.Euler(), Q = new THREE.Quaternion(), S = new THREE.Vector3();
   const geo = cards(3, (i) => ({ m: new THREE.Matrix4().makeRotationY(i * Math.PI / 3).multiply(new THREE.Matrix4().makeScale(0.5, 0.5, 1)).multiply(new THREE.Matrix4().makeTranslation(0, 1, 0)), normal: (v, o) => o.set(0, 1, 0) }));
-  const im = new THREE.InstancedMesh(geo, foliageMaterial({ map: bladeTexture(), up: true, sway, alphaTest: 0.35 }), n);
+  const im = new THREE.InstancedMesh(geo, foliageMaterial({ map, up: true, sway, alphaTest: 0.35 }), n);
   for (let i = 0; i < n; i++) {
     const { p, h = 0.35, w = h * 1.1, c } = place(i);
     im.setMatrixAt(i, M.compose(p, Q.setFromEuler(E.set(0, i * 2.4, 0)), S.set(w, h, w))); im.setColorAt(i, c);
