@@ -15,7 +15,7 @@ Checked by: the "look" agent, https://claude.ai/code/session_01RTjLHdcyrtB5XnsKs
 | 6 | No near-black water and no hard box beside a dog, near the bank and in deeper water | PASS | proofs/river-shore/mirror.jpg | rows 1-2 before, 3-4 after with a mirror picture from another camera (worst case), 5-6 after with its own camera |
 | 7 | Far waterline slivers are gone | PASS | proofs/river-shore/river.jpg | row 4 |
 | 8 | Draw calls and triangles are not higher | PASS | proofs/river-shore/cost.txt | river and trail |
-| 9 | Golden and paint river unchanged | PASS | proofs/river-shore/looks.txt | difference is the size of two runs of the old build; pictures in looks.jpg |
+| 9 | Golden and paint river unchanged | PASS | proofs/river-shore/looks.txt | three runs per build: old against new differs as much as old against old (trees, tails and rings vary per run). One earlier single capture read about twice as high; its cause was not found and it did not repeat |
 | 10 | Trail, creek, swimming hole, bluff and swim station load with no page errors | PASS | proofs/river-shore/levels.txt | |
 | 11 | Frame rate on a real GPU | NOT_RUN | | software rendering only; near a dog the water reads the mirror twice instead of once |
 

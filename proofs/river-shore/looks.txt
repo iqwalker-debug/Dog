@@ -1,4 +1,9 @@
+First single comparison:
 golden before vs after: mean error 3457.59 (0.0527594)
 golden before vs before, second run: mean error 1657.68 (0.0252945)
 paint before vs after: mean error 2769.61 (0.0422615)
 paint before vs before, second run: mean error 1558.94 (0.0237879)
+
+Three runs per build (mean error):
+golden old-old: (0.0269637) (0.0276692) (0.0269808) | new-new: (0.0290989) (0.0280221) (0.0291714) | old-new: (0.0242394) (0.0285393) (0.0242696) (0.0259255) (0.0245248) (0.0279358) (0.0234272) (0.028731) (0.0293275) 
+paint old-old: (0.030039) (0.024402) (0.027877) | new-new: (0.0259924) (0.0256493) (0.0226048) | old-new: (0.0240435) (0.0234132) (0.0215816) (0.0303216) (0.0296199) (0.0273031) (0.0250127) (0.0267771) (0.0224756) 
