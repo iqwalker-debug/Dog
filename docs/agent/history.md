@@ -197,3 +197,9 @@ proof: proofs/anime-dogs.md
 What: the water depth picture has a second, finer channel that is signed around the waterline; `src/mirror.js` cuts a ragged, lapping edge from it with a foam line. The bank has small coves. Cloud lobes in `tools/sky_bake.c` are large and smooth in shade, small in sun. Trunks darken into the crown.
 Lessons: a mirror picture fits only the camera it was drawn with. Move the camera through `camera.lookAt`, before the mirror is drawn (`tools/dog_sheet.cjs` does), and fade to a water color outside the picture instead of repeating its edge. Blend by distance to a dog; a yes/no test draws a box.
 proof: proofs/river-shore.md
+
+## Dogs move like dogs • 2026-12-27
+What: `src/gait.js` picks walk, trot or gallop by Froude number (short legs change sooner) and eases between them; stride length follows Alexander's rule. The trunk rises, tips and sways in step. `src/dogmesh.js` splits the one trunk bone into chest, trunk and pelvis when a model loads, so the loin bends in the gallop and in turns; it puts each paw exactly where the gait planted it, sideways too; ears and tail are springs. Standing dogs breathe, shift weight and look around.
+Check: `tools/gait_lab.cjs` prints footfall order, paw slip and JS cost and saves strips.
+Lessons: never average the footfalls of two gaits: halfway between walk and trot both hind legs landed together. Drive nods and heave from the stride phase, not from a clock. A reach limit in the two-bone leg drags planted paws; let the skinned leg stretch instead.
+proof: proofs/dog-motion.md
