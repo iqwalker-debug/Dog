@@ -109,32 +109,46 @@ export function makeWater(scene, { w, d, cx = 0, cz = 0, y = 0, color = '#138a80
         float w_h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
         float w_n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
           return mix(mix(w_h(i),w_h(i+vec2(1,0)),f.x),mix(w_h(i+vec2(0,1)),w_h(i+vec2(1,1)),f.x),f.y); }
-        float w_wave(vec2 p){ // choppy overlapping ripples: sharp crests, round troughs
-          vec2 b = p + 0.6*vec2(w_n(p*0.7+uTime*0.25), w_n(p*0.7-uTime*0.2+5.));
-          return (1.-abs(2.*w_n(b*1.5+vec2(uTime*0.35,0.))-1.))*0.55 + (1.-abs(2.*w_n(b*3.3-vec2(0.,uTime*0.5))-1.))*0.30 + w_n(b*7.+uTime*0.7)*0.15; }`)
+        vec3 w_d(vec2 p){ // noise value and its slope in one go
+          vec2 i=floor(p), f=fract(p), u=f*f*(3.-2.*f), du=6.*f*(1.-f);
+          float a=w_h(i), b=w_h(i+vec2(1,0)), c=w_h(i+vec2(0,1)), k=a-b-c+w_h(i+vec2(1,1));
+          return vec3(a+(b-a)*u.x+(c-a)*u.y+k*u.x*u.y, du*(vec2(b-a,c-a)+k*u.yx)); }
+        vec3 w_oct(vec2 p, mat2 m, vec2 v, float a){ vec3 n = w_d(m*p + v*uTime); return vec3(n.x-0.5, n.yz*m)*a; }
+        float w_dep(vec2 p){ return texture2D(uDepth, (p-uArea.xy)/uArea.zw).r; }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        float wDist = length(cameraPosition - vW), wCalm = 1.0/(1.0 + wDist*0.05);
-        float w0 = w_wave(vW.xz), wx = w_wave(vW.xz+vec2(0.08,0.))-w0, wz = w_wave(vW.xz+vec2(0.,0.08))-w0;
-        vec3 wN = normalize(vec3(-wx*2.2*wCalm, 1.0, -wz*2.2*wCalm));
+        float wDist = length(cameraPosition - vW);
+        // long ripples lying across the current, three sizes; the small ones fade out with distance
+        vec3 wv = w_oct(vW.xz, mat2(0.24,0.12,-0.08,0.80), vec2(0.05,0.30), 0.42)
+                + w_oct(vW.xz, mat2(0.70,-0.38,0.22,2.10), vec2(-0.12,0.55), 0.20)
+                + w_oct(vW.xz, mat2(1.90,0.90,-0.50,5.20), vec2(0.30,-0.80), 0.11) / (1.0 + wDist*0.06);
+        float w0 = clamp(0.5 + wv.x*1.5, 0., 1.);
+        vec3 wN = normalize(vec3(-wv.yz*0.75/(1.0 + wDist*0.10), 1.0).xzy);
         normal = normalize((viewMatrix*vec4(wN,0.)).xyz);`)
       .replace('#include <opaque_fragment>', `
         vec3 V = normalize(cameraPosition - vW);
-        float dep = ${ground ? 'texture2D(uDepth, (vW.xz-uArea.xy)/uArea.zw).r' : '0.55'};
+        float dep = ${ground ? 'w_dep(vW.xz)' : '0.55'};
         float fres = 0.03 + 0.97*pow(1.0 - clamp(dot(V, wN), 0., 1.), 4.0);
-        vec3 body = mix(diffuse, uDeep, smoothstep(0.35, 1.0, dep)) * (0.82 + 0.4*w0);
-        float see = ${ground ? `mix(${clear.toFixed(2)}*0.5, ${clear.toFixed(2)}+0.5, smoothstep(0.05, 0.9, dep))` : clear.toFixed(2)};
-        // reflection: tree band low down, sky above it, broken into strokes by the ripples
+        vec3 body = mix(diffuse, uDeep, smoothstep(0.30, 0.85, dep)) * (0.45 + 1.1*w0);
+        float see = ${ground ? `mix(${clear.toFixed(2)}*0.4, ${clear.toFixed(2)}+0.62, smoothstep(0.12, 0.75, dep))` : clear.toFixed(2)};
+        // reflection: sky, or trees where the mirrored ray meets a bank; the ripples break it into strokes
         vec3 Rf = reflect(-V, wN); float ry = abs(Rf.y);
-        float band = smoothstep(0.42, 0.16, ry + (w_n(vec2(atan(Rf.x,Rf.z)*14., 1.))-0.5)*0.22);
-        vec3 refl = mix(mix(vec3(0.46,0.70,0.84), vec3(0.08,0.32,0.66), smoothstep(0.1,0.8,ry)), uTrees*(0.45+0.5*w0), band*0.8);
+        ${ground ? `vec2 Rd = normalize(Rf.xz); float slope = ry/length(Rf.xz), band = smoothstep(0.10, 0.05, slope), rs = 4.0;
+        for (int i = 0; i < 5; i++) { band = max(band, smoothstep(0.012, 0.0, w_dep(vW.xz + Rd*rs)) * smoothstep(11.0, 7.0, slope*rs)); rs *= 2.1; }`
+    : 'float band = smoothstep(0.42, 0.16, ry + (w_n(vec2(atan(Rf.x,Rf.z)*14., 1.))-0.5)*0.22);'}
+        float tone = w_n(vec2(atan(Rf.x,Rf.z)*16., ry*3.)); // upright light and dark trunks of color
+        vec3 refl = mix(mix(vec3(0.42,0.68,0.88), vec3(0.08,0.32,0.70), smoothstep(0.05,0.7,ry)), uTrees*(0.18+0.75*tone*tone+0.25*w0), band*0.92);
         outgoingLight = mix(body, refl, clamp(fres*1.15, 0., 0.85));
-        // pale crest strokes near the viewer, then sun sparks (bright enough for the paint pass to star them)
-        float crest = smoothstep(0.74, 0.90, w0) * smoothstep(45., 4., wDist);
-        outgoingLight += vec3(0.55,0.75,0.72)*crest*0.22;
-        vec3 Hs = normalize(V + normalize(vec3(-0.42,0.80,0.30)));
-        float spark = smoothstep(0.955, 0.985, dot(wN, Hs)) * step(0.80, w_n(vW.xz*4.5 + uTime*1.1));
-        outgoingLight += vec3(1.6,1.5,1.2)*spark;
-        diffuseColor.a = clamp(max(see, fres*0.95) + crest*0.12 + spark, 0., 0.97) ${ground ? '* smoothstep(0.0, 0.03, dep)' : ''};
+        // thin pale strokes on the crests nearby
+        float crest = smoothstep(0.66, 0.80, w0) * smoothstep(60., 5., wDist);
+        outgoingLight += vec3(0.42,0.62,0.66)*crest*0.16;
+        // sun sparks: drifting clusters, thicker toward the sun (bright enough for the paint pass to star them)
+        vec2 sunD = normalize(vec2(-0.42, 0.30)), look = normalize(V.xz), sq = vW.xz*7., si = floor(sq), sc = fract(sq)-0.5;
+        float toSun = smoothstep(-1.0, 0.9, dot(-look, sunD)), sh1 = w_h(si);
+        float spark = step(0.62 - 0.25*toSun, sh1) * smoothstep(0.52, 0.62, w_n(vW.xz*0.5 + vec2(uTime*0.06, 7.)) + 0.18*toSun)
+          * step(0.35, sin(uTime*(1.5+3.*w_h(si+3.)) + sh1*60.)) * smoothstep(1.0, 0.5, length(vec2(dot(sc, look)*0.45, dot(sc, vec2(-look.y, look.x))))/clamp(wDist*0.026, 0.14, 0.32)) * smoothstep(20., 7., wDist);
+        ${ground ? '' : 'spark = 0.0;'} // painted stations carry their own sparkle
+        outgoingLight += vec3(1.9,1.8,1.5)*spark;
+        diffuseColor.a = clamp(max(see, fres*0.95) + crest*0.08 + spark, 0., 0.97) ${ground ? '* smoothstep(0.0, 0.03, dep)' : ''};
         #include <opaque_fragment>`);
   };
   mat.customProgramCacheKey = () => 'water' + !!ground + clear;
