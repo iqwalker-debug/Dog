@@ -5,7 +5,7 @@ import { createPainterlyRenderer, makeRiverbedMaterial } from '../painterly.js';
 import { createDog } from '../dog.js';
 import { BREED_ORDER } from '../breeds.js';
 import { updateTrees } from '../trees.js';
-import { makeSky, makeGrass } from '../scenery.js';
+import { makeSky, makeGrass, updateBrush } from '../scenery.js';
 import { CINEMA, LENS, SUMMER, SUN } from '../cinema.js';
 import { mixedTreeline, nearTrees, plantMeadow } from '../flora.js';
 import { makeAir } from '../air.js';
@@ -247,7 +247,7 @@ addEventListener('keyup', (e) => (keys[e.code] = false));
 let drag = null;
 canvas.addEventListener('pointerdown', (e) => (drag = { x: e.clientX, y: e.clientY, dx: 0, dy: 0 }));
 addEventListener('pointermove', (e) => { if (drag) { drag.dx = e.clientX - drag.x; drag.dy = e.clientY - drag.y; } });
-addEventListener('pointerup', () => (drag = null));
+for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => (drag = null)); // iOS cancels a drag it takes over
 
 // ---------- Showroom (?showroom): every breed lined up on the beach ----------
 const SHOWROOM = new URLSearchParams(location.search).has('showroom');
@@ -352,7 +352,7 @@ function tick() {
       camera.lookAt(34.4, groundHeight(34, 7) + 0.3, 6.8);
     }
   }
-  updateTrees(t); if (air) air(t, camera, p);
+  updateTrees(t); if (SUMMER) updateBrush([dog, ...buddies], dt); if (air) air(t, camera, p);
   water.render?.(R.renderer, camera, dt);
   R.render(dt);
   if (hud.style.display === 'block') {

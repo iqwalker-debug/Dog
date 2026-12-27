@@ -1,6 +1,6 @@
 // Level 8 — Shallow golden-bottom river wading with heavy sun sparkle (painting 16).
 import { runLevel, THREE, seeded, upright, makeRiverbedMaterial, addDetail, TEX } from '../world.js';
-import { foliageMaterial, leafTexture } from '../scenery.js';
+import { foliageMaterial, leafTexture, brush } from '../scenery.js';
 import { SUMMER } from '../cinema.js';
 import { plantMeadow, mixedTreeline, nearTrees } from '../flora.js';
 import { chunk, placeProps, horizon, bedMaterial, bankMesh } from '../props.js';
@@ -14,11 +14,31 @@ const inland = (x, z) => bankL(z) - x, pathAt = (z) => 4.6 + Math.sin(z * 0.13) 
 const ISLET = [-6.9, 26.9]; // a planted hummock in the lower right corner of the start view
 
 // summer landmark: a dock with a moored rowing boat ahead on the left. Dogs hop onto both, so nobody gets stuck behind them.
-const DOCK = { x: bankL(11) - 0.9, z: 11, on: false }, BOAT = { x: DOCK.x + 4.3, z: DOCK.z + 1.62, turn: 0.12 };
+const DOCK = { x: bankL(11) - 0.9, z: 11, on: false }, BOAT = { x: DOCK.x + 4.3, z: DOCK.z + 1.62, base: 0.02, turn: 0.12 };
+// Both give under a dog: a damped spring in height (y), roll (a, about the length) and pitch (b). The boat also rides its own small waves, higher while a dog swims by.
+const rocker = (o, long, wide, soft, k, c) => Object.assign(o, { long, wide, soft, k, c, y: 0, a: 0, b: 0, vy: 0, va: 0, vb: 0, stir: 0 });
+rocker(BOAT, 1.6, 0.6, [0.02, 0.09, 0.03], 26, 1.7); rocker(DOCK, 5.6, 0.78, [0.004, 0, 0.007], 220, 9);
+const local = (o, x, z) => { const c = Math.cos(o.turn || 0), n = Math.sin(o.turn || 0), dx = x - o.x, dz = z - o.z; return [dx * c - dz * n, dx * n + dz * c]; };
+const give = (o, u, v) => o.y - v * o.a + u * o.b; // how far that spot of the deck has moved up
+const Mt = new THREE.Matrix4(), Eu = new THREE.Euler(), Qt = new THREE.Quaternion(), Pt = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1);
+function rock(o, t, dt) {
+  let y = 0, a = 0, b = 0, near = 0;
+  for (const q of brush.value) {
+    const [u, v] = local(o, q.x, q.y), on = o === BOAT ? Math.hypot(u / o.long, v / o.wide) < 1 : u > 0 && u < o.long && Math.abs(v) < o.wide;
+    if (on) { y -= o.soft[0]; a += v / o.wide * o.soft[1]; b -= u / o.long * o.soft[2] * (o === BOAT ? 1 : u / o.long); }
+    near = Math.max(near, Math.min(1, Math.hypot(q.z - q.x, q.w - q.y)) * THREE.MathUtils.smoothstep(4.5 - Math.hypot(u, v), 0, 2.5)); // a dog moving within 4.5 m
+  }
+  if (o === BOAT) {
+    o.stir += (near - o.stir) * (1 - Math.exp(-dt * (near > o.stir ? 2 : 0.5))); const w = 1 + o.stir * 2.6; // waves come fast and die slowly
+    y += 0.010 * w * Math.sin(t * 1.35); a += 0.020 * w * Math.sin(t * 1.9 + 1); b += 0.006 * w * Math.sin(t * 1.15 + 2);
+  }
+  for (const [s, to] of [['y', y], ['a', a], ['b', b]]) { o['v' + s] += ((to - o[s]) * o.k - o['v' + s] * o.c) * dt; o[s] += o['v' + s] * dt; }
+  o.set(Mt.compose(Pt.set(o.x, (o.base || 0) + o.y, o.z), Qt.setFromEuler(Eu.set(o.a, o.turn || 0, o.b, 'YXZ')), ONE));
+}
 function deckH(x, z) {
-  const out = Math.max(DOCK.x - x, x - DOCK.x - 5.6, Math.abs(z - DOCK.z) - 0.78, 0), c = Math.cos(BOAT.turn), n = Math.sin(BOAT.turn), dx = x - BOAT.x, dz = z - BOAT.z;
-  const q = Math.hypot((dx * c - dz * n) / 1.6, (dx * n + dz * c) / 0.58);
-  return Math.max(0.5 - out * 1.3, q < 1 ? 0.16 + 0.2 * THREE.MathUtils.smoothstep(q, 0.55, 0.9) : 0.36 - (q - 1) * 0.75);
+  const out = Math.max(DOCK.x - x, x - DOCK.x - 5.6, Math.abs(z - DOCK.z) - 0.78, 0), [u, v] = local(BOAT, x, z);
+  const q = Math.hypot(u / 1.6, v / 0.58);
+  return Math.max(0.5 - out * 1.3 + (out ? 0 : give(DOCK, x - DOCK.x, 0)), q < 1 ? give(BOAT, u, v) + 0.16 + 0.2 * THREE.MathUtils.smoothstep(q, 0.55, 0.9) : 0.36 - (q - 1) * 0.75);
 }
 
 function groundH(x, z) { const h = bedH(x, z); return DOCK.on && Math.abs(z - DOCK.z) < 4 && Math.abs(x - DOCK.x - 3) < 5 ? Math.max(h, deckH(x, z)) : h; }
@@ -44,7 +64,7 @@ function summerGround(scene) {
   horizon(scene, 5, -25);
   placeProps(scene, (add) => {
     const C = (...c) => new THREE.Color(c[(R() * c.length) | 0]), warm = new THREE.Color(1.45, 1.35, 1.2), turn = () => R() * 6.28, at = (name, x, z, dy, o) => add(name, x, bedH(x, z) + dy, z, o);
-    add('dock', DOCK.x, 0, DOCK.z, { c: warm, big: true }); add('boat', BOAT.x, 0.02, BOAT.z, { turn: BOAT.turn, c: warm, big: true }); DOCK.on = true;
+    add('dock', DOCK.x, 0, DOCK.z, { c: warm, big: true, live: (set) => (DOCK.set = set) }); add('boat', BOAT.x, BOAT.base, BOAT.z, { turn: BOAT.turn, c: warm, big: true, live: (set) => (BOAT.set = set) }); DOCK.on = true;
     for (let i = 0; i < 20; i++) { const z = -106 + i * 7.96, a = bankR(z) - 0.3, b = bankR(z + 8) - 0.3; add(i % 2 ? 'wall1' : 'wall0', a, 0.2, z, { turn: Math.atan2(-8, b - a), s: [1.002, 1.08, 1], c: new THREE.Color(2.15, 1.65, 1.1), big: true }); }
     for (let i = 0; i < 46; i++) { const z = -100 + R() * 140, s = 0.25 + R() * 0.4; add('rock' + (i % 5), bankR(z) - 0.9 - R() * 0.9, 0, z, { turn: turn(), s: [s, s * 0.8, s], c: warm, big: true }); }                    // fallen blocks under the wall
     for (let i = 0; i < 9; i++) { const s = 0.3 + R() * 0.5; add('rock' + (i % 5), -4 + i * 2.2 + R(), 0.05, -45 - i * 0.9 + R() * 2, { turn: turn(), s, c: warm, big: true }); }                                        // stone bar downstream
@@ -54,13 +74,14 @@ function summerGround(scene) {
     for (let i = 0; i < 40; i++) { const z = 28 - R() * 60, x = bankL(z) + 1.6 + R() * R() * 9, s = 0.12 + R() * 0.26; if (Math.hypot(x + 9, z - 24) > 1.6) at('rock' + (i % 5), x, z, 0, { turn: turn(), s, c: C('#ffffff', '#c9d6cf', '#b9c2c8') }); } // on the bed
     for (let i = 0; i < 75; i++) { const z = 30 - R() ** 1.5 * 80, s = 0.6 + R() * 0.8; at('pebbles', bankL(z) + 0.35 - R() * 0.9, z, 0.01, { turn: turn(), s, c: C('#aab4bd', '#e0cfae', '#c4a488', '#d8d8d4') }); }
   });
-  return (t) => (time.value = t);
+  return (t, dt) => { time.value = t; for (const o of [BOAT, DOCK]) if (o.set) rock(o, t, dt); };
 }
 
 runLevel({
   id: 'river', name: 'Golden River', seed: 82, feel: true,
   sky: { cover: 0.12 }, fog: ['#a9cbd2', 60, 330], groundTint: '#a39556',
   groundH, bedH: SUMMER ? bedH : null, waterY: 0, waterOpts: { w: 400, d: 400, color: '#2f8f78', deep: '#0b5064', clear: 0.16, maxDepth: 1.7, trees: '#4f8a2e' },
+  petals: SUMMER ? (x, z) => inland(x, z) > 0.4 && Math.abs(inland(x, z) - pathAt(z)) > 0.8 : null, // off the sandy path
   bounds: { x0: -26, x1: 25, z0: -70, z1: 40 },
   start: { x: -9 - upright() * 1.4, z: 24, heading: Math.PI * (0.92 + 0.1 * upright()) }, // a narrow screen turns to the flower bank
   player: 'lab', buddies: ['whiteDoodle', 'doodle'],

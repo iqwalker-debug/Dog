@@ -100,6 +100,7 @@ const SUMMER_FINAL = /* glsl */`
     col += vec3(.030,.030,.075)*pow(1. - min(l, 1.), 6.);                         // open blue-violet shade
     col *= mix(vec3(.97,.98,1.06), vec3(1.012,1.,.985), smoothstep(.10,.60,l));
     col = clamp(col, 0., 1.); col = mix(col, col*col*(3.-2.*col), .20); col -= .10*max(col - .82, 0.); // soft shoulder
+    float k = z > 399. ? .10 : .20 + .30*leafy; col *= pow(clamp(luma(col), .10, 1.), k*.5); col = pow(col, vec3(1. + k*.6)); // the photos' values: deep shade, most of all in leaves; whites kept
     col *= 1. - .20*smoothstep(.45, .85, col.b-col.r);                            // exposure lifts the zenith and its reflection to azure: bring the cobalt back
     col += (1.-col)*min(texture2D(tGlow, vUv).rgb, 1.);                           // bloom and sun flare
     vec2 q = vUv-.5; col *= 1.-dot(q,q)*.10;

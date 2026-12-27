@@ -6,6 +6,27 @@ import { CINEMA, SUMMER } from './cinema.js';
 export const wind = { value: 0 }; // one clock for every leaf and blade
 export const updateWind = (t) => { wind.value = t; };
 
+/** Up to 4 dogs brushing through plants: xy = where the dog is (x, z), zw = where it was about 0.5 s ago. Plants lean off that line, so they stay down behind a running dog and swing back. */
+export const brush = { value: Array.from({ length: 4 }, () => new THREE.Vector4(1e4, 1e4, 1e4, 1e4)) };
+export function updateBrush(dogs, dt) {
+  const k = Math.exp(-dt / 0.5);
+  brush.value.forEach((q, i) => {
+    const p = dogs[i]?.group.position; if (!p) return;
+    const far = Math.hypot(q.x - p.x, q.y - p.z) > 3; // first frame, or a jump to a new place: no trail
+    q.set(p.x, p.z, far ? p.x : p.x + (q.z - p.x) * k, far ? p.z : p.z + (q.w - p.z) * k);
+  });
+}
+// brushed(root in world metres, plant height in metres) = xz lean at the tip as a share of the height, z = how much it is pressed down
+export const BRUSH_GLSL = /* glsl */`
+  uniform vec4 uBrush[4];
+  vec3 brushed(vec2 p, float tall){ vec3 sum = vec3(0.);
+    if (distance(p, cameraPosition.xz) < 18.) for (int i = 0; i < 4; i++) {
+      vec2 lag = uBrush[i].zw - uBrush[i].xy, d = p - uBrush[i].xy; float n = dot(lag, lag), k = clamp(dot(d, lag)/max(n, 1e-4), 0., 1.); d -= lag*k; // k: 0 beside the dog, 1 at the end of its trail
+      float r = length(d), w = smoothstep(0.95, 0.25, r)*(1. - k)*cos(k*4.2); // the swing back goes a little past upright
+      sum += vec3((d/max(r, 0.05) - lag*0.35)*w, max(w, 0.)); }
+    float m = length(sum.xy), hard = min(1., 0.9/max(tall, 0.1)); // a tall stem gives way less
+    return vec3(sum.xy*min(1., 0.85/max(m, 1e-3)), min(sum.z, 1.)*0.35)*hard; }`;
+
 const GLSL_NOISE = /* glsl */`
   float n_h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float n_v(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
@@ -179,7 +200,7 @@ const VN = SUMMER ? 'vNormal + 1e-4' : 'vNormal'; // opposite normals on one car
 export function foliageMaterial({ map, sway = 0.05, up = false, color = '#ffffff', alphaTest = 0.45 } = {}) {
   const opt = { map, color, alphaTest, side: THREE.DoubleSide }, mat = SUMMER ? new THREE.MeshLambertMaterial(opt) : new THREE.MeshStandardMaterial({ ...opt, roughness: 1 }); // Lambert: cheaper, and no grey sheen against the sun
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uWindT = wind; sh.uniforms.uSway = { value: sway };
+    sh.uniforms.uWindT = wind; sh.uniforms.uSway = { value: sway }; sh.uniforms.uBrush = brush;
     if (SUMMER && !up) {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute vec3 aC; attribute vec2 aK; uniform float uWindT, uSway; varying vec3 vFolW; varying float vCrown, vHue, vFar; ${GLSL_NOISE}`)
         .replace('#include <project_vertex>', LEAF_VERT).replace('#include <worldpos_vertex>', '#if defined(USE_SHADOWMAP)\nvec4 worldPosition = fw;\n#endif'); // one shadow value per bough
@@ -192,7 +213,7 @@ export function foliageMaterial({ map, sway = 0.05, up = false, color = '#ffffff
       return;
     }
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uWindT, uSway; varying vec3 vFolW; varying float vFolY;')
+      .replace('#include <common>', '#include <common>\nuniform float uWindT, uSway; varying vec3 vFolW; varying float vFolY;' + (SUMMER && up ? BRUSH_GLSL : ''))
       .replace('#include <project_vertex>', `
         vec4 fw = vec4(transformed, 1.0);
         #ifdef USE_INSTANCING
@@ -201,7 +222,10 @@ export function foliageMaterial({ map, sway = 0.05, up = false, color = '#ffffff
         fw = modelMatrix * fw;
         vFolY = position.y;
         float fk = ${up ? 'max(position.y, 0.0)' : '1.0'} * uSway;
-        fw.x += sin(uWindT*1.6 + fw.x*0.45 + fw.z*0.3) * fk; fw.z += cos(uWindT*1.3 + fw.z*0.4 + fw.y*0.5) * fk * 0.7;
+        fw.x += sin(uWindT*1.6 + fw.x*0.45 + fw.z*0.3) * fk; fw.z += cos(uWindT*1.3 + fw.z*0.4 + fw.y*0.5) * fk * 0.7;${SUMMER && up ? `
+        #ifdef USE_INSTANCING
+          float tall = length(instanceMatrix[1].xyz); vec3 br = brushed((modelMatrix*instanceMatrix[3]).xz, tall)*tall*fk/uSway; fw.xyz += vec3(br.x, -br.z, br.y);
+        #endif` : ''}
         vFolW = fw.xyz;
         vec4 mvPosition = viewMatrix * fw; gl_Position = projectionMatrix * mvPosition;`);
     sh.fragmentShader = sh.fragmentShader

@@ -1,3 +1,3 @@
 bluff busiest frame, calls/triangles: with [ 96, 411652 ] | same view, checkpoint things hidden [ 91, 397948 ] | objects 9
-creek busiest frame, calls/triangles: with [ 151, 409770 ] | same view, checkpoint things hidden [ 145, 395370 ] | objects 9
-river busiest frame, calls/triangles: with [ 133, 242528 ] | same view, checkpoint things hidden [ 127, 228128 ] | objects 9
+creek busiest frame, calls/triangles: with [ 124, 350010 ] | same view, checkpoint things hidden [ 121, 335610 ] | objects 9
+river busiest frame, calls/triangles: with [ 109, 207422 ] | same view, checkpoint things hidden [ 106, 193022 ] | objects 9

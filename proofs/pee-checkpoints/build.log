@@ -8,20 +8,20 @@ transforming...
 rendering chunks...
 computing gzip size...
 dist/index.html                          1.19 kB │ gzip:     0.71 kB
-dist/assets/station-BJRuT5fy.js          0.67 kB │ gzip:     0.51 kB
-dist/assets/swimstation-B_5Wl5Ls.js      0.69 kB │ gzip:     0.51 kB
-dist/assets/anime-CQDRpsWB.js            0.97 kB │ gzip:     0.59 kB
-dist/assets/index-B6arDOyC.js            2.69 kB │ gzip:     1.25 kB
-dist/assets/flora-DkBGk60N.js            7.55 kB │ gzip:     3.55 kB
-dist/assets/bluff-XZy7R7Ic.js            9.02 kB │ gzip:     4.58 kB
-dist/assets/creek-BpU-jtMB.js           11.33 kB │ gzip:     5.69 kB
-dist/assets/swimhole-D0eJTX6V.js        13.97 kB │ gzip:     6.96 kB
-dist/assets/river-mfZVDIPc.js           14.57 kB │ gzip:     7.02 kB
-dist/assets/trail-p4Qp7Z3k.js           18.49 kB │ gzip:     8.74 kB
-dist/assets/world-BNxyGoEd.js        5,070.96 kB │ gzip: 3,327.60 kB
+dist/assets/station-C_Ia4f3J.js          0.67 kB │ gzip:     0.51 kB
+dist/assets/swimstation-6CZlPAwV.js      0.69 kB │ gzip:     0.51 kB
+dist/assets/anime-Bvz4ucEC.js            0.97 kB │ gzip:     0.59 kB
+dist/assets/index-B6qQd4ti.js            2.69 kB │ gzip:     1.25 kB
+dist/assets/flora-KsWhweY0.js            7.97 kB │ gzip:     3.71 kB
+dist/assets/bluff-DaVtt7PS.js            9.02 kB │ gzip:     4.58 kB
+dist/assets/creek-Vd1Swtrp.js           11.33 kB │ gzip:     5.69 kB
+dist/assets/swimhole-BLbPdOh5.js        14.03 kB │ gzip:     6.98 kB
+dist/assets/river-CEF_E1Q5.js           16.25 kB │ gzip:     7.78 kB
+dist/assets/trail-DtkeHiw6.js           18.56 kB │ gzip:     8.78 kB
+dist/assets/world-Cb-zzOBw.js        5,077.34 kB │ gzip: 3,329.84 kB
 
 (!) Some chunks are larger than 500 kB after minification. Consider:
 - Using dynamic import() to code-split the application
 - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-✓ built in 2.22s
+✓ built in 2.48s
