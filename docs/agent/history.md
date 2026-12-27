@@ -187,3 +187,8 @@ proof: proofs/anime-look.md
 What: swimming hole, trail, creek and bluff take the summer light, mirror water, Blender plants and phone camera; `src/levels/anime.js` holds what they share. The trail has a strip with ruts and one baked picture (color, relief, ragged grass edge). The bluff now climbs to the right and leaves the sky open.
 Lessons: aim the start view at the cloud tower (azimuth -6 degrees) before planting. A still pool shows the sun's mirror image as a white blob on an upright phone; break it with noise. Sand in blue sky light turns gray: give it a little warm bounce light.
 proof: proofs/summer-levels.md
+
+## Dogs in the anime summer style • 2026-12-27
+What: the light in `src/dogmesh.js` now draws two clean groups (warm sun, blue-violet shade) whose border breaks along the locks, a slow turn inside each, a thin rim and almost no outline; the paint is nearly flat. The skin keeps the normals of the smooth body, so locks show in the outline and at the border only. Each dog build is one file in `tools/blender/dogs/`, and a breed opts in with `model:` in `src/breeds.js`. `tools/dog_sheet.cjs` takes the close-ups.
+Lessons: contrast in the paint reads as clay; put it in the light. Neutralize the sun's color on black and white coats, or they turn brown and cream. A UV angle limit over about 65 degrees folds islands and prints the eye socket on the brow. Straps need weights blurred along the loop.
+proof: proofs/anime-dogs.md

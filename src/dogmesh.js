@@ -5,64 +5,71 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { SUMMER } from './cinema.js';
-import { TOON } from './fur.js';
+import { BREEDS } from './breeds.js';
 
-const MODEL = { lab: 'lab', doodle: 'doodle', whiteDoodle: 'doodle' }, NEAR = 9; // metres: the full mesh inside, the light one beyond, in shadows and in the mirror
+const NEAR = 9; // metres: the full mesh inside, the light one beyond, in shadows and in the mirror
 export const NECK_BASE = [0, 0.12, 0.42]; // same as JOINT['neck'] in dogs.py
-export const isBaked = (key) => SUMMER && key in MODEL;
+export const isBaked = (key) => SUMMER && !!BREEDS[key].model; // a breed's own block in breeds.js names its model
 
 const models = {}, skins = {};
 const url = (p) => import.meta.env.BASE_URL + p;
 const model = (name) => (models[name] ??= new GLTFLoader().loadAsync(url(`models/dog-${name}.glb`)).then((g) => {
   g.scene.updateMatrixWorld(true);
   const by = {}; g.scene.traverse((o) => { if (o.isSkinnedMesh) by[o.name] = o; });
-  const parts = ['gear', 'body', 'bodyFar', 'gearFar'].map((n) => by[n].geometry), n = parts.map((p) => p.index.count), geo = mergeGeometries(parts);
+  // one index holds every version side by side, so a collar, a bare neck or a harness, near or far, is one range of it
+  const names = ['collar', 'body', 'gear', 'collarFar', 'bodyFar', 'gearFar'].filter((n) => by[n]), parts = names.map((n) => by[n].geometry), geo = mergeGeometries(parts), span = {};
+  let at = 0; names.forEach((n, i) => { span[n] = [at, parts[i].index.count]; at += parts[i].index.count; });
+  const range = (far) => { const body = span['body' + far]; return { undefined: body, collar: span['collar' + far] ? [span['collar' + far][0], span['collar' + far][1] + body[1]] : body, harness: span['gear' + far] ? [body[0], body[1] + span['gear' + far][1]] : body }; };
   const bones = by.body.skeleton.bones.map((b) => ({ name: b.name, at: b.getWorldPosition(new THREE.Vector3()) }));
-  let clip = null; g.scene.traverse((o) => { clip ??= o.userData.clip; });
-  return { geo, bones, clip, near: [0, n[0] + n[1]], bare: [n[0], n[1]], far: [n[0] + n[1], n[2] + n[3]], bareFar: [n[0] + n[1], n[2]] };
+  const clip = {}; g.scene.traverse((o) => { clip.harness ??= o.userData.clip; clip.collar ??= o.userData.clipCollar; });
+  return { geo, bones, clip, near: range(''), far: range('Far') };
 }));
 const texture = (p, srgb) => new THREE.TextureLoader().loadAsync(url(p)).then((t) => { t.flipY = false; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; });
 
 /** Calls ready(skin) at once when the files are there already, else when they arrive; fail() when they cannot be loaded. */
 export function loadBaked(key, ready, fail) {
   if (skins[key]?.model) return ready(skins[key]);
-  (skins[key + '…'] ??= Promise.all([model(MODEL[key]), texture(`bake/dog-${key}.webp`, true), texture(`bake/dog-${MODEL[key]}-n.webp`)])
+  (skins[key + '…'] ??= Promise.all([model(BREEDS[key].model), texture(`bake/dog-${key}.webp`, true), texture(`bake/dog-${BREEDS[key].model}-n.webp`)])
     .then(([m, map, normalMap]) => (skins[key] = { model: m, map, normalMap }))).then(ready, (e) => { console.warn('dog model not loaded, using the built one', e); fail(); });
 }
 
-// Drawn light: flat color in three steps (blue shade, middle, sun) with a slightly soft edge that breaks along the hair,
-// a soft sheen that slides with the view, a warm rim toward the sun, sky from above, grass from below.
+// Drawn light: smooth simple volumes in two clean groups, a warm sunlit one and a blue-violet shade. Inside each the coat is
+// calm; the locks show where the two meet, so the border runs in tufts. A thin bright rim toward the sun, sky from above, grass from below.
 const LIGHT = /* glsl */`
   #if NUM_DIR_LIGHTS > 0
   { vec3 sunC = directionalLights[0].color*RECIPROCAL_PI, L = directionalLights[0].direction, up = normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz), V = normalize(vViewPosition), G = normalize(vNormal), D = diffuseColor.rgb;
     float shade = smoothstep(0.15, 0.8, dot(directLight.color, vec3(1.))/max(dot(directionalLights[0].color, vec3(1.)), 1e-3)), calm = vCol.g; // calm: the face, lit by its big shapes only
-    vec3 n = normalize(mix(normal, G, max(calm*0.8, smoothN))); float u = dot(n, up), st = (stroke - 0.5)*(1. - calm*0.7)*coat, soft = mix(0.05, 0.10, calm), nl = dot(n, L) + st*0.30 - (1. - vCol.r)*0.5;
-    float mid = smoothstep(-soft, soft, nl - 0.02)*shade, high = smoothstep(-soft, soft, nl - 0.55)*shade, side = smoothstep(-0.35, 0.45, dot(G, normalize(L - V*dot(L, V))));
-    vec3 col = mix(mix(D*shadeTint + vec3(0.009,0.010,0.014), D*vec3(0.86,0.83,0.86), mid), D*vec3(1.10,1.05,0.97), high);
-    col *= mix(vec3(0.62,0.66,0.86), vec3(1.), vCol.r)*mix(vec3(1.), mix(vec3(0.84,0.80,0.90), vec3(1.03), smoothstep(0.10, 0.6, stroke)), coat*step(0.1, smoothN)*(1. - calm*0.8));
-    col += (D*0.35 + 0.006)*vec3(0.30,0.55,1.)*saturate(u)*(1. - high*0.7) + (D*0.30 + 0.003)*vec3(0.35,0.62,0.22)*saturate(-u);
-    float band = dot(n, normalize(up*0.70 + L*0.55 + V*0.35)) + st*0.10; // the gloss: a soft sheen where the coat mirrors the sky; it slides with the view
-    col += gloss*pow(smoothstep(0.10, 1.05, band), 2.4)*mix(0.55, 1., shade)*(0.80 + 0.40*stroke)*coat*(1. - calm*0.4)*(1. + uWet);
-    float fres = 1. - abs(dot(G, V)); col += (D*0.5 + rimLight)*vec3(1.25,1.0,0.68)*smoothstep(0.70, 0.86, fres + st*0.2)*side*mix(0.35, 1., shade);
-    reflectedLight.directDiffuse = col*sunC; reflectedLight.indirectDiffuse = vec3(0.); }
+    vec3 n = normalize(mix(normal, G, max(calm*0.85, smoothN))); float u = dot(G, up), lock = (stroke - 0.5)*(1. - calm*0.75)*coat, soft = mix(0.07, 0.12, calm), g0 = dot(G, L);
+    float nl = mix(g0, dot(n, L), 0.45) + lock*0.42 - (1. - vCol.r)*0.55, sun = smoothstep(-soft, soft, nl - 0.22)*shade;
+    float turn = smoothstep(-0.7, 0.6, dot(n, normalize(up + V*0.35))), full = smoothstep(0.15, 0.95, nl); // a slow turn inside each group gives legs, chest and neck their volume
+    vec3 dim = D*shadeTint*mix(0.74, 1.10, turn)*mix(vec3(0.60,0.62,0.80), vec3(1.), vCol.r) + vec3(0.004,0.005,0.008) + ink*vec3(0.012,0.012,0.014);
+    vec3 lit = D*mix(vec3(0.60,0.60,0.70), vec3(0.88,0.87,0.86), full)*mix(vec3(0.84,0.85,0.94), vec3(1.), smoothstep(-0.2, 0.5, u + lock*0.5)) + ink*vec3(0.010,0.010,0.011);
+    vec3 col = mix(dim, lit, sun);
+    float edge = sun*(1. - sun)*4.; col = mix(col, D*warmEdge, edge*0.22*coat*(1. - ink)); // light glows through the hair along the border
+    col += (D*0.30 + 0.006)*vec3(0.36,0.58,1.)*saturate(u)*(1. - sun*0.8) + (D*0.24 + 0.002)*vec3(0.40,0.60,0.26)*saturate(-u);
+    float band = dot(n, normalize(up*0.70 + L*0.55 + V*0.35)) + lock*0.12; // black coats mirror the sky in one soft sheen that slides with the view
+    col += gloss*pow(smoothstep(0.0, 1.05, band), 2.)*mix(0.55, 1., shade)*coat*(1. + uWet);
+    float fres = 1. - abs(dot(G, V)), side = smoothstep(-0.25, 0.45, dot(G, normalize(L - V*dot(L, V)))); col += (D*0.55 + rimLight)*vec3(1.2,1.04,0.80)*smoothstep(0.74, 0.90, fres + lock*0.16)*side*mix(0.45, 1., shade);
+    reflectedLight.directDiffuse = col*mix(sunC, vec3(dot(sunC, vec3(0.33))), 0.55 + 0.45*ink); reflectedLight.indirectDiffuse = vec3(0.); }
   #endif`;
-function material({ map, normalMap }, wool, wet, px) {
+function material({ map, normalMap }, coat, wet, px) {
   const mat = new THREE.MeshLambertMaterial({ map, normalMap });
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uWet = wet; sh.uniforms.uPx = px;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; varying vec2 vCol; uniform float uWet;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvCol = color.rg;${wool ? ' if (uv.y > 0.1) transformed -= normal*uWet*0.016;' : ''}`); // wet wool clings; the painted tiles (eyes, nose, straps) lie in the top tenth of the map
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvCol = color.rg;${coat !== 'short' ? ' if (uv.y > 0.1) transformed -= normal*uWet*0.016;' : ''}`); // wet wool clings; the painted tiles (eyes, nose, straps) lie in the top tenth of the map
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vCol; uniform float uWet, uPx;')
       .replace('#include <map_fragment>', `#include <map_fragment>
-        float coat = step(0.1, vMapUv.y), eye = step(vMapUv.y, 0.092)*step(0.815, vMapUv.x)*step(vMapUv.x, 0.905); const vec3 gloss = ${wool ? 'vec3(0.05,0.045,0.035)' : 'vec3(0.066,0.073,0.090)'}, shadeTint = ${wool ? 'vec3(0.56,0.58,0.84)' : 'vec3(0.50,0.52,0.66)'}; const vec3 rimLight = ${wool ? 'vec3(0.075,0.058,0.038)' : 'vec3(0.024,0.027,0.040)'}; const float smoothN = ${wool ? '0.35' : '0.'};
+        float coat = step(0.1, vMapUv.y), eye = step(vMapUv.y, 0.092)*step(0.815, vMapUv.x), ink = 1. - smoothstep(0.03, 0.12, dot(diffuseColor.rgb, vec3(0.33))); const float smoothN = ${{ short: '0.', long: '0.3', wool: '0.2' }[coat]};
+        vec3 gloss = mix(vec3(0.), vec3(0.085,0.086,0.094), ink), shadeTint = mix(vec3(0.42,0.47,0.76), vec3(0.66,0.66,0.76), ink), warmEdge = vec3(0.92,0.72,0.60), rimLight = mix(vec3(0.05,0.045,0.035), vec3(0.055,0.053,0.055), ink); // ink: how black the coat is here
         diffuseColor.rgb *= 1. - uWet*0.38*coat;`)
       .replace('#include <normal_fragment_maps>', 'vec3 mapN = texture2D(normalMap, vNormalMapUv).xyz; float stroke = mapN.z; mapN.xy = (mapN.xy*2. - 1.)*(1. - uWet*0.4); mapN.z = sqrt(max(1. - dot(mapN.xy, mapN.xy), 0.04)); normal = normalize(tbn*mapN);')
       .replace('#include <lights_fragment_end>', LIGHT)
-      .replace('#include <opaque_fragment>', `float ndv = dot(normalize(vNormal), normalize(vViewPosition)), line = 1. - smoothstep(0.6, 1.6, ndv/max(fwidth(ndv), 1e-4)/(uPx*mix(1.25, 0.7, vCol.g))); // a line of steady width, finer on the face
-        outgoingLight = mix(outgoingLight, ${wool ? 'outgoingLight*vec3(0.42,0.34,0.46)' : 'vec3(0.012,0.010,0.022)'}, line*0.8); outgoingLight = mix(outgoingLight, texture2D(map, vMapUv).rgb*0.95, eye); // eyes are drawn, not lit
+      .replace('#include <opaque_fragment>', `float ndv = dot(normalize(vNormal), normalize(vViewPosition)), line = 1. - smoothstep(0.4, 1.4, ndv/max(fwidth(ndv), 1e-4)/uPx); // hardly a line: the last pixel darkens a little in its own color
+        outgoingLight = mix(outgoingLight, outgoingLight*vec3(0.66,0.60,0.74), line*0.5*(1. - vCol.g*0.6)); outgoingLight = mix(outgoingLight, texture2D(map, vMapUv).rgb*0.95, eye); // eyes are drawn, not lit
         #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => 'dog' + wool;
+  mat.customProgramCacheKey = () => 'dog' + coat;
   return mat;
 }
 
@@ -78,20 +85,20 @@ function contact() {
 
 const at = new THREE.Vector3(), eyeAt = new THREE.Vector3(), buf = new THREE.Vector2();
 /** joints: { name: Object3D } of the rig in its bind pose, with inv = { name: Matrix4 } taken then. Legs' own joints are made here. */
-export function wear(skin, { rig, group, joints, inv, legs, gear, wool, S, segLen, pawR }) {
-  const { geo, bones, near, bare, far, bareFar } = skin.model, wet = { value: 0 }, px = { value: 1 }, J = { ...joints };
+export function wear(skin, { rig, group, joints, inv, legs, gear, coat, S, segLen, pawR }) {
+  const { geo, bones } = skin.model, near = skin.model.near[gear], far = skin.model.far[gear], wet = { value: 0 }, px = { value: 1 }, J = { ...joints };
   const inverses = bones.map((b) => {
     if (!J[b.name]) { const o = (J[b.name] = new THREE.Object3D()); o.position.copy(b.at); rig.add(o); return new THREE.Matrix4().makeTranslation(-b.at.x, -b.at.y, -b.at.z); }
     return inv[b.name];
   });
-  const mesh = new THREE.SkinnedMesh(geo, material(skin, wool, wet, px)); mesh.name = 'dog'; mesh.castShadow = mesh.receiveShadow = true;
+  const mesh = new THREE.SkinnedMesh(geo, material(skin, coat, wet, px)); mesh.name = 'dog'; mesh.castShadow = mesh.receiveShadow = true;
   mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, -0.1, 0.1), 1.3);
   rig.add(mesh); mesh.updateWorldMatrix(true, false); mesh.bind(new THREE.Skeleton(bones.map((b) => J[b.name]), inverses), new THREE.Matrix4());
   const range = (r) => geo.setDrawRange(r[0], r[1]);
-  mesh.onBeforeShadow = () => range(gear ? far : bareFar);
+  mesh.onBeforeShadow = () => range(far);
   mesh.onBeforeRender = (r, s, camera) => { // the mirror's camera looks up from under the water
     px.value = r.getDrawingBufferSize(buf).y / 1080; at.setFromMatrixPosition(mesh.matrixWorld); eyeAt.setFromMatrixPosition(camera.matrixWorld);
-    range(eyeAt.y < at.y - 0.4 || eyeAt.distanceTo(at) > NEAR ? (gear ? far : bareFar) : gear ? near : bare);
+    range(eyeAt.y < at.y - 0.4 || eyeAt.distanceTo(at) > NEAR ? far : near);
   };
   const flag = new THREE.Object3D(); flag.userData.fur = {}; rig.add(flag); // tells mirror.js that this body belongs in the reflection
   const blobs = contact(), quad = blobs.geometry.attributes; group.add(blobs);
@@ -136,5 +143,5 @@ export function wear(skin, { rig, group, joints, inv, legs, gear, wool, S, segLe
     });
     quad.position.needsUpdate = quad.at.needsUpdate = true;
   }
-  return { mesh, update, wet, clip: skin.model.clip, dispose() { mesh.skeleton.dispose(); mesh.material.dispose(); } };
+  return { mesh, update, wet, clip: skin.model.clip[gear], dispose() { mesh.skeleton.dispose(); mesh.material.dispose(); } };
 }

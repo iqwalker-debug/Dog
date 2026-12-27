@@ -6,7 +6,7 @@ import { SUMMER } from './cinema.js';
 // ---- summer look: drawn light and shade ----
 // Three tones with a soft saturated edge, blue-violet shade, warm light off the ground and a thin rim.
 // `stroke` (-0.5..0.5) pushes the tone edges along the hair, so they break into drawn strokes instead of a gradient.
-export const TOON = /* glsl */`#include <lights_fragment_end>
+const TOON = /* glsl */`#include <lights_fragment_end>
   #if NUM_DIR_LIGHTS > 0 && NUM_SPOT_LIGHTS == 0
   { vec3 sunC = directionalLights[0].color, up = normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz), D = diffuseColor.rgb;
     float shade = smoothstep(0.15, 0.8, dot(directLight.color, vec3(1.))/max(dot(sunC, vec3(1.)), 1e-3)); // shadow map, already looked up
