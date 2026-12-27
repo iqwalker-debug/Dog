@@ -7,7 +7,7 @@ import { N8AOPass } from 'n8ao'; // ambient occlusion (github.com/N8python/n8ao)
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
-import { CINEMA, CinemaPass } from './cinema.js';
+import { CINEMA, SUMMER, CinemaPass } from './cinema.js';
 import { UpscalePass } from './upscale.js';
 const NOISE = /* glsl */`
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -134,7 +134,7 @@ export function makeRiverbedMaterial(baseColor = new THREE.Color('#b9a55a')) {
         float net(vec2 p, float t){ // thin bright threads where two drifting ripple fields fold
           p = p*2.1 + 0.5*vec2(nn(p*2.1 + t*0.3), nn(p*2.1 - t*0.25 + 9.));
           float a = 1.-abs(2.*nn(p*vec2(1.5,2.3) + t*0.22)-1.), b = 1.-abs(2.*nn(p.yx*vec2(3.1,2.1) - t*0.28 + 5.)-1.);
-          return (pow(a, 14.)*0.42 + pow(b, 14.)*0.36) * (0.35 + 0.9*nn(p*0.35 + 3.)) // brighter in some patches,
+          return ${SUMMER ? '(pow(a, 24.)*0.40 + pow(b, 24.)*0.34)' : '(pow(a, 14.)*0.42 + pow(b, 14.)*0.36)'} * (0.35 + 0.9*nn(p*0.35 + 3.)) // brighter in some patches,
             * smoothstep(-2.2, -0.3, vWPos.y) * smoothstep(32., 8., distance(vWPos, cameraPosition)); } // gone in deep water and far off`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float cs = net(vWPos.xz, uTime) * smoothstep(0.02, -0.18, vWPos.y); // under water only (surface at y = 0)
@@ -176,7 +176,7 @@ export function createPainterlyRenderer(canvas) {
     const useAO = new URLSearchParams(location.search).get('ao') !== '0'; // ?ao=0 turns it off
     if (useAO) {
       const ao = new N8AOPass(scene, camera, Math.max(1, innerWidth), Math.max(1, innerHeight));
-      Object.assign(ao.configuration, { aoRadius: 1.6, distanceFalloff: 1.0, intensity: 1.5, gammaCorrection: false, halfRes: true });
+      Object.assign(ao.configuration, { aoRadius: 1.6, distanceFalloff: 1.0, intensity: SUMMER ? 1.0 : 1.5, gammaCorrection: false, halfRes: true });
       ao.configuration.color = new THREE.Color('#2b2416'); // warm umber shadows, like pigment
       ao.setQualityMode('Medium');
       composer.addPass(ao);

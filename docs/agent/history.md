@@ -177,3 +177,8 @@ What: `tools/blender/dogs.py` models, grooms, paints and exports the lab and the
 Flags: `?look=summer`. Rebuild with `python tools/blender/dogs.py lab|doodle public` (needs the bpy module, two minutes each).
 Lessons: paint in 3D per texel and no seam shows. Open shells need their winding checked, or the eye vanishes and the lid shows instead. Skin the straps with the coat's weights, or the shoulder pokes through. Black coats need a wide soft sheen; a hard band reads as a patch.
 proof: proofs/blender-dogs.md
+
+## Anime summer look: trees, sky, water, grade • 2026-12-27
+What: tree crowns in code are camera-facing boughs with painted light (`boughs()` and `clumpAtlas()` in `src/scenery.js`); `NATURAL` moves the greens of the baked plants to blue shade, olive and lime; `tools/sky_bake.c` makes wind-torn small clouds; the last pass adds pale blue air per distance; the mirrored sun is a group of glints.
+Lessons: choose leaf color from a ramp (crown light + bough light + shadow) instead of lighting each leaf, which reads as noise. A mirror camera hangs upside down, so camera-facing cards need `sign(viewMatrix[1][1])`. A wall that ends above the water shows sky in the mirror.
+proof: proofs/anime-look.md

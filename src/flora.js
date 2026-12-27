@@ -3,7 +3,7 @@
 // spray-card trees beside the path, one card each in the far lines. A file still on its way leaves its plants out, nothing waits.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { wind, foliageDepth } from './scenery.js';
+import { wind, foliageDepth, NATURAL } from './scenery.js';
 
 const BLOOM_FAR = 11, CHUNK = 9, GONE = 75, BASE = import.meta.env.BASE_URL; // metres
 const M = new THREE.Matrix4(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), Q = new THREE.Quaternion(), col = (h) => new THREE.Color(h);
@@ -25,13 +25,13 @@ function baked(name, Type, { head = '', vary = '', begin, shade = '', soft = '0.
   mat.map.colorSpace = THREE.SRGBColorSpace; mat.map.flipY = false; mat.map.anisotropy = 4;
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uWindT = wind;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nuniform float uWindT; ${vary} ${head}
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nuniform float uWindT; varying float vHue; ${vary} ${head}
       vec2 blow(vec3 p){ return (0.6 + 0.4*sin(uWindT*0.7 + p.x*0.15 + p.z*0.1))*vec2(sin(uWindT*1.9 + p.x*0.9 + p.z*0.6), 0.7*cos(uWindT*1.5 + p.z*0.8 + p.x*0.3)); } // the one wind over the bank`)
-      .replace('#include <begin_vertex>', `vec3 transformed = position, ip = (modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;\n${begin}`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${vary}`)
+      .replace('#include <begin_vertex>', `vec3 transformed = position, ip = (modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz; vHue = fract(sin(dot(floor(ip.xz*2.), vec2(12.99, 78.23)))*437.58);\n${begin}`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vHue; ${vary} ${NATURAL}`)
       .replace('#include <map_fragment>', `diffuseColor *= texture2D(map, vMapUv, ${soft}); // soft: out of focus at the lens, in the corners of the frame only
         vec2 fw = fwidth(vMapUv)*vec2(textureSize(map, 0)); diffuseColor.a *= 1. + 0.25*clamp(log2(max(max(fw.x, fw.y), 1.)), 0., 4.); // thin leaves stay full in the small mipmaps`)
-      .replace('#include <alphatest_fragment>', `${shade}\n#include <alphatest_fragment>`);
+      .replace('#include <alphatest_fragment>', `diffuseColor.rgb = natural(diffuseColor.rgb, vHue);\n${shade}\n#include <alphatest_fragment>`);
     if (normal) sh.fragmentShader = sh.fragmentShader
       .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;') // both faces lit alike: sun glows through a petal
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(0.20, 0.25, 0.34);');
@@ -56,7 +56,7 @@ const farTreeMat = () => baked('trees', THREE.MeshBasicMaterial, { head: CARD, b
 const OPEN = `if (color.g > 0.) { vec3 z = normalize((vec4(cameraPosition - (modelMatrix*instanceMatrix*vec4(position, 1.)).xyz, 0.)*instanceMatrix).xyz), x = normalize(cross(vec3(0., 1., 0.), z));
   vec2 k = sign(fract(uv*2.) - 0.5)*color.g*4.; transformed += x*k.x - cross(z, x)*k.y; }`;
 const treeMat = () => baked('leaf', THREE.MeshBasicMaterial, { head: 'attribute vec4 color;', vary: 'varying float vLit;', begin: `vLit = color.r; ${OPEN} transformed.xz += blow(ip + position)*0.05*smoothstep(2., 5., position.y);`,
-  shade: 'diffuseColor.rgb *= mix(vec3(0.42,0.60,0.88), vec3(1.30,1.24,1.02), smoothstep(0.25, 0.85, vLit));' }); // light through the crown was traced in Blender
+  shade: 'diffuseColor.rgb *= mix(vec3(0.76,0.84,1.0), vec3(1.30,1.22,1.04), smoothstep(0.25, 0.85, vLit));' }); // light through the crown was traced in Blender
 
 const quad = (rects) => { // one card per instance
   const g = new THREE.PlaneGeometry(2, 1).translate(0, 0.5, 0); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
