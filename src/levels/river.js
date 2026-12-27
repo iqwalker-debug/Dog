@@ -1,5 +1,5 @@
 // Level 8 — Shallow golden-bottom river wading with heavy sun sparkle (painting 16).
-import { runLevel, THREE, seeded, makeRiverbedMaterial, addDetail, TEX } from '../world.js';
+import { runLevel, THREE, seeded, upright, makeRiverbedMaterial, addDetail, TEX } from '../world.js';
 import { foliageMaterial, leafTexture } from '../scenery.js';
 import { SUMMER } from '../cinema.js';
 import { plantMeadow, mixedTreeline, nearTrees } from '../flora.js';
@@ -62,7 +62,7 @@ runLevel({
   sky: { cover: 0.12 }, fog: ['#a9cbd2', 60, 330], groundTint: '#a39556',
   groundH, waterY: 0, waterOpts: { w: 400, d: 400, color: '#2f8f78', deep: '#0b5064', clear: 0.16, maxDepth: 1.7, trees: '#4f8a2e' },
   bounds: { x0: -26, x1: 25, z0: -70, z1: 40 },
-  start: { x: -9, z: 24, heading: Math.PI * 0.92 },
+  start: { x: -9 - upright() * 1.4, z: 24, heading: Math.PI * (0.92 + 0.1 * upright()) }, // a narrow screen turns to the flower bank
   player: 'lab', buddies: ['whiteDoodle', 'doodle'],
   treatSpot: (r) => { const z = -60 + r() * 90; return { x: bankL(z) - 3 + r() * 22, z }; },
   build({ scene, terrain, scatter, forest, grass: grassTufts, rnd: R }) {
