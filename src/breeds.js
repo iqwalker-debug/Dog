@@ -75,6 +75,7 @@ export const BREEDS = {
     gear: { type: 'harness', color: '#2f63c9' },
   },
   collie: {
+    model: 'collie',
     name: 'Border Collie Mix', size: 0.9, legH: 0.64, width: 0.9, snout: 0.17, ears: 'flop', tail: 'feather',
     coat: '#23242a', sheen: '#38425a', second: '#f8f4ec', furLen: 0.07, curl: 0.1, shells: 18,
     mark: (p, part) => {
@@ -85,6 +86,7 @@ export const BREEDS = {
     gear: null,
   },
   aussie: {
+    model: 'collie',
     name: 'Merle Aussie', size: 0.9, legH: 0.64, width: 0.95, snout: 0.16, ears: 'flop', tail: 'feather',
     coat: '#8d95a3', sheen: '#2a3140', second: '#fbf7f0', furLen: 0.08, curl: 0.1, shells: 18, blueEye: true,
     mark: (p, part) => {
