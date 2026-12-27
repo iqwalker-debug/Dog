@@ -12,6 +12,9 @@ const FRAG = /* glsl */`
     float a=w_h(i), b=w_h(i+vec2(1,0)), c=w_h(i+vec2(0,1)), k=a-b-c+w_h(i+vec2(1,1));
     return vec3(a+(b-a)*u.x+(c-a)*u.y+k*u.x*u.y, du*(vec2(b-a,c-a)+k*u.yx)); }
   vec2 w_oct(vec2 p, mat2 m, vec2 v, float a){ return w_d(m*p + v*uTime).yz*m*a; }
+  vec3 w_mirror(vec3 V, float reach, vec2 sway){ // the picture where the mirrored ray is after reach metres; beyond its edge, the color of far bank and sky
+    vec3 hit = vW + vec3(-V.x, V.y, -V.z)*reach; vec4 q = uMirrorM*vec4(hit.x, -hit.z, V.y*reach, 1.); vec2 uv = q.xy/q.w + sway, over = abs(uv - 0.5);
+    return mix(texture2D(tMirror, clamp(uv, 0.002, 0.998)).rgb, vec3(0.16,0.36,0.42), q.w > 0. ? smoothstep(0.5, 0.55, max(over.x, over.y)) : 1.); }
   void main(){
     vec2 p = vW.xz; vec3 toCam = cameraPosition - vW, V = normalize(toCam); float dist = length(toCam);
     // surface slope: a slow swell and a finer shiver, both nearly still
@@ -28,11 +31,11 @@ const FRAG = /* glsl */`
     float shore = bed.g - 0.5 - 0.02 - 0.10*n1 - 0.03*n4 + 0.010*sin(uTime*0.8 + p.y*0.7 + n1*6.), wade = smoothstep(0., 0.10, shore); // metres of water at a ragged edge that laps in and out
     float dep = bed.r, reef = dep + (n1 - 0.5)*0.6*smoothstep(0.15, 0.5, dep);
     // mirror: a tilted facet moves the picture along the view, much less across it
-    vec2 vd = -V.xz/length(V.xz), rel; float reach = 30.;
-    // the picture may be a frame old: look it up where the mirrored ray lands (a dog in its way, else the far bank), so it does not swim as the camera moves
-    for (int i = 0; i < 4; i++) { rel = uDogs[i].xz - p; float t = max(dot(rel, vd), 0.); if (abs(rel.x*vd.y - rel.y*vd.x) < 0.8 && t*V.y < 1.1*length(V.xz) && dot(rel, vd) > -0.6) reach = min(reach, t); }
-    vec3 hit = vW + vec3(-V.x, V.y, -V.z)*reach; vec4 vM = uMirrorM*vec4(hit.x, -hit.z, V.y*reach, 1.); vec2 uv = vM.xy/vM.w + vec2(dot(s, vec2(-vd.y, vd.x))*0.6, dot(s, vd)*1.3);
-    vec3 refl = texture2D(tMirror, clamp(uv, 0.002, 0.998)).rgb; vec2 over = abs(uv - 0.5); refl = mix(refl, vec3(0.16,0.36,0.42), vM.w > 0. ? smoothstep(0.5, 0.6, max(over.x, over.y)) : 1.); // beyond the picture: far bank and sky, blended
+    vec2 vd = -V.xz/length(V.xz), rel, sway = vec2(dot(s, vec2(-vd.y, vd.x))*0.6, dot(s, vd)*1.3); float near = 0., sum = 0., reach = 0.;
+    // the picture may be a frame old: look it up where the mirrored ray lands (the far bank, blending into a dog in its way), so it does not swim as the camera moves
+    for (int i = 0; i < 4; i++) { rel = uDogs[i].xz - p; float along = dot(rel, vd), t = max(along, 0.);
+      float w = smoothstep(1.3, 0.5, abs(rel.x*vd.y - rel.y*vd.x))*smoothstep(1.5, 0.9, t*V.y/length(V.xz))*smoothstep(-1.1, -0.3, along); near = max(near, w); sum += w; reach += w*t; }
+    vec3 refl = w_mirror(V, 30., sway); if (near > 0.) refl = mix(refl, w_mirror(V, reach/sum, sway), near);
     float c = max(dot(V, N), 0.), fres = max(0.03 + 0.93*pow(1. - c, 3.6), 0.94*smoothstep(0.38, 0.10, c)), nearDog = 1.; // clear underfoot, a full mirror from about 12 m out
     vec3 body = mix(mix(vec3(0.07,0.70,0.66), vec3(0.0,0.34,0.58), smoothstep(0.18, 0.55, reef)), vec3(0.004,0.07,0.33), smoothstep(0.5, 1.0, reef));
     float thick = mix(0.20, 0.93, smoothstep(0.04, 0.90, reef));
