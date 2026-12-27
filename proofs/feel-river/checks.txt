@@ -1,0 +1,14 @@
+before input {"state":"waiting","muted":false,"played":{},"live":0,"ball":"idle","fov":70,"speed":0,"mode":"land","pos":[-9,0.4,24]}
+run 15 s {"state":"running","muted":false,"played":{"wade":30},"live":96,"ball":"idle","fov":76.9,"speed":7,"mode":"land","pos":[-5.7,0.5,11]} max specks 90 max fov 76.9
+shake {"state":"running","muted":false,"played":{"wade":40,"shake":1},"live":52,"ball":"idle","fov":72.9,"speed":1.73,"mode":"land","pos":[-4.7,0.4,7.1]}
+ball landed {"state":"running","muted":false,"played":{"wade":43,"shake":1,"throw":1,"splash":1},"live":26,"ball":"down","fov":70,"speed":0,"mode":"land","pos":[-4.6,0.4,6.7]}
+player on ball {"maxHold":0.07,"catch":1,"ball":"carried"}
+treats +1 {"state":"running","muted":false,"played":{"wade":43,"shake":1,"throw":1,"splash":1,"catch":1,"treat":1},"live":50,"ball":"carried","fov":70,"speed":0,"mode":"land","pos":[1.5,0.4,-36.6]}
+treats +99 {"state":"running","muted":false,"played":{"wade":43,"shake":1,"throw":1,"splash":1,"catch":1,"treat":11,"win":1},"live":93,"ball":"carried","fov":70,"speed":0,"mode":"land","pos":[-15.5,0.4,-40.1]}
+deep water {"state":"running","muted":false,"played":{"wade":43,"shake":1,"throw":1,"splash":1,"catch":1,"treat":11,"win":1,"paddle":1},"live":0,"ball":"carried","fov":70,"speed":1.4,"mode":"swim","pos":[18.1,0,-0.5]}
+new breed on beach {"state":"running","muted":false,"played":{"wade":44,"shake":1,"throw":1,"splash":1,"catch":1,"treat":11,"win":1,"paddle":2,"step":5},"live":0,"ball":"carried","fov":70,"speed":2.45,"mode":"land","pos":[-18.6,1.8,8.4]}
+M key muted true
+after reload muted true
+button click muted false
+page errors 0 
+reduced motion {"fov":70,"speed":6.895030962256656}

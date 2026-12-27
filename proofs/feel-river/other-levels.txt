@@ -1,0 +1,6 @@
+level swimhole page errors 0 sound button 0
+level trail page errors 0 sound button 0
+level bluff page errors 0 sound button 0
+level creek page errors 0 sound button 0
+level station page errors 0 sound button 0
+level swimstation page errors 0 sound button 0

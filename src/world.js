@@ -7,6 +7,7 @@ import { gaitFrameMs, OLD_GAIT } from './gait.js';
 import { BREED_ORDER } from './breeds.js';
 import { placeTree, updateTrees } from './trees.js';
 import { addDetail, TEX } from './textures.js';
+import { createSound, createSpecks } from './feel.js';
 export { addDetail, TEX, placeTree };
 
 export const LEVEL_ORDER = ['swimhole', 'trail', 'bluff', 'creek', 'river', 'station', 'swimstation'];
@@ -119,6 +120,7 @@ function makeBone() {
  * Run a level. cfg:
  *  name, helpExtra, fog [color, near, far], groundH(x,z), waterY (null = no water),
  *  bounds {x0,x1,z0,z1}, start {x,z,heading}, player breed, buddies [breed...],
+ *  feel (true = sounds, specks, hit pause and run zoom from feel.js),
  *  build(ctx) -> builds scenery (ctx: scene, rnd, groundH, ...), treatSpot(rnd) -> {x,z}
  */
 export function runLevel(cfg) {
@@ -244,6 +246,7 @@ export function runLevel(cfg) {
   let dog = createDog(cfg.player || 'golden'); dog.setGround(groundH);
   dog.group.position.set(cfg.start.x, groundH(cfg.start.x, cfg.start.z), cfg.start.z);
   scene.add(dog.group, dog.drops);
+  if (cfg.feel) dog.onStep = (q) => onPaw(q); // onPaw is defined below
   const buddies = (cfg.buddies || []).map((b, i) => {
     const d = createDog(b); d.setGround(groundH);
     d.group.position.set(cfg.start.x + (i + 1) * 1.6, groundH(cfg.start.x + (i + 1) * 1.6, cfg.start.z + 1), cfg.start.z + 1);
@@ -270,6 +273,20 @@ export function runLevel(cfg) {
   }
   let got = 0, fetchScore = 0;
 
+  // ---- feel (opt-in per level) ----
+  const sound = cfg.feel ? createSound() : null, specks = cfg.feel ? createSpecks(scene) : null;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const baseFov = camera.fov;
+  let hold = 0, wasShaking = false, paddleT = 0; // hold: seconds of hit pause left
+  const cue = (name, k) => sound && sound.play(name, k);
+  const burst = (p, o) => specks && specks.burst(p.x, p.y, p.z, o);
+  const inWaterAt = (p) => waterY !== null && groundH(p.x, p.z) < waterY - 0.03;
+  function onPaw(p) {
+    const k = Math.min(1, Math.abs(speed) / 7);
+    if (inWaterAt(p)) { cue('wade', k); specks.burst(p.x, waterY, p.z, { n: 4 + Math.round(k * 8), speed: 0.5 + k, up: 1 + k * 1.6 }); }
+    else { cue('step', k); if (k > 0.5) burst(p, { n: 4, color: '#d9c79c', speed: 0.5, up: 0.9, life: 0.4 }); }
+  }
+
   // ---- fetch ball ----
   const ball = new THREE.Mesh(new THREE.SphereGeometry(0.06, 14, 10), new THREE.MeshStandardMaterial({ color: '#d4ef3a', roughness: 0.7 }));
   ball.castShadow = true; ball.visible = false; scene.add(ball);
@@ -283,7 +300,7 @@ export function runLevel(cfg) {
 
   // ---- input ----
   const keys = {};
-  help.textContent = `${cfg.name} · WASD/drag · Shift run · F throw ball · E shake · C sit · L next level · 1-0 breeds${cfg.helpExtra ? ' · ' + cfg.helpExtra : ''}`;
+  help.textContent = `${cfg.name} · WASD/drag · Shift run · F throw ball · E shake · C sit · L next level · 1-0 breeds${cfg.feel ? ' · M sound' : ''}${cfg.helpExtra ? ' · ' + cfg.helpExtra : ''}`;
   addEventListener('keydown', (e) => {
     keys[e.code] = true;
     if (e.code === 'F3') { e.preventDefault(); hud.style.display = hud.style.display === 'block' ? 'none' : 'block'; }
@@ -295,6 +312,7 @@ export function runLevel(cfg) {
     if (dn) {
       const old = dog; dog = createDog(BREED_ORDER[(+dn[1] + 9) % 10]); dog.setGround(groundH);
       dog.group.position.copy(old.group.position); scene.remove(old.group); old.dispose(); scene.add(dog.group, dog.drops);
+      if (cfg.feel) dog.onStep = onPaw;
       if (carrier === old) carrier = dog;
       toast(dog.name);
     }
@@ -314,7 +332,7 @@ export function runLevel(cfg) {
     ball.position.set(p.x, p.y + 1.2, p.z);
     const dist = 9 + Math.random() * 6, a = heading + (Math.random() - 0.5) * 0.5;
     ballV.set(Math.sin(a) * dist * 0.55, 6, Math.cos(a) * dist * 0.55);
-    toast('Fetch! 🎾');
+    toast('Fetch! 🎾'); cue('throw');
   }
 
   // ---- loop ----
@@ -339,7 +357,8 @@ export function runLevel(cfg) {
   }
 
   function tick() {
-    const dt = Math.min(clock.getDelta(), 0.05); t += dt;
+    const real = Math.min(clock.getDelta(), 0.05), dt = hold > 0 ? real * 0.1 : real; // a catch slows the world for a moment
+    hold -= real; t += dt;
     water && (water.uniforms.uTime.value = t);
     updateTrees(t);
     animated.forEach((a) => a(t, dt));
@@ -360,6 +379,13 @@ export function runLevel(cfg) {
     dog.group.rotation.y = heading;
     stepDog(dog, dt, speed);
     rippleT += dt;
+    if (cfg.feel) {
+      if (dog.shaking && !wasShaking) cue('shake');
+      wasShaking = dog.shaking;
+      paddleT -= dt * Math.min(1, Math.abs(speed));
+      if (swimming && paddleT < 0) { paddleT = 0.5; cue('paddle', Math.min(1, Math.abs(speed) / 2.6)); }
+      specks.update(dt);
+    }
 
     // buddies: follow, wander, chase the ball
     buddies.forEach((b, i) => {
@@ -391,13 +417,13 @@ export function runLevel(cfg) {
     if (ballState === 'flying') {
       ballV.y -= 9.8 * dt; ball.position.addScaledVector(ballV, dt);
       const floor = Math.max(groundH(ball.position.x, ball.position.z), waterY ?? -1e9) + 0.06;
-      if (ball.position.y < floor) { ball.position.y = floor; ballState = 'down'; ripple(ball.position.x, ball.position.z, 1.2); }
+      if (ball.position.y < floor) { ball.position.y = floor; ballState = 'down'; ripple(ball.position.x, ball.position.z, 1.2); const wet = inWaterAt(ball.position); cue(wet ? 'splash' : 'thud'); burst(ball.position, wet ? { n: 26, speed: 1.6, up: 3.2, life: 0.8 } : { n: 8, color: '#d9c79c', speed: 0.8, up: 1.2 }); }
     }
     if (ballState === 'down' || ballState === 'atFeet') {
       if (waterY !== null && groundH(ball.position.x, ball.position.z) < waterY) ball.position.y = waterY + 0.04 + Math.sin(t * 3) * 0.01;
       for (const d of [dog, ...buddies.map((b) => b.dog)]) {
         if (ballState === 'atFeet' && d !== dog) continue;
-        if (d.group.position.distanceTo(ball.position) < 0.9) { carrier = d; ballState = 'carried'; if (d === dog) toast('Got it! Press F to throw again'); break; }
+        if (d.group.position.distanceTo(ball.position) < 0.9) { carrier = d; ballState = 'carried'; if (d === dog) { toast('Got it! Press F to throw again'); cue('catch'); burst(ball.position, { n: 14, color: '#fff3a8', speed: 1.4, up: 2 }); if (cfg.feel && !calm.matches) hold = 0.07; } break; }
       }
     }
     if (ballState === 'carried' && carrier) ball.position.copy(carrier.mouthWorld(mouth));
@@ -406,7 +432,7 @@ export function runLevel(cfg) {
     treats.forEach((b) => {
       if (!b.visible) return;
       b.rotation.y += dt * 1.5; b.position.y = b.userData.y + Math.sin(t * 2 + b.position.x) * 0.05;
-      if (b.position.distanceTo(p) < 1.0) { b.visible = false; got++; toast(got === TREATS ? 'All treats found! 🏆 Press L for the next level' : `Treat! ${got}/${TREATS}`); }
+      if (b.position.distanceTo(p) < 1.0) { b.visible = false; got++; cue(got === TREATS ? 'win' : 'treat'); burst(b.position, { n: 12, color: '#ffe9a0', speed: 1, up: 2 }); toast(got === TREATS ? 'All treats found! 🏆 Press L for the next level' : `Treat! ${got}/${TREATS}`); }
     });
 
     // ripples
@@ -425,6 +451,8 @@ export function runLevel(cfg) {
       camLook.set(p.x + Math.sin(heading) * 8, base + 0.3, p.z + Math.cos(heading) * 8);
       camera.position.lerp(camPos, 1 - Math.exp(-dt * 4));
       camera.lookAt(camLook);
+      if (cfg.feel && !calm.matches) { // run zoom, relative to the level lens
+        camera.fov = THREE.MathUtils.lerp(camera.fov, baseFov + baseFov * 0.1 * THREE.MathUtils.clamp((Math.abs(speed) - 3.4) / 3.6, 0, 1), 1 - Math.exp(-dt * 3)); camera.updateProjectionMatrix(); }
       sun.position.copy(p).add(tmp.set(-16, 34, 12)); sun.target.position.copy(p);
     }
     for (const d of [dog, ...buddies.map((b) => b.dog)]) { const dist = d.group.position.distanceTo(camera.position); d.setFurDetail(dist < 10 ? 24 : dist < 25 ? 12 : 6); }
@@ -437,5 +465,5 @@ export function runLevel(cfg) {
     requestAnimationFrame(tick);
   }
   tick();
-  window.__game = { scene, camera, R, get dog() { return dog; }, buddies, keys, throwBall, setHeading: (h) => (heading = h) };
+  window.__game = { scene, camera, R, sound, specks, ball, treats, get speed() { return speed; }, get hold() { return hold; }, get ballState() { return ballState; }, get dog() { return dog; }, buddies, keys, throwBall, setHeading: (h) => (heading = h) };
 }

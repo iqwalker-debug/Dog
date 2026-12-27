@@ -148,3 +148,9 @@ proof: proofs/genesis-tools.md
 What: genesis.yml runs on pushes to main (tests, build, secret scan; no deploy), and Renovate targets main.
 Lessons: a workflow limited to a pilot branch goes silent when the pilot merges. Update branch filters in the same PR as the merge.
 proof: proofs/genesis-main-branch.md
+
+## Game feel and sound: Golden River • 2026-12-27
+What: `src/feel.js` makes every sound in code (no audio files): river bed, footsteps on sand and in water, paddling, throw, splash, thud, catch, treat, win, shake. Paws throw droplets or dust, a catch pauses the world for 0.07 s, and running widens the view from 70 to 77 degrees. Reduced motion turns off the pause and the wider view. A level opts in with `feel: true`; only river has it.
+Flags: M or the corner button mutes; the choice is saved.
+Lessons: GL points are square, which reads as confetti at 4K; a round alpha-tested dot fixed it. Band-passed noise loses most of its level, so measure each cue offline (footsteps were 15x quieter than the splash). Shift alone does not unlock browser audio.
+proof: proofs/feel-river.md
