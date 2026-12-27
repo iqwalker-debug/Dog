@@ -25,6 +25,8 @@ export const CUES = {
   catch: (c, o, n, t) => { tone(c, o, t, { f0: 220, f1: 110, dur: 0.1, gain: 0.4, type: 'triangle' }); tone(c, o, t + 0.05, { f0: 520, f1: 880, dur: 0.16, gain: 0.25 }); },
   treat: (c, o, n, t) => { tone(c, o, t, { f0: 784, dur: 0.16, gain: 0.2 }); tone(c, o, t + 0.08, { f0: 1175, dur: 0.28, gain: 0.2 }); },
   win: (c, o, n, t) => { [523, 659, 784, 1047].forEach((f, i) => tone(c, o, t + i * 0.12, { f0: f, dur: 0.5, gain: 0.2, type: 'triangle' })); },
+  pee: (c, o, n, t) => { hiss(c, o, n, t + 0.5, { f0: 3400, f1: 2600, q: 1.5, dur: 1.1, gain: 0.12, attack: 0.15 }); },
+  munch: (c, o, n, t) => { for (let i = 0; i < 3; i++) hiss(c, o, n, t + i * 0.16, { f0: 900, f1: 350, q: 1.5, dur: 0.1, gain: 0.4 }); },
   shake: (c, o, n, t) => { for (let i = 0; i < 9; i++) hiss(c, o, n, t + i * 0.1, { f0: 1800, f1: 900, dur: 0.09, gain: 0.4 * Math.sin((i + 1) / 10 * Math.PI) }); },
 };
 export function makeNoise(c) {
@@ -69,14 +71,14 @@ export function createSound() {
 }
 
 /** Fixed pool of specks: burst(x, y, z, {n, color, speed, up, life}). */
-export function createSpecks(scene, max = 240) {
-  const pos = new Float32Array(max * 3).fill(-999), col = new Float32Array(max * 3), vel = new Float32Array(max * 3), life = new Float32Array(max), floor = new Float32Array(max);
+export function createSpecks(scene, max = 240, size = 0.06) {
+  const pos = new Float32Array(max * 3).fill(-999), col = new Float32Array(max * 3), vel = new Float32Array(max * 3), life = new Float32Array(max), floor = new Float32Array(max), fall = new Float32Array(max).fill(9.8);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const cv = document.createElement('canvas'); cv.width = cv.height = 32; // round drops, not GL's square points
   const g2 = cv.getContext('2d'); g2.fillStyle = '#fff'; g2.beginPath(); g2.arc(16, 16, 14, 0, 6.28); g2.fill();
   const dot = new THREE.CanvasTexture(cv);
-  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.06, map: dot, alphaTest: 0.3, vertexColors: true, transparent: true, opacity: 0.85, depthWrite: false }));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size, map: dot, alphaTest: 0.3, vertexColors: true, transparent: true, opacity: 0.85, depthWrite: false }));
   pts.frustumCulled = false; scene.add(pts);
   const cTmp = new THREE.Color(); let next = 0;
   return {
@@ -85,14 +87,22 @@ export function createSpecks(scene, max = 240) {
       for (let k = 0; k < n; k++) {
         const i = next++ % max, a = Math.random() * 6.28, s = speed * (0.4 + Math.random() * 0.8);
         pos.set([x + Math.cos(a) * 0.05, y + 0.03, z + Math.sin(a) * 0.05], i * 3); vel.set([Math.cos(a) * s, up * (0.5 + Math.random()), Math.sin(a) * s], i * 3);
-        col.set([cTmp.r, cTmp.g, cTmp.b], i * 3); life[i] = L * (0.7 + Math.random() * 0.6); floor[i] = y;
+        col.set([cTmp.r, cTmp.g, cTmp.b], i * 3); life[i] = L * (0.7 + Math.random() * 0.6); floor[i] = y; fall[i] = 9.8;
       }
       geo.attributes.color.needsUpdate = true;
     },
+    /** one speck with its own speed; fall = gravity, negative rises */
+    shoot(x, y, z, vx, vy, vz, { color = '#eef8ff', life: L = 0.6, fall: g = 9.8 } = {}) {
+      const i = next++ % max; cTmp.set(color);
+      pos.set([x, y, z], i * 3); vel.set([vx, vy, vz], i * 3); col.set([cTmp.r, cTmp.g, cTmp.b], i * 3); life[i] = L; floor[i] = -1e3; fall[i] = g;
+      geo.attributes.color.needsUpdate = true;
+    },
     update(dt) {
+      pts.visible = false; // no draw call while nothing flies
       for (let i = 0; i < max; i++) {
         if (life[i] <= 0) continue;
-        const j = i * 3; life[i] -= dt; vel[j + 1] -= 9.8 * dt;
+        pts.visible = true;
+        const j = i * 3; life[i] -= dt; vel[j + 1] -= fall[i] * dt;
         pos[j] += vel[j] * dt; pos[j + 1] += vel[j + 1] * dt; pos[j + 2] += vel[j + 2] * dt;
         if (life[i] <= 0 || pos[j + 1] < floor[i]) { life[i] = 0; pos[j + 1] = -999; }
       }

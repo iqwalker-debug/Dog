@@ -65,6 +65,9 @@ runLevel({
   start: { x: -9 - upright() * 1.4, z: 24, heading: Math.PI * (0.92 + 0.1 * upright()) }, // a narrow screen turns to the flower bank
   player: 'lab', buddies: ['whiteDoodle', 'doodle'],
   treatSpot: (r) => { const z = -60 + r() * 90; return { x: bankL(z) - 3 + r() * 22, z }; },
+  // in view one after the other on the way down the beach; the poop lies between them, a little off the straight line
+  marks: [['hydrant', 17.4, -0.35], ['cone', -3, -0.1], ['hydrant', -26, -0.1], ['cone', -50, -0.1]].map(([kind, z, d]) => ({ kind, x: bankL(z) - d, z })),
+  poops: [[5, 0.1], [-14, 0.1], [-38, 0.1]].map(([z, d]) => ({ x: bankL(z) - d, z })),
   build({ scene, terrain, scatter, forest, grass: grassTufts, rnd: R }) {
     const V = (x, y, z) => new THREE.Vector3(x, y, z), C = (...c) => new THREE.Color(c[(R() * c.length) | 0]), at = (x, z, dy = 0) => V(x, groundH(x, z) + dy, z);
     const [gold, ochre, teal] = ['#c99a3a', '#8f7434', '#3f7f66'].map((c) => new THREE.Color(c)), beach = new THREE.Color('#fff0cf'), grass = new THREE.Color('#9fb54a');

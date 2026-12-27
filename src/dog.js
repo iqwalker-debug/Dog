@@ -227,7 +227,7 @@ export function createDog(opts = {}) {
     return p.z > 0.088 && p.y < -0.012 ? c.set('#1d1816') : p.z > 0.045 ? c.multiplyScalar(0.55 + 0.45 * THREE.MathUtils.smoothstep(crease, 0.001, 0.007)) : c; }).translate(0, -segLen, 0.022);
   const pawGeo = () => (pawBase ??= makePaw()).clone();
   const legs = [[-1, 0.3, true], [1, 0.3, true], [-1, -0.42, false], [1, -0.42, false]].map(([s, z, front], i) => {
-    const hip = new THREE.Group(); hip.position.set(s * 0.13 * W, -top, Z(z)); rig.add(hip);
+    const hip = new THREE.Group(); hip.rotation.order = 'ZYX'; hip.position.set(s * 0.13 * W, -top, Z(z)); rig.add(hip);
     const comb = { comb: [0, wool ? -0.3 : -0.7, -0.2], ...(SUMMER && wool && { size: 0.48 }) };
     const knee = new THREE.Group(); knee.position.y = -segLen; hip.add(knee);
     const rU = (front ? 0.07 : 0.09) * (wool ? 1.1 : 1), rK = wool ? 0.066 : 0.048, rL = wool ? 0.06 : 0.034, rW = wool ? 0.06 : 0.04; // thigh, elbow, shin, wrist or hock
@@ -308,7 +308,7 @@ export function createDog(opts = {}) {
 
   let t = Math.random() * 10, gait = 0, splashT = 0, shakeT = 0, wet = 0, landTime = 0;
   let prevY = 0, prevVy = 0, mode = 'swim', mouthOpen = 0, idle = 0, blinkT = 2;
-  let poseMode = 'auto', pose = 'stand', sitB = 0, lieB = 0, sniffing = false, sniffB = 0, swimB = 0;
+  let poseMode = 'auto', pose = 'stand', sitB = 0, lieB = 0, sniffing = false, sniffB = 0, swimB = 0, peeSide = 0, peeB = 0, peeing = false;
   const wagBase = tailRoot.rotation.x;
 
   const api = {
@@ -326,6 +326,8 @@ export function createDog(opts = {}) {
     set onStep(fn) { planted.onStep = fn; },
     get shaking() { return shakeT > 0; },
     sniff(on = true) { sniffing = on; },
+    /** lift a hind leg: 1 = left (+x), -1 = right, 0 = down */
+    pee(side) { peeSide = side || (peeB > 0.02 ? peeSide : 0); peeing = !!side; if (peeing) idle = 0; },
     wetten(amount) { wet = Math.min(1, wet + amount); landTime = 0; }, // wading
     mouthWorld(out = new THREE.Vector3()) { return jaw.localToWorld(out.set(0, 0.02, sn * 0.6 + 0.05)); },
     collarWorld(out = new THREE.Vector3()) { return rig.localToWorld(out.copy(clip)); },
@@ -406,7 +408,12 @@ export function createDog(opts = {}) {
             l.knee.rotation.x = THREE.MathUtils.lerp(l.knee.rotation.x, 2.5, lieB);
           }
         });
-        tailLift -= 0.6 * (sitB + lieB);
+        peeB = THREE.MathUtils.lerp(peeB, peeing ? 1 : 0, 1 - Math.exp(-dt * 7));
+        legs.forEach((l) => { // the lifted leg swings out from the hip and folds
+          const k = !l.front && Math.sign(l.hip.position.x) === peeSide ? peeB : 0; l.hip.rotation.z = 1.15 * peeSide * k;
+          if (k) { l.hip.rotation.x = THREE.MathUtils.lerp(l.hip.rotation.x, 0.1, k); l.knee.rotation.x = THREE.MathUtils.lerp(l.knee.rotation.x, -1.0, k); }
+        });
+        tailLift -= 0.6 * (sitB + lieB); wagAmp *= 1 - 0.8 * peeB;
         wagAmp *= 1 - 0.6 * lieB;
       }
       sniffB = THREE.MathUtils.lerp(sniffB, sniffing && !inWater ? 1 : 0, 1 - Math.exp(-dt * 5));
@@ -426,7 +433,7 @@ export function createDog(opts = {}) {
         if (wet > 0.05) emitDrops(Math.ceil(dt * 220 * env * wet), 3.5);
         shakeT -= dt;
       } else {
-        rig.rotation.z = inWater ? Math.sin(t * 1.7) * 0.04 : planted.bank;
+        rig.rotation.z = inWater ? Math.sin(t * 1.7) * 0.04 : planted.bank - 0.14 * peeSide * peeB;
         neck.rotation.z = neckBase.rotation.z = 0; tailRoot.rotation.z = 0;
       }
       // jaw, tongue, blink, happy squint

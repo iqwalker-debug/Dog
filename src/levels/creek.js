@@ -89,6 +89,8 @@ runLevel({
   start: S0,
   player: 'golden', buddies: ['doodle', 'frenchie'],
   treatSpot: (r) => { const z = -45 + r() * 80; return { x: cx(z) + (r() - 0.5) * 22, z }; },
+  marks: [['hydrant', 18], ['cone', 0], ['hydrant', -20], ['cone', -40]].map(([kind, z]) => ({ kind, x: pathX(z) + 0.9, z })), // beside the path
+  poops: [9, -10, -30].map((z) => ({ x: pathX(z), z })),
   build({ scene, terrain, scatter, grass, forest, rnd: R }) {
     const C = (s) => new THREE.Color(s), pick = (a) => C(a[(R() * a.length) | 0]);
     const [bedGold, bedDeep, green, dry, dirt, shade, lime] = (SUMMER ? ['#f0e4c6', '#6fc0b4', '#7dba3c', '#a3c94e', '#fbe0b0', '#ecc592', '#f3e6c6'] : ['#c2a45c', '#6f8a55', '#8fae50', '#b9bd62', '#f3d6ae', '#cba98a', '#e2d3ae']).map(C);

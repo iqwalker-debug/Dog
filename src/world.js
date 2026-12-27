@@ -13,6 +13,7 @@ import { makeAir } from './air.js';
 import { mirrorWater } from './mirror.js';
 import { makeSky, makeLeafPool, makeGrass } from './scenery.js';
 import { createSound, createSpecks } from './feel.js';
+import { createMarks } from './marks.js';
 export { addDetail, TEX, placeTree };
 
 export const LEVEL_ORDER = ['swimhole', 'trail', 'bluff', 'creek', 'river', 'station', 'swimstation'];
@@ -199,6 +200,7 @@ function makeBone() { // one shared mesh: a shaft and four knobs
  *  name, helpExtra, fog [color, near, far], groundH(x,z), waterY (null = no water),
  *  bounds {x0,x1,z0,z1}, start {x,z,heading}, player breed, buddies [breed...],
  *  feel (true = sounds, specks, hit pause and run zoom from feel.js),
+ *  marks, poops (optional: pee checkpoints and power-ups, see marks.js),
  *  build(ctx) -> builds scenery (ctx: scene, rnd, groundH, ...), treatSpot(rnd) -> {x,z}
  */
 export function runLevel(cfg) {
@@ -370,7 +372,7 @@ export function runLevel(cfg) {
 
   // ---- input ----
   const keys = {};
-  help.textContent = `${cfg.name} · WASD/drag · Shift run · F throw ball · E shake · C sit · L next level · 1-0 breeds${cfg.feel ? ' · M sound' : ''}${cfg.helpExtra ? ' · ' + cfg.helpExtra : ''}`;
+  help.textContent = `${cfg.name} · WASD/drag · Shift run · F throw ball · E shake · C sit${cfg.marks ? ' · stop at a hydrant or cone to save · R go back' : ''} · L next level · 1-0 breeds${cfg.feel ? ' · M sound' : ''}${cfg.helpExtra ? ' · ' + cfg.helpExtra : ''}`;
   addEventListener('keydown', (e) => {
     keys[e.code] = true;
     if (e.code === 'F3') { e.preventDefault(); hud.style.display = hud.style.display === 'block' ? 'none' : 'block'; }
@@ -409,10 +411,23 @@ export function runLevel(cfg) {
   R.setup(scene, camera);
   if (SUMMER && R.painterly.ao) R.painterly.ao.configuration.color.set('#1c2560'); // blue-violet creases, not umber
   const clock = new THREE.Clock();
-  let heading = cfg.start.heading, speed = 0, t = 0, rippleT = 0;
+  let heading = cfg.start.heading, speed = 0, t = 0, rippleT = 0, settled = false; // settled: the camera has its place behind the dog
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), tmp = new THREE.Vector3(), mouth = new THREE.Vector3();
   const sunX = new THREE.Vector3(toSun[2], 0, -toSun[0]).normalize(), sunY = new THREE.Vector3(...toSun).normalize().cross(sunX); // the shadow map's own axes
   const inBounds = (x, z) => x > cfg.bounds.x0 && x < cfg.bounds.x1 && z > cfg.bounds.z0 && z < cfg.bounds.z1 && (!cfg.blocked || !cfg.blocked(x, z));
+
+  // ---- pee checkpoints and poop (opt-in per level) ----
+  const marks = cfg.marks ? createMarks(scene, {
+    id: cfg.id, marks: cfg.marks, poops: cfg.poops, groundH, cue, toast,
+    snapshot: () => ({ x: dog.group.position.x, z: dog.group.position.z, heading, fetchScore, treats: treats.map((b) => +!b.visible) }),
+    restore(s) {
+      const { x, z, heading: h } = s || cfg.start; heading = h; speed = 0; settled = false;
+      dog.group.position.set(x, groundH(x, z), z);
+      buddies.forEach((b, i) => { const bx = x + (i + 1) * 1.6 * (inBounds(x + (i + 1) * 1.6, z + 1) ? 1 : -1); b.dog.group.position.set(bx, groundH(bx, z + 1), z + 1); b.vel.set(0, 0, 0); b.heading = h; });
+      treats.forEach((b, i) => (b.visible = !s || !s.treats[i])); got = treats.filter((b) => !b.visible).length; fetchScore = s ? s.fetchScore : 0;
+      ballState = 'idle'; carrier = null; ball.visible = false;
+    },
+  }) : null;
 
   // swim if deeper than ~80% of leg height; wade otherwise
   function stepDog(d, dt, spd) {
@@ -440,15 +455,17 @@ export function runLevel(cfg) {
     let thrust = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 0.5 : 0);
     if (drag) { turn = THREE.MathUtils.clamp(-drag.dx / 120, -1, 1); thrust = THREE.MathUtils.clamp(-drag.dy / 120 + 0.6, -0.5, 1); }
     const swimming = dog.mode === 'swim';
-    const top = swimming ? 2.6 : keys.ShiftLeft || keys.ShiftRight ? 7 : 3.2;
+    const power = marks ? marks.power : 1, running = !swimming && thrust > 0 && (!marks || marks.canRun) && (keys.ShiftLeft || keys.ShiftRight || (!!drag && drag.dy < -110)); // on touch: a long drag up runs
+    const top = (swimming ? 2.6 : running ? 7 : 3.2) * power;
     heading += turn * dt * 2;
-    speed = THREE.MathUtils.lerp(speed, thrust * top, 1 - Math.exp(-dt * (swimming ? 2 : 4)));
+    speed = THREE.MathUtils.lerp(speed, thrust * top, 1 - Math.exp(-dt * (swimming ? 2 : 4) * power));
     const p = dog.group.position;
     const nx = p.x + Math.sin(heading) * speed * dt, nz = p.z + Math.cos(heading) * speed * dt;
     // can't climb walls steeper than ~1:1 (keeps you off the bluff face)
     const rise = groundH(nx, nz) - groundH(p.x, p.z);
-    if (inBounds(nx, nz) && rise < Math.abs(speed * dt) * 1.2 + 0.05) { p.x = nx; p.z = nz; } else speed *= 0.4;
-    dog.group.rotation.y = heading;
+    if (inBounds(nx, nz) && rise < Math.abs(speed * dt) * 1.2 * power + 0.05) { p.x = nx; p.z = nz; } else speed *= 0.4;
+    if (marks) { marks.keepOut(p); marks.update(dt, t, { dog, speed, heading, running, steering: thrust !== 0 || turn !== 0 }); }
+    dog.group.rotation.y = heading + (marks ? marks.yaw : 0);
     stepDog(dog, dt, speed);
     rippleT += dt;
     if (cfg.feel) {
@@ -483,6 +500,7 @@ export function runLevel(cfg) {
       b.vel.lerp(dist > 0.6 ? want.normalize().multiplyScalar(maxV) : tmp.set(0, 0, 0), 1 - Math.exp(-dt * 3));
       const bx = bp.x + b.vel.x * dt, bz = bp.z + b.vel.z * dt;
       if (inBounds(bx, bz) && groundH(bx, bz) - groundH(bp.x, bp.z) < 0.25) { bp.x = bx; bp.z = bz; } else b.vel.multiplyScalar(-0.3);
+      marks?.keepOut(bp);
       const v = Math.hypot(b.vel.x, b.vel.z);
       if (v > 0.2) b.heading = Math.atan2(b.vel.x, b.vel.z);
       b.dog.group.rotation.y = b.heading;
@@ -510,7 +528,7 @@ export function runLevel(cfg) {
     treats.forEach((b) => {
       if (!b.visible) return;
       b.rotation.y += dt * 1.5; b.position.y = b.userData.y + Math.sin(t * 2 + b.position.x) * 0.05;
-      if (b.position.distanceTo(p) < 1.0) { b.visible = false; got++; cue(got === TREATS ? 'win' : 'treat'); burst(b.position, { n: 12, color: '#ffe9a0', speed: 1, up: 2 }); toast(got === TREATS ? 'All treats found! 🏆 Press L for the next level' : `Treat! ${got}/${TREATS}`); }
+      if (b.position.distanceTo(p) < 1.0) { b.visible = false; got++; if (got === TREATS) marks?.finish(); cue(got === TREATS ? 'win' : 'treat'); burst(b.position, { n: 12, color: '#ffe9a0', speed: 1, up: 2 }); toast(got === TREATS ? 'All treats found! 🏆 Press L for the next level' : `Treat! ${got}/${TREATS}`); }
     });
 
     // ripples
@@ -528,10 +546,10 @@ export function runLevel(cfg) {
       camPos.set(p.x - Math.sin(heading) * back, base + 1.5 + up * 0.7, p.z - Math.cos(heading) * back);
       if (groundH(camPos.x, camPos.z) + 0.6 > camPos.y) camPos.y = groundH(camPos.x, camPos.z) + 0.6;
       camLook.set(p.x + Math.sin(heading) * 8, base + (SUMMER ? 0.95 : 0.3), p.z + Math.cos(heading) * 8); // summer looks up a little, into the clouds
-      camera.position.lerp(camPos, t > dt ? 1 - Math.exp(-dt * 4) : 1); // start behind the dog, not gliding in from the origin
+      camera.position.lerp(camPos, settled ? 1 - Math.exp(-dt * 4) : 1); // start behind the dog, not gliding in from the origin
       camera.lookAt(camLook);
       const zoom = cfg.feel && !calm.matches ? baseFov * 0.1 * THREE.MathUtils.clamp((Math.abs(speed) - 3.4) / 3.6, 0, 1) : 0; // run zoom, relative to the level lens
-      camera.fov = THREE.MathUtils.lerp(camera.fov, baseFov + up * 14 + zoom, t > dt ? 1 - Math.exp(-dt * 3) : 1); camera.updateProjectionMatrix();
+      camera.fov = THREE.MathUtils.lerp(camera.fov, baseFov + up * 14 + zoom, settled ? 1 - Math.exp(-dt * 3) : 1); camera.updateProjectionMatrix(); settled = true;
       sun.position.copy(p).add(CINEMA ? tmp.set(...toSun) : tmp.set(-16, 34, 12)); sun.target.position.copy(p);
       if (SUMMER) { // the box reaches ahead of the player and moves in whole shadow texels, so edges do not crawl
         tmp.set(p.x + Math.sin(heading) * 9, p.y, p.z + Math.cos(heading) * 9);
@@ -546,11 +564,11 @@ export function runLevel(cfg) {
     R.render(dt);
 
     toastT -= dt;
-    toastEl.textContent = `🦴 ${got}/${TREATS}  ·  🎾 ${fetchScore}` + (toastT > 0 ? `\n${toastMsg}` : '');
+    toastEl.textContent = `🦴 ${got}/${TREATS}  ·  🎾 ${fetchScore}${marks ? '  ·  ' + marks.count : ''}` + (toastT > 0 ? `\n${toastMsg}` : '');
     toastEl.style.whiteSpace = 'pre';
     if (hud.style.display === 'block') hud.textContent = `${(1 / dt).toFixed(0)} fps · drawn at ${R.size().join('×')} of ${canvas.width}×${canvas.height} · ${dog.mode} · wet ${dog.wet.toFixed(2)} · gait ${OLD_GAIT ? 'old' : gaitFrameMs().toFixed(2) + 'ms'}`;
     requestAnimationFrame(tick);
   }
   tick();
-  window.__game = { scene, camera, R, water, sound, specks, ball, treats, get speed() { return speed; }, get hold() { return hold; }, get ballState() { return ballState; }, get dog() { return dog; }, buddies, keys, throwBall, setHeading: (h) => (heading = h) };
+  window.__game = { scene, camera, R, water, sound, specks, ball, treats, marks, get speed() { return speed; }, get hold() { return hold; }, get ballState() { return ballState; }, get dog() { return dog; }, buddies, keys, throwBall, setHeading: (h) => (heading = h) };
 }
