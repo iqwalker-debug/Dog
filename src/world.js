@@ -393,6 +393,12 @@ export function runLevel(cfg) {
         b.wanderT -= dt;
         if (b.wanderT < 0) { b.wanderT = 4 + rnd() * 6; b.off.set((rnd() - 0.5) * 6, 0, (rnd() - 0.5) * 6); b.sniff = rnd() < 0.4 ? 2 + rnd() * 2 : 0; }
         target = tmp.copy(p).add(b.off);
+        if (!st) { // stay out of the lane between the chase camera and the player's dog
+          const sn = Math.sin(heading), cs = Math.cos(heading);
+          const inLane = (q, w) => { const a = (q.x - p.x) * sn + (q.z - p.z) * cs; return a > -5.4 && a < 0.8 && Math.abs((q.x - p.x) * cs - (q.z - p.z) * sn) < w; };
+          if (inLane(bp, 1.4)) b.sniff = 0;
+          if (inLane(target, 1.9)) { const side = ((bp.x - p.x) * cs - (bp.z - p.z) * sn < 0 ? -1 : 1) * 2.2; target.set(p.x + cs * side + sn * 1.5, p.y, p.z - sn * side + cs * 1.5); }
+        }
       }
       b.sniff = Math.max(0, b.sniff - dt); b.dog.sniff(b.sniff > 0 && ballState !== 'down');
       const want = target.sub(bp).setY(0), dist = want.length();

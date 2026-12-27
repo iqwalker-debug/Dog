@@ -1,0 +1,5 @@
+Share of samples (361 per run, 36 s of scripted walking and turning, seeded) where a buddy dog stands between the camera and the player's dog.
+level   before                after
+river   90/361 = 24.9 %       19/361 = 5.3 %
+bluff   217/361 = 60.1 %      65/361 = 18.0 %
+One run per cell, headless Chromium with drawing switched off (game logic only).
