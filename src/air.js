@@ -46,7 +46,7 @@ const WING_V = /* glsl */`${HEAD}
       float t = uT*(.35+.2*r.x) + r.y*50.; vec3 box = vec3(17., 1., 17.);
       p = wrap(seed.xyz*box, box, uEye*vec3(1.,0.,1.)) + vec3(sin(t)*1.6+sin(t*2.7)*.5, 0., cos(t*1.2)*1.6);
       p.y = uEye.y - .75 + 1.9*seed.y + .28*sin(uT*2.1+r.z*9.) + .12*sin(uT*5.3+r.x*9.);
-      go = vec2(cos(t)*1.6+cos(t*2.7)*1.35, -sin(t*1.2)*1.9); size = (.10+.04*r.y)*smoothstep(1.2, 2.8, distance(p, uEye)); // never a giant at the lens
+      go = vec2(cos(t)*1.6+cos(t*2.7)*1.35, -sin(t*1.2)*1.9); size = (.10+.04*r.y)*smoothstep(4., 5.5, distance(p, uEye)); // never a giant at the lens
       a = .55 + .85*sin(uT*(17.+6.*r.x)+r.z*6.)*(.55+.45*sin(uT*.8+r.y*20.));
       q = vec3(sg*s*cos(a), s*sin(a), vP.y); vC = vec4(r.z < .5 ? vec3(1.,.36,.03) : r.z < .75 ? vec3(1.,.95,.80) : vec3(.16,.42,1.), 1.);
     } else { // the outer half of a bird's wing lags the inner half
@@ -65,7 +65,7 @@ const WING_F = /* glsl */`varying vec2 vP; varying vec4 vC; varying float vK, vB
     if (vK < .5) { // fore and hind wing with a dark rim and veins
       float d = min(length((vec2(s,y)-vec2(.52,.36))*mat2(.86,-.5,.5,.86)/vec2(.56,.36)), length((vec2(s,y)-vec2(.36,-.42))/vec2(.38,.42))), body = max(s/.06, abs(y)/.55);
       if (min(d, body) > 1.) discard;
-      c *= mix(1., .16, max(smoothstep(.70,.80,d), smoothstep(.10,.02,abs(fract(atan(y+.02,s)*2.6)-.5)*s)*.7)); if (body < 1.) c = vec3(.03,.025,.03);
+      c *= mix(1., .32, max(smoothstep(.70,.80,d), smoothstep(.10,.02,abs(fract(atan(y+.02,s)*2.6)-.5)*s)*.7)); if (body < 1.) c = vec3(.03,.025,.03);
     } else if (min(abs(y - .1 + s*.1)/(.34*(1.-s*.85)), length(vec2(s/.09, (y-.05)/.95))) > 1.) discard;
     gl_FragColor = vec4(c, 1.);
   }`;
