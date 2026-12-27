@@ -10,7 +10,9 @@ def extra():
         E('head', H(.050, .040, .056), (.052, .050, .050), 0, .04),                            # the narrow face carries its eyes
         E('head', H(.082, -.045, -.030), (.048, .078, .052), 0, .04)]                          # cheek tufts
 
-def jaws(): return [C('jaw', H(0, -.080, .02), H(0, -.086, SN * .8 + .045), .054, .046, .03), E('jaw', H(0, -.088, 0), (.066, .040, .062), 0, .04)]   # deep enough that the tongue stays inside
+def jaws():
+    J['tongue'] += (0, .074, .019)                                                             # lifted, so it rolls over the front lip of this short jaw, not out underneath
+    return [C('jaw', H(0, -.080, .02), H(0, -.086, SN * .8 + .045), .054, .046, .03), E('jaw', H(0, -.088, 0), (.066, .040, .062), 0, .04)]
 
 def grooves():
     return [E(None, (0, .545, .42), (.20, .115, .13), 0, .06),                                 # nape: the head lifts clear of the neck
