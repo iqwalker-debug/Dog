@@ -340,7 +340,7 @@ function tick() {
     if (lineup.length === 1) {
       const g = lineup[0].group, d = g.position, ry = g.rotation.y;
       if (FACE) { // 3/4 portrait of the face, like the close-up paintings
-        const hp = new THREE.Vector3(); g.children[0].children.find((c) => c.position.z > 0.6).getWorldPosition(hp);
+        const hp = new THREE.Vector3(), parts = g.children[0].children; (parts.find((c) => c.position.z > 0.6) ?? parts.find((c) => c.position.z === 0.42).children[0]).getWorldPosition(hp); // a modelled dog's neck hangs on its neck base
         camera.position.set(hp.x + Math.sin(ry + 0.55) * 0.95, hp.y + 0.08, hp.z + Math.cos(ry + 0.55) * 0.95);
         camera.lookAt(hp.x, hp.y - 0.02, hp.z);
       } else {

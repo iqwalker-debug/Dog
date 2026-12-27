@@ -120,7 +120,7 @@ export function wear(skin, { rig, group, joints, inv, legs, gear, coat, S, segLe
       if (swim < 1) {
         const floor = (zz) => ground(g.x + cy * x * S + sy * zz, g.z - sy * x * S + cy * zz) - g.y - rig.position.y; // height under the paw, from the rig's origin
         if (posed > 0.01) { // sitting and lying: put the paws on the ground, hind feet tucked beside the belly
-          const zz = (l.front ? lerp(0.36, 0.60, lie) : lerp(-0.02, 0.02, lie)) * S, h = floor(zz) / S, w = zz / S;
+          const zz = (l.front ? lerp(0.36, 0.67, lie) : lerp(-0.02, 0.02, lie)) * S, h = floor(zz) / S, w = zz / S;
           y = lerp(y, cr * h + sr * w, posed); z = lerp(z, cr * w - sr * h, posed);
         }
         const zw = (y * sr + z * cr) * S, h = floor(zw); slope = Math.atan2(floor(zw - 0.08) - floor(zw + 0.08), 0.16);

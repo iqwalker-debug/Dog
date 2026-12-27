@@ -266,9 +266,9 @@ for s in (-1, 1):   # eye: the front of a flattened ball; lid: a cap that turns 
     a, b = np.meshgrid(np.linspace(0, 2.0, 8), np.linspace(0, 2 * math.pi, 18, endpoint=False), indexing='ij'); R = r * 1.13
     P, Q = grid(np.stack([R * np.sin(a) * np.cos(b), R * np.sin(a) * np.sin(b), R * np.cos(a)], -1), True)
     o = rigid(new_mesh('eye', M(P), Q), 'head'); bulge(o); uvs(o, box(P[:, :2] / R * .5 + .5, TILE['eye' if s < 0 else 'eye2'])); extras.append(o)
-    a, b = np.meshgrid(np.linspace(0, 1.9, 7), np.linspace(0, 2 * math.pi, 16, endpoint=False), indexing='ij'); R = r * 1.2; c, d = math.cos(.20), math.sin(.20) * s   # its edge hangs a little lower at the outer corner: a kind look
+    a, b = np.meshgrid(np.linspace(0, 1.9, 7), np.linspace(-math.pi, math.pi, 16, endpoint=False), indexing='ij'); R = r * 1.2; c, d = math.cos(.20), math.sin(.20) * s   # its edge hangs a little lower at the outer corner: a kind look
     P, Q = grid(np.stack([R * np.sin(a) * np.sin(b) * c + R * np.cos(a) * d, R * np.cos(a) * c - R * np.sin(a) * np.sin(b) * d, R * np.sin(a) * np.cos(b)], -1), True)
-    o = rigid(new_mesh('lid', M(P), Q), 'lid0' if s < 0 else 'lid1'); uvs(o, box(np.stack([b.ravel() / 6.3, a.ravel() / 1.9], 1), TILE['lid'])); bulge(o); extras.append(o)
+    o = rigid(new_mesh('lid', M(P), Q), 'lid0' if s < 0 else 'lid1'); uvs(o, box(np.stack([b.ravel() / 6.3 + .5, a.ravel() / 1.9], 1), TILE['lid'])); bulge(o); extras.append(o)
 rows = []
 for t in np.linspace(0, 1, 9):
     w = 0.030 * (0.85 + 0.25 * math.sin(t * 2.4)) * math.sqrt(max(1 - max(0, (t - 0.72) / 0.28) ** 2, 0.03)); z = -0.035 + 0.155 * t
@@ -542,7 +542,7 @@ def tiles(img, lid, GEAR, eyes):                          # eye, nose, webbing, 
     s_, u, v_ = sheet('plate'); c = flat(u, GEAR); e = np.minimum(np.minimum(u, 1 - u), np.minimum(v_, 1 - v_)); c = mix(c, np.minimum(base * 1.3 + .08, 1), sm(v_, .1, .9) * .6); c = mix(c, base * .45, 1 - sm(e, .02, .06)); c = mix(c, np.minimum(base * 1.2 + .45, 1), (np.abs(e - .10) < .012) * (np.sin((u + v_) * 130) > -.2) * .9); c = mix(c, base * .72, (np.abs(np.abs(u - .5) - .22) < .012) * .8); img[s_] = c
     s_, u, v_ = sheet('metal'); img[s_] = mix(flat(u, '#8f97a8'), hexc('#f4f8ff'), .5 + .5 * np.sin(u * 19))
     s_, u, v_ = sheet('tongue'); c = mix(flat(u, '#e8707f'), hexc('#ffa3a6'), sm(u, .4, 1) * .6); c = mix(c, hexc('#b8455c'), 1 - sm(np.abs(v_ - .5), .01, .05)); img[s_] = c
-    s_, u, v_ = sheet('lid'); c = flat(u, lid); c = mix(c, hexc(lid) * .35, sm(v_, .80, .92)); img[s_] = c
+    s_, u, v_ = sheet('lid'); c = flat(u, lid); c = mix(c, hexc(lid) * .35, sm(v_, .80, .92)); ph = (u - .5) * 6.3; c = mix(c, hexc(lid) * .22, (1 - sm(np.abs(v_ * 1.9 - .98 + .28 * (ph / .9) ** 2), .05, .09)) * (1 - sm(np.abs(ph), .85, 1.0))); img[s_] = c   # a soft curved line that shows when the eye is shut
     s_, u, v_ = sheet('nose'); X, Y = u * .08 - .04, v_ * .08 - .05; c = flat(u, '#17131a'); c = mix(c, hexc('#6c7690'), 1 - sm(np.hypot(X / .017, (Y - .011) / .0065), .4, 1.1)); c = mix(c, hexc('#020203'), 1 - sm(np.hypot((np.abs(X) - .0185) * .9, Y + .007), .005, .0085)); c = mix(c, hexc('#040305'), (Y < -.010) * (1 - sm(np.abs(X), .001, .003))); img[s_] = c
     for tile, (deep, glow) in zip(('eye', 'eye2'), eyes):
         s_, u, v_ = sheet(tile); X, Y = u * 2 - 1, v_ * 2 - 1; r = np.hypot(X, Y); iris = hexc(deep); c = flat(u, '#120c0c'); I = mix(np.broadcast_to(iris * .30, c.shape), iris, sm(-Y, -.55, .15)); I = mix(I, hexc(glow), sm(-Y, .15, .80) * .8); c = mix(c, I, 1 - sm(r, .84, .90)); c = mix(c, hexc('#070405'), 1 - sm(np.hypot(X, Y - .04), .50, .56))
