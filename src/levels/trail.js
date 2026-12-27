@@ -60,15 +60,15 @@ const [dirt, dirtLight, litter, moss, under] = (SUMMER ? ['#e9c088', '#fbe3b0', 
 function groundTone(x, z, d = pathDist(x, z)) {
   const n = Math.sin(x * 3.1) * Math.cos(z * 2.7) * 0.5 + 0.5;
   return dirt.clone().lerp(dirtLight, n * 0.6)
-    .lerp(litter, THREE.MathUtils.smoothstep(d, 1.0, 2.2) * 0.8)
-    .lerp(moss.clone().lerp(under, n), THREE.MathUtils.smoothstep(d, 2.0, 4.5));
+    .lerp(litter, THREE.MathUtils.smoothstep(d, 1.0, SUMMER ? 1.6 : 2.2) * 0.8)
+    .lerp(moss.clone().lerp(under, n), THREE.MathUtils.smoothstep(d, ...(SUMMER ? [1.4, 2] : [2, 4.5])));
 }
 const ground = new THREE.PlaneGeometry(90, 180, ...(SUMMER ? [120, 240] : [180, 360])).rotateX(-Math.PI / 2).translate(0, 0, -68);
 {
   const P = ground.attributes.position, col = [];
   for (let i = 0; i < P.count; i++) {
     const x = P.getX(i), z = P.getZ(i), d = pathDist(x, z);
-    P.setY(i, groundH(x, z, d));
+    P.setY(i, groundH(x, z, d) - (SUMMER ? 0.1 * (1 - THREE.MathUtils.smoothstep(d, 1.4, 2.2)) : 0)); // summer: room for the worn path laid on top
     const c = groundTone(x, z, d);
     col.push(c.r, c.g, c.b);
   }
@@ -94,11 +94,62 @@ function onPath(s, lateral = 0, out = new THREE.Vector3()) {
   return out;
 }
 
+/** Summer: the worn path, a strip with two ruts in its shape and one baked picture (color, relief, ragged grassy edge) that repeats along it. */
+function wornPath() {
+  const W = 3.8, L = 7.6, w = 640, h = 1280, H = new Float32Array(w * h), C = new Float32Array(w * h * 3), A = new Uint8Array(w * h).fill(255), S = THREE.MathUtils.smoothstep;
+  const cell = (i, j, n) => { const v = Math.sin(i * 127.1 + ((j % n) + n) % n * 311.7 + n) * 43758.5453; return v - Math.floor(v); };
+  const noise = (x, y, n) => { const i = Math.floor(x), j = Math.floor(y), a = S(x - i, 0, 1), b = S(y - j, 0, 1), m = (p, q, k) => p + (q - p) * k; return m(m(cell(i, j, n), cell(i + 1, j, n), a), m(cell(i, j + 1, n), cell(i + 1, j + 1, n), a), b); }; // repeats after n cells along the path
+  const rut = (x) => Math.exp(-(((Math.abs(x) - 0.62) / 0.24) ** 2)); // x = metres from the middle
+  const [sand, light, damp] = cols('#e6bd85', '#fbe6b8', '#cc9b64'), stone = cols('#f4ead4', '#d9c6a4', '#b7a894', '#e9d2a2', '#a99c90'), blade = cols('#4f9434', '#74b03a', '#94c848', '#3d7a2c');
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const x = (i / w - 0.5) * W, y = j / h, k = j * w + i, n1 = noise(i / w * 6, y * 12, 12), n2 = noise(i / w * 30, y * 60, 60), n3 = noise(i / w * 150, y * 300, 300), g = rut(x + (n1 - 0.5) * 0.16);
+    H[k] = n1 * 0.022 + n2 * 0.010 + n3 * 0.004 - g * (0.012 + 0.012 * n2);
+    const t = THREE.MathUtils.clamp(0.25 + n1 * 0.5 + n2 * 0.35 + (n3 - 0.5) * 0.35 - g * 0.55, 0, 1);
+    for (let c = 0; c < 3; c++) { const v = [sand, light, damp].map((q) => q.toArray()[c]); C[k * 3 + c] = t < 0.4 ? v[2] + (v[0] - v[2]) * t / 0.4 : v[0] + (v[1] - v[0]) * (t - 0.4) / 0.6; }
+    if (Math.abs(x) > 1.45 + n1 * 0.3 + n2 * 0.12) A[k] = 0;
+  }
+  const px = w / W;
+  for (let q = 0; q < 2600; q++) { // pebbles: swept out of the ruts, thick at the edges
+    const x = (rnd() < 0.72 ? (rnd() < 0.5 ? -1 : 1) * (1.0 + rnd() * 0.6) : (rnd() - 0.5) * 2.2), R = (0.008 + rnd() ** 4 * 0.045) * px; if (rut(x) > 0.35 && rnd() < 0.85) continue;
+    const X = (x / W + 0.5) * w, Y = rnd() * h, c = pick(stone), e = 0.65 + rnd() * 0.35, turn = rnd() * 3.14, cs = Math.cos(turn), sn = Math.sin(turn), n = Math.ceil(R * 1.5);
+    for (let b = -n; b <= n; b++) for (let a = -n; a <= n; a++) {
+      const u = (a * cs + b * sn) / R, v = (b * cs - a * sn) / R / e, d = u * u + v * v, i = Math.round(X + a); if (d > 1.9 || i < 0 || i >= w) continue;
+      const k = ((Math.round(Y + b) % h + h) % h) * w + i;
+      if (d < 1) { H[k] += Math.sqrt(1 - d) * R / px * 0.7; for (let m = 0; m < 3; m++) C[k * 3 + m] = c.toArray()[m] * (0.9 - 0.1 * v); } else for (let m = 0; m < 3; m++) C[k * 3 + m] *= 0.80; // a dark seat round each stone
+    }
+  }
+  for (let q = 0; q < 5200; q++) { // blades creep in from both sides, and a few grow on the crown
+    const crown = q % 70 === 0, side = rnd() < 0.5 ? -1 : 1, x = crown ? (rnd() - 0.5) * 0.4 : side * (1.72 - rnd() ** 2 * 0.42), len = (crown ? 0.1 : 0.09 + rnd() * 0.16) * px, a = (crown ? rnd() * 6.28 : (side > 0 ? Math.PI : 0) + (rnd() - 0.5) * 1.9), c = pick(blade), X = (x / W + 0.5) * w, Y = rnd() * h;
+    for (let t = 0; t < len; t += 0.7) { const f = t / len, half = (1 - f) * 2.2; for (let b = -half; b <= half; b++) { const i = Math.round(X + Math.cos(a) * t - Math.sin(a) * b), j = (Math.round(Y + Math.sin(a) * t + Math.cos(a) * b) % h + h) % h; if (i < 0 || i >= w) continue; const k = j * w + i; A[k] = 255; H[k] += 0.006; for (let m = 0; m < 3; m++) C[k * 3 + m] = c.toArray()[m] * (0.6 + 0.6 * f); } }
+  }
+  const color = new Uint8Array(w * h * 4), relief = new Uint8Array(w * h * 4), one = new THREE.Color(), up = new THREE.Vector3();
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const k = j * w + i, dx = H[j * w + Math.min(i + 1, w - 1)] - H[j * w + Math.max(i - 1, 0)], dy = H[((j + 1) % h) * w + i] - H[((j + h - 1) % h) * w + i];
+    one.fromArray(C, k * 3).convertLinearToSRGB(); up.set(-dx * px / 2, -dy * px / 2, 1).normalize();
+    color.set([one.r * 255, one.g * 255, one.b * 255, A[k]].map((v) => Math.min(255, v)), k * 4); relief.set([up.x * 127 + 128, up.y * 127 + 128, up.z * 127 + 128, 255], k * 4);
+  }
+  const tex = (data, space) => { const t = new THREE.DataTexture(data, w, h); t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 8; t.colorSpace = space; t.needsUpdate = true; return t; };
+  const map = tex(color, THREE.SRGBColorSpace), mat = new THREE.MeshStandardMaterial({ map, normalMap: tex(relief, THREE.NoColorSpace), emissiveMap: map, roughness: 1, alphaTest: 0.5 });
+  mat.emissive.setRGB(0.42, 0.30, 0.17); // sand stays sandy in the blue shade: light bounced off the sunlit path
+  const N = Math.round(PATH_LEN / 0.45), K = 16, pos = [], uv = [], idx = [], mid = new THREE.Vector3();
+  for (let j = 0; j <= N; j++) {
+    const s = j / N * PATH_LEN; path.getPointAt(j / N, mid); path.getTangentAt(j / N, tmpT);
+    for (let i = 0; i <= K; i++) {
+      const lat = (i / K - 0.5) * W, x = mid.x - tmpT.z * lat, z = mid.z + tmpT.x * lat;
+      pos.push(x, groundH(x, z, Math.abs(lat)) + 0.012 - 0.055 * rut(lat + 0.05 * Math.sin(s * 0.9)) + 0.012 * Math.sin(s * 1.7 + lat * 3), z); uv.push(i / K, s / L);
+      if (i < K && j < N) { const a = j * (K + 1) + i; idx.push(a, a + 1, a + K + 1, a + 1, a + K + 2, a + K + 1); }
+    }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  const strip = new THREE.Mesh(g, mat); strip.receiveShadow = true; scene.add(strip);
+}
+
 const cols = (...a) => a.map((c) => new THREE.Color(c)), midLeaf = cols('#93b45a', '#aec262', '#83a65a', '#c3cc66'), lowLeaf = cols('#7ba372', '#8fb07c', '#6b9870', '#a8bb7c');
 /** Summer trail: an open way through tall trees, so the sky and its cloud show; flowers and grass crowd both edges. */
 function summerWood() {
+  wornPath();
   const at = (s, d) => onPath(s, d), line = { r: rnd, cols: GREENS }, tall = [], N = 24;
-  for (let s = -4; s < PATH_LEN; s += 8 + rnd() * 4) for (const side of [-1, 1]) if (side < 0 || s > 20) tall.push({ p: at(s, side * (9 + rnd() * 4)), h: 6.5 + rnd() * 3, turn: (rnd() - 0.5) * 1.6 });
+  for (let s = -4; s < PATH_LEN; s += 8 + rnd() * 4) for (const side of [-1, 1]) if (side < 0 || s > 20) /* the cloud stands to the right of the start */ tall.push({ p: at(s, side * (9 + rnd() * 4)), h: (6.5 + rnd() * 3) * (side > 0 && s < 55 ? 0.7 : 1), turn: (rnd() - 0.5) * 1.6 });
   nearTrees(scene, tall);
   for (let s = 0; s < PATH_LEN - 1; s += N) for (const side of [-1, 1]) {
     const row = (d, o) => mixedTreeline(scene, at(s, side * d), at(Math.min(s + N, PATH_LEN), side * d), { ...line, ...o });
