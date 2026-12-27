@@ -182,3 +182,8 @@ proof: proofs/blender-dogs.md
 What: tree crowns in code are camera-facing boughs with painted light (`boughs()` and `clumpAtlas()` in `src/scenery.js`); `NATURAL` moves the greens of the baked plants to blue shade, olive and lime; `tools/sky_bake.c` makes wind-torn small clouds; the last pass adds pale blue air per distance; the mirrored sun is a group of glints.
 Lessons: choose leaf color from a ramp (crown light + bough light + shadow) instead of lighting each leaf, which reads as noise. A mirror camera hangs upside down, so camera-facing cards need `sign(viewMatrix[1][1])`. A wall that ends above the water shows sky in the mirror.
 proof: proofs/anime-look.md
+
+## Anime summer in the other levels • 2026-12-27
+What: swimming hole, trail, creek and bluff take the summer light, mirror water, Blender plants and phone camera; `src/levels/anime.js` holds what they share. The trail has a strip with ruts and one baked picture (color, relief, ragged grass edge). The bluff now climbs to the right and leaves the sky open.
+Lessons: aim the start view at the cloud tower (azimuth -6 degrees) before planting. A still pool shows the sun's mirror image as a white blob on an upright phone; break it with noise. Sand in blue sky light turns gray: give it a little warm bounce light.
+proof: proofs/summer-levels.md

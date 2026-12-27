@@ -6,30 +6,34 @@ import { createDog } from '../dog.js';
 import { BREED_ORDER } from '../breeds.js';
 import { updateTrees } from '../trees.js';
 import { makeSky, makeGrass } from '../scenery.js';
-import { CINEMA, LENS } from '../cinema.js';
+import { CINEMA, LENS, SUMMER, SUN } from '../cinema.js';
+import { mixedTreeline, nearTrees, plantMeadow } from '../flora.js';
+import { makeAir } from '../air.js';
+import { GREENS, drift, summerBed, sunBox } from './anime.js';
 import { WET } from '../textures.js';
-import { addDetail, TEX, terrain, scatter, makeForest, makeWater, seeded } from '../world.js';
+import { addDetail, TEX, terrain, scatter, makeForest, makeWater, seeded, upright } from '../world.js';
 
 const canvas = document.getElementById('game');
 const hud = document.getElementById('hud');
 const R = createPainterlyRenderer(canvas);
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog('#c4dce4', 60, 240);
+scene.fog = SUMMER ? new THREE.Fog('#8cc0f2', 40, 480) : new THREE.Fog('#c4dce4', 60, 240);
 
 const camera = new THREE.PerspectiveCamera(CINEMA ? LENS : 70, innerWidth / innerHeight, 0.1, 400);
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
 
 // ---------- Light ----------
-scene.add(new THREE.HemisphereLight('#cfe8ff', '#7a7a45', 0.95));
+scene.add(SUMMER ? new THREE.HemisphereLight('#a6c3ff', '#a8b090', 2.2) : new THREE.HemisphereLight('#cfe8ff', '#7a7a45', 0.95));
 const sun = new THREE.DirectionalLight('#fff1d0', 3);
 sun.position.set(-32, 52, 32);
-const GLOW = [-34, 15, -18]; // golden look: shafts and glitter come from ahead and left; the light itself grazes the wall so the graffiti stays lit
+const GLOW = SUMMER ? SUN.offset : [-34, 15, -18]; // golden look: shafts and glitter come from ahead and left; the light itself grazes the wall so the graffiti stays lit
 if (CINEMA) { sun.color.set('#ffdcae'); sun.intensity = 3; sun.position.set(-54, 32, 20); R.painterly.toSun = GLOW; }
 WET.value = 0;
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -50, right: 50, top: 50, bottom: -50, far: 160 });
 sun.shadow.bias = -0.0005;
+if (SUMMER) { sun.color.set(SUN.color); sun.intensity = SUN.power; Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, far: 110 }); sun.shadow.normalBias = 0.04; scene.add(sun.target); }
 scene.add(sun);
 
 makeSky(scene);
@@ -44,30 +48,30 @@ const noise = (x, z) => {
 const CORNER = 7, wallZ = (x) => (x < CORNER ? -20 : -23); // water face of the graffiti wall, stepped back right of the corner
 // limestone ledge 0..1: broad slabs with cracks between them
 const ledge = (x, z) => sm(noise(x * 0.17 + 3, z * 0.24 + 8), 0.46, 0.54) * (0.75 + 0.25 * noise(x * 0.9, z * 0.9));
+const ISLETS = SUMMER ? [[-8.8, 3.5, 1.5], [-3.2, 4.0, 1.3]] : []; // planted hummocks in the lower corners of the start view
 function groundHeight(x, z) {
   const far = sm(3 - z + Math.abs(x + 6) * 0.25, 0, 13);
   let h = lerp(-1.75, -2.5, far) + ledge(x, z) * lerp(1.1, 0.5, far) + noise(x * 0.5, z * 0.5) * 0.12;
   h = lerp(h, 4.2 + noise(x * 0.4, z * 0.4) * 0.4, sm(x, 13, 38));   // rocky right bank
   h = lerp(h, 3, sm(-x, 30, 46));                                    // left shelf
   h = lerp(h, 2.6, sm(z, 20, 36));                                   // grassy bank behind the start
+  for (const [ix, iz, r] of ISLETS) h = Math.max(h, lerp(h, 0.34, sm(r + 0.7 - Math.hypot(x - ix, z - iz), 0, 1.1)));
   const behind = wallZ(x) - 0.6 - z;                                 // terrace and hill behind the wall
   return behind > 0 ? Math.max(h, 2.1 + sm(behind, x < CORNER ? 7 : 1, 24) * 5) : h;
 }
 const C = (h) => new THREE.Color(h);
-const gold = C('#c4841a'), moss = C('#3f5a22'), deepBed = C('#1f5a45'), pale = C('#e6d3a6'), grass = C('#93ad43'), litter = C('#b39a62');
-const bedMat = makeRiverbedMaterial(C('#ffffff'));
-terrain(scene, {
-  w: 124, d: 100, cx: 0, cz: -4, seg: 2, height: groundHeight, material: bedMat, detail: TEX.boulder,
-  color: (x, z, y) => {
-    const n = noise(x * 0.8, z * 0.8);
-    if (y < 0) return moss.clone().lerp(gold, sm(ledge(x, z), 0.15, 0.7) * (0.65 + 0.35 * n)).lerp(deepBed, sm(-y, 1.0, 1.9) * 0.85).lerp(pale, sm(y, -0.35, 0));
-    if (z < wallZ(x) && x > CORNER) return litter.clone().lerp(grass, n * 0.5);
-    return pale.clone().multiplyScalar(0.62 + 0.45 * noise(x * 1.7, z * 1.7)).lerp(grass, x > 12 && z < 20 ? sm(x + n * 6, 34, 42) : sm(y + n, 0.7, 1.5));
-  },
-});
+const [gold, moss, deepBed, pale, grass, litter] = (SUMMER ? ['#f3e6c4', '#a9bfae', '#4fb0b0', '#f7e6c2', '#7dba3c', '#c9b27a'] : ['#c4841a', '#3f5a22', '#1f5a45', '#e6d3a6', '#93ad43', '#b39a62']).map(C);
+const bedMat = makeRiverbedMaterial(C('#ffffff')); if (SUMMER) summerBed(bedMat);
+const groundTone = (x, z, y = groundHeight(x, z)) => {
+  const n = noise(x * 0.8, z * 0.8);
+  if (y < 0) return moss.clone().lerp(gold, sm(ledge(x, z), 0.15, 0.7) * (0.65 + 0.35 * n)).lerp(deepBed, sm(-y, 1.0, 1.9) * 0.85).lerp(pale, sm(y, -0.35, 0));
+  if (z < wallZ(x) && x > CORNER) return litter.clone().lerp(grass, SUMMER ? 0.6 + n * 0.4 : n * 0.5);
+  return pale.clone().multiplyScalar(0.62 + 0.45 * noise(x * 1.7, z * 1.7)).lerp(grass, x > 12 && z < 20 ? sm(x + n * 6, ...(SUMMER ? [24, 30] : [34, 42])) : sm(y + n, 0.7, 1.5));
+};
+terrain(scene, { w: 124, d: 100, cx: 0, cz: -4, seg: SUMMER ? 1.5 : 2, height: groundHeight, material: bedMat, detail: TEX.boulder, color: groundTone });
 
 // rounded boulders under the water, one mesh
-const rockMat = addDetail(makeRiverbedMaterial(C('#c4841a')), TEX.boulder, { scale: 0.5 });
+const rockMat = addDetail(SUMMER ? summerBed(makeRiverbedMaterial(C('#d8cdb0'))) : makeRiverbedMaterial(C('#c4841a')), TEX.boulder, { scale: 0.5 });
 {
   const spots = [[-3, -2.5, 1.5], [-10.5, -3, 1.9], [2.5, -5, 1.6]];
   for (let i = 0; i < 26; i++) spots.push([-28 + rnd() * 42, -16 + rnd() * 34, 0.8 + rnd() * 1.6]);
@@ -77,14 +81,14 @@ const rockMat = addDetail(makeRiverbedMaterial(C('#c4841a')), TEX.boulder, { sca
 }
 
 // ---------- Water ----------
-const water = makeWater(scene, { w: 124, d: 100, cz: -4, ground: groundHeight, color: '#0a6b42', deep: '#043c40', clear: 0.46, trees: '#2f6420', toSun: GLOW });
+const water = makeWater(scene, { w: 124, d: 100, cz: -4, ground: groundHeight, color: '#0a6b42', deep: '#043c40', clear: 0.46, trees: '#2f6420', toSun: GLOW, mirror: SUMMER, ...(SUMMER && { maxDepth: 3.2 }) });
 water.mesh.name = 'water';
+if (SUMMER) water.mesh.material.fragmentShader = water.mesh.material.fragmentShader.replace('900.)*6.', '700.)*3.*smoothstep(0.55, 0.8, w_d(p*18. + uTime*0.8).x)'); // still pool: the sun's image breaks into glints
 
 // ---------- Graffiti wall, walkway, rail, dam ----------
 const std = (color, o) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...o });
-function box(w, h, d, x, y, z, mat) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; scene.add(m); return m;
-}
+const boxes = new Map(); // by material: one mesh each
+function box(w, h, d, x, y, z, mat) { boxes.set(mat, [...(boxes.get(mat) || []), new THREE.BoxGeometry(w, h, d).translate(x, y, z)]); }
 // canvas texture drawn in metres, L long and H high
 function paint(L, H, pxL, pxH, draw) {
   const c = document.createElement('canvas'); c.width = pxL; c.height = pxH;
@@ -121,7 +125,7 @@ const artL = graffiti(CORNER - DAM[1], ['SPLASH', 'MOSS', 'WOOF', 'ATX', 'SWIM']
 const artR = graffiti(20, ['OSO', 'SPRING', 'WAVE'], ['#3f7f9c', '#54a3b0', '#6c6aa8', '#c9604e'], [['#e2604c', '#5b2234'], ['#9fc3d4', '#24405c'], ['#58aebc', '#223a5a']]);
 const wallW = CORNER - DAM[1];
 for (const [w, x, z, map] of [[wallW, DAM[1] + wallW / 2, -20.6, artL], [20, CORNER + 10, -23.6, artR]]) {
-  box(w, WALL_H, 1.2, x, 0.85, z, std('#ffffff', { map }));
+  box(w, WALL_H, 1.2, x, 0.85, z, std('#ffffff', { map, ...(SUMMER && { emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.3 }) })); // summer: its face is away from the sun
 }
 box(1, 3, 3.6, CORNER, 0.8, -22, concrete);
 box(62, 0.3, 5.5, CORNER - 30.5, 2.32, -22.6, concrete);            // pale walkway
@@ -140,15 +144,16 @@ const link = new THREE.Mesh(new THREE.PlaneGeometry(railL, 1.2), std('#ffffff', 
 link.position.set(railX, 3.05, -20.2); scene.add(link);
 
 // light poles with twin lamps
-for (const [x, z, h] of [[-9, -24.5, 11], [-7.6, -27, 9], [-40, -26, 9]]) {
+for (const [x, z, h] of SUMMER ? [[-21, -24.5, 9], [-40, -26, 9]] : [[-9, -24.5, 11], [-7.6, -27, 9], [-40, -26, 9]]) { // summer: clear of the cloud
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.15, h, 8), dark); pole.position.set(x, 2.1 + h / 2, z); pole.castShadow = true; scene.add(pole);
   for (const s of [-0.4, 0.4]) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), std('#8d9294')); l.position.set(x + s, 2.2 + h, z); scene.add(l); }
 }
 // limestone terrace and the picnic pavilion
-const stone = addDetail(std('#dcc391'), TEX.pebbles, { scale: 0.5 });
+const post = std('#7a6850'), stone = addDetail(std(SUMMER ? '#f1e2c2' : '#dcc391'), TEX.pebbles, { scale: 0.5 });
 box(17, 2.2, 0.8, -3.5, 3.1, -29, stone);
 box(11, 0.25, 6, 0, 6.8, -33, std('#cfc6b2'));
-for (const x of [-5, 0, 5]) for (const z of [-30.4, -35.6]) box(0.22, 3.4, 0.22, x, 5.1, z, std('#7a6850'));
+for (const x of [-5, 0, 5]) for (const z of [-30.4, -35.6]) box(0.22, 3.4, 0.22, x, 5.1, z, post);
+for (const [mat, geos] of boxes) { const m = new THREE.Mesh(mergeGeometries(geos), mat); m.castShadow = m.receiveShadow = true; scene.add(m); }
 
 // dam waterfall: falling sheets and the churn at their foot
 const fallMat = std('#ffffff', { emissive: '#8fb4bc', emissiveIntensity: 0.6, transparent: true, opacity: 0.95, roughness: 0.4, depthWrite: false });
@@ -170,17 +175,28 @@ for (const [h, y, z, rx] of [[2.3, 1.0, -20.0, -0.12], [3, 0.05, -19.1, Math.PI 
 // ---------- Trees: oak masses right and behind, lower tree lines closing every horizon ----------
 const forest = makeForest(scene, rnd);
 const at = (x, z) => new THREE.Vector3(x, groundHeight(x, z), z);
-for (const [x, z, h] of [[10, -27, 12], [16, -26.5, 11], [22, -26, 12], [28, -23, 11], [13, -33, 15], [21, -33, 16], [31, -30, 15], [38, -20, 13], [41, -4, 12], [42, 16, 12], [-36, -28, 11], [-38, 2, 11], [-24, 31, 10], [10, 32, 11]]) forest.tree(at(x, z), h);
-for (const [ax, az, bx, bz, n, h] of [[-62, -44, 4, -44, 22, [7, 12]], [2, -40, 46, -38, 14, [13, 18]], [46, -34, 52, 30, 16, [9, 14]], [-52, -30, -52, 36, 16, [7, 12]], [-50, 40, 50, 40, 22, [8, 13]]])
-  forest.treeline(at(ax, az).setY(groundHeight(ax, az) - 1.5), at(bx, bz).setY(groundHeight(bx, bz) - 1.5), { n, h }); // sunk a little so no sky shows under the crowns
+const oaks = [[10, -27, 12], [16, -26.5, 11], [22, -26, 12], [28, -23, 11], [13, -33, 15], [21, -33, 16], [31, -30, 15], [38, -20, 13], [41, -4, 12], [42, 16, 12], [-36, -28, 11], [-38, 2, 11], [-24, 31, 10], [10, 32, 11]];
+if (SUMMER) nearTrees(scene, oaks.map(([x, z, h]) => ({ p: at(x, z), h: h * 0.7, turn: (rnd() - 0.5) * 1.6 }))); else for (const [x, z, h] of oaks) forest.tree(at(x, z), h);
+for (const [ax, az, bx, bz, n, h] of [[-62, -44, 4, -44, 22, [7, 12]], [2, -40, 46, -38, 14, [13, 18]], [46, -34, 52, 30, 16, [9, 14]], [-52, -30, -52, 36, 16, [7, 12]], [-50, 40, 50, 40, 22, [8, 13]]]) {
+  const a = at(ax, az).setY(groundHeight(ax, az) - 1.5), b = at(bx, bz).setY(groundHeight(bx, bz) - 1.5); // sunk a little so no sky shows under the crowns
+  if (!SUMMER) { forest.treeline(a, b, { n, h }); continue; }
+  mixedTreeline(scene, a, b, { n: n * 2, h: [h[0] * 0.8, h[1] * 0.7], depth: 6, cols: GREENS, r: rnd }); // low, so the cloud stands clear
+  mixedTreeline(scene, a.clone().setY(a.y + 1.2), b.clone().setY(b.y + 1.2), { n: n * 2, h: [2.5, 4.5], depth: 3, cols: GREENS, bush: true, r: rnd });
+}
+if (SUMMER) { // flowers: two islets at the lens, the bank the dogs climb, and the terrace behind the wall
+  const plant = (z0, z1, counts, spot) => plantMeadow(scene, { z0, z1, counts, ground: groundHeight, tone: groundTone, floor: 0.05, r: rnd, where: (kind, z, r) => { const [x, z2 = z, s = 1] = spot(kind, z, r); return { x, z: z2, s: s * (0.6 + r() * 0.4), cell: drift(x, z2, r) }; } });
+  plant(1, 10, { clump: 90, daisy: 30, cosmos: 30, hibiscus: 5, leafy: 8 }, (kind, _, r) => { const [x, y, R] = ISLETS[r() < 0.55 ? 0 : 1], a = r() * 6.28, q = Math.sqrt(r()) * R * (kind === 'hibiscus' ? 0.6 : 0.85); return [x + Math.cos(a) * q, y + Math.sin(a) * q, kind === 'clump' ? 0.75 : 1]; });
+  plant(-15, 21, { clump: 300, daisy: 30, cosmos: 30, hibiscus: 3, sunflower: 5, leafy: 6 }, (kind, z, r) => [25 + r() ** 0.8 * 14, z]);
+  plant(-37, -24, { clump: 380 }, (kind, z, r) => [-48 + r() * 90, z]);
+}
 
 // pale stones on the right bank and left shelf, tufts above them
 const bankSpot = () => { const l = rnd() < 0.25; return l ? [-35 - rnd() * 6, -17 + rnd() * 34] : [20 + rnd() * rnd() * 16, -21 + rnd() * 40]; };
-scatter(scene, new THREE.DodecahedronGeometry(1, 0), addDetail(std('#ffffff'), TEX.boulder, { scale: 0.5 }), 1400, () => {
+scatter(scene, new THREE.DodecahedronGeometry(1, 0), addDetail(std('#ffffff'), TEX.boulder, { scale: 0.5 }), SUMMER ? 700 : 1400, () => {
   const [x, z] = bankSpot(), r = 0.12 + rnd() * rnd() * (x > 0 && z > -14 ? 0.2 : 0.8); // only small ones where the dogs walk
   return { p: at(x, z), s: new THREE.Vector3(r * 1.4, r * 0.6, r), c: C(['#f0e2c0', '#d9c090', '#b99f70'][(rnd() * 3) | 0]) };
 }, { cast: true });
-makeGrass(scene, 1400, () => {
+if (!SUMMER) makeGrass(scene, 1400, () => {
   const near = rnd() < 0.5, x = near ? -40 + rnd() * 80 : 34 + rnd() * 10, z = near ? 27 + rnd() * 9 : -16 + rnd() * 44;
   return { p: at(x, z), h: 0.3 + rnd() * 0.35, c: C(['#a9bf4e', '#8fb04a', '#c2c552'][(rnd() * 3) | 0]) };
 });
@@ -209,6 +225,7 @@ buddies.forEach((b, i) => { b.group.position.set(-10 + i * 12, 0, -8 - i * 5); b
 const ripples = [];
 const rippleGeo = new THREE.RingGeometry(0.965, 1.0, 64).rotateX(-Math.PI / 2);
 function spawnRipple(x, z, strength = 1) {
+  if (water.ring) return water.ring(x, z, strength);
   const m = new THREE.Mesh(rippleGeo, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.5 * strength, depthWrite: false }));
   m.position.set(x, 0.06, z); m.renderOrder = 3; scene.add(m);
   ripples.push({ m, t: 0, s: strength });
@@ -250,6 +267,8 @@ if (SHOWROOM) {
 
 // ---------- Loop ----------
 R.setup(scene, camera);
+if (SUMMER && R.painterly.ao) R.painterly.ao.configuration.color.set('#1c2560');
+const air = SUMMER ? makeAir(scene) : null;
 const clock = new THREE.Clock();
 let heading = Math.PI, speed = 0, rippleTimer = 0, t = 0;
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
@@ -301,17 +320,19 @@ function tick() {
 
   // low, dog's-eye chase camera
   const camBase = Math.max(0, p.y);
-  camPos.set(p.x - Math.sin(heading) * 5.0, camBase + 1.6, p.z - Math.cos(heading) * 5.0);
+  const up = SUMMER ? upright() : 0, back = 5 + up * 1.4; // a phone held upright: step back and up
+  camPos.set(p.x - Math.sin(heading) * back, camBase + 1.6 + up * 0.7, p.z - Math.cos(heading) * back);
   camPos.z = Math.max(camPos.z, wallZ(camPos.x - 1) + 0.6); // never inside the wall or a bank
   camPos.y = Math.max(camPos.y, groundHeight(camPos.x, camPos.z) + 0.7);
-  camLook.set(p.x + Math.sin(heading) * 8, camBase + 0.2, p.z + Math.cos(heading) * 8);
+  camLook.set(p.x + Math.sin(heading) * 8, camBase + (SUMMER ? 1.1 : 0.2), p.z + Math.cos(heading) * 8);
 
   // fur LOD: fewer shells further from camera
   for (const d of [dog, ...buddies]) {
     const dist = d.group.position.distanceTo(camera.position);
     d.setFurDetail(dist < 12 ? 24 : dist < 30 ? 12 : 6);
   }
-  camera.position.lerp(camPos, 1 - Math.exp(-dt * 4));
+  camera.position.lerp(camPos, SUMMER && t <= dt ? 1 : 1 - Math.exp(-dt * 4)); // summer: start behind the dog
+  if (SUMMER) { camera.fov = LENS + up * 14; camera.updateProjectionMatrix(); sunBox(sun, p, heading, 22); }
   camera.lookAt(camLook);
 
   if (SHOWROOM) {
@@ -331,7 +352,8 @@ function tick() {
       camera.lookAt(34.4, groundHeight(34, 7) + 0.3, 6.8);
     }
   }
-  updateTrees(t);
+  updateTrees(t); if (air) air(t, camera, p);
+  water.render?.(R.renderer, camera, dt);
   R.render(dt);
   if (hud.style.display === 'block') {
     hud.textContent = `${(1 / dt).toFixed(0)} fps · drawn at ${R.size().join('×')} · ${dog.mode} · wet ${dog.wet.toFixed(2)}`;
