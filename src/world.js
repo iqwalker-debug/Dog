@@ -9,6 +9,7 @@ import { placeTree, updateTrees } from './trees.js';
 import { addDetail, TEX, WET } from './textures.js';
 import { CINEMA, LENS, SUMMER, SUN } from './cinema.js';
 import { makeAir } from './air.js';
+import { mirrorWater } from './mirror.js';
 import { makeSky, makeLeafPool, makeGrass } from './scenery.js';
 export { addDetail, TEX, placeTree };
 
@@ -90,7 +91,7 @@ export function makeForest(scene, rnd, max = 5000) {
  * gold shallows -> jade -> deep teal and fades out at the shore, as in the paintings.
  * area {x0,x1,z0,z1} = where the bed is sampled; outside it the edge value repeats.
  */
-export function makeWater(scene, { w, d, cx = 0, cz = 0, y = 0, color = '#138a80', clear = 0.38, opacity = 0.5, ground = null, area = null, deep = '#0b4f58', maxDepth = 2.2, trees = '#5f8a34', toSun = SUN.offset }) {
+export function makeWater(scene, { w, d, cx = 0, cz = 0, y = 0, color = '#138a80', clear = 0.38, opacity = 0.5, ground = null, area = null, deep = '#0b4f58', maxDepth = 2.2, trees = '#5f8a34', toSun = SUN.offset, mirror = false }) {
   const N = 256, A = area || { x0: cx - w / 2, x1: cx + w / 2, z0: cz - d / 2, z1: cz + d / 2 };
   const data = new Uint8Array(N * N * 4).fill(128);
   if (ground) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
@@ -99,6 +100,13 @@ export function makeWater(scene, { w, d, cx = 0, cz = 0, y = 0, color = '#138a80
   }
   const depthTex = new THREE.DataTexture(data, N, N); depthTex.magFilter = depthTex.minFilter = THREE.LinearFilter; depthTex.needsUpdate = true;
   const uniforms = { uTime: { value: 0 }, uDepth: { value: depthTex }, uArea: { value: new THREE.Vector4(A.x0, A.z0, A.x1 - A.x0, A.z1 - A.z0) }, uDeep: { value: new THREE.Color(deep) }, uTrees: { value: new THREE.Color(trees) }, uToSun: { value: new THREE.Vector3(...toSun) }, uDogs: { value: Array.from({ length: 4 }, () => new THREE.Vector3(1e4, 0, 1e4)) }, uWake: { value: Array.from({ length: 4 }, () => new THREE.Vector2()) } };
+  const v = new THREE.Vector2();
+  const follow = (dogs, dt) => dogs.slice(0, 4).forEach((d, i) => { // where the dogs are and how fast they move, for clear water over legs and for foam
+    const p = d.group.position, q = uniforms.uDogs.value[i];
+    if (dt > 0) { v.set(p.x - q.x, p.z - q.z).divideScalar(dt); if (v.length() > 12) v.set(0, 0); uniforms.uWake.value[i].lerp(v, 1 - Math.exp(-dt * 5)); }
+    q.copy(p);
+  });
+  if (mirror) return mirrorWater(scene, { w, d, cx, cz, y, ground, uniforms, follow });
   const mat = new THREE.MeshStandardMaterial({ color, transparent: true, opacity, roughness: 0.12, depthWrite: false });
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
@@ -168,12 +176,6 @@ export function makeWater(scene, { w, d, cx = 0, cz = 0, y = 0, color = '#138a80
   mat.customProgramCacheKey = () => 'water' + !!ground + clear;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d, 1, 1).rotateX(-Math.PI / 2), mat);
   m.position.set(cx, y, cz); m.renderOrder = 2; scene.add(m);
-  const v = new THREE.Vector2();
-  const follow = (dogs, dt) => dogs.slice(0, 4).forEach((d, i) => { // where the dogs are and how fast they move, for clear water over legs and for foam
-    const p = d.group.position, q = uniforms.uDogs.value[i];
-    if (dt > 0) { v.set(p.x - q.x, p.z - q.z).divideScalar(dt); if (v.length() > 12) v.set(0, 0); uniforms.uWake.value[i].lerp(v, 1 - Math.exp(-dt * 5)); }
-    q.copy(p);
-  });
   return { mesh: m, uniforms, follow };
 }
 
@@ -299,7 +301,7 @@ export function runLevel(cfg) {
   }
 
   const ctx = { scene, rnd, groundH, waterY, THREE, scatter: (...a) => scatter(scene, ...a), grass: (...a) => makeGrass(scene, ...a), terrain: (o) => terrain(scene, o), forest: makeForest(scene, rnd), makeRiverbedMaterial };
-  const water = waterY !== null && cfg.water !== false ? makeWater(scene, { y: waterY, toSun, ground: st ? null : groundH, area: { x0: cfg.bounds.x0 - 20, x1: cfg.bounds.x1 + 20, z0: cfg.bounds.z0 - 30, z1: cfg.bounds.z1 + 20 }, ...(cfg.waterOpts || { w: 400, d: 400 }) }) : null;
+  const water = waterY !== null && cfg.water !== false ? makeWater(scene, { y: waterY, toSun, mirror: SUMMER && !st, ground: st ? null : groundH, area: { x0: cfg.bounds.x0 - 20, x1: cfg.bounds.x1 + 20, z0: cfg.bounds.z0 - 30, z1: cfg.bounds.z1 + 20 }, ...(cfg.waterOpts || { w: 400, d: 400 }) }) : null;
   const animated = cfg.build(ctx) || [];
 
   const air = SUMMER && !st ? makeAir(scene) : null;
@@ -319,6 +321,7 @@ export function runLevel(cfg) {
   const ripples = [], rippleGeo = new THREE.RingGeometry(0.95, 1.0, 48).rotateX(-Math.PI / 2);
   function ripple(x, z, k = 1) {
     if (waterY === null) return;
+    if (water?.ring) return water.ring(x, z, k);
     const m = new THREE.Mesh(rippleGeo, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.5 * k, depthWrite: false }));
     m.position.set(x, waterY + 0.03, z); m.renderOrder = 3; scene.add(m); ripples.push({ m, t: 0, k });
   }
@@ -507,6 +510,7 @@ export function runLevel(cfg) {
       if (air) air(t, camera, p);
     }
     for (const d of [dog, ...buddies.map((b) => b.dog)]) { const dist = d.group.position.distanceTo(camera.position); d.setFurDetail(dist < 10 ? 24 : dist < 25 ? 12 : 6); }
+    water?.render?.(R.renderer, camera, dt);
     R.render(dt);
 
     toastT -= dt;
@@ -516,5 +520,5 @@ export function runLevel(cfg) {
     requestAnimationFrame(tick);
   }
   tick();
-  window.__game = { scene, camera, R, get dog() { return dog; }, buddies, keys, throwBall, setHeading: (h) => (heading = h) };
+  window.__game = { scene, camera, R, water, get dog() { return dog; }, buddies, keys, throwBall, setHeading: (h) => (heading = h) };
 }

@@ -1,6 +1,7 @@
 // Level 8 — Shallow golden-bottom river wading with heavy sun sparkle (painting 16).
 import { runLevel, THREE, seeded, makeRiverbedMaterial, addDetail, TEX } from '../world.js';
 import { foliageMaterial, leafTexture } from '../scenery.js';
+import { SUMMER } from '../cinema.js';
 
 const rnd = seeded(81);
 const bankL = (z) => -14 + Math.sin(z * 0.04) * 3;   // rocky beach side
@@ -26,7 +27,7 @@ runLevel({
   treatSpot: (r) => { const z = -60 + r() * 90; return { x: bankL(z) - 3 + r() * 22, z }; },
   build({ scene, terrain, scatter, forest, grass: grassTufts, rnd: R }) {
     const V = (x, y, z) => new THREE.Vector3(x, y, z), C = (...c) => new THREE.Color(c[(R() * c.length) | 0]), at = (x, z, dy = 0) => V(x, groundH(x, z) + dy, z);
-    const gold = new THREE.Color('#c99a3a'), ochre = new THREE.Color('#8f7434'), teal = new THREE.Color('#3f7f66'), beach = new THREE.Color('#fff0cf'), grass = new THREE.Color('#9fb54a');
+    const [gold, ochre, teal] = (SUMMER ? ['#e6dcc0', '#a9b8ae', '#3fa9ad'] : ['#c99a3a', '#8f7434', '#3f7f66']).map((c) => new THREE.Color(c)), beach = new THREE.Color('#fff0cf'), grass = new THREE.Color('#9fb54a');
     const bedMat = makeRiverbedMaterial(new THREE.Color('#ffffff'));
     const bedShader = bedMat.onBeforeCompile;
     bedMat.onBeforeCompile = (sh) => { // mottled cobbles under the light net
@@ -37,6 +38,9 @@ runLevel({
         for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = ci + vec2(i, j); float k = fract(sin(dot(g, vec2(127.1, 311.7)))*43758.5453);
           float dd = length(g + 0.2 + 0.6*vec2(k, fract(k*57.3)) - cp); if (dd < c1) { c2 = c1; c1 = dd; ch = k; } else c2 = min(c2, dd); }
         diffuseColor.rgb *= mix(vec3(1.), mix(vec3(0.80,0.86,0.88), mix(vec3(0.62,0.70,0.72), vec3(1.30,1.18,0.95), ch*0.45 + nn(vWPos.xz*0.9)*0.35 + nn(vWPos.xz*7.)*0.35), smoothstep(0.0, 0.35, c2 - c1)), smoothstep(0.05, -0.1, vWPos.y));`);
+      if (SUMMER) sh.fragmentShader = sh.fragmentShader.replace('vec3(1.0,0.86,0.45) * cs * 0.9', 'vec3(0.72,1.0,0.94) * cs') // white-aqua light net, slate, sand and white pebbles
+        .replace('vec3(1.30,1.18,0.95), ch*0.45', 'mix(vec3(0.55,0.72,0.80), vec3(1.70,1.62,1.45), step(0.45, fract(ch*7.3))), ch*0.45')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ndiffuseColor.rgb *= exp(max(-vWPos.y, 0.)*vec3(-2.6, -0.25, -0.35));'); // water drinks the red: turquoise over pale sand
     };
     terrain({
       w: 130, d: 190, cx: 5, cz: -25, seg: 1.6, height: groundH, material: bedMat, detail: TEX.pebbles,
@@ -50,7 +54,7 @@ runLevel({
     // big stones on the bed, then the pale rocky beach, the rubble under the wall and a stone bar downstream
     const rock = addDetail(new THREE.MeshStandardMaterial({ roughness: 1 }), TEX.boulder, { scale: 0.5 }), boulder = new THREE.DodecahedronGeometry(1, 1);
     const stones = (n, place) => scatter(boulder, rock, n, () => { const { p, r, c } = place(); return { p, s: V(r * (1 + R() * 0.5), r * (0.5 + R() * 0.3), r), c }; }, { cast: true });
-    stones(260, () => { const z = -80 + R() * 130, x = bankL(z) + 2 + R() * 16; return { p: at(x, z), r: 0.08 + R() * R() * 0.3, c: C('#a98a45', '#8c7a48', '#b99a55', '#77724e') }; });
+    stones(260, () => { const z = -80 + R() * 130, x = bankL(z) + 2 + R() * 16; return { p: at(x, z), r: 0.08 + R() * R() * 0.3, c: C(...(SUMMER ? ['#a9c9b4', '#5f8f8a', '#8fae98', '#466f72'] : ['#a98a45', '#8c7a48', '#b99a55', '#77724e'])) }; });
     stones(620, () => { const z = -100 + R() * 150, x = bankL(z) + 0.6 - R() * R() * 9, r = 0.12 + R() ** 3 * 0.55; return { p: at(x, z, r * 0.1), r, c: C('#efe5cd', '#ddd0b2', '#cbbfa6', '#e8d8b4') }; });
     stones(420, () => { const z = -100 + R() * 150, x = bankR(z) - 0.2 - R() * 1.6, r = 0.2 + R() * 0.4; return { p: V(x, 0.05 + R() * 0.15, z), r, c: C('#d9cfb8', '#c3baa4', '#b0a88f') }; });
     stones(46, () => { const k = R(), x = -6 + k * 22; return { p: V(x, 0, -44 - k * 9 + R() * 2.4), r: 0.18 + R() * 0.4, c: C('#e6dcc4', '#cfc4a8') }; });
