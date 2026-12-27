@@ -7,9 +7,9 @@ import { BREED_ORDER } from '../breeds.js';
 import { updateTrees } from '../trees.js';
 import { makeSky, makeGrass } from '../scenery.js';
 import { CINEMA, LENS, SUMMER, SUN } from '../cinema.js';
-import { mixedTreeline, plantMeadow } from '../flora.js';
+import { mixedTreeline, nearTrees, plantMeadow } from '../flora.js';
 import { makeAir } from '../air.js';
-import { GREENS, lodTree, summerBed, sunBox } from './anime.js';
+import { GREENS, drift, summerBed, sunBox } from './anime.js';
 import { WET } from '../textures.js';
 import { addDetail, TEX, terrain, scatter, makeForest, makeWater, seeded, upright } from '../world.js';
 
@@ -62,15 +62,13 @@ function groundHeight(x, z) {
 const C = (h) => new THREE.Color(h);
 const [gold, moss, deepBed, pale, grass, litter] = (SUMMER ? ['#f3e6c4', '#a9bfae', '#4fb0b0', '#f7e6c2', '#7dba3c', '#c9b27a'] : ['#c4841a', '#3f5a22', '#1f5a45', '#e6d3a6', '#93ad43', '#b39a62']).map(C);
 const bedMat = makeRiverbedMaterial(C('#ffffff')); if (SUMMER) summerBed(bedMat);
-terrain(scene, {
-  w: 124, d: 100, cx: 0, cz: -4, seg: SUMMER ? 1.5 : 2, height: groundHeight, material: bedMat, detail: TEX.boulder,
-  color: (x, z, y) => {
-    const n = noise(x * 0.8, z * 0.8);
-    if (y < 0) return moss.clone().lerp(gold, sm(ledge(x, z), 0.15, 0.7) * (0.65 + 0.35 * n)).lerp(deepBed, sm(-y, 1.0, 1.9) * 0.85).lerp(pale, sm(y, -0.35, 0));
-    if (z < wallZ(x) && x > CORNER) return litter.clone().lerp(grass, n * 0.5);
-    return pale.clone().multiplyScalar(0.62 + 0.45 * noise(x * 1.7, z * 1.7)).lerp(grass, x > 12 && z < 20 ? sm(x + n * 6, 34, 42) : sm(y + n, 0.7, 1.5));
-  },
-});
+const groundTone = (x, z, y = groundHeight(x, z)) => {
+  const n = noise(x * 0.8, z * 0.8);
+  if (y < 0) return moss.clone().lerp(gold, sm(ledge(x, z), 0.15, 0.7) * (0.65 + 0.35 * n)).lerp(deepBed, sm(-y, 1.0, 1.9) * 0.85).lerp(pale, sm(y, -0.35, 0));
+  if (z < wallZ(x) && x > CORNER) return litter.clone().lerp(grass, SUMMER ? 0.6 + n * 0.4 : n * 0.5);
+  return pale.clone().multiplyScalar(0.62 + 0.45 * noise(x * 1.7, z * 1.7)).lerp(grass, x > 12 && z < 20 ? sm(x + n * 6, ...(SUMMER ? [24, 30] : [34, 42])) : sm(y + n, 0.7, 1.5));
+};
+terrain(scene, { w: 124, d: 100, cx: 0, cz: -4, seg: SUMMER ? 1.5 : 2, height: groundHeight, material: bedMat, detail: TEX.boulder, color: groundTone });
 
 // rounded boulders under the water, one mesh
 const rockMat = addDetail(SUMMER ? summerBed(makeRiverbedMaterial(C('#d8cdb0'))) : makeRiverbedMaterial(C('#c4841a')), TEX.boulder, { scale: 0.5 });
@@ -85,6 +83,7 @@ const rockMat = addDetail(SUMMER ? summerBed(makeRiverbedMaterial(C('#d8cdb0')))
 // ---------- Water ----------
 const water = makeWater(scene, { w: 124, d: 100, cz: -4, ground: groundHeight, color: '#0a6b42', deep: '#043c40', clear: 0.46, trees: '#2f6420', toSun: GLOW, mirror: SUMMER, ...(SUMMER && { maxDepth: 3.2 }) });
 water.mesh.name = 'water';
+if (SUMMER) water.mesh.material.fragmentShader = water.mesh.material.fragmentShader.replace('900.)*6.', '700.)*3.*smoothstep(0.55, 0.8, w_d(p*18. + uTime*0.8).x)'); // still pool: the sun's image breaks into glints
 
 // ---------- Graffiti wall, walkway, rail, dam ----------
 const std = (color, o) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...o });
@@ -176,18 +175,19 @@ for (const [h, y, z, rx] of [[2.3, 1.0, -20.0, -0.12], [3, 0.05, -19.1, Math.PI 
 // ---------- Trees: oak masses right and behind, lower tree lines closing every horizon ----------
 const forest = makeForest(scene, rnd);
 const at = (x, z) => new THREE.Vector3(x, groundHeight(x, z), z);
-for (const [x, z, h] of [[10, -27, 12], [16, -26.5, 11], [22, -26, 12], [28, -23, 11], [13, -33, 15], [21, -33, 16], [31, -30, 15], [38, -20, 13], [41, -4, 12], [42, 16, 12], [-36, -28, 11], [-38, 2, 11], [-24, 31, 10], [10, 32, 11]]) { const tree = forest.tree(at(x, z), SUMMER ? h * 0.6 : h); if (SUMMER) lodTree(scene, tree, h * 0.6, 26); }
+const oaks = [[10, -27, 12], [16, -26.5, 11], [22, -26, 12], [28, -23, 11], [13, -33, 15], [21, -33, 16], [31, -30, 15], [38, -20, 13], [41, -4, 12], [42, 16, 12], [-36, -28, 11], [-38, 2, 11], [-24, 31, 10], [10, 32, 11]];
+if (SUMMER) nearTrees(scene, oaks.map(([x, z, h]) => ({ p: at(x, z), h: h * 0.7, turn: (rnd() - 0.5) * 1.6 }))); else for (const [x, z, h] of oaks) forest.tree(at(x, z), h);
 for (const [ax, az, bx, bz, n, h] of [[-62, -44, 4, -44, 22, [7, 12]], [2, -40, 46, -38, 14, [13, 18]], [46, -34, 52, 30, 16, [9, 14]], [-52, -30, -52, 36, 16, [7, 12]], [-50, 40, 50, 40, 22, [8, 13]]]) {
   const a = at(ax, az).setY(groundHeight(ax, az) - 1.5), b = at(bx, bz).setY(groundHeight(bx, bz) - 1.5); // sunk a little so no sky shows under the crowns
-  if (SUMMER) mixedTreeline(scene, a, b, { n, h: [h[0] * 0.55, h[1] * 0.6], cols: GREENS, r: rnd }); else forest.treeline(a, b, { n, h });
+  if (!SUMMER) { forest.treeline(a, b, { n, h }); continue; }
+  mixedTreeline(scene, a, b, { n: n * 2, h: [h[0] * 0.8, h[1] * 0.7], depth: 6, cols: GREENS, r: rnd }); // low, so the cloud stands clear
+  mixedTreeline(scene, a.clone().setY(a.y + 1.2), b.clone().setY(b.y + 1.2), { n: n * 2, h: [2.5, 4.5], depth: 3, cols: GREENS, bush: true, r: rnd });
 }
 if (SUMMER) { // flowers: two islets at the lens, the bank the dogs climb, and the terrace behind the wall
-  const patch = (x, z) => Math.sin(x * 0.55 + z * 0.33) + Math.sin(z * 0.71 - x * 0.2), size = (kind, r) => (0.75 + r() * 0.5) * (kind === 'daisy' || kind === 'spray' ? 1.25 : 1);
-  plantMeadow(scene, { z0: 0.5, z1: 6.5, ground: groundHeight, r: rnd, counts: { grass: 170, daisy: 40, spray: 34, hibiscus: 5, broad: 9, fern: 6 },
-    where: (kind, z, r) => { const [x, y, R] = ISLETS[r() < 0.55 ? 0 : 1], a = r() * 6.28, q = Math.sqrt(r()) * R * (kind === 'hibiscus' ? 0.6 : 0.95); return { x: x + Math.cos(a) * q, z: y + Math.sin(a) * q, s: size(kind, r) * 0.9 }; } });
-  plantMeadow(scene, { z0: -15, z1: 21, ground: groundHeight, r: rnd, counts: { grass: 330, daisy: 80, spray: 50, hibiscus: 3, sunflower: 5, broad: 6, fern: 4 },
-    where: (kind, z, r) => { const x = 24 + r() ** 0.8 * 14; return kind !== 'grass' && patch(x, z) < -0.2 ? null : { x, z, s: size(kind, r) }; } });
-  for (const x0 of [-42, -26, -10, 8, 24]) plantMeadow(scene, { z0: -36, z1: -24, ground: groundHeight, r: rnd, counts: { grass: 70 }, where: (kind, z, r) => ({ x: x0 + r() * 17, z, s: 1 }) });
+  const plant = (z0, z1, counts, spot) => plantMeadow(scene, { z0, z1, counts, ground: groundHeight, tone: groundTone, floor: 0.05, r: rnd, where: (kind, z, r) => { const [x, z2 = z, s = 1] = spot(kind, z, r); return { x, z: z2, s: s * (0.6 + r() * 0.4), cell: drift(x, z2, r) }; } });
+  plant(1, 10, { clump: 90, daisy: 30, cosmos: 30, hibiscus: 5, leafy: 8 }, (kind, _, r) => { const [x, y, R] = ISLETS[r() < 0.55 ? 0 : 1], a = r() * 6.28, q = Math.sqrt(r()) * R * (kind === 'hibiscus' ? 0.6 : 0.85); return [x + Math.cos(a) * q, y + Math.sin(a) * q, kind === 'clump' ? 0.75 : 1]; });
+  plant(-15, 21, { clump: 300, daisy: 30, cosmos: 30, hibiscus: 3, sunflower: 5, leafy: 6 }, (kind, z, r) => [25 + r() ** 0.8 * 14, z]);
+  plant(-37, -24, { clump: 380 }, (kind, z, r) => [-48 + r() * 90, z]);
 }
 
 // pale stones on the right bank and left shelf, tufts above them
@@ -196,9 +196,9 @@ scatter(scene, new THREE.DodecahedronGeometry(1, 0), addDetail(std('#ffffff'), T
   const [x, z] = bankSpot(), r = 0.12 + rnd() * rnd() * (x > 0 && z > -14 ? 0.2 : 0.8); // only small ones where the dogs walk
   return { p: at(x, z), s: new THREE.Vector3(r * 1.4, r * 0.6, r), c: C(['#f0e2c0', '#d9c090', '#b99f70'][(rnd() * 3) | 0]) };
 }, { cast: true });
-makeGrass(scene, 1400, () => {
+if (!SUMMER) makeGrass(scene, 1400, () => {
   const near = rnd() < 0.5, x = near ? -40 + rnd() * 80 : 34 + rnd() * 10, z = near ? 27 + rnd() * 9 : -16 + rnd() * 44;
-  return { p: at(x, z), h: 0.3 + rnd() * 0.35, c: C((SUMMER ? ['#8fcf4a', '#6fb23c', '#b4dc62'] : ['#a9bf4e', '#8fb04a', '#c2c552'])[(rnd() * 3) | 0]) };
+  return { p: at(x, z), h: 0.3 + rnd() * 0.35, c: C(['#a9bf4e', '#8fb04a', '#c2c552'][(rnd() * 3) | 0]) };
 });
 
 // ---------- Dog ----------

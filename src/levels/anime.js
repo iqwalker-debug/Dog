@@ -1,9 +1,8 @@
-// Shared by the summer versions of the levels: clear pale bed, trees that turn into plain crowns far away, the moving shadow box.
+// Shared by the summer versions of the levels: clear pale bed, flowers in drifts, the moving shadow box.
 import * as THREE from 'three';
-import { makeLeafPool } from '../scenery.js';
 import { SUN } from '../cinema.js';
 
-export const GREENS = ['#7cb63e', '#5a9c3e', '#93c44a', '#3f8546', '#68a840'];
+export const GREENS = ['#ffffff', '#e4ecc8', '#c8dcc4', '#fff2cc', '#d8ecd8']; // light tints over the baked trees
 
 /** Riverbed material for clear water: white-aqua light net, and water that drinks the red (turquoise over pale sand). */
 export function summerBed(mat) {
@@ -16,18 +15,8 @@ export function summerBed(mat) {
   return mat;
 }
 
-let crown;
-/** A placed tree (from forest.tree) keeps its branches up close and is one draw call of leaf clumps from `far` metres on. */
-export function lodTree(scene, tree, h, far = 24) {
-  crown ??= makeLeafPool(new THREE.Scene(), 1).mesh;
-  const im = new THREE.InstancedMesh(crown.geometry, crown.material, 9), M = new THREE.Matrix4(), c = tree.children[1].material.color, lod = new THREE.LOD();
-  for (let j = 0; j < 9; j++) {
-    const u = j / 8, q = j * 2.4 + tree.rotation.y, off = h * 0.27 * (j === 8 ? 0.2 : 1 - u * 0.5), s = h * 0.27 * (1 - u * 0.25);
-    im.setMatrixAt(j, M.makeRotationY(q).scale(new THREE.Vector3(s, s * 0.85, s)).setPosition(Math.cos(q) * off, h * (0.38 + u * 0.62), Math.sin(q) * off)); im.setColorAt(j, c.clone().multiplyScalar(0.85 + u * 0.3));
-  }
-  im.computeBoundingSphere();
-  lod.position.copy(tree.position); tree.position.set(0, 0, 0); lod.addLevel(tree, 0); lod.addLevel(im, far, 0.08); scene.add(lod); return lod;
-}
+/** Which picture a meadow clump wears: mostly grass, flowers in drifts of one color. */
+export const drift = (x, z, r) => { const k = Math.sin(x * 0.45 + z * 0.23) + Math.sin(z * 0.41 - x * 0.2) + (r() - 0.5) * 1.3; return r() < 0.6 ? (r() * 3) | 0 : k < -1 ? 3 : k < -0.3 ? 4 : k < 0.5 ? 5 : k < 1.2 ? 6 : 7; };
 
 const X = new THREE.Vector3(SUN.offset[2], 0, -SUN.offset[0]).normalize(), Y = new THREE.Vector3(...SUN.offset).normalize().cross(X), T = new THREE.Vector3();
 /** Keep the shadow box ahead of p and move it in whole shadow texels, so edges do not crawl. */
