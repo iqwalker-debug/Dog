@@ -8,7 +8,15 @@ looks like a hand-painted watercolor/gouache illustration of Austin, TX in summe
 Use /src/painterly.js as the rendering foundation (post pass, riverbed caustics,
 water material, dynamic-res renderer). Do not replace it; extend it.
 
-ART DIRECTION (non-negotiable)
+DEFAULT LOOK SINCE 2026-12-27: GOLDEN CINEMATIC (Ian picked it over ink and anime trials)
+- Light: low sun ahead and to the left (#ffc98a), light shafts, warm rim light, cool shade.
+- Air: low mist over water, soft far distance, gentle glow. Clear water with a glitter path and foam behind moving dogs.
+- Surfaces: stone relief from the photo detail, dark and shiny at the waterline.
+- Camera: 50 degree lens on the levels, 58 on the trail, instead of 70.
+- No storm, night or ocean unless Ian asks. The watercolor rules below apply to `?look=paint`;
+  dogs, levels, gear and performance targets apply to both looks.
+
+ART DIRECTION FOR THE WATERCOLOR LOOK (`?look=paint`)
 - Look: Studio-Ghibli-adjacent painted realism. Saturated summer palette:
   turquoise/jade water, golden limestone, yellow-green live oaks, cerulean sky
   with cotton clouds. Paper grain and visible brush strokes on everything.

@@ -1,0 +1,35 @@
+== 4K setting
+start 360x202 | 4K off | saved null
+after K 3840x2160 | 4K on · 4 fps | saved 1
+after reload 3840x2160 | 4K on | saved 1
+after button 336x189 | 4K off | saved 0
+?res=4k 3840x2160 | 4K on | saved 0
+errors []
+== swimming hole keys and L cycle
+E,C,digit,space,W,K,drag errors []
+L cycle ?level=trail ?level=bluff ?level=creek ?level=river ?level=station ?level=swimstation ?level=swimhole errors []
+== playable copy, both looks
+loaded river
+loaded river-paint
+loaded river
+loaded station
+loaded station-paint
+loaded station
+loaded swimstation
+loaded swimstation-paint
+loaded swimstation
+loaded swimhole
+errors []
+loaded swimhole
+loaded swimhole-paint
+loaded swimhole
+loaded trail
+loaded trail-paint
+loaded trail
+loaded bluff
+loaded bluff-paint
+loaded bluff
+loaded creek
+loaded creek-paint
+loaded creek
+errors []

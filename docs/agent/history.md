@@ -154,3 +154,9 @@ What: every level repainted toward its painting. New `src/scenery.js` (sky, leaf
 Flags: K, the on-screen button or `?res=4k` draw at 3840x2160 and show live fps.
 Lessons: ACES tone mapping greyed the paintings' greens. Effects sized in pixels shrink at 4K, so size them on a 1080-line page. Glint crosses on bright ripples pile up into a grid at 4K unless their sources are thinned. Fur is the largest share of the triangles.
 proof: proofs/look-4k.md
+
+## Golden cinematic look • 2026-12-27
+What: new default look in `src/cinema.js` on all 7 levels, chosen by Ian from three trials. Low golden sun, light shafts, glow, mist, longer lens, stone relief and wet edges, foam behind moving dogs, water that stays clear over their legs. Dogs got tapered legs and paws with toes; short coats show fur.
+Flags: `?look=paint` brings back the watercolor. Painted stations use `setFlat` (the picture has no depth) and default to hour 17.
+Lessons: clamp color before a contrast curve, or bright leaves turn cyan. A strongly orange sun plus a contrast curve turns fur neon; tint the sun lightly and lower saturation. A low sun behind the graffiti wall hides it, so there the light comes from the side while the shafts come from ahead.
+proof: proofs/golden-look.md
