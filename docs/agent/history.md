@@ -197,3 +197,8 @@ proof: proofs/anime-dogs.md
 What: the water depth picture has a second, finer channel that is signed around the waterline; `src/mirror.js` cuts a ragged, lapping edge from it with a foam line. The bank has small coves. Cloud lobes in `tools/sky_bake.c` are large and smooth in shade, small in sun. Trunks darken into the crown.
 Lessons: a mirror picture fits only the camera it was drawn with. Move the camera through `camera.lookAt`, before the mirror is drawn (`tools/dog_sheet.cjs` does), and fade to a water color outside the picture instead of repeating its edge. Blend by distance to a dog; a yes/no test draws a box.
 proof: proofs/river-shore.md
+
+## Scenery reacts to the dogs • 2026-12-27
+What: `brush` in `src/scenery.js` holds up to 4 dogs, each with a point trailing about 0.5 s behind; `brushed()` leans summer plants off that line in the vertex shader. On Golden River the boat and dock are damped springs (`rock()` in `src/levels/river.js`) that `deckH` follows, so paws stay on deck. Running paws kick up petals off the path; butterflies rise near a running dog.
+Lessons: one vec4 per dog carries both place and trail, and how far along the trail a plant stands is the time since the dog passed, so the swing back needs no stored state. Capture motion by holding `requestAnimationFrame`; a screenshot takes several frames.
+proof: proofs/touch.md
