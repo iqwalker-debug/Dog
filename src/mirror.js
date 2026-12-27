@@ -100,7 +100,8 @@ export function mirrorWater(scene, { w, d, cx, cz, y, ground, uniforms, follow }
     }
     for (const q of uniforms.uDogs.value) if (q.x < 1e3 && now() % 2.4 < 0.1) ring(q.x, q.z, 0.8); // standing dogs too
     camera.layers.enable(UNSEEN);
-    if ((odd = !odd) === false) return; // every second frame: the picture keeps the matrix it was drawn with, so it stays put on the water
+    renderer.shadowMap.autoUpdate = false; // shadows and mirror take turns, so no frame pays for both
+    if ((odd = !odd) === false) { renderer.shadowMap.needsUpdate = true; return; } // every second frame: the picture keeps the matrix it was drawn with, so it stays put on the water
     scene.traverse(sift); camera.updateMatrixWorld();
     renderer.getDrawingBufferSize(size);
     const k = THREE.MathUtils.clamp(Math.max(size.x, size.y) / 2, 640, 1024) / Math.max(size.x, size.y); mirror.getRenderTarget().setSize(Math.round(size.x * k), Math.round(size.y * k));

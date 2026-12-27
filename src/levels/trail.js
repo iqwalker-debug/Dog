@@ -359,7 +359,7 @@ addEventListener('keyup', (e) => (keys[e.code] = false));
 let drag = null;
 canvas.addEventListener('pointerdown', (e) => (drag = { x: e.clientX, y: e.clientY, dx: 0, dy: 0 }));
 addEventListener('pointermove', (e) => { if (drag) { drag.dx = e.clientX - drag.x; drag.dy = e.clientY - drag.y; } });
-addEventListener('pointerup', () => (drag = null));
+for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => (drag = null)); // iOS cancels a drag it takes over
 
 // ---------- loop ----------
 R.setup(scene, camera);

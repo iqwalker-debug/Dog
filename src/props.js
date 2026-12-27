@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 const url = (f) => import.meta.env.BASE_URL + f;
 const picture = (f, color = true, repeat = false) => {
-  const t = new THREE.TextureLoader().load(url(f)); t.anisotropy = 8;
+  const t = new THREE.TextureLoader().load(url(f)); t.anisotropy = repeat ? 2 : 8; // the tiled ground pictures fill the screen: 8 made the ground most of the frame
   if (color) t.colorSpace = THREE.SRGBColorSpace;
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
@@ -79,19 +79,24 @@ export function bedMaterial() {
       uniform sampler2D uBed, uSand, uNet; uniform float uTime; varying float vGreen; varying vec3 vW;
       float bh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5453); }
       float bn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(bh(i), bh(i+vec2(1,0)), f.x), mix(bh(i+vec2(0,1)), bh(i+vec2(1,1)), f.x), f.y); }
-      vec3 strewn(sampler2D t, vec2 uv, float k){ // the picture jumps to a new place every few metres, so the tile never shows
-        vec2 dx = dFdx(uv), dy = dFdy(uv); k *= 7.; float i = floor(k), f = k - i;
-        vec3 a = textureGrad(t, uv + sin(vec2(3., 7.)*i), dx, dy).rgb, b = textureGrad(t, uv + sin(vec2(3., 7.)*(i + 1.)), dx, dy).rgb;
+      vec3 strewn(sampler2D t, vec2 uv, float k, vec2 dx, vec2 dy){ // the picture jumps to a new place every few metres, so the tile never shows
+        k *= 7.; float i = floor(k), f = k - i; vec3 a = vec3(0.), b = a; // two fetches only where the two places meet
+        if (f < 0.9) a = textureGrad(t, uv + sin(vec2(3., 7.)*i), dx, dy).rgb;
+        if (f > 0.1) b = textureGrad(t, uv + sin(vec2(3., 7.)*(i + 1.)), dx, dy).rgb;
+        if (f <= 0.1) return a; if (f >= 0.9) return b;
         return mix(a, b, smoothstep(0.3, 0.7, f - 0.25*(dot(a - b, vec3(1.))))); }`)
       .replace('#include <map_fragment>', `
         float wY = vW.y, n1 = bn(vW.xz*0.37 + 5.), n2 = bn(vW.xz*2.7), dist = distance(vW, cameraPosition);
-        vec3 bed = strewn(uBed, vW.xz/2.4, n1), sand = strewn(uSand, vW.xz/2.4, n1);
+        vec2 uv = vW.xz/2.4, dx = dFdx(uv), dy = dFdy(uv);
         float stony = smoothstep(-0.02, -0.20, wY + (n2 - 0.5)*0.16) * smoothstep(0.16, 0.26, n1 + (n2 - 0.5)*0.12); // pebbles from the waterline down, with patches of sand
+        float meadow = smoothstep(0.38, 0.56, vGreen + (n2 - 0.5)*0.5); vec3 bed = vec3(0.), sand = bed; // fetch only what shows here
+        if (stony > 0. && meadow < 1.) bed = strewn(uBed, uv, n1, dx, dy);
+        if (stony < 1. || meadow > 0.) sand = strewn(uSand, uv, n1, dx, dy);
         vec3 soil = vec3(0.155, 0.255, 0.050)*(0.55 + 1.1*n2)*(0.6 + sand.g*0.8);
-        diffuseColor.rgb *= mix(mix(sand, bed, stony), soil, smoothstep(0.38, 0.56, vGreen + (n2 - 0.5)*0.5)) * ${DRINK.replaceAll('wY)', '(wY + (n2 - 0.6)*0.10))')};`)
+        diffuseColor.rgb *= mix(mix(sand, bed, stony), soil, meadow) * ${DRINK.replaceAll('wY)', '(wY + (n2 - 0.6)*0.10))')};`)
       .replace('#include <emissivemap_fragment>', `
-        vec2 q = vW.xz*0.55 + 0.05*n2; float cs = min(texture2D(uNet, q + vec2(0.013, 0.021)*uTime).r, texture2D(uNet, q.yx*1.13 + vec2(-0.017, 0.011)*uTime).r);
-        totalEmissiveRadiance += vec3(0.72, 1., 0.94)*cs*1.1*smoothstep(-0.08, -0.40, wY)*smoothstep(-2.2, -0.3, wY)*smoothstep(34., 8., dist);`);
+        float lit = smoothstep(-0.08, -0.40, wY)*smoothstep(-2.2, -0.3, wY)*smoothstep(34., 8., dist);
+        vec2 q = vW.xz*0.55 + 0.05*n2; if (lit > 0.) totalEmissiveRadiance += vec3(0.72, 1., 0.94)*1.1*lit*min(textureGrad(uNet, q + vec2(0.013, 0.021)*uTime, dx*1.3, dy*1.3).r, textureGrad(uNet, q.yx*1.13 + vec2(-0.017, 0.011)*uTime, dx.yx*1.5, dy.yx*1.5).r);`);
   };
   return { mat, time };
 }
@@ -101,5 +106,5 @@ export function bankMesh(scene, mat, rows, xs, height, green) {
   const P = [], G = [], I = []; let w = 0;
   rows.forEach((z, j) => { const line = xs(z); w = line.length; line.forEach((x, i) => { const y = height(x, z); P.push(x, y, z); G.push(green(x, z, y)); if (i && j) { const a = j * w + i; I.push(a - w - 1, a - 1, a - w, a - w, a - 1, a); } }); });
   const g = new THREE.BufferGeometry().setIndex(I); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('green', new THREE.Float32BufferAttribute(G, 1)); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.name = 'ground'; scene.add(m); return m;
+  const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.name = 'ground'; m.renderOrder = 1; scene.add(m); return m; // after the plants and dogs, so hidden ground is never painted
 }
