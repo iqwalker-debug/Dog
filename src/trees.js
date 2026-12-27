@@ -3,10 +3,11 @@
 // EZ-Tree's leaf wind shader doesn't support InstancedMesh, so each placement is a light Mesh clone.
 import * as THREE from 'three';
 import { Tree } from '@dgreenheck/ez-tree';
+import { SUMMER } from './cinema.js';
 import { foliageMaterial, foliageDepth, leafTexture, updateWind } from './scenery.js';
 
 // live-oak palette (yellow-green, like the paintings)
-const LEAF_COLORS = ['#a9bf45', '#8fae3c', '#bcc24a', '#7fa23a', '#c4bf48'];
+const LEAF_COLORS = SUMMER ? ['#6fae34', '#57993a', '#86bd3e', '#4a8c3c', '#79b040'] : ['#a9bf45', '#8fae3c', '#bcc24a', '#7fa23a', '#c4bf48'];
 const VARIANTS = [
   { preset: 'Oak Medium', seed: 101 }, { preset: 'Oak Large', seed: 202 }, { preset: 'Oak Medium', seed: 303 },
   { preset: 'Oak Large', seed: 404 }, { preset: 'Oak Small', seed: 505 }, { preset: 'Aspen Medium', seed: 606, yellow: true },
@@ -23,8 +24,11 @@ function build(v, i) {
   t.options.seed = v.seed;
   t.options.bark.tint = 0xd9c8b0;
   // fuller, broader canopies like Texas live oaks
-  t.options.leaves.size *= 1.35;
-  t.options.leaves.count = Math.round(t.options.leaves.count * 1.4);
+  t.options.leaves.size *= SUMMER ? 1.65 : 1.35;
+  t.options.leaves.count = Math.round(t.options.leaves.count * (SUMMER ? 0.7 : 1.4));
+  if (SUMMER) for (const k in t.options.branch.sections) { // same trees for under half of the triangles
+    t.options.branch.sections[k] = k > 1 ? 2 : Math.max(4, Math.round(t.options.branch.sections[k] * 0.6)); t.options.branch.segments[k] = Math.min(t.options.branch.segments[k], [7, 4, 3, 3][k]);
+  }
   t.generate();
   const box = new THREE.Box3().setFromObject(t);
   const out = { branches: t.branchesMesh, leaves: t.leavesMesh, height: box.max.y - box.min.y, baseY: box.min.y };
@@ -33,7 +37,7 @@ function build(v, i) {
   g.computeBoundingBox(); const mid = g.boundingBox.getCenter(new THREE.Vector3()), half = g.boundingBox.getSize(new THREE.Vector3()).multiplyScalar(0.5);
   for (let k = 0; k < P.count; k++) { v3.fromBufferAttribute(P, k).sub(mid).divide(half).normalize(); N.setXYZ(k, v3.x, v3.y, v3.z); }
   const map = leafTexture(); // painted sprays instead of EZ-Tree's photo leaves
-  out.leafMat = foliageMaterial({ map, color: v.yellow ? '#dba62e' : LEAF_COLORS[i % LEAF_COLORS.length], sway: 0.04 });
+  out.leafMat = foliageMaterial({ map, color: v.yellow && !SUMMER ? '#dba62e' : LEAF_COLORS[i % LEAF_COLORS.length], sway: 0.04 });
   out.leafDepth = foliageDepth(map); // dappled shadows: leaf cards cast cut-out shadows, not squares
   cache.set(key, out);
   return out;
