@@ -24,9 +24,9 @@ const FRAG = /* glsl */`
       float wave = sin(x*(34. - age*2.5))*exp(-x*x/(wd*wd))*smoothstep(0., 0.25, age)*exp(-age*0.55)*smoothstep(5., 4., age)*uRings[i].w*smoothstep(34., 10., dist);
       s += q/max(r, 1e-3)*wave*0.13; crest += pow(max(wave, 0.), 2.); }
     vec3 N = normalize(vec3(-s.x, 1., -s.y));
-    vec2 bed = texture2D(uDepth, (p-uArea.xy)/uArea.zw).rg; float n1 = w_d(p*0.9 + 3.).x, n4 = w_d(p*3.7).x;
+    vec2 bed = texture2D(uDepth, (p-uArea.xy)/uArea.zw).rg; float n1 = w_d(p*0.6).x, n4 = 0.5; if (bed.g < 0.8) n4 = w_d(p*3.7).x;
     float shore = bed.g - 0.5 - 0.02 - 0.10*n1 - 0.03*n4 + 0.010*sin(uTime*0.8 + p.y*0.7 + n1*6.), wade = smoothstep(0., 0.10, shore); // metres of water at a ragged edge that laps in and out
-    float dep = bed.r, reef = dep + (w_d(p*0.6).x - 0.5)*0.6*smoothstep(0.15, 0.5, dep);
+    float dep = bed.r, reef = dep + (n1 - 0.5)*0.6*smoothstep(0.15, 0.5, dep);
     // mirror: a tilted facet moves the picture along the view, much less across it
     vec2 vd = -V.xz/length(V.xz), rel; float reach = 30.;
     // the picture may be a frame old: look it up where the mirrored ray lands (a dog in its way, else the far bank), so it does not swim as the camera moves
