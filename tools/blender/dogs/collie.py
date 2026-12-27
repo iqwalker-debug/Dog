@@ -1,5 +1,5 @@
 # Border collie mix and blue merle aussie: one lean, feathered body, two paints
-SPEC = dict(coat='long', W=.92, g=-.64, sn=.165, fl=.07, tail=(5, .10, -.55, -.12), tr=(.042, .036), ear='tipped', ear_size=(.205, .056, .27), fringe=.7, gear='', tris=(14000, 3400))
+SPEC = dict(coat='long', W=.92, g=-.64, sn=.165, fl=.07, tail=(5, .10, -.55, -.12), tr=(.042, .036), ear='tipped', ear_size=(.205, .056, .27), fringe=.7, eye_big=1.08, gear='', tris=(14000, 3400))
 
 def extra():
     EAR[:] = (.092, .122, -.035)                                                               # half-tipped ears stand on the skull, not beside it
@@ -7,7 +7,10 @@ def extra():
     return plume + [
         E('neck', (0, .13, .545), (.128, .165, .095), .45, .07),                               # bib, full in front so the nape stays slim
         E('body', (0, -.03, .515), (.075, .135, .070), .15, .06),
+        E('head', H(.050, .040, .056), (.052, .050, .050), 0, .04),                            # the narrow face carries its eyes
         E('head', H(.082, -.045, -.030), (.048, .078, .052), 0, .04)]                          # cheek tufts
+
+def jaws(): return [C('jaw', H(0, -.080, .02), H(0, -.086, SN * .8 + .045), .054, .046, .03), E('jaw', H(0, -.088, 0), (.066, .040, .062), 0, .04)]   # deep enough that the tongue stays inside
 
 def grooves():
     return [E(None, (0, .545, .42), (.20, .115, .13), 0, .06),                                 # nape: the head lifts clear of the neck
@@ -15,7 +18,7 @@ def grooves():
 
 PAINTS = {
     'collie': dict(coat='black', dark='#0a090b', lid='#1d1a1d'),
-    'aussie': dict(coat='#747c8c #868e9e #979fae #a8afbc #bcc2cd', dark='#121013', lid='#33343c', eyes=(BROWN, BLUE)),
+    'aussie': dict(coat='#747c8c #868e9e #979fae #a8afbc #bcc2cd', dark='#121013', lid='#4d515d', eyes=(BROWN, BLUE)),
 }
 RUST = '#7a3f20 #97542c #b0683a #c37c4b #d69465'
 SLATE = '#3b3e4a #434653 #4b4e5c #555967 #626675'     # not darker: the light turns near-black coats into sheen
@@ -29,7 +32,7 @@ def marks(name, c):
     bib = trunk * soft(P[:, 2] - .42 + jig * 1.4 - .55 * np.maximum(0, P[:, 1] - .18), .02) * soft(.40 - P[:, 1])
     fore = c.legs(.24 if aus else .33) * (P[:, 2] > .1)
     tip = c.tail * soft(c.tip + .45 * sel(c.w, 'tail3') - .3 + jig * 3, .08)
-    white = ('white', np.maximum.reduce([c.muzzle(.115), c.blaze(.017, .20), collar, bib, fore, c.legs(.17), tip]))
+    white = ('white', np.maximum.reduce([c.muzzle(.115), c.pid == 1, c.blaze(.017, .20), collar, bib, fore, c.legs(.17), tip]))
     if not aus: return [white]
     Q = P + np.stack([noise(P * 8 + k) - .5 for k in (3, 17, 41)], 1) * .17 + jig[:, None] * .5   # bend space, so no patch is round
     near = np.max([r - np.linalg.norm(Q - (x_, y_, z_), axis=1) for x_, y_, z_, r in PATCHES], 0)
