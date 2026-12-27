@@ -171,3 +171,8 @@ proof: proofs/feel-river.md
 What: `tools/blender/plants.py` models and bakes the plants of `?look=summer` on Golden River: far trees and meadow clumps are one card each, near trees are heaps of baked leaf clumps, flowers are low-triangle meshes with baked petals. `src/flora.js` draws them.
 Lessons: turn cards toward the lens, so one card does the work of three crossed ones. Keep each picture 2% inside its atlas cell and bleed its edge color outward, or small mipmaps draw dotted lines. Light belongs in the picture of a whole clump; light per leaf reads as noise.
 proof: proofs/summer-plants.md
+
+## Anime summer look: trees, sky, water, grade • 2026-12-27
+What: tree crowns in code are camera-facing boughs with painted light (`boughs()` and `clumpAtlas()` in `src/scenery.js`); `NATURAL` moves the greens of the baked plants to blue shade, olive and lime; `tools/sky_bake.c` makes wind-torn small clouds; the last pass adds pale blue air per distance; the mirrored sun is a group of glints.
+Lessons: choose leaf color from a ramp (crown light + bough light + shadow) instead of lighting each leaf, which reads as noise. A mirror camera hangs upside down, so camera-facing cards need `sign(viewMatrix[1][1])`. A wall that ends above the water shows sky in the mirror.
+proof: proofs/anime-look.md
