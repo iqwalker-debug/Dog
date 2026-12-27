@@ -1,6 +1,7 @@
 // Shared engine for dog-controlled outdoor levels: renderer, sky, sun, water, player dog
 // (swim / wade / walk), buddy AI, treats to collect, and a fetch race. Levels only build scenery.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createPainterlyRenderer, makeRiverbedMaterial } from './painterly.js';
 import { createDog } from './dog.js';
 import { gaitFrameMs, OLD_GAIT } from './gait.js';
@@ -183,15 +184,14 @@ export function makeWater(scene, { w, d, cx = 0, cz = 0, y = 0, color = '#138a80
   return { mesh: m, uniforms, follow };
 }
 
-function makeBone() {
-  const g = new THREE.Group();
-  const mat = new THREE.MeshStandardMaterial({ color: '#f6e7c3', emissive: '#6b4a10', emissiveIntensity: 0.6, roughness: 0.5 });
-  g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.22, 10).rotateZ(Math.PI / 2), mat));
-  for (const x of [-0.11, 0.11]) for (const z of [-0.035, 0.035]) {
-    const k = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), mat); k.position.set(x, 0, z); g.add(k);
+let bone = null;
+function makeBone() { // one shared mesh: a shaft and four knobs
+  if (!bone) {
+    const parts = [new THREE.CylinderGeometry(0.035, 0.035, 0.22, 10).rotateZ(Math.PI / 2)];
+    for (const x of [-0.11, 0.11]) for (const z of [-0.035, 0.035]) parts.push(new THREE.SphereGeometry(0.045, 10, 8).translate(x, 0, z));
+    bone = new THREE.Mesh(mergeGeometries(parts), new THREE.MeshStandardMaterial({ color: '#f6e7c3', emissive: '#6b4a10', emissiveIntensity: 0.6, roughness: 0.5 }));
   }
-  g.children.forEach((c) => (c.castShadow = true));
-  return g;
+  const m = bone.clone(); m.castShadow = true; return m;
 }
 
 /**
