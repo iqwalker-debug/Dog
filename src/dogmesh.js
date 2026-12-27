@@ -42,7 +42,8 @@ const LIGHT = /* glsl */`
     vec3 n = normalize(mix(normal, G, max(calm*0.85, smoothN))); float u = dot(G, up), lock = (stroke - 0.5)*(1. - calm*0.75)*coat, soft = mix(0.07, 0.12, calm), g0 = dot(G, L);
     float nl = mix(g0, dot(n, L), 0.45) + lock*0.42 - (1. - vCol.r)*0.55, sun = smoothstep(-soft, soft, nl - 0.22)*shade;
     float turn = smoothstep(-0.7, 0.6, dot(n, normalize(up + V*0.35))), full = smoothstep(0.15, 0.95, nl); // a slow turn inside each group gives legs, chest and neck their volume
-    vec3 dim = D*shadeTint*mix(0.74, 1.10, turn)*mix(vec3(0.60,0.62,0.80), vec3(1.), vCol.r) + vec3(0.004,0.005,0.008) + ink*vec3(0.012,0.012,0.014);
+    float open = smoothstep(-0.09, 0.09, vCol.b - 0.62 + calm*0.22 + min(u, 0.)*mix(1.5, 0.7, calm) + max(u, 0.)*0.3 + lock*0.4), top = smoothstep(0.15, 0.55, u + lock*0.25); // second step of the shade: belly, inner legs, throat go deeper; the back takes the sky
+    vec3 dim = D*shadeTint*mix(0.76, 1.0, turn)*mix(vec3(0.60,0.60,0.74), vec3(1.), max(open, ink*0.6))*mix(vec3(0.60,0.62,0.80), vec3(1.), vCol.r) + D*vec3(0.05,0.13,0.24)*top*(1. - ink) + vec3(0.004,0.005,0.008) + ink*vec3(0.012,0.012,0.014);
     vec3 lit = D*mix(vec3(0.60,0.60,0.70), vec3(0.88,0.87,0.86), full)*mix(vec3(0.84,0.85,0.94), vec3(1.), smoothstep(-0.2, 0.5, u + lock*0.5)) + ink*vec3(0.010,0.010,0.011);
     vec3 col = mix(dim, lit, sun);
     float edge = sun*(1. - sun)*4.; col = mix(col, D*warmEdge, edge*0.22*coat*(1. - ink)); // light glows through the hair along the border
@@ -56,9 +57,9 @@ function material({ map, normalMap }, coat, wet, px) {
   const mat = new THREE.MeshLambertMaterial({ map, normalMap });
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uWet = wet; sh.uniforms.uPx = px;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; varying vec2 vCol; uniform float uWet;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvCol = color.rg;${coat !== 'short' ? ' if (uv.y > 0.1) transformed -= normal*uWet*0.016;' : ''}`); // wet wool clings; the painted tiles (eyes, nose, straps) lie in the top tenth of the map
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vCol; uniform float uWet, uPx;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; varying vec3 vCol; uniform float uWet;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvCol = color.rgb;${coat !== 'short' ? ' if (uv.y > 0.1) transformed -= normal*uWet*0.016;' : ''}`); // wet wool clings; the painted tiles (eyes, nose, straps) lie in the top tenth of the map
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCol; uniform float uWet, uPx;')
       .replace('#include <map_fragment>', `#include <map_fragment>
         float coat = step(0.1, vMapUv.y), eye = step(vMapUv.y, 0.092)*step(0.815, vMapUv.x), ink = 1. - smoothstep(0.03, 0.12, dot(diffuseColor.rgb, vec3(0.33))); const float smoothN = ${{ short: '0.', long: '0.3', wool: '0.2' }[coat]};
         vec3 gloss = mix(vec3(0.), vec3(0.085,0.086,0.094), ink), shadeTint = mix(vec3(0.42,0.47,0.76), vec3(0.66,0.66,0.76), ink), warmEdge = vec3(0.92,0.72,0.60), rimLight = mix(vec3(0.05,0.045,0.035), vec3(0.055,0.053,0.055), ink); // ink: how black the coat is here

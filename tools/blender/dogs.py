@@ -30,13 +30,13 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 BREED, OUT = sys.argv[1], sys.argv[2]
-SPEC = dict(back=0, head=1.08, elbow=-.205, knee=-.225, hock=.185, muscle=1, bulk=None, eye=(.065, .05, .096), eye_r=.027, socket=.0352, nose=None, nose_size=1, fringe=1, lift=None)
-BROWN, BLUE = ('#70401f', '#d08a48'), ('#3f7fae', '#a9dcf5')      # eyes: deep, glow
+SPEC = dict(back=0, head=1.08, elbow=-.205, knee=-.225, hock=.185, muscle=1, bulk=None, eye=(.065, .05, .096), eye_r=.027, eye_big=1.16, socket=.0352, nose=None, nose_size=1, fringe=1, lift=None)
+BROWN, BLUE = ('#4a2412', '#a8683a'), ('#3f7fae', '#a9dcf5')      # eyes: deep, glow
 def extra(): return []        # a breed file may add shapes, replace head() or jaws(), cut grooves, and paint markings
 def grooves(): return []
 def marks(name, c): return []
 FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'dogs', BREED + '.py'); OWN = {}; exec(compile(open(FILE).read(), FILE, 'exec'), globals(), OWN)
-SPEC.update(OWN.pop('SPEC')); globals().update(OWN)
+SPEC.update(OWN.pop('SPEC')); globals().update(OWN); SPEC['eye_r'] *= SPEC['eye_big']
 COAT = SPEC['coat']; WOOL, LONG = COAT == 'wool', COAT == 'long'; LOCKS = WOOL or LONG
 rng = np.random.default_rng(5)
 T0 = time.time()
@@ -120,20 +120,18 @@ if LONG:   # feathers: chest, belly, breeches, backs of the forelegs, and a flag
         d = tail_pts[i + 1] - tail_pts[i]; d = d / np.linalg.norm(d); dn = np.array([0, -d[2], d[1]]); dn = dn if dn[1] < 0 else -dn; hang = (.35 + .65 * math.sin(math.pi * min(1, (i + .8) / TAIL['n']))) * 0.055 * big ** 2
         SHAPES.append(C(f'tail{i}', tail_pts[i] + dn * hang * .8, tail_pts[i + 1] + dn * hang, 0.030, 0.030, 0.03))
 def teddy(): return [   # round skull, full cheeks, soft square muzzle
-        E('head', H(0, 0.050, -0.025), (0.158, 0.156, 0.155), 0, 0.06), E('head', H(0, -0.03, -0.04), (0.125, 0.12, 0.12), 0, 0.06),
-        C('head', H(0, -0.010, 0.05), H(0, -0.022, 0.06 + SN - 0.004), 0.090, 0.070, 0.045),
-        E('head', H(0.036, -0.040, 0.05 + SN * 0.75), (0.046, 0.046, 0.062), 0, 0.03), E('head', H(0.078, -0.030, 0.030), (0.074, 0.088, 0.085), 0, 0.05),
-        E('head', H(0.047, 0.100, 0.082), (0.046, 0.026, 0.036), 0, 0.03)]
+        E('head', H(0, 0.052, -0.032), (0.158, 0.156, 0.142), 0, 0.06), E('head', H(0, -0.03, -0.04), (0.125, 0.12, 0.12), 0, 0.06),
+        C('head', H(0, -0.010, 0.05), H(0, -0.022, 0.06 + SN - 0.004), 0.082, 0.070, 0.045),
+        E('head', H(0.036, -0.040, 0.05 + SN * 0.75), (0.046, 0.046, 0.062), 0, 0.03), E('head', H(0.078, -0.030, 0.030), (0.074, 0.088, 0.085), 0, 0.05)]
 def hound(): return [
-        E('head', H(0, 0.044, -0.022), (0.122, 0.104, 0.140), 0.10, 0.05), E('head', H(0, -0.030, -0.045), (0.100, 0.095, 0.105), 0, 0.06),
+        E('head', H(0, 0.044, -0.022), (0.128, 0.112, 0.138), 0, 0.05), E('head', H(0, -0.030, -0.045), (0.100, 0.095, 0.105), 0, 0.06),
         E('head', H(0, 0.075, -0.105), (0.050, 0.045, 0.045), 0, 0.05),                       # occiput
-        C('head', H(0, -0.004, 0.06), H(0, -0.014, 0.06 + SN - 0.010), 0.071, 0.056, 0.035),  # muzzle
+        C('head', H(0, -0.004, 0.06), H(0, -0.014, 0.06 + SN - 0.010), 0.072, 0.062, 0.035),  # muzzle
         E('head', H(0.030, -0.040, 0.04 + SN * 0.72), (0.036, 0.038, 0.074), 0, 0.022),       # lips
-        E('head', H(0.070, -0.020, 0.030), (0.046, 0.058, 0.074), 0, 0.045),                  # cheek
-        E('head', H(0.044, 0.090, 0.070), (0.034, 0.014, 0.030), -0.1, 0.04)]                 # brow
+        E('head', H(0.070, -0.020, 0.030), (0.046, 0.058, 0.074), 0, 0.045)]                  # cheek; no brow: the eyes lie on a round forehead, so the look stays calm
 def jaw_shapes(): return [C('jaw', H(0, -0.078, 0.02), H(0, -0.080, SN * 0.85 + 0.045), 0.047 + F * 0.5, 0.033 + F * 0.5, 0.03), E('jaw', H(0, -0.088, 0.0), (0.066, 0.040, 0.062), 0, 0.04)]
 SHAPES += extra() + (OWN['head'] if 'head' in OWN else teddy if WOOL else hound)()
-CUT = [('e', None, np.array(H(EYE[0], EYE[1], EYE[2] + 0.018)), np.full(3, SPEC['socket']), 0, 0.02)] + grooves()
+CUT = [('e', None, np.array(H(EYE[0], EYE[1], EYE[2] + 0.026)), np.full(3, SPEC['socket']), 0, 0.02)] + grooves()
 JAWS = (OWN['jaws'] if 'jaws' in OWN else jaw_shapes)()
 
 def prim(P, s):
@@ -265,11 +263,11 @@ for s in (-1, 1):   # a folded flap: out from the skull, over, and down along th
 extras = []
 for s in (-1, 1):   # eye: the front of a flattened ball; lid: a cap that turns down over it
     r = SPEC['eye_r']; M = lambda P: NECK + HEAD_S * (EYE * (s, 1, 1) + (0, 0, .004) + (P * (1, 1.08, .62)) @ ry(s * 0.42).T)
-    a, b = np.meshgrid(np.linspace(0, 1.75, 8), np.linspace(0, 2 * math.pi, 18, endpoint=False), indexing='ij'); R = r * 1.13
+    a, b = np.meshgrid(np.linspace(0, 2.0, 8), np.linspace(0, 2 * math.pi, 18, endpoint=False), indexing='ij'); R = r * 1.13
     P, Q = grid(np.stack([R * np.sin(a) * np.cos(b), R * np.sin(a) * np.sin(b), R * np.cos(a)], -1), True)
     o = rigid(new_mesh('eye', M(P), Q), 'head'); bulge(o); uvs(o, box(P[:, :2] / R * .5 + .5, TILE['eye' if s < 0 else 'eye2'])); extras.append(o)
-    a, b = np.meshgrid(np.linspace(0, 1.9, 7), np.linspace(0, 2 * math.pi, 16, endpoint=False), indexing='ij'); R = r * 1.2
-    P, Q = grid(np.stack([R * np.sin(a) * np.sin(b), R * np.cos(a), R * np.sin(a) * np.cos(b)], -1), True)
+    a, b = np.meshgrid(np.linspace(0, 1.9, 7), np.linspace(0, 2 * math.pi, 16, endpoint=False), indexing='ij'); R = r * 1.2; c, d = math.cos(.20), math.sin(.20) * s   # its edge hangs a little lower at the outer corner: a kind look
+    P, Q = grid(np.stack([R * np.sin(a) * np.sin(b) * c + R * np.cos(a) * d, R * np.cos(a) * c - R * np.sin(a) * np.sin(b) * d, R * np.sin(a) * np.cos(b)], -1), True)
     o = rigid(new_mesh('lid', M(P), Q), 'lid0' if s < 0 else 'lid1'); uvs(o, box(np.stack([b.ravel() / 6.3, a.ravel() / 1.9], 1), TILE['lid'])); bulge(o); extras.append(o)
 rows = []
 for t in np.linspace(0, 1, 9):
@@ -387,7 +385,7 @@ def groom():
     size = 0.0290 - 0.005 * isleg - 0.004 * ishead * (pid == 0) - 0.003 * (pid >= 2)
     size *= 1 - 0.50 * ishead * sm(q[:, 2], .09, .15) ; size *= np.where(ishead > .5, 0.45 + 0.55 * sm(eye_dist(P), .035, .10), 1)
     if LONG: size = (.0165 + .0095 * fe) * (1 - .35 * ishead)
-    ok = ~((ishead > .5) & ((eye_dist(P) < .036) | (np.linalg.norm(q - (0, -.004, NZ), axis=1) < .040))); ok &= ~((pid == 1) & (N[:, 1] > .3)); ok &= ~((w[:, [i for i, b in enumerate(BONES) if b[1] == 'p']].sum(1) > .5) & (P[:, 1] < g + .028))
+    ok = ~((ishead > .5) & ((eye_dist(P) < .046) | (np.linalg.norm(q - (0, -.004, NZ), axis=1) < .040))); ok &= ~((pid == 1) & (N[:, 1] > .3)); ok &= ~((w[:, [i for i, b in enumerate(BONES) if b[1] == 'p']].sum(1) > .5) & (P[:, 1] < g + .028))
     ok &= ~((ishead > .5) & (q[:, 2] > .045) & (q[:, 1] < -.030)); ok &= ~((ishead > .6) & (pid == 0) & (N[:, 1] < -.75) & (np.abs(q[:, 0]) < .04) & (q[:, 2] > .05))
     if LONG: ok &= ~((ishead > .5) & (pid < 2) & (q[:, 2] > -.045)) & ~((isleg > .5) & (fe < .35)) & ~((pid >= 2) & (SPEC['ear'] != 'flop')) & (pid != 1)
     keep, kp, kr = [], np.zeros((0, 3)), np.zeros(0)
@@ -424,8 +422,8 @@ for o in [coat] + extras + gear + collar:
     for f_ in o.data.polygons: f_.use_smooth = True
 set_weights(coat, CW)
 if LOCKS: coat.data.normals_split_custom_set_from_vertices(toB(N1).tolist())
-def vcol(o, C):               # red: soft occlusion, green: 1 on the face, where light and line are gentler
-    at = o.data.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); at.data.foreach_set('color', np.concatenate([np.asarray(C, np.float32), np.ones((len(C), 2), np.float32)], 1).ravel()); o.data.color_attributes.active_color = at
+def vcol(o, C):               # red: soft occlusion, green: 1 on the face, where light and line are gentler, blue: how open the place is (0 belly, inner legs, throat, behind the ear)
+    at = o.data.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); at.data.foreach_set('color', np.concatenate([np.asarray(C, np.float32), np.ones((len(C), 1), np.float32)], 1).ravel()); o.data.color_attributes.active_color = at
 
 def tufts(n):                 # short bent wisps standing off the coat: the outline of a curly dog is fuzzy
     A = V1[T]; ar = np.linalg.norm(np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0]), axis=1); tri = rng.choice(len(T), n * 2, p=ar / ar.sum()); r = rng.random((len(tri), 2)); fl = r.sum(1) > 1; r[fl] = 1 - r[fl]
@@ -461,10 +459,15 @@ def shade_in(P, N):                           # soft occlusion from the distance
     o = 0
     for e, k in ((.02, .5), (.05, .3), (.11, .2)): o = o + k * np.clip(1 - skin_f(P + N * e) / e, 0, 1)
     return 1 - np.clip(o * 1.5, 0, 1)
+def wide(P, N):                              # the big hollows, for the second step of the shade
+    o = 0
+    for e, k in ((.07, .3), (.14, .35), (.24, .35)): o = o + k * np.clip(1 - skin_f(P + N * e) / e, 0, 1)
+    ear = np.min([((P - (NECK + HEAD_S * (EAR * (s, 1, 1) + (0, -.09, -.05)))) ** 2).sum(1) for s in (-1, 1)], 0) ** .5
+    return np.clip(1 - 1.5 * o - .35 * (1 - sm(ear, .05, .11)) * (SPEC['ear'] == 'flop'), 0, 1)
 for o in [coat, nose] + extras + gear + collar:
-    Vq = verts(o); q = (Vq - NECK) / HEAD_S; vcol(o, np.stack([shade_in(Vq, vnormals(Vq, tris(o))) if o is coat else np.ones(len(Vq)), sm(q[:, 2], -.02, .06) * sm(q[:, 1], -.14, -.08) if o not in gear + collar else np.zeros(len(Vq))], 1))
+    Vq = verts(o); q = (Vq - NECK) / HEAD_S; vcol(o, np.stack([shade_in(Vq, vnormals(Vq, tris(o))) if o is coat else np.ones(len(Vq)), sm(q[:, 2], -.02, .06) * sm(q[:, 1], -.14, -.08) if o not in gear + collar else np.zeros(len(Vq)), np.where(part_id < 2, wide(Vq, vnormals(Vq, tris(o))), 1) if o is coat else np.ones(len(Vq))], 1))
 fluff = []
-if LOCKS: o, TN = tufts(620 if WOOL else 460); vcol(o, np.stack([shade_in(verts(o) + TN * .01, TN), 0 * TN[:, 0]], 1)); fluff = [o]
+if LOCKS: o, TN = tufts(620 if WOOL else 460); vcol(o, np.stack([shade_in(verts(o) + TN * .01, TN), 0 * TN[:, 0], wide(verts(o), TN)], 1)); fluff = [o]
 log('coat ready', len(T))
 hexc = lambda h: np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)])
 def lerp(a, b, t): return a + (b - a) * np.asarray(t)[:, None]
@@ -494,8 +497,10 @@ def place(R, px, val, ch=3): img = np.zeros((R * R, ch)); m = np.zeros(R * R, bo
 
 def features(col, P, N, w, pid, dark):        # lip line, mouth, claws, eye rims, toe creases: the same drawing on every dog
     q = head_local(P); hd = (w[:, BONES.index('head')] > .5) & (pid == 0); paw = w[:, [i for i, b in enumerate(BONES) if b[1] == 'p' and b[0] in 'fh']].sum(1) > .5
-    ed = eye_dist(P); col = lerp(col, dark, np.where(hd, .9 * (1 - sm(ed, SPEC['eye_r'] + .003, SPEC['eye_r'] + (.012 if WOOL else .016))), 0))
+    ed = eye_dist(P); col = lerp(col, dark, np.where(hd, .85 * (1 - sm(ed, SPEC['eye_r'] + .003, SPEC['eye_r'] + .010)), 0))
     lip = hd & (q[:, 2] > .055) & (np.abs(q[:, 0]) < .075); col = lerp(col, dark, np.where(lip, .85 * sm(-N[:, 1], .55, .85), 0)); col = lerp(col, hexc('#7c2f3a'), np.where(lip & (np.abs(q[:, 0]) < .038), sm(-N[:, 1], .8, .95), 0))
+    a, b = np.array((.066, -.056)), np.array((.036, -.030)); p = q[:, [2, 1]] - a; t = np.clip(p @ (b - a) / ((b - a) @ (b - a)), 0, 1); curl = np.linalg.norm(p - t[:, None] * (b - a) + np.stack([0 * t, .010 * np.sin(np.pi * t)], 1), axis=1)
+    col = lerp(col, dark, np.where(hd & (np.abs(q[:, 0]) > .03), .8 * (1 - sm(curl, .0025 * (1.4 - t), .0060 * (1.4 - t))), 0))   # the corner of the mouth turns up: a small smile
     inner = (pid == 1) & (q[:, 2] > .03); col = lerp(col, hexc('#8a3440'), np.where(inner, sm(N[:, 1], .55, .8), 0)); col = lerp(col, dark, np.where(inner, .8 * sm(N[:, 1], .15, .4) * (1 - sm(N[:, 1], .55, .75)), 0))
     zc = np.where(P[:, 2] > 0, .366, -.240); dx = np.abs(P[:, 0]) - (LEG_X - np.where(P[:, 2] > 0, .004, .006)); f = 1 + LF * 1.4
     crease = np.min([np.abs(dx - c * f) for c in (-.0235, 0, .0235)], 0); fwd = P[:, 2] - zc
@@ -538,10 +543,10 @@ def tiles(img, lid, GEAR, eyes):                          # eye, nose, webbing, 
     s_, u, v_ = sheet('metal'); img[s_] = mix(flat(u, '#8f97a8'), hexc('#f4f8ff'), .5 + .5 * np.sin(u * 19))
     s_, u, v_ = sheet('tongue'); c = mix(flat(u, '#e8707f'), hexc('#ffa3a6'), sm(u, .4, 1) * .6); c = mix(c, hexc('#b8455c'), 1 - sm(np.abs(v_ - .5), .01, .05)); img[s_] = c
     s_, u, v_ = sheet('lid'); c = flat(u, lid); c = mix(c, hexc(lid) * .35, sm(v_, .80, .92)); img[s_] = c
-    s_, u, v_ = sheet('nose'); X, Y = u * .08 - .04, v_ * .08 - .05; c = flat(u, '#17131a'); c = mix(c, hexc('#6c7690'), sm(Y, .004, .016) * (1 - sm(np.abs(np.abs(X) - .013), .004, .012))); c = mix(c, hexc('#020203'), 1 - sm(np.hypot((np.abs(X) - .0185) * .9, Y + .007), .005, .0085)); c = mix(c, hexc('#040305'), (Y < -.010) * (1 - sm(np.abs(X), .001, .003))); img[s_] = c
+    s_, u, v_ = sheet('nose'); X, Y = u * .08 - .04, v_ * .08 - .05; c = flat(u, '#17131a'); c = mix(c, hexc('#6c7690'), 1 - sm(np.hypot(X / .017, (Y - .011) / .0065), .4, 1.1)); c = mix(c, hexc('#020203'), 1 - sm(np.hypot((np.abs(X) - .0185) * .9, Y + .007), .005, .0085)); c = mix(c, hexc('#040305'), (Y < -.010) * (1 - sm(np.abs(X), .001, .003))); img[s_] = c
     for tile, (deep, glow) in zip(('eye', 'eye2'), eyes):
-        s_, u, v_ = sheet(tile); X, Y = u * 2 - 1, v_ * 2 - 1; r = np.hypot(X, Y); iris = hexc(deep); c = flat(u, '#120c0c'); I = mix(np.broadcast_to(iris * .35, c.shape), iris, sm(-Y, -.7, .1)); I = mix(I, hexc(glow), sm(-Y, .1, .85) * .75); c = mix(c, I, 1 - sm(r, .80, .85)); c = mix(c, hexc('#070405'), 1 - sm(np.hypot(X, Y - .06), .46, .52))
-        c = mix(c, hexc('#ffffff'), 1 - sm(np.hypot(X + .27, Y - .32), .19, .23)); c = mix(c, hexc('#fff3dc'), 1 - sm(np.hypot(X - .30, Y + .36), .09, .12)); img[s_] = c
+        s_, u, v_ = sheet(tile); X, Y = u * 2 - 1, v_ * 2 - 1; r = np.hypot(X, Y); iris = hexc(deep); c = flat(u, '#120c0c'); I = mix(np.broadcast_to(iris * .30, c.shape), iris, sm(-Y, -.55, .15)); I = mix(I, hexc(glow), sm(-Y, .15, .80) * .8); c = mix(c, I, 1 - sm(r, .84, .90)); c = mix(c, hexc('#070405'), 1 - sm(np.hypot(X, Y - .04), .50, .56))
+        c = mix(c, hexc('#ffffff'), 1 - sm(np.hypot(X + .24, Y - .30), .18, .22)); img[s_] = c
     return img
 for name, img in PAINT.items(): save(tiles(img, PAINTS[name]['lid'], PAINTS[name].get('gear', '#2f63c9'), PAINTS[name].get('eyes', (BROWN, BROWN))), f'dog-{name}', 82)
 

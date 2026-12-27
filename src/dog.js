@@ -430,7 +430,7 @@ export function createDog(opts = {}) {
       tongue.scale.z = 1 + Math.sin(t * 9) * 0.08;
       blinkT -= dt; if (blinkT < -0.14) blinkT = 2.5 + Math.random() * 3;
       const bliss = !inWater && idle > 2.5 ? THREE.MathUtils.smoothstep(Math.sin(idle * 0.6), 0.2, 0.6) : 0; // eyes-closed contentment
-      const shut = Math.max(blinkT < 0 ? 1 : 0, bliss, baked ? 0.18 : inWater ? 0 : SUMMER ? 0.08 : 0.12, shakeT > 0 ? 0.9 : 0);
+      const shut = Math.max(blinkT < 0 ? 1 : 0, bliss, baked ? 0.08 : inWater ? 0 : SUMMER ? 0.08 : 0.12, shakeT > 0 ? 0.9 : 0);
       eyes.forEach((e) => (e.lid.rotation.x = THREE.MathUtils.lerp(e.lid.rotation.x, -1.2 + shut * 2.15, 1 - Math.exp(-dt * 25))));
       head.rotation.x = inWater ? 0.15 + Math.sin(t * 2.6 + 0.5) * 0.04 : 0.05 + Math.sin(gait * 2) * 0.04 * run;
       splashT = Math.max(0, splashT - dt);
