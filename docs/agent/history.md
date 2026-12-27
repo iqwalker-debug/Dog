@@ -177,3 +177,8 @@ What: `tools/blender/dogs.py` models, grooms, paints and exports the lab and the
 Flags: `?look=summer`. Rebuild with `python tools/blender/dogs.py lab|doodle public` (needs the bpy module, two minutes each).
 Lessons: paint in 3D per texel and no seam shows. Open shells need their winding checked, or the eye vanishes and the lid shows instead. Skin the straps with the coat's weights, or the shoulder pokes through. Black coats need a wide soft sheen; a hard band reads as a patch.
 proof: proofs/blender-dogs.md
+
+## Dogs in the anime summer style • 2026-12-27
+What: the light in `src/dogmesh.js` now draws two clean groups (warm sun, blue-violet shade) whose border breaks along the locks, a slow turn inside each, a thin rim and almost no outline; the paint is nearly flat. The skin keeps the normals of the smooth body, so locks show in the outline and at the border only. Each dog build is one file in `tools/blender/dogs/`, and a breed opts in with `model:` in `src/breeds.js`. `tools/dog_sheet.cjs` takes the close-ups.
+Lessons: contrast in the paint reads as clay; put it in the light. Neutralize the sun's color on black and white coats, or they turn brown and cream. A UV angle limit over about 65 degrees folds islands and prints the eye socket on the brow. Straps need weights blurred along the loop.
+proof: proofs/anime-dogs.md
