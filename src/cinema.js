@@ -86,7 +86,9 @@ export class CinemaPass extends Pass {
   setSize(w, h) { this.a.setSize(w >> 2, h >> 2); this.b.setSize(w >> 2, h >> 2); }
   render(renderer, writeBuffer, readBuffer) {
     const u = this.uniforms, cam = this.camera;
-    u.tDiffuse.value = readBuffer.texture; u.tDepth.value = this.ao ? this.ao.beautyRenderTarget.depthTexture : readBuffer.depthTexture; u.near.value = cam.near; u.far.value = cam.far;
+    // with ?ao=0 the scene was drawn into the buffer that OutputPass has since swapped away
+    u.tDiffuse.value = readBuffer.texture; u.tDepth.value = this.ao ? this.ao.beautyRenderTarget.depthTexture : writeBuffer.depthTexture;
+    u.near.value = cam.near; u.far.value = cam.far;
     u.unproj.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse);
     if (!u.flat_.value) { // where the sun is on the page
       this.sun.set(...this.toSun).normalize().multiplyScalar(100).add(cam.position).project(cam);
