@@ -203,3 +203,8 @@ What: `src/gait.js` picks walk, trot or gallop by Froude number (short legs chan
 Check: `tools/gait_lab.cjs` prints footfall order, paw slip and JS cost and saves strips.
 Lessons: never average the footfalls of two gaits: halfway between walk and trot both hind legs landed together. Drive nods and heave from the stride phase, not from a clock. A reach limit in the two-bone leg drags planted paws; let the skinned leg stretch instead.
 proof: proofs/dog-motion.md
+
+## Scenery reacts to the dogs • 2026-12-27
+What: `brush` in `src/scenery.js` holds up to 4 dogs, each with a point trailing about 0.5 s behind; `brushed()` leans summer plants off that line in the vertex shader. On Golden River the boat and dock are damped springs (`rock()` in `src/levels/river.js`) that `deckH` follows, so paws stay on deck. Running paws kick up petals off the path; butterflies rise near a running dog.
+Lessons: one vec4 per dog carries both place and trail, and how far along the trail a plant stands is the time since the dog passed, so the swing back needs no stored state. Capture motion by holding `requestAnimationFrame`; a screenshot takes several frames.
+proof: proofs/touch.md

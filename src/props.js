@@ -23,7 +23,7 @@ export function chunk(im, n = 6) {
 }
 
 /**
- * Loads the props and calls build(add): add(name, x, y, z, { turn, tilt, s, c, big }) puts one down. big = casts a shadow and shows in the mirror water.
+ * Loads the props and calls build(add): add(name, x, y, z, { turn, tilt, s, c, big, live }) puts one down. big = casts a shadow and shows in the mirror water; live(set) gets a function that moves it: set(Matrix4).
  * Two draw calls in all: the pieces of a BatchedMesh are culled one by one. Nothing is shown until the files are here.
  */
 export function placeProps(scene, build) {
@@ -41,14 +41,14 @@ export function placeProps(scene, build) {
   new GLTFLoader().load(url('models/river.glb'), ({ scene: file }) => {
     const geo = {}, lists = [[], []], E = new THREE.Euler(), Q = new THREE.Quaternion();
     file.traverse((o) => { if (o.isMesh) geo[o.name] = o.geometry; });
-    build((name, x, y, z, { turn = 0, tilt = 0, s = 1, c = null, big = false } = {}) => {
-      lists[+big].push({ name, c, m: new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), Q.setFromEuler(E.set(tilt, turn, tilt * 0.6, 'YXZ')), new THREE.Vector3(...(s.length ? s : [s, s, s]))) });
+    build((name, x, y, z, { turn = 0, tilt = 0, s = 1, c = null, big = false, live } = {}) => {
+      lists[+big].push({ name, c, live, m: new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), Q.setFromEuler(E.set(tilt, turn, tilt * 0.6, 'YXZ')), new THREE.Vector3(...(s.length ? s : [s, s, s]))) });
     });
     lists.forEach((list, big) => {
       const names = [...new Set(list.map((q) => q.name))], sum = (f) => names.reduce((n, k) => n + f(geo[k]), 0);
       const b = new THREE.BatchedMesh(list.length, sum((g) => g.attributes.position.count), sum((g) => g.index.count), mat), id = {};
       names.forEach((k) => (id[k] = b.addGeometry(geo[k])));
-      for (const { name, m, c } of list) { const i = b.addInstance(id[name]); b.setMatrixAt(i, m); b.setColorAt(i, c || new THREE.Color(1, 1, 1)); }
+      for (const { name, m, c, live } of list) { const i = b.addInstance(id[name]); b.setMatrixAt(i, m); b.setColorAt(i, c || new THREE.Color(1, 1, 1)); live?.((q) => b.setMatrixAt(i, q)); }
       b.sortObjects = false; b.castShadow = !!big; b.receiveShadow = true; b.name = big ? 'props' : 'pebbles'; scene.add(b);
     });
   }, undefined, (e) => console.warn('props not loaded', e));
