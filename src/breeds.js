@@ -38,7 +38,7 @@ export const BREEDS = {
     mark: () => 0.3, gear: null,
   },
   husky: {
-    name: 'Husky', size: 1.0, legH: 0.66, width: 1.0, snout: 0.17, ears: 'erect', tail: 'plume',
+    model: 'husky', name: 'Husky', size: 1.0, legH: 0.66, width: 1.0, snout: 0.17, ears: 'erect', tail: 'plume',
     coat: '#33343a', sheen: '#38425a', second: '#fbf8f4', furLen: 0.08, curl: 0.05, shells: 20,
     mark: (p, part) => {
       if (part === 'body') return Math.max(under(p, -0.02, 0.06), THREE.MathUtils.smoothstep(p.z, 0.3, 0.5) * under(p, 0.12));
