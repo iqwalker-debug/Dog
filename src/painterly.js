@@ -56,6 +56,9 @@ export const PainterlyShader = {
 
     float luma(vec3 c){ return dot(c, vec3(0.299,0.587,0.114)); }
 
+    // a sun glint starts only in about 1 cell of 5, or the crosses on bright ripples pile up into a grid
+    float spark(vec2 uv){ return step(0.93, luma(texture2D(tDiffuse, uv).rgb)) * step(0.8, hash(floor(uv*resolution/resolution.y*270.0))); }
+
     void main(){
       // sizes are set on a 1080-line page, so strokes, grain and glints look the same at any resolution;
       // strokes grow a little slower than the page, so 4K shows finer brushwork instead of an enlarged 1080p
@@ -90,10 +93,10 @@ export const PainterlyShader = {
       for(int k=1;k<=10;k++){
         float f = float(k)*2.4;
         float fall = 1.0 - float(k)/11.0;
-        g += (step(0.93, luma(texture2D(tDiffuse, vUv+vec2(f*px.x,0.)).rgb))
-            + step(0.93, luma(texture2D(tDiffuse, vUv-vec2(f*px.x,0.)).rgb))
-            + step(0.93, luma(texture2D(tDiffuse, vUv+vec2(0.,f*px.y)).rgb))
-            + step(0.93, luma(texture2D(tDiffuse, vUv-vec2(0.,f*px.y)).rgb))) * fall*fall;
+        g += (spark(vUv+vec2(f*px.x,0.))
+            + spark(vUv-vec2(f*px.x,0.))
+            + spark(vUv+vec2(0.,f*px.y))
+            + spark(vUv-vec2(0.,f*px.y))) * fall*fall;
       }
       col += vec3(1.0,0.97,0.88) * g * 0.06 * glint;
 
