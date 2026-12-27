@@ -46,17 +46,18 @@ export function createDog(opts = {}) {
   const group = new THREE.Group();
   const rig = new THREE.Group(); rig.scale.setScalar(S); group.add(rig);
   const furs = [];
-  const skinMat = drawn(new THREE.MeshStandardMaterial({ color: SUMMER && B.curl > 0.5 ? '#d2c8cc' : '#b8b8b8', vertexColors: true, roughness: 0.9 }));
+  const skinMat = drawn(new THREE.MeshStandardMaterial({ color: SUMMER ? (B.curl > 0.5 ? '#d2c8cc' : '#ffffff') : '#b8b8b8', vertexColors: true, roughness: 0.9 }), B.sheen);
   const dark = drawn(new THREE.MeshStandardMaterial({ color: '#1a1412', roughness: 0.3 }));
   const eyeMat = new THREE.MeshStandardMaterial({ color: '#a8622a', roughness: 0.05 });
   const tongueMat = new THREE.MeshStandardMaterial({ color: '#e46f7c', roughness: 0.3 });
+  const layers = SUMMER ? Math.ceil(B.shells * 0.45) : B.shells; // the drawn look needs under half the fur layers
   const fl = B.furLen * (SUMMER && B.furLen < 0.04 ? 0.6 : 1); // short coats: a cleaner outline
   const wool = B.curl > 0.5; // doodles: fur columns for legs, long wavy ears, teddy head (reference/dog-doodle-*.png)
 
   function furred(geo, parent, furScale = 1, extra = {}) {
     const holder = new THREE.Group();
     const skin = new THREE.Mesh(geo, skinMat); skin.castShadow = true; holder.add(skin);
-    const f = SUMMER && wool ? makeCurls(geo, { length: fl * furScale, sheen: B.sheen, ...extra }) : makeFur(geo, { length: fl * furScale, curl: B.curl, shells: B.shells, density: wool ? 40 : 58, sheen: B.sheen, ...(wool && { comb: [0, -0.25, 0] }), ...extra }); // finer strands: the paint pass softens them instead of blocking them
+    const f = SUMMER && wool ? makeCurls(geo, { length: fl * furScale, sheen: B.sheen, ...extra }) : makeFur(geo, { length: fl * furScale, curl: B.curl, shells: layers, density: wool ? 40 : 58, sheen: B.sheen, ...(wool && { comb: [0, -0.25, 0] }), ...extra }); // finer strands: the paint pass softens them instead of blocking them
     holder.add(f); furs.push(f); parent.add(holder);
     return holder;
   }
@@ -230,7 +231,7 @@ export function createDog(opts = {}) {
     const L = segLen;
     furred(withLen(colorize(limb([[-L - rK, 0.004], [-L - rK * 0.5, rK * 0.85], [-L, rK], [-L * 0.55, (rK + rU) * 0.5], [0, rU], [rU * 0.8, rU * 0.7], [rU * 1.2, 0.004]], front ? 1.1 : 1.3), (p) => tint('leg', p)), (p) => 1 + 0.55 * Math.max(-1, p.y / segLen)), hip, wool ? 1 : 0.65, comb); // shorter toward the knee
     furred(colorize(limb([[-L - 0.02, 0.004], [-L, rL], [-L * 0.86, rL], [-L * 0.72, rW], [-L * 0.55, rL], [-L * 0.25, (rL + rK) * 0.52], [0, rK], [rK * 0.7, rK * 0.6], [rK, 0.004]], 1.15), (p) => tint('paw', p)), knee, wool ? 0.85 : 0.42, comb);
-    furred(pawGeo(), knee, wool ? 0.45 : 0.22, { ...comb, shells: Math.min(B.shells, 8) });
+    furred(pawGeo(), knee, wool ? 0.45 : 0.22, { ...comb, shells: SUMMER ? 3 : Math.min(B.shells, 8) });
     return {
       hip, knee, front, restU: front ? -0.04 : 0.32, restK: front ? 0.06 : -0.62,
       phase: [0, Math.PI, Math.PI * 0.5, Math.PI * 1.5][i],
@@ -305,7 +306,7 @@ export function createDog(opts = {}) {
     wetten(amount) { wet = Math.min(1, wet + amount); landTime = 0; }, // wading
     mouthWorld(out = new THREE.Vector3()) { return jaw.localToWorld(out.set(0, 0.02, sn * 0.6 + 0.05)); },
     collarWorld(out = new THREE.Vector3()) { return rig.localToWorld(out.copy(clip)); },
-    setFurDetail(k) { furs.forEach((f) => f.userData.fur.setShells(Math.ceil((k / 24) * B.shells))); },
+    setFurDetail(k) { furs.forEach((f) => f.userData.fur.setShells(Math.ceil((k / 24) * (SUMMER ? f.userData.fur.shells : B.shells)))); },
     dispose() {
       group.traverse((o) => { o.geometry?.dispose(); o.dispose?.(); });
       drops.geometry.dispose(); drops.removeFromParent();

@@ -20,8 +20,9 @@ const TOON = /* glsl */`#include <lights_fragment_end>
     reflectedLight.directSpecular *= 0.35; }
   #endif`;
 /** Give a plain material (skin, nose, straps) the same drawn light as the fur. */
-export function drawn(mat) {
-  if (SUMMER) mat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', 'float stroke = 0.;\n' + TOON); };
+export function drawn(mat, sheen = '#000000') {
+  if (SUMMER) mat.onBeforeCompile = (sh) => { const k = new THREE.Color(sheen), g = ((k.r + k.g + k.b) / 6).toFixed(4); // black coats: the lift their fur gets, so skin never shows through as dots
+    sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n diffuseColor.rgb += ${g};`).replace('#include <lights_fragment_end>', 'float stroke = 0.;\n' + TOON); };
   return mat;
 }
 
@@ -29,7 +30,7 @@ export function drawn(mat) {
 let lockGeo;
 function lockGeometry() {
   if (lockGeo) return lockGeo;
-  const g = new THREE.SphereGeometry(1, 8, 9).rotateX(Math.PI / 2), P = g.attributes.position, N = g.attributes.normal;
+  const g = new THREE.SphereGeometry(1, 7, 6).rotateX(Math.PI / 2), P = g.attributes.position, N = g.attributes.normal;
   g.setAttribute('aLock', P.clone()); // across, up, along: the strands follow these
   for (let i = 0; i < P.count; i++) {
     const x = P.getX(i), z = P.getZ(i), a = z * 1.75 - 0.3, w = 0.5 - 0.14 * z; // turns about 200 degrees, narrower at the tip
@@ -55,11 +56,11 @@ export function makeCurls(geometry, { length = 0.1, comb = [0, -0.4, -0.7], size
     if (!keep(p) || spots.some((s) => s.p.distanceToSquared(p) < (0.36 * (s.r + r)) ** 2)) continue;
     at(N, n).normalize(); spots.push({ p: p.clone(), n: n.clone(), r, i });
   }
-  const mat = new THREE.MeshStandardMaterial({ roughness: 1, side: THREE.DoubleSide }), wet = { value: 0 };
+  const mat = new THREE.MeshStandardMaterial({ roughness: 1 }), wet = { value: 0 }, grow = { value: 1 };
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uWet = wet;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aLock; varying vec3 vLock; uniform float uWet;')
-      .replace('#include <begin_vertex>', 'vLock = aLock; vec3 transformed = position*mix(vec3(1.), vec3(0.9,0.65,1.05), uWet);');
+    sh.uniforms.uWet = wet; sh.uniforms.uGrow = grow;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aLock; varying vec3 vLock; uniform float uWet, uGrow;')
+      .replace('#include <begin_vertex>', 'vLock = aLock; vec3 transformed = position*mix(vec3(1.), vec3(0.9,0.65,1.05), uWet)*uGrow;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLock; uniform float uWet;')
       .replace('#include <color_fragment>', `#include <color_fragment>
         float across = vLock.x/sqrt(max(1. - vLock.z*vLock.z, 0.03)), h = smoothstep(-0.6, 0.8, vLock.y);
@@ -80,7 +81,7 @@ export function makeCurls(geometry, { length = 0.1, comb = [0, -0.4, -0.7], size
     mesh.setMatrixAt(k, m); mesh.setColorAt(k, col.fromBufferAttribute(C, s.i).multiplyScalar(0.94 + rnd() * 0.12).add(lift));
   });
   mesh.computeBoundingSphere();
-  mesh.userData.fur = { setShells() {}, setWet(w) { wet.value = w; } };
+  mesh.userData.fur = { shells: 24, setShells(k) { const f = Math.min(1, k / 24); mesh.count = Math.ceil(spots.length * f); grow.value = f ** -0.35; }, setWet(w) { wet.value = w; } }; // from afar: fewer, larger curls (darts land in random order, so any first part is even)
   return mesh;
 }
 
@@ -99,9 +100,12 @@ export function makeFur(geometry, {
   const pos = new Float32Array(P.length * shells), nor = new Float32Array(N.length * shells), sh = new Float32Array(n * shells);
   const col = C ? new Float32Array(C.length * shells) : null;
   const len = new Float32Array(n * shells).fill(1);
+  // summer: the base and one upper shell first, then the ones between, so drawing fewer from afar thins the coat without shortening it
+  const order = [...Array(shells).keys()];
+  if (SUMMER) { const hi = Math.round(shells * 0.6), rank = (s) => (s === 0 ? 0 : s === hi ? 1 : s % 3 === 1 ? 2 : 3); order.sort((a, b) => rank(a) - rank(b) || a - b); }
   for (let s = 0; s < shells; s++) {
     pos.set(P, s * P.length); nor.set(N, s * N.length); if (col) col.set(C, s * C.length); if (A) len.set(A, s * n);
-    sh.fill((s + 1) / shells, s * n, (s + 1) * n);
+    sh.fill((order[s] + 1) / shells, s * n, (s + 1) * n);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -150,9 +154,9 @@ export function makeFur(geometry, {
         float lock = 0.5 + 0.5 * sin(k.x + 1.7 * sin(k.y * 0.8 + k.z * 0.3)) * sin(k.y * 0.9 + 1.7 * sin(k.z * 0.7 + k.x * 0.3) + k.z * 0.6);
         // wool is a solid lumpy surface: whole locks rise and fall instead of single strands
         float strand = mix((0.5 + 0.5 * r) * (0.75 + 0.25 * lock), 0.5 + 0.4 * lock + 0.1 * r, wool);
-        if (vShell > strand${SUMMER ? ' && vShell > 0.09' : ''}) discard;${SUMMER ? ' // the first shell stays whole, so no skin shows as specks' : ''}
+        if (vShell > strand${SUMMER ? ` && vShell > ${(1.01 / shells).toFixed(3)}` : ''}) discard;${SUMMER ? ' // the first shell stays whole, so no skin shows as specks' : ''}
         float tip = vShell / strand;                       // 0 at the root, 1 at this strand's tip
-        if (${SUMMER ? 'vShell > 0.09 && ' : ''}wool < 0.5 && length(lp) > (1.0 - tip * tip) * 0.74) discard; // strands taper to a point instead of a stub
+        if (${SUMMER ? `vShell > ${(1.01 / shells).toFixed(3)} && ` : ''}wool < 0.5 && length(lp) > (1.0 - tip * tip) * 0.74) discard; // strands taper to a point instead of a stub
         // painted fur: dark roots, warm tips, slight strand-to-strand variation
         vec3 tipTint = vec3(1.08, 1.0, 0.9);
         diffuseColor.rgb *= mix(${SUMMER ? 'mix(1.0, 0.70, smoothstep(0.012, 0.06, vLong))' : '0.68'}, 1.05, vShell) * (1.0 - uWet * 0.35) * (0.94 + 0.12 * ${SUMMER ? '0.5' : 'r'}) * mix(${SUMMER ? 'mix(0.95, 0.72 + 0.46 * lock, smoothstep(0.012, 0.06, vLong))' : '0.68 + 0.54 * lock'}, 0.6 + 0.65 * lock, wool);
