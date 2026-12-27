@@ -1,5 +1,16 @@
-# DRAFT: bakes, not looked at yet
-SPEC = dict(coat='long', W=1., g=-.61, sn=.17, fl=.075, tail=(5, .10, -.55, -.12), tr=(.040, .030), ear='flop', ear_size=(.190, .066, .014, .110), gear='both', tris=(14000, 3400))
+SPEC = dict(coat='long', W=1., g=-.61, sn=.17, fl=.075, tail=(5, .10, -.55, -.12), tr=(.044, .032), ear='flop', ear_size=(.185, .074, .021, .100), fringe=1.15, lift=.018, gear='both', tris=(14000, 3400))
+
+def extra():              # broad skull, deep muzzle, ruff, long feathers on chest, legs, breeches and tail
+    y = GROUND; s = [
+        E('head', H(0, .046, -.030), (.144, .106, .132), .10, .05), C('head', H(0, -.010, .06), H(0, -.018, .03 + SN), .080, .066, .04),
+        C('neck', (0, .05, .43), (0, .28, .58), .168, .138, .08), E('neck', (0, .12, .53), (.135, .17, .11), .4, .07), E('body', (0, -.15, .43), (.090, .150, .095), .1, .06),
+        E('hu', (x - .018, -.170, -.345), (.052, .150, .078), -.10, .05), E('fl', (x, -.300, .262), (.022, .125, .042), .05, .03),
+        C('fl', (x, ELBOW, .305), (x - .004, y + .115, .338), .058, .040, .03), C('fm', (x - .004, y + .110, .338), (x - .004, y + .052, .352), .040, .040, .02),
+        C('hl', (x, KNEE - .01, -.165), (x - .006, y + HOCK, -.318), .066, .036, .03), C('hm', (x - .006, y + HOCK, -.320), (x - .006, y + .052, -.258), .037, .038, .02)]
+    for i, h in enumerate((.030, .050, .062, .060, .045)):       # the flag: a deep curtain under the bone that ends in a point
+        d = tail_pts[i + 1] - tail_pts[i]; d = d / np.linalg.norm(d); dn = np.array([0, d[2], -d[1]]); s.append(C(f'tail{i}', tail_pts[i] + dn * h * .8, tail_pts[i + 1] + dn * h, .040, .040, .03))
+    s.append(C('tail4', tail_pts[5] + dn * .040, tail_pts[5] + d * .075 + dn * .020, .036, .008, .03))
+    return s
 
 PALE = dict(golden='#c2985d #dcb87d #ecd09d #f5e0b9 #fcefd5', redGolden='#a5643a #c58650 #dca46c #ebbd89 #f7d6ab', creamGolden='#d3bb9a #e8d6b8 #f4e8d0 #fbf4e4 #fffbf2')
 PAINTS = {
