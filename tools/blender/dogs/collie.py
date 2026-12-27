@@ -31,8 +31,9 @@ def marks(name, c):
     tip = c.tail * soft(c.tip + .45 * sel(c.w, 'tail3') - .3 + jig * 3, .08)
     white = ('white', np.maximum.reduce([c.muzzle(.115), c.blaze(.017, .20), collar, bib, fore, c.legs(.17), tip]))
     if not aus: return [white]
-    Q = P + np.stack([noise(P * 8 + k) - .5 for k in (3, 17, 41)], 1) * .17 + jig[:, None] * .25   # bend space, so no patch is round
-    blot = np.max([soft(r - np.linalg.norm(Q - (x_, y_, z_), axis=1), .007) for x_, y_, z_, r in PATCHES], 0) * (1 - head)
+    Q = P + np.stack([noise(P * 8 + k) - .5 for k in (3, 17, 41)], 1) * .17 + jig[:, None] * .5   # bend space, so no patch is round
+    near = np.max([r - np.linalg.norm(Q - (x_, y_, z_), axis=1) for x_, y_, z_, r in PATCHES], 0)
+    blot, mist = soft(near, .008) * (1 - head), soft(near + .040 + .10 * (noise(P * 13 + 9) - .5), .012) * (1 - head)   # dark patches in a wider, paler cloud
     side = head * soft(-q[:, 0] - .012) * soft(q[:, 1] - .035 + jig * .3, .012)                # one dark side of the face
     rust = np.maximum(head * soft(.026 - q[:, 1] + jig * .3, .012), c.legs(.33) * .95)
-    return [(SLATE, np.maximum.reduce([blot, side, c.ear * .9])), (RUST, rust), white]
+    return [('#5d6474 #69707f #767d8d #868d9b #979eab', mist), (SLATE, np.maximum.reduce([blot, side, c.ear * .9])), (RUST, rust), white]
