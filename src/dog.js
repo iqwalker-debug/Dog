@@ -388,6 +388,11 @@ export function createDog(opts = {}) {
         const lieDrop = (B.legH - (baked ? 0.27 : 0.22) * S);
         rig.position.y += -(baked ? 0.36 : 0.3) * B.legH * sitB - lieDrop * lieB;
         rig.rotation.x += -(baked ? 0.55 : 0.42) * sitB;
+        if (baked && lieB > 0.01) { // lie along the slope, chest and hips both on the ground
+          const h = (d) => ground(group.position.x + Math.sin(group.rotation.y) * d, group.position.z + Math.cos(group.rotation.y) * d), d = 0.4 * S, back = h(-d), front = h(d);
+          rig.rotation.x += (Math.atan2(back - front, 2 * d) - 0.2) * lieB; // hips lower than the chest
+          rig.position.y += Math.max(0, (back + front) / 2 - groundY) * lieB;
+        }
         legs.forEach((l) => {
           if (l.front) {
             l.hip.rotation.x = THREE.MathUtils.lerp(l.hip.rotation.x, 0.42, sitB);
@@ -405,7 +410,7 @@ export function createDog(opts = {}) {
         wagAmp *= 1 - 0.6 * lieB;
       }
       sniffB = THREE.MathUtils.lerp(sniffB, sniffing && !inWater ? 1 : 0, 1 - Math.exp(-dt * 5));
-      neck.rotation.x = (baked ? 0.5 : 0.75) * sniffB; neckBase.rotation.x = 1.1 * sniffB + (baked ? 0.3 * sitB : 0);
+      neck.rotation.x = (baked ? 0.5 : 0.75) * sniffB; neckBase.rotation.x = 1.1 * sniffB + (baked ? 0.3 * sitB + 0.15 * lieB : 0);
       if (sniffB > 0.5) { mouthOpen = 0.02; nose.scale.setScalar(1 + Math.sin(t * 30) * 0.06); }
 
       // tail wag travels down the chain
@@ -430,8 +435,9 @@ export function createDog(opts = {}) {
       tongue.scale.z = 1 + Math.sin(t * 9) * 0.08;
       blinkT -= dt; if (blinkT < -0.14) blinkT = 2.5 + Math.random() * 3;
       const bliss = !inWater && idle > 2.5 ? THREE.MathUtils.smoothstep(Math.sin(idle * 0.6), 0.2, 0.6) : 0; // eyes-closed contentment
-      const shut = Math.max(blinkT < 0 ? 1 : 0, bliss, baked ? 0.08 : inWater ? 0 : SUMMER ? 0.08 : 0.12, shakeT > 0 ? 0.9 : 0);
-      eyes.forEach((e) => (e.lid.rotation.x = THREE.MathUtils.lerp(e.lid.rotation.x, -1.2 + shut * 2.15, 1 - Math.exp(-dt * 25))));
+      const shut = Math.max(blinkT < 0 ? 1 : 0, baked ? 0 : bliss, baked || inWater ? 0 : SUMMER ? 0.08 : 0.12, shakeT > 0 ? 0.9 : 0);
+      if (baked) eyes.forEach((e) => e.lid.scale.setScalar(THREE.MathUtils.lerp(e.lid.scale.x, shut > 0.5 ? 1 : 0.01, 1 - Math.exp(-dt * 40)))); // modelled lids are shut or inside the head
+      else eyes.forEach((e) => (e.lid.rotation.x = THREE.MathUtils.lerp(e.lid.rotation.x, -1.2 + shut * 2.15, 1 - Math.exp(-dt * 25))));
       head.rotation.x = inWater ? 0.15 + Math.sin(t * 2.6 + 0.5) * 0.04 : 0.05 + Math.sin(gait * 2) * 0.04 * run;
       splashT = Math.max(0, splashT - dt);
 
