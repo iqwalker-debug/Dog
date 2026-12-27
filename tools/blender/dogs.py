@@ -1,6 +1,6 @@
 """Models, paints and exports the baked summer dogs (src/dogmesh.js draws them).
 
-  python dogs.py lab|doodle OUT_DIR [--preview DIR]     (needs the bpy module; about two minutes a dog)
+  python dogs.py lab|doodle OUT_DIR (needs the bpy module; about two minutes a dog)
 
 Everything is in the game's rig space: +z forward, +y up, origin at the torso centre, x mirrored.
 A dog is a list of soft shapes, each owned by a bone. The shapes melt into one skin (surface nets on a distance
@@ -14,7 +14,6 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 BREED, OUT = sys.argv[1], sys.argv[2]
-PREVIEW = sys.argv[sys.argv.index('--preview') + 1] if '--preview' in sys.argv else None
 WOOL = BREED == 'doodle'
 rng = np.random.default_rng(5)
 T0 = time.time()

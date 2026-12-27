@@ -15,6 +15,7 @@ in `reference/` stays behind `?look=paint`. Picture quality beats adding feature
 - `src/scenery.js` - sky, leaf-card foliage, grass and wind shared by every level
 - `src/dog.js` - a dog: body, face, poses, swim/shake; built from `sculpt.js` (SDF shapes ->
   MarchingCubes), `fur.js` (shell fur), `gait.js` (planted paws, 2-bone IK), `breeds.js` (11 breeds)
+- `src/dogmesh.js` - summer look: lab and doodles as one skinned mesh from `tools/blender/dogs.py`
 - `src/world.js` - shared engine for dog-controlled levels: sky, water, terrain, forest, player,
   buddy AI, treats, fetch
 - `src/feel.js` - code-made sounds, splash/dust specks; a level opts in with `feel: true` (river)

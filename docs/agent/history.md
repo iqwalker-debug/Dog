@@ -166,3 +166,9 @@ What: `src/feel.js` makes every sound in code (no audio files): river bed, foots
 Flags: M or the corner button mutes; the choice is saved.
 Lessons: GL points are square, which reads as confetti at 4K; a round alpha-tested dot fixed it. Band-passed noise loses most of its level, so measure each cue offline (footsteps were 15x quieter than the splash). Shift alone does not unlock browser audio.
 proof: proofs/feel-river.md
+
+## Summer dogs from Blender • 2026-12-27
+What: `tools/blender/dogs.py` models, grooms, paints and exports the lab and the doodle; `src/dogmesh.js` skins one mesh to the joints of `dog.js` and solves a real leg (shoulder, elbow, wrist; hip, knee, hock) from the paw the gait planted. The full mesh is used within 9 m, a light one beyond, in shadows and in the mirror. Other breeds, and golden and paint, keep the built dogs.
+Flags: `?look=summer`. Rebuild with `python tools/blender/dogs.py lab|doodle public` (needs the bpy module, two minutes each).
+Lessons: paint in 3D per texel and no seam shows. Open shells need their winding checked, or the eye vanishes and the lid shows instead. Skin the straps with the coat's weights, or the shoulder pokes through. Black coats need a wide soft sheen; a hard band reads as a patch.
+proof: proofs/blender-dogs.md
