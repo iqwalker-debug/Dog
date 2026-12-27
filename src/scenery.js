@@ -29,7 +29,28 @@ const TOWERS = /* glsl */`
   }`;
 
 /** Cerulean summer sky with cotton clouds. cover 0..1 = how much cloud. */
+// Summer: one baked panorama (tools/sky_bake.c). GLSL users add `...skyUniforms` and SKY_GLSL; the texture holds display colors, sceneSky() undoes
+// the renderer's exposure and neutral tone map so they reach the screen as baked.
+export const summerSky = SUMMER ? new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'sky/summer.jpg') : null;
+if (SUMMER) { summerSky.colorSpace = THREE.SRGBColorSpace; summerSky.wrapS = THREE.RepeatWrapping; summerSky.anisotropy = 8; }
+export const skyUniforms = { tSky: { value: summerSky }, uSkyT: wind, uSkyExp: { value: 1 } };
+export const SKY_GLSL = /* glsl */`
+  uniform sampler2D tSky; uniform float uSkyT, uSkyExp;
+  vec2 skyUV(vec3 dir){ // clouds sway 5 degrees each way over 14 minutes; the second branch keeps mip levels right across the seam
+    float u = atan(dir.x, -dir.z)*.15915494 + .5 + .014*sin(uSkyT*.0075), w = fract(u + .5) - .5;
+    u = fract(u); return vec2(fwidth(u) <= fwidth(w) + 1e-5 ? u : w, (degrees(asin(clamp(dir.y, -1., 1.))) + 4.)/94.); }
+  vec3 sceneSky(vec3 c){
+    float p = min(max(c.r, max(c.g, c.b)), .985); if(p > .76){ float q = .0576/(1. - p) + .52, g = 1./(.15*(q - p) + 1.); c = max((min(c, p) - p*(1. - g))/g, 0.)*q/p; }
+    float m = min(c.r, min(c.g, c.b)); return (c + (m < .04 ? .4*sqrt(m) - m : .04))/uSkyExp; }`;
+
 export function makeSky(scene, { radius = 320, cover = 0.45, sun = [-0.4, 0.8, 0.3] } = {}) {
+  if (SUMMER) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(radius, 48, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyUniforms,
+      vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: `varying vec3 vP; ${SKY_GLSL} void main(){ vec3 c = texture2D(tSky, skyUV(normalize(vP))).rgb; gl_FragColor = vec4(sceneSky(c.b > 0. ? c : vec3(.02,.2,.7)), 1.); }` })); // plain blue until the picture has loaded
+    m.onBeforeRender = (r) => { skyUniforms.uSkyExp.value = r.toneMappingExposure; };
+    m.renderOrder = -20; scene.add(m); return m;
+  }
   const m = new THREE.Mesh(new THREE.SphereGeometry(radius, 48, 24), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
     uniforms: { uT: wind, uCover: { value: cover }, uSun: { value: new THREE.Vector3(...sun).normalize() } },
