@@ -276,6 +276,7 @@ export function runLevel(cfg) {
   // ---- feel (opt-in per level) ----
   const sound = cfg.feel ? createSound() : null, specks = cfg.feel ? createSpecks(scene) : null;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const baseFov = camera.fov;
   let hold = 0, wasShaking = false, paddleT = 0; // hold: seconds of hit pause left
   const cue = (name, k) => sound && sound.play(name, k);
   const burst = (p, o) => specks && specks.burst(p.x, p.y, p.z, o);
@@ -450,7 +451,8 @@ export function runLevel(cfg) {
       camLook.set(p.x + Math.sin(heading) * 8, base + 0.3, p.z + Math.cos(heading) * 8);
       camera.position.lerp(camPos, 1 - Math.exp(-dt * 4));
       camera.lookAt(camLook);
-      if (cfg.feel && !calm.matches) { camera.fov = THREE.MathUtils.lerp(camera.fov, 70 + 7 * THREE.MathUtils.clamp((Math.abs(speed) - 3.4) / 3.6, 0, 1), 1 - Math.exp(-dt * 3)); camera.updateProjectionMatrix(); }
+      if (cfg.feel && !calm.matches) { // run zoom, relative to the level lens
+        camera.fov = THREE.MathUtils.lerp(camera.fov, baseFov + baseFov * 0.1 * THREE.MathUtils.clamp((Math.abs(speed) - 3.4) / 3.6, 0, 1), 1 - Math.exp(-dt * 3)); camera.updateProjectionMatrix(); }
       sun.position.copy(p).add(tmp.set(-16, 34, 12)); sun.target.position.copy(p);
     }
     for (const d of [dog, ...buddies.map((b) => b.dog)]) { const dist = d.group.position.distanceTo(camera.position); d.setFurDetail(dist < 10 ? 24 : dist < 25 ? 12 : 6); }
