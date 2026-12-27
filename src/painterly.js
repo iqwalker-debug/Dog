@@ -124,19 +124,15 @@ export function makeRiverbedMaterial(baseColor = new THREE.Color('#b9a55a')) {
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWPos = (modelMatrix*vec4(transformed,1.0)).xyz;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\nuniform float uTime; varying vec3 vWPos;
-        float caustic(vec2 uv, float t){
-          // folded light net: thin bright threads around calm cells, like sun through moving water
-          vec2 p = mod(uv*2.2, 6.2832) - 250.0, i = p; float c = 1.0;
-          for(int n=0;n<4;n++){
-            float k = t*(1.0 - 3.5/float(n+1));
-            i = p + vec2(cos(k-i.x)+sin(k+i.y), sin(k-i.y)+cos(k+i.x));
-            c += 1.0/length(vec2(p.x/(sin(i.x+k)/0.005), p.y/(cos(i.y+k)/0.005)));
-          }
-          c = 1.17 - pow(c/4.0, 1.4);
-          return pow(abs(c), 8.0);
-        }`)
+        float nh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5453); }
+        float nn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(nh(i), nh(i+vec2(1,0)), f.x), mix(nh(i+vec2(0,1)), nh(i+vec2(1,1)), f.x), f.y); }
+        float net(vec2 p, float t){ // thin bright threads where two drifting ripple fields fold
+          p = p*2.1 + 0.5*vec2(nn(p*2.1 + t*0.3), nn(p*2.1 - t*0.25 + 9.));
+          float a = 1.-abs(2.*nn(p*vec2(1.5,2.3) + t*0.22)-1.), b = 1.-abs(2.*nn(p.yx*vec2(3.1,2.1) - t*0.28 + 5.)-1.);
+          return (pow(a, 14.)*0.42 + pow(b, 14.)*0.36) * (0.35 + 0.9*nn(p*0.35 + 3.)) // brighter in some patches,
+            * smoothstep(-2.2, -0.3, vWPos.y) * smoothstep(32., 8., distance(vWPos, cameraPosition)); } // gone in deep water and far off`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        float cs = min(caustic(vWPos.xz*0.42 + vWPos.zx*vec2(0.05,-0.05), uTime*0.45), 1.5) * smoothstep(0.02, -0.18, vWPos.y); // under water only (surface at y = 0)
+        float cs = net(vWPos.xz, uTime) * smoothstep(0.02, -0.18, vWPos.y); // under water only (surface at y = 0)
         totalEmissiveRadiance += vec3(1.0,0.86,0.45) * cs * 0.9;`);
   };
   return mat;

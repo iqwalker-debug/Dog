@@ -29,17 +29,9 @@ runLevel({
     const gold = new THREE.Color('#c99a3a'), ochre = new THREE.Color('#8f7434'), teal = new THREE.Color('#3f7f66'), beach = new THREE.Color('#fff0cf'), grass = new THREE.Color('#9fb54a');
     const bedMat = makeRiverbedMaterial(new THREE.Color('#ffffff'));
     const bedShader = bedMat.onBeforeCompile;
-    bedMat.onBeforeCompile = (sh) => { // finer light net than the shared one, and mottled cobbles under it
+    bedMat.onBeforeCompile = (sh) => { // mottled cobbles under the light net
       bedShader(sh);
-      sh.fragmentShader = sh.fragmentShader.replace('caustic(vWPos.xz*0.42 + vWPos.zx*vec2(0.05,-0.05), uTime*0.45)', 'net(vWPos.xz, uTime)')
-        .replace('float caustic(', `float nh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5453); }
-        float nn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(nh(i), nh(i+vec2(1,0)), f.x), mix(nh(i+vec2(0,1)), nh(i+vec2(1,1)), f.x), f.y); }
-        float net(vec2 p, float t){ // thin bright threads where two drifting ripple fields fold
-          p = p*2.1 + 0.5*vec2(nn(p*2.1 + t*0.3), nn(p*2.1 - t*0.25 + 9.));
-          float a = 1.-abs(2.*nn(p*vec2(1.5,2.3) + t*0.22)-1.), b = 1.-abs(2.*nn(p.yx*vec2(3.1,2.1) - t*0.28 + 5.)-1.);
-          return (pow(a, 14.)*0.42 + pow(b, 14.)*0.36) * (0.35 + 0.9*nn(p*0.35 + 3.)) // brighter in some patches,
-            * smoothstep(-1.1, -0.4, vWPos.y) * smoothstep(32., 8., distance(vWPos, cameraPosition)); } // gone in deep water and far off
-        float caustic(`)
+      sh.fragmentShader = sh.fragmentShader
         .replace('#include <color_fragment>', `#include <color_fragment>
         vec2 cp = vWPos.xz*vec2(5.5, 6.5) + 1.6*vec2(nn(vWPos.xz*2.3), nn(vWPos.zx*2.3 + 4.)), ci = floor(cp); float c1 = 9., c2 = 9., ch = 0.; // nearest two cobble centres
         for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = ci + vec2(i, j); float k = fract(sin(dot(g, vec2(127.1, 311.7)))*43758.5453);

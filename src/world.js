@@ -289,7 +289,7 @@ export function runLevel(cfg) {
   });
 
   // ---- ripples ----
-  const ripples = [], rippleGeo = new THREE.RingGeometry(0.9, 1.0, 40).rotateX(-Math.PI / 2);
+  const ripples = [], rippleGeo = new THREE.RingGeometry(0.95, 1.0, 48).rotateX(-Math.PI / 2);
   function ripple(x, z, k = 1) {
     if (waterY === null) return;
     const m = new THREE.Mesh(rippleGeo, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.5 * k, depthWrite: false }));
@@ -455,7 +455,7 @@ export function runLevel(cfg) {
     // ripples
     for (let i = ripples.length - 1; i >= 0; i--) {
       const r = ripples[i]; r.t += dt; const s = 0.3 + r.t * 2 * r.k;
-      r.m.scale.set(s, 1, s); r.m.material.opacity = Math.max(0, 0.45 * r.k * (1 - r.t / 2));
+      r.m.scale.set(s, 1, s); r.m.material.opacity = Math.max(0, 0.3 * r.k * (1 - r.t / 2));
       if (r.t > 2) { scene.remove(r.m); r.m.material.dispose(); ripples.splice(i, 1); }
     }
 
