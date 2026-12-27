@@ -101,7 +101,7 @@ export function makeWater(scene, { w, d, cx = 0, cz = 0, y = 0, color = '#138a80
   const data = new Uint8Array(N * N * 4).fill(128);
   if (ground) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const dep = y - ground(A.x0 + (i + 0.5) / N * (A.x1 - A.x0), A.z0 + (j + 0.5) / N * (A.z1 - A.z0));
-    data[(j * N + i) * 4] = THREE.MathUtils.clamp(dep / maxDepth, 0, 1) * 255;
+    data[(j * N + i) * 4] = THREE.MathUtils.clamp(dep / maxDepth, 0, 1) * 255; data[(j * N + i) * 4 + 1] = THREE.MathUtils.clamp(dep + 0.5, 0, 1) * 255; // green: finer, and signed, for the shoreline
   }
   const depthTex = new THREE.DataTexture(data, N, N); depthTex.magFilter = depthTex.minFilter = THREE.LinearFilter; depthTex.needsUpdate = true;
   const uniforms = { uTime: { value: 0 }, uDepth: { value: depthTex }, uArea: { value: new THREE.Vector4(A.x0, A.z0, A.x1 - A.x0, A.z1 - A.z0) }, uDeep: { value: new THREE.Color(deep) }, uTrees: { value: new THREE.Color(trees) }, uToSun: { value: new THREE.Vector3(...toSun) }, uDogs: { value: Array.from({ length: 4 }, () => new THREE.Vector3(1e4, 0, 1e4)) }, uWake: { value: Array.from({ length: 4 }, () => new THREE.Vector2()) } };
@@ -306,7 +306,7 @@ export function runLevel(cfg) {
   }
 
   const ctx = { scene, rnd, groundH, waterY, THREE, scatter: (...a) => scatter(scene, ...a), grass: (...a) => makeGrass(scene, ...a), terrain: (o) => terrain(scene, o), forest: makeForest(scene, rnd), makeRiverbedMaterial };
-  const water = waterY !== null && cfg.water !== false ? makeWater(scene, { y: waterY, toSun, mirror: SUMMER && !st, ground: st ? null : groundH, area: { x0: cfg.bounds.x0 - 20, x1: cfg.bounds.x1 + 20, z0: cfg.bounds.z0 - 30, z1: cfg.bounds.z1 + 20 }, ...(cfg.waterOpts || { w: 400, d: 400 }) }) : null;
+  const water = waterY !== null && cfg.water !== false ? makeWater(scene, { y: waterY, toSun, mirror: SUMMER && !st, ground: st ? null : cfg.bedH || groundH, area: { x0: cfg.bounds.x0 - 20, x1: cfg.bounds.x1 + 20, z0: cfg.bounds.z0 - 30, z1: cfg.bounds.z1 + 20 }, ...(cfg.waterOpts || { w: 400, d: 400 }) }) : null;
   const animated = cfg.build(ctx) || [];
 
   const air = SUMMER && !st ? makeAir(scene) : null;

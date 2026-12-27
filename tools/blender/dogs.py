@@ -430,9 +430,10 @@ if LOCKS:
     h *= sm(eye_rho(V0), 1.05, 1.7)                                                        # no lock rises over the eye
     V1 = V0 + N0 * h[:, None]
 else: V1 = V0
-if collar:                   # a collar is drawn down until it lies on the hair all round the neck
+BELTS = gear[:2] if HARNESS and LOCKS else []
+if collar + BELTS:           # a collar is drawn down until it lies on the hair all round the neck; a harness strap only moves out, so that no lock covers it
     bt = BVHTree.FromPolygons([tuple(v) for v in V1.tolist()], [tuple(t) for t in T.tolist()])
-    for o in collar:
+    for o in collar + BELTS:
         v = verts(o).reshape(-1, 8, 3); n = v[:, 3:5].mean(1) - v[:, [0, 7]].mean(1); n /= np.linalg.norm(n, axis=1, keepdims=True); up = np.full((len(v), 2), -.01)
         for i in range(len(v)):
             for k, j_ in enumerate((0, 7)):
@@ -441,6 +442,7 @@ if collar:                   # a collar is drawn down until it lies on the hair 
         up = up[:-1].max(1)
         for _ in range(4): up = np.maximum(up, (np.roll(up, 1) + np.roll(up, -1)) / 2)
         for _ in range(3): up = (np.roll(up, 1) + 2 * up + np.roll(up, -1)) / 4
+        if o in BELTS: up = np.maximum(up, 0) + .003
         put(o, (v + n[:, None] * np.append(up, up[0])[:, None, None]).reshape(-1, 3))
 put(coat, V1); N1 = N0 * .8 + vnormals(V1, T) * .2; N1 /= np.linalg.norm(N1, axis=1, keepdims=True)   # locks make the outline; the light sees the smooth body under them
 for o in [coat] + extras + gear + collar:

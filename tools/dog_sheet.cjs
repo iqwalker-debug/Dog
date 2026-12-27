@@ -10,16 +10,14 @@ const KEYS = ['golden', 'doodle', 'husky', 'lab', 'frenchie', 'redGolden', 'bern
   p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 600)));
   await p.goto(`${base}/?level=river&capture&scale=1&look=summer`); await p.waitForFunction(() => window.__game, null, { timeout: 200000 });
   await p.evaluate(() => {
-    const G = window.__game, draw = G.R.render.bind(G.R);
+    const G = window.__game, c = G.camera, aim = c.lookAt;
     document.querySelectorAll('body>*:not(canvas):not(script)').forEach((e) => (e.style.opacity = 0));
     G.buddies.forEach((x) => (x.dog.group.visible = x.dog.drops.visible = false));
-    G.R.render = (dt) => {
-      if (window.__view) {
-        const [a, d, h, look] = window.__view, g = G.dog.group, c = G.camera, y = g.rotation.y + (a * Math.PI) / 180;
-        c.position.set(g.position.x + Math.sin(y) * d, g.position.y + h, g.position.z + Math.cos(y) * d);
-        c.lookAt(g.position.x + Math.sin(g.rotation.y) * 0.12, g.position.y + look, g.position.z + Math.cos(g.rotation.y) * 0.12); c.updateMatrixWorld();
-      }
-      draw(dt);
+    c.lookAt = (...v) => { // the game aims the camera before it draws the water mirror, so the mirror sees this view too
+      if (!window.__view) return aim.apply(c, v);
+      const [a, d, h, look] = window.__view, g = G.dog.group, y = g.rotation.y + (a * Math.PI) / 180;
+      c.position.set(g.position.x + Math.sin(y) * d, g.position.y + h, g.position.z + Math.cos(y) * d);
+      aim.call(c, g.position.x + Math.sin(g.rotation.y) * 0.12, g.position.y + look, g.position.z + Math.cos(g.rotation.y) * 0.12); c.updateMatrixWorld();
     };
   });
   for (const breed of breeds.split(',')) {

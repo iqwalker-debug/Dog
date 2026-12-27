@@ -9,7 +9,7 @@ const picture = (f, color = true, repeat = false) => {
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
 };
-const DRINK = 'exp(min(wY, 0.)*vec3(2.6, 0.25, 0.35)) * mix(0.62, 1., max(smoothstep(0.03, 0.12, wY), step(wY, 0.)))'; // water drinks the red; a dark wet band at the waterline
+const DRINK = 'exp(min(wY, 0.)*vec3(2.6, 0.25, 0.35)) * mix(0.62, 1., max(smoothstep(0.03, 0.12, wY), smoothstep(-0.02, -0.20, wY)))'; // water drinks the red; a dark wet band at the waterline
 
 /** Cut an instanced scatter into n pieces along z, so that the view and the shadow box skip the ones they cannot see. Same picture. */
 export function chunk(im, n = 6) {
@@ -86,12 +86,12 @@ export function bedMaterial() {
       .replace('#include <map_fragment>', `
         float wY = vW.y, n1 = bn(vW.xz*0.37 + 5.), n2 = bn(vW.xz*2.7), dist = distance(vW, cameraPosition);
         vec3 bed = strewn(uBed, vW.xz/2.4, n1), sand = strewn(uSand, vW.xz/2.4, n1);
-        float stony = smoothstep(0.10, -0.06, wY + (n2 - 0.5)*0.16) * smoothstep(0.16, 0.26, n1 + (n2 - 0.5)*0.12); // pebbles from the waterline down, with patches of sand
-        vec3 soil = vec3(0.115, 0.31, 0.035)*(0.55 + 1.1*n2)*(0.6 + sand.g*0.8);
-        diffuseColor.rgb *= mix(mix(sand, bed, stony), soil, smoothstep(0.38, 0.56, vGreen + (n2 - 0.5)*0.5)) * ${DRINK};`)
+        float stony = smoothstep(-0.02, -0.20, wY + (n2 - 0.5)*0.16) * smoothstep(0.16, 0.26, n1 + (n2 - 0.5)*0.12); // pebbles from the waterline down, with patches of sand
+        vec3 soil = vec3(0.155, 0.255, 0.050)*(0.55 + 1.1*n2)*(0.6 + sand.g*0.8);
+        diffuseColor.rgb *= mix(mix(sand, bed, stony), soil, smoothstep(0.38, 0.56, vGreen + (n2 - 0.5)*0.5)) * ${DRINK.replaceAll('wY)', '(wY + (n2 - 0.6)*0.10))')};`)
       .replace('#include <emissivemap_fragment>', `
         vec2 q = vW.xz*0.55 + 0.05*n2; float cs = min(texture2D(uNet, q + vec2(0.013, 0.021)*uTime).r, texture2D(uNet, q.yx*1.13 + vec2(-0.017, 0.011)*uTime).r);
-        totalEmissiveRadiance += vec3(0.72, 1., 0.94)*cs*1.1*smoothstep(0.02, -0.18, wY)*smoothstep(-2.2, -0.3, wY)*smoothstep(34., 8., dist);`);
+        totalEmissiveRadiance += vec3(0.72, 1., 0.94)*cs*1.1*smoothstep(-0.08, -0.40, wY)*smoothstep(-2.2, -0.3, wY)*smoothstep(34., 8., dist);`);
   };
   return { mat, time };
 }
