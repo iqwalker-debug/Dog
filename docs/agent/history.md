@@ -171,3 +171,8 @@ proof: proofs/feel-river.md
 What: `tools/blender/plants.py` models and bakes the plants of `?look=summer` on Golden River: far trees and meadow clumps are one card each, near trees are heaps of baked leaf clumps, flowers are low-triangle meshes with baked petals. `src/flora.js` draws them.
 Lessons: turn cards toward the lens, so one card does the work of three crossed ones. Keep each picture 2% inside its atlas cell and bleed its edge color outward, or small mipmaps draw dotted lines. Light belongs in the picture of a whole clump; light per leaf reads as noise.
 proof: proofs/summer-plants.md
+
+## Anime summer in the other levels • 2026-12-27
+What: swimming hole, trail, creek and bluff take the summer light, mirror water, Blender plants and phone camera; `src/levels/anime.js` holds what they share. The trail has a strip with ruts and one baked picture (color, relief, ragged grass edge). The bluff now climbs to the right and leaves the sky open.
+Lessons: aim the start view at the cloud tower (azimuth -6 degrees) before planting. A still pool shows the sun's mirror image as a white blob on an upright phone; break it with noise. Sand in blue sky light turns gray: give it a little warm bounce light.
+proof: proofs/summer-levels.md

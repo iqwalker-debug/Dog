@@ -1,0 +1,6 @@
+Draw calls / triangles per frame at 640x360, SwiftShader. Before = ac5006e.
+before swimhole 385 / 1026k, trail 644 / 1773k, creek 478.5 / 1519k, bluff 467 / 1500k
+level=swimhole TOTAL 385.25 / 644k  {"world shadow":[16,"39k"],"dogs shadow":[103,"85k"],"world main":[55,"112k"],"dogs main":[167,"386k"],"quad":[16,"0k"],"world mirror":[16,"8k"],"dogs mirror":[12.25,"14k"]}
+level=trail TOTAL 507 / 983k  {"world shadow":[27,"30k"],"dogs shadow":[144,"116k"],"world main":[81,"120k"],"dogs main":[239,"717k"],"quad":[16,"0k"]}
+level=bluff TOTAL 463 / 1097k  {"world shadow":[31,"85k"],"dogs shadow":[140,"114k"],"world main":[69,"232k"],"dogs main":[207,"665k"],"quad":[16,"0k"]}
+level=creek TOTAL 466.25 / 865k  {"world shadow":[53,"72k"],"dogs shadow":[105,"88k"],"world main":[115,"199k"],"dogs main":[162.5,"478k"],"quad":[16,"0k"],"world mirror":[14.5,"27k"],"dogs mirror":[0.25,"1k"]}
