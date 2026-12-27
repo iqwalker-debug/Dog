@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Pass, FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 
 export const CINEMA = typeof location !== 'undefined' && new URLSearchParams(location.search).get('look') !== 'paint';
+export const SUMMER = CINEMA && new URLSearchParams(location.search).get('look') === 'summer'; // bright midday anime summer, on trial
 export const LENS = 50; // degrees tall: a longer lens than the watercolor's 70, so the dogs fill more of the frame
 export const SUN = { offset: [-15, 15, -30], color: '#ffc98a', power: 3.6 }; // offset = toward the sun, ahead and left of the start view
 
