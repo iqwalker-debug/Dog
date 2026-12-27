@@ -50,13 +50,7 @@ function groundHeight(x, z) {
 }
 const C = (h) => new THREE.Color(h);
 const gold = C('#c4841a'), moss = C('#3f5a22'), deepBed = C('#1f5a45'), pale = C('#e6d3a6'), grass = C('#93ad43'), litter = C('#b39a62');
-// tighter light net than the shared one: cells about a metre wide, as in the paintings
-function litBed(color) {
-  const m = makeRiverbedMaterial(C(color)), base = m.onBeforeCompile;
-  m.onBeforeCompile = (sh) => { base(sh); sh.fragmentShader = sh.fragmentShader.replace('vWPos.xz*0.42', 'vWPos.xz*1.15 + 0.5*sin(vWPos.zx*0.7)'); };
-  return m;
-}
-const bedMat = litBed('#ffffff');
+const bedMat = makeRiverbedMaterial(C('#ffffff'));
 terrain(scene, {
   w: 124, d: 100, cx: 0, cz: -4, seg: 2, height: groundHeight, material: bedMat, detail: TEX.boulder,
   color: (x, z, y) => {
@@ -68,7 +62,7 @@ terrain(scene, {
 });
 
 // rounded boulders under the water, one mesh
-const rockMat = addDetail(litBed('#c4841a'), TEX.boulder, { scale: 0.5 });
+const rockMat = addDetail(makeRiverbedMaterial(C('#c4841a')), TEX.boulder, { scale: 0.5 });
 {
   const spots = [[-3, -2.5, 1.5], [-10.5, -3, 1.9], [2.5, -5, 1.6]];
   for (let i = 0; i < 26; i++) spots.push([-28 + rnd() * 42, -16 + rnd() * 34, 0.8 + rnd() * 1.6]);
