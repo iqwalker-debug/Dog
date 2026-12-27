@@ -61,13 +61,14 @@ export function makeForest(scene, rnd, max = 5000) {
     blob,
     /**
      * Far bank of trees that closes the horizon: n rounded crowns between points a and b (Vector3, feet on the ground).
-     * h = [min, max] height m, depth = how far the band goes back, cols = hex list.
+     * h = [min, max] height m, depth = how far the band goes back, cols = hex list,
+     * ground(x, z) = plants each crown on the terrain instead of on the straight line a-b.
      */
-    treeline(a, b, { n = 30, h = [7, 12], depth = 8, cols = ['#8fb04a', '#6f9a3c', '#a9bf4e', '#57853a', '#c2c552'] } = {}) {
+    treeline(a, b, { ground = null, n = 30, h = [7, 12], depth = 8, cols = ['#8fb04a', '#6f9a3c', '#a9bf4e', '#57853a', '#c2c552'] } = {}) {
       const back = new THREE.Vector3(b.z - a.z, 0, a.x - b.x).normalize();
       for (let i = 0; i < n; i++) {
         const k = (i + rnd()) / n, dd = (rnd() - 0.5) * depth, H = h[0] + rnd() * (h[1] - h[0]), c = new THREE.Color(cols[(rnd() * cols.length) | 0]);
-        const x = a.x + (b.x - a.x) * k + back.x * dd, z = a.z + (b.z - a.z) * k + back.z * dd, y = a.y + (b.y - a.y) * k;
+        const x = a.x + (b.x - a.x) * k + back.x * dd, z = a.z + (b.z - a.z) * k + back.z * dd, y = ground ? ground(x, z) : a.y + (b.y - a.y) * k;
         for (let j = 0; j < 7; j++) { // a skirt of low clumps, then a dome
           const u = j / 6, r = H * 0.3 * (1 - u * 0.45), q = rnd() * 6.28, off = H * 0.24 * (1 - u);
           blob(x + Math.cos(q) * off, y + H * (0.16 + u * 0.66), z + Math.sin(q) * off, r, c.clone().multiplyScalar(0.8 + u * 0.35));
@@ -451,7 +452,7 @@ export function runLevel(cfg) {
       camPos.set(p.x - Math.sin(heading) * 4.6, base + 1.5, p.z - Math.cos(heading) * 4.6);
       if (groundH(camPos.x, camPos.z) + 0.6 > camPos.y) camPos.y = groundH(camPos.x, camPos.z) + 0.6;
       camLook.set(p.x + Math.sin(heading) * 8, base + 0.3, p.z + Math.cos(heading) * 8);
-      camera.position.lerp(camPos, 1 - Math.exp(-dt * 4));
+      camera.position.lerp(camPos, t > dt ? 1 - Math.exp(-dt * 4) : 1); // start behind the dog, not gliding in from the origin
       camera.lookAt(camLook);
       sun.position.copy(p).add(tmp.set(-16, 34, 12)); sun.target.position.copy(p);
     }

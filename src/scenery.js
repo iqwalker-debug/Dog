@@ -84,7 +84,7 @@ export function foliageMaterial({ map, sway = 0.05, up = false, color = '#ffffff
         float fn = n_v(vFolW.xz*0.9 + vFolW.y*0.7), fn2 = n_v(vFolW.zx*3.4 - vFolW.y*2.9)*0.65 + n_v(vFolW.xz*9. + vFolW.y*8.)*0.35;
         vec3 wn = normalize((vec4(normalize(vNormal), 0.0) * viewMatrix).xyz);
         float lift = ${up ? 'clamp(vFolY, 0., 1.)' : 'smoothstep(0.12, 0.88, wn.y*0.34 + 0.46 + (fn-0.5)*0.35 + (fn2-0.5)*1.25)'};
-        diffuseColor.rgb *= mix(vec3(0.34,0.56,0.52), vec3(1.45,1.32,0.86), lift) * (0.82 + 0.36*fn2);`)
+        diffuseColor.rgb *= mix(vec3(0.42,0.66,0.60), vec3(1.45,1.32,0.86), lift) * (0.82 + 0.36*fn2);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += diffuseColor.rgb * mix(0.14, 0.34, lift);`); // sun through the leaf
   };
