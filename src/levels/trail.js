@@ -27,7 +27,7 @@ const pick = (a) => a[(rnd() * a.length) | 0];
 
 const TO_SUN = SUMMER ? SUN.offset : CINEMA ? [-10, 17, -24] : [-8, 34, 6];
 // ---------- light: shadows follow the walker so the canopy dapples the path ----------
-scene.add(SUMMER ? new THREE.HemisphereLight('#a6c3ff', '#a8b090', 2.2) : new THREE.HemisphereLight('#e2e2ea', '#c8c08a', 2.1));
+scene.add(SUMMER ? new THREE.HemisphereLight('#bccbff', '#c0b48c', 2.7) : new THREE.HemisphereLight('#e2e2ea', '#c8c08a', 2.1));
 const sun = new THREE.DirectionalLight('#ffe6b8', 4.2);
 if (CINEMA) { sun.color.set(SUN.color); R.painterly.toSun = TO_SUN; R.painterly.uniforms.mistY.value = -50; }
 sun.castShadow = true;
@@ -56,7 +56,7 @@ const groundH = (x, z, d = pathDist(x, z)) => baseH(x, z) + THREE.MathUtils.smoo
 const ground = new THREE.PlaneGeometry(90, 180, 180, 360).rotateX(-Math.PI / 2).translate(0, 0, -68);
 {
   const P = ground.attributes.position, col = [];
-  const [dirt, dirtLight, litter, moss, under] = (SUMMER ? ['#dcc49a', '#f3e2bd', '#b9b36c', '#7dba3c', '#4f9434'] : ['#b89f92', '#dac4b0', '#b0896c', '#93a04c', '#6f8a3c']).map((c) => new THREE.Color(c));
+  const [dirt, dirtLight, litter, moss, under] = (SUMMER ? ['#e2b276', '#f6d6a0', '#bda75a', '#8fae48', '#5f8a3c'] : ['#b89f92', '#dac4b0', '#b0896c', '#93a04c', '#6f8a3c']).map((c) => new THREE.Color(c));
   for (let i = 0; i < P.count; i++) {
     const x = P.getX(i), z = P.getZ(i), d = pathDist(x, z);
     P.setY(i, groundH(x, z, d));

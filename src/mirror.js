@@ -15,7 +15,7 @@ const FRAG = /* glsl */`
   void main(){
     vec2 p = vW.xz; vec3 toCam = cameraPosition - vW, V = normalize(toCam); float dist = length(toCam);
     // surface slope: a slow swell and a finer shiver, both nearly still
-    vec2 s = w_oct(p, mat2(0.30,0.12,-0.08,0.62), vec2(0.05,0.16), 0.011) + w_oct(p, mat2(0.9,-0.5,0.3,1.9), vec2(-0.10,0.30), 0.0045) + w_oct(p, mat2(2.6,1.2,-0.8,6.1), vec2(0.25,-0.55), 0.0018*smoothstep(16., 5., dist));
+    vec2 s = w_oct(p, mat2(0.30,0.12,-0.08,0.62), vec2(0.05,0.16), 0.0075) + w_oct(p, mat2(0.9,-0.5,0.3,1.9), vec2(-0.10,0.30), 0.0028) + w_oct(p, mat2(2.6,1.2,-0.8,6.1), vec2(0.25,-0.55), 0.0011*smoothstep(16., 5., dist));
     s /= 1. + dist*0.05;
     float crest = 0.;
     for (int i = 0; i < ${RINGS}; i++) { // expanding rings: xy = centre, z = birth, w = strength
@@ -29,11 +29,11 @@ const FRAG = /* glsl */`
     vec2 vd = -V.xz/length(V.xz), rel; float reach = 30.;
     // the picture may be a frame old: look it up where the mirrored ray lands (a dog in its way, else the far bank), so it does not swim as the camera moves
     for (int i = 0; i < 4; i++) { rel = uDogs[i].xz - p; float t = max(dot(rel, vd), 0.); if (abs(rel.x*vd.y - rel.y*vd.x) < 0.8 && t*V.y < 1.1*length(V.xz) && dot(rel, vd) > -0.6) reach = min(reach, t); }
-    vec3 hit = vW + vec3(-V.x, V.y, -V.z)*reach; vec4 vM = uMirrorM*vec4(hit.x, -hit.z, V.y*reach, 1.); vec2 uv = vM.xy/vM.w + vec2(dot(s, vec2(-vd.y, vd.x))*0.6, dot(s, vd)*2.);
+    vec3 hit = vW + vec3(-V.x, V.y, -V.z)*reach; vec4 vM = uMirrorM*vec4(hit.x, -hit.z, V.y*reach, 1.); vec2 uv = vM.xy/vM.w + vec2(dot(s, vec2(-vd.y, vd.x))*0.6, dot(s, vd)*1.3);
     vec3 refl = texture2D(tMirror, clamp(uv, 0.002, 0.998)).rgb;
     float c = max(dot(V, N), 0.), fres = max(0.03 + 0.93*pow(1. - c, 3.6), 0.94*smoothstep(0.38, 0.10, c)), nearDog = 1.; // clear underfoot, a full mirror from about 12 m out
-    vec3 body = mix(mix(vec3(0.05,0.62,0.60), vec3(0.0,0.30,0.55), smoothstep(0.18, 0.55, reef)), vec3(0.004,0.07,0.33), smoothstep(0.5, 1.0, reef));
-    float thick = mix(0.06, 0.93, smoothstep(0.08, 0.95, reef));
+    vec3 body = mix(mix(vec3(0.07,0.70,0.66), vec3(0.0,0.34,0.58), smoothstep(0.18, 0.55, reef)), vec3(0.004,0.07,0.33), smoothstep(0.5, 1.0, reef));
+    float thick = mix(0.20, 0.93, smoothstep(0.04, 0.90, reef));
     for (int i = 0; i < 4; i++) nearDog *= smoothstep(0.35, 1.35, distance(p, uDogs[i].xz));
     thick *= mix(0.35, 1., nearDog); fres *= mix(0.6, 1., smoothstep(0., 0.3, nearDog)); // clear over a wading dog's legs
     float foam = 0.;
@@ -47,7 +47,10 @@ const FRAG = /* glsl */`
     // lay mirror over water over bed: alpha is what hides the bed
     float a = 1. - (1. - thick)*(1. - fres);
     vec3 col = (refl*fres + body*thick*(1. - fres))/a;
-    float light = pow(max(dot(reflect(-V, N), normalize(uToSun)), 0.), 900.)*6. + crest*1.8;
+    float light = crest*1.5, sunny = dot(reflect(-V, N), normalize(uToSun));
+    if (sunny > 0.975) { // the mirrored sun: a small group of crisp glints on the finest ripples, never a disc
+      vec2 g = w_d(p*vec2(15.,26.) + uTime*vec2(0.9,-0.7)).yz*0.045 + w_d(p*vec2(41.,58.) - uTime*vec2(0.8,1.1)).yz*0.022;
+      light += 1.3*smoothstep(0.9990, 0.9997, dot(reflect(-V, normalize(N + vec3(g.x, 0., g.y))), normalize(uToSun))); }
     col += vec3(0.92,0.98,1.)*light; a = max(a, min(light, 1.));
     col = mix(col, vec3(0.90,0.97,1.), foam*0.9); a = max(a, foam*0.9);
     gl_FragColor = vec4(col, a*smoothstep(0., 0.02, dep));

@@ -90,13 +90,16 @@ const SUMMER_FINAL = /* glsl */`
     vec3 col = smoothEdge(vUv, px); float z = mix(Z(vUv), 400., flat_);
     if (z < 22.) { // drawn line on the near side of a depth step
       float gap = max(max(Z(vUv+vec2(w.x,0)), Z(vUv-vec2(w.x,0))), max(Z(vUv+vec2(0,w.y)), Z(vUv-vec2(0,w.y)))) - z;
-      col = mix(col, col*vec3(.50,.46,.66), smoothstep(.10, .35, gap/z)*smoothstep(22., 6., z)*.6); }
+      col = mix(col, col*vec3(.50,.46,.66), smoothstep(.10, .35, gap/z)*smoothstep(22., 6., z)*.6*(1. - smoothstep(.0, .10, col.g - max(col.r, col.b)*.95))); } // not on leaves, where lines read as ink specks
     float shade = 0.; if (z < 399.) { vec3 P = world(vUv); float up = P.y - mistY; // cloud shadows cross the land, not the water
       if (up > .02) shade = smoothstep(.52, .60, noise(P.xz*.035 + time*vec2(.030,.012))*.8 + noise(P.xz*.13 + time*.03)*.2)*smoothstep(.02, .3, up)*mix(1., .3, smoothstep(2.5, 6., up)); }
     col *= mix(vec3(1.), vec3(.60,.68,.86), shade);
-    float l = luma(col); col = max(mix(vec3(l), col, 1.12 + .35*shade), 0.)*1.035;
-    col *= mix(vec3(.97,.98,1.07), vec3(1.), smoothstep(.05,.45,l));             // blue-violet in the darks only
-    col = clamp(col, 0., 1.); col = mix(col, col*col*(3.-2.*col), .22);
+    if (z < 399.) col = mix(col, vec3(.56,.76,.95), .34*(1. - exp(-max(z - 14., 0.)*.011))); // pale blue air: each row of trees a step lighter
+    float l = luma(col), leafy = smoothstep(.04, .30, col.g - max(col.r, col.b));
+    col = max(mix(vec3(l), col, 1.10 + .25*shade - .20*leafy), 0.)*1.03; col.r += .055*leafy*l; // greens lean to olive, never neon
+    col += vec3(.030,.030,.075)*pow(1. - min(l, 1.), 6.);                         // open blue-violet shade
+    col *= mix(vec3(.97,.98,1.06), vec3(1.012,1.,.985), smoothstep(.10,.60,l));
+    col = clamp(col, 0., 1.); col = mix(col, col*col*(3.-2.*col), .20); col -= .10*max(col - .82, 0.); // soft shoulder
     col *= 1. - .20*smoothstep(.45, .85, col.b-col.r);                            // exposure lifts the zenith and its reflection to azure: bring the cobalt back
     col += (1.-col)*min(texture2D(tGlow, vUv).rgb, 1.);                           // bloom and sun flare
     vec2 q = vUv-.5; col *= 1.-dot(q,q)*.10;
