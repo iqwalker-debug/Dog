@@ -31,7 +31,7 @@ from mathutils.bvhtree import BVHTree
 
 BREED, OUT = sys.argv[1], sys.argv[2]
 SPEC = dict(back=0, head=1.08, elbow=-.205, knee=-.225, hock=.185, muscle=1, bulk=None, eye=(.065, .05, .096), eye_r=.027, eye_big=1.16, socket=.0352, nose=None, nose_size=1, fringe=1, lift=None)
-BROWN, BLUE = ('#4a2412', '#a8683a'), ('#3f7fae', '#a9dcf5')      # eyes: deep, glow
+BROWN, BLUE = ('#38190d', '#8a5230'), ('#3f7fae', '#a9dcf5')      # eyes: deep, glow
 def extra(): return []        # a breed file may add shapes, replace head() or jaws(), cut grooves, and paint markings
 def grooves(): return []
 def marks(name, c): return []
