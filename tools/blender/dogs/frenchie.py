@@ -21,6 +21,6 @@ MASK, PINK = '#352b2e #3d3235 #463a3c #504345 #5b4d4e', '#c98582 #d6948f #e2a49c
 def marks(name, c):       # dark mask up to the bridge of the nose, rosy ears, white chest
     q, ax = c.q, np.abs(c.q[:, 0]); mask = c.hd * c.soft(q[:, 2] - .085 - 1.5 * np.maximum(0, q[:, 1] + .012) - .55 * np.maximum(0, ax - .085) + c.jig * .3, .012)
     def crease(*p):       # a drawn fold: a thin line through points of the face seen from the front, fading at its end
-        a, b = np.array(p[0]), np.array(p[1]); v = np.stack([ax, q[:, 1]], 1) - a; h = np.clip(v @ (b - a) / ((b - a) @ (b - a)), 0, 1); return c.hd * (q[:, 2] > .04) * c.soft(.0045 * (1.1 - h) - np.linalg.norm(v - h[:, None] * (b - a), axis=1), .003)
+        a, b = np.array(p[0]), np.array(p[1]); v = np.stack([np.sqrt(ax ** 2 + .0004) - .012, q[:, 1]], 1) - a; h = np.clip(v @ (b - a) / ((b - a) @ (b - a)), 0, 1); return c.hd * (q[:, 2] > .04) * c.soft(.0045 * (1.1 - h) - np.linalg.norm(v - h[:, None] * (b - a), axis=1), .003)
     t = np.clip((.140 - q[:, 2]) / .076, 0, 1); grin = c.hd * (ax > .08) * c.soft(.006 * (1.3 - t) - np.abs(q[:, 1] + .098 - .042 * t ** 1.5), .003) * (q[:, 2] > .062) * (q[:, 2] < .15)   # the wide mouth runs back to the corner that features() draws
     return [('#8a5a34 #925f37 #99643a #a0693d #a76e40', .8 * np.maximum(crease((0, .070), (.040, .056)), crease((0, .134), (.050, .120)))), (MASK, np.maximum(mask, grin) * .97), (PINK, c.ear * .85 * c.soft(c.N[:, 2] - .45, .15)), ('white', c.chest * c.soft(.075 - np.abs(c.P[:, 0]) + c.jig, .012) * .9)]

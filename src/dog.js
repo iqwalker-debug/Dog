@@ -187,7 +187,7 @@ export function createDog(opts = {}) {
     } else { // bat
       pivot.position.set(s * 0.1, 0.14, -0.03);
       geo = new THREE.SphereGeometry(1, 14, 10).scale(0.052, 0.1, 0.022).rotateZ(-s * 0.3).translate(s * 0.03, 0.05, 0);
-      plain(new THREE.SphereGeometry(1, 12, 8).scale(0.034, 0.075, 0.012).rotateZ(-s * 0.3).translate(s * 0.031, 0.052, 0.02), new THREE.MeshStandardMaterial({ color: '#c98f7e', roughness: 0.9 }), v3(0, 0, 0), pivot);
+      build(() => plain(new THREE.SphereGeometry(1, 12, 8).scale(0.034, 0.075, 0.012).rotateZ(-s * 0.3).translate(s * 0.031, 0.052, 0.02), new THREE.MeshStandardMaterial({ color: '#c98f7e', roughness: 0.9 }), v3(0, 0, 0), pivot));
     }
     build(() => furred(withLen(colorize(geo, (p) => tint('ear', p).multiplyScalar(0.78)), (p) => (B.ears === 'flop' ? THREE.MathUtils.clamp(0.35 - p.y * 4, 0.35, 1) : 1)), pivot, B.ears === 'flop' ? (wool ? 0.9 : 0.7) : 0.25, { comb: B.ears === 'flop' ? [0, -1, 0] : [0, 0.5, 0], ...(SUMMER && wool && { size: 0.42 }) }));
     return { pivot, s, ang: 0, vel: 0 };
