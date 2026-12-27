@@ -201,6 +201,7 @@ export function createDog(opts = {}) {
   let groundFn = null; // set by levels via dog.setGround(fn); otherwise flat at groundY
 
   // ---- gear ----
+  const clip = v3(0, 0.3, 0.55); // where the leash clips on
   if (B.gear) {
     const gm = new THREE.MeshStandardMaterial({ color: B.gear.color, roughness: 0.6 });
     const off = 0.008 + fl * (wool ? 0.75 : 0.45);
@@ -216,11 +217,13 @@ export function createDog(opts = {}) {
       geo.computeVertexNormals(); plain(geo, gm, c, rig).rotation.x = tilt;
     };
     strap(0.25, 0.5, -0.83, 0.02); // collar, square to the neck
+    const nape = v3(0, 1, 0).applyAxisAngle(v3(1, 0, 0), -0.83); clip.set(0, 0.25, 0.5).addScaledVector(nape, reach(v3(0, 0.25, 0.5), nape)); // top of the collar
     if (B.gear.type === 'harness') {
       strap(0.03, 0.08, 0, 0.034); strap(0.05, 0.36, -0.5, 0.034);
       const plate = new THREE.BoxGeometry(0.2 * W, 0.03, 0.24, 6, 1, 6).translate(0, 0, 0.18), P = plate.attributes.position, up = v3(0, 1, 0);
       for (let i = 0; i < P.count; i++) P.setY(i, P.getY(i) + reach(v3(P.getX(i), 0, P.getZ(i)), up));
       plate.computeVertexNormals(); plain(plate, gm, v3(0, 0, 0), rig);
+      clip.set(0, reach(v3(0, 0, 0.18), up) + 0.02, 0.18); // the harness ring sits on the back
     }
   }
 
@@ -261,7 +264,7 @@ export function createDog(opts = {}) {
     sniff(on = true) { sniffing = on; },
     wetten(amount) { wet = Math.min(1, wet + amount); landTime = 0; }, // wading
     mouthWorld(out = new THREE.Vector3()) { return jaw.localToWorld(out.set(0, 0.02, B.snout * 0.6 + 0.05)); },
-    collarWorld(out = new THREE.Vector3()) { return rig.localToWorld(out.set(0, 0.3, 0.55)); },
+    collarWorld(out = new THREE.Vector3()) { return rig.localToWorld(out.copy(clip)); },
     setFurDetail(k) { furs.forEach((f) => f.userData.fur.setShells(Math.ceil((k / 24) * B.shells))); },
     dispose() {
       group.traverse((o) => { o.geometry?.dispose(); });
