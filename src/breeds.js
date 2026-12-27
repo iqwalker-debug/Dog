@@ -58,7 +58,7 @@ export const BREEDS = {
     mark: () => 0, gear: { type: 'harness', color: '#7b3fb0' },
   },
   bernedoodle: {
-    name: 'Bernedoodle', size: 1.0, legH: 0.68, width: 1.0, snout: 0.15, ears: 'flop', tail: 'pom',
+    model: 'doodle', name: 'Bernedoodle', size: 1.0, legH: 0.68, width: 1.0, snout: 0.15, ears: 'flop', tail: 'pom',
     coat: '#26262b', sheen: '#38425a', second: '#f8f4ec', furLen: 0.11, curl: 0.85, shells: 22,
     mark: (p, part) => {
       if (part === 'body') return THREE.MathUtils.smoothstep(p.z, 0.32, 0.5) * under(p, 0.1);
