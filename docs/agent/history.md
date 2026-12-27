@@ -166,3 +166,8 @@ What: `src/feel.js` makes every sound in code (no audio files): river bed, foots
 Flags: M or the corner button mutes; the choice is saved.
 Lessons: GL points are square, which reads as confetti at 4K; a round alpha-tested dot fixed it. Band-passed noise loses most of its level, so measure each cue offline (footsteps were 15x quieter than the splash). Shift alone does not unlock browser audio.
 proof: proofs/feel-river.md
+
+## Summer plants from Blender • 2026-12-27
+What: `tools/blender/plants.py` models and bakes the plants of `?look=summer` on Golden River: far trees and meadow clumps are one card each, near trees are heaps of baked leaf clumps, flowers are low-triangle meshes with baked petals. `src/flora.js` draws them.
+Lessons: turn cards toward the lens, so one card does the work of three crossed ones. Keep each picture 2% inside its atlas cell and bleed its edge color outward, or small mipmaps draw dotted lines. Light belongs in the picture of a whole clump; light per leaf reads as noise.
+proof: proofs/summer-plants.md
