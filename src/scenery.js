@@ -38,9 +38,10 @@ export const SKY_GLSL = /* glsl */`
   uniform sampler2D tSky; uniform float uSkyT, uSkyExp;
   vec2 skyUV(vec3 dir){ // clouds sway 5 degrees each way over 14 minutes; the second branch keeps mip levels right across the seam
     float u = atan(dir.x, -dir.z)*.15915494 + .5 + .014*sin(uSkyT*.0075), w = fract(u + .5) - .5;
-    u = fract(u); float e = degrees(asin(clamp(dir.y, -1., 1.))); e *= e > 0. ? 1.45 - e*.005 : 1.; // low sky squeezed, so a whole tower fits the view
+    u = fract(u); float e = degrees(asin(clamp(dir.y, -1., 1.))); e *= e > 0. ? 1.26 - e*.0029 : 1.; // low sky squeezed a little, so a whole tower fits the view
     return vec2(fwidth(u) <= fwidth(w) + 1e-5 ? u : w, (e + 4.)/94.); }
-  vec3 sceneSky(vec3 c){
+  vec3 sceneSky(vec3 c){ // first: white cloud keeps its light, its grey turns to the open blue of the sky
+    float grey = smoothstep(.62, .16, (c.b - c.r)/(c.b + .01)), dim = grey*smoothstep(.92, .42, c.g); c *= mix(vec3(1.), vec3(.74,.93,1.12), dim);
     float p = min(max(c.r, max(c.g, c.b)), .985); if(p > .76){ float q = .0576/(1. - p) + .52, g = 1./(.15*(q - p) + 1.); c = max((min(c, p) - p*(1. - g))/g, 0.)*q/p; }
     float m = min(c.r, min(c.g, c.b)); return (c + (m < .04 ? .4*sqrt(m) - m : .04))/uSkyExp; }`;
 
@@ -156,12 +157,18 @@ const LEAF_FRAG = /* glsl */`
         float sunK = clamp(reflectedLight.directDiffuse.g/0.60, 0., 1.), crisp = smoothstep(90., 8., vFar);
         float tone = leafT.r + (vCrown - 0.5)*0.95, w1 = mix(0.16, 0.07, crisp), lift = smoothstep(0.42-w1, 0.42+w1, tone)*0.55 + smoothstep(0.70-w1, 0.70+w1, tone)*0.45;
         lift *= mix(0.60, 1., sunK);
-        vec3 tint = mix(vec3(dot(tintC, vec3(.3,.6,.1))), tintC, 0.76) * mix(vec3(0.86,0.98,1.10), vec3(1.16,1.0,0.80), clamp(vHue*0.8 + (leafT.g - 0.6)*0.9, 0., 1.));
+        vec3 tint = mix(vec3(dot(tintC, vec3(.3,.6,.1))), tintC, 0.84) * mix(vec3(0.86,0.98,1.10), vec3(1.16,1.0,0.80), clamp(vHue*0.8 + (leafT.g - 0.6)*0.9, 0., 1.));
         vec3 shadeC = (tint*vec3(0.34,0.36,0.42) + vec3(0.012,0.018,0.036))*(0.55 + 0.95*leafT.r), midC = tint*vec3(0.70,0.66,0.60) + vec3(0.006,0.008,0.012), litC = tint*vec3(1.42,1.12,0.85) + vec3(0.022,0.016,0.004);
         outgoingLight = lift < 0.55 ? mix(shadeC, midC, lift/0.55) : mix(midC, litC, (lift-0.55)/0.45);
         float back = max(dot(vFolW, vec3(0.203,0.545,-0.814)), 0.); back *= back; back *= back;
         outgoingLight += tint*vec3(1.5,1.25,0.25)*back*smoothstep(0.35, 0.8, leafT.r)*mix(0.45, 1., sunK)*0.6; // light through the leaves
         #include <opaque_fragment>`;
+
+/** The same ramp for baked plant pictures: their light and shade kept, their neon green moved to blue-violet shade, olive and lime. Bark and petals pass through. */
+export const NATURAL = /* glsl */`
+  vec3 natural(vec3 c, float hue){ float g = c.g, leaf = smoothstep(.02, .30, (c.g - max(c.r*.98, c.b))/(c.g + .02));
+    float a = smoothstep(.008, .16, g), b = smoothstep(.15, .58, g); vec3 warm = mix(vec3(.90,1.,1.12), vec3(1.14,1.,.80), hue);
+    vec3 r = mix(mix(vec3(.034,.078,.066), vec3(.100,.178,.050), a), vec3(.37,.50,.075), b)*warm; return mix(c, r, leaf); }`;
 
 const VN = SUMMER ? 'vNormal + 1e-4' : 'vNormal'; // opposite normals on one card can cancel to zero, and normalize(0) paints a NaN
 

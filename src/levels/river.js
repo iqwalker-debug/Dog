@@ -2,7 +2,7 @@
 import { runLevel, THREE, seeded, makeRiverbedMaterial, addDetail, TEX } from '../world.js';
 import { foliageMaterial, leafTexture } from '../scenery.js';
 import { SUMMER } from '../cinema.js';
-import { plantMeadow, mixedTreeline } from '../flora.js';
+import { plantMeadow, mixedTreeline, nearTrees } from '../flora.js';
 
 const rnd = seeded(81);
 const bankL = (z) => -14 + Math.sin(z * 0.04) * 3;   // rocky beach side
@@ -33,7 +33,7 @@ runLevel({
   treatSpot: (r) => { const z = -60 + r() * 90; return { x: bankL(z) - 3 + r() * 22, z }; },
   build({ scene, terrain, scatter, forest, grass: grassTufts, rnd: R }) {
     const V = (x, y, z) => new THREE.Vector3(x, y, z), C = (...c) => new THREE.Color(c[(R() * c.length) | 0]), at = (x, z, dy = 0) => V(x, groundH(x, z) + dy, z);
-    const [gold, ochre, teal] = (SUMMER ? ['#e6dcc0', '#a9b8ae', '#3fa9ad'] : ['#c99a3a', '#8f7434', '#3f7f66']).map((c) => new THREE.Color(c)), beach = new THREE.Color('#fff0cf'), grass = new THREE.Color(SUMMER ? '#6fa83a' : '#9fb54a'), sand = new THREE.Color('#f7dfae'), meadow = new THREE.Color('#5f9a34');
+    const [gold, ochre, teal] = (SUMMER ? ['#e6dcc0', '#a9b8ae', '#3fa9ad'] : ['#c99a3a', '#8f7434', '#3f7f66']).map((c) => new THREE.Color(c)), beach = new THREE.Color('#fff0cf'), grass = new THREE.Color(SUMMER ? '#8a9f48' : '#9fb54a'), sand = new THREE.Color('#f7dfae'), meadow = new THREE.Color('#70903a');
     const bedMat = makeRiverbedMaterial(new THREE.Color('#ffffff'));
     const bedShader = bedMat.onBeforeCompile;
     bedMat.onBeforeCompile = (sh) => { // mottled cobbles under the light net
@@ -48,12 +48,13 @@ runLevel({
         .replace('vec3(1.30,1.18,0.95), ch*0.45', 'mix(vec3(0.55,0.72,0.80), vec3(1.70,1.62,1.45), step(0.45, fract(ch*7.3))), ch*0.45')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ndiffuseColor.rgb *= exp(max(-vWPos.y, 0.)*vec3(-2.6, -0.25, -0.35));'); // water drinks the red: turquoise over pale sand
     };
+    const bankTone = (x, z) => { const n = Math.sin(x * 3.1) * Math.cos(z * 2.6) * 0.5 + 0.5, d = inland(x, z), path = Math.abs(d - pathAt(z)); return sand.clone().lerp(meadow, d < -1 ? 0.9 : THREE.MathUtils.smoothstep(d + n * 0.6, 0.6, 1.5) * THREE.MathUtils.smoothstep(path + n * 0.25, 0.55, 0.95) * (0.8 + n * 0.2)); };
     terrain({
       w: 130, d: 190, cx: 5, cz: -25, seg: 1.6, height: groundH, material: bedMat, detail: TEX.pebbles,
       color: (x, z, y) => {
         const n = Math.sin(x * 3.1) * Math.cos(z * 2.6) * 0.5 + 0.5;
         if (y < 0) return gold.clone().lerp(ochre, n * 0.6).lerp(teal, THREE.MathUtils.clamp(-y - 0.5, 0, 1) * 0.7);
-        if (SUMMER && x < 0) { const d = inland(x, z), path = Math.abs(d - pathAt(z)); return sand.clone().lerp(meadow, d < -1 ? 0.9 : THREE.MathUtils.smoothstep(d + n * 0.6, 0.6, 1.5) * THREE.MathUtils.smoothstep(path + n * 0.25, 0.55, 0.95) * (0.8 + n * 0.2)); }
+        if (SUMMER && x < 0) return bankTone(x, z);
         if (x < 0) return beach.clone().lerp(grass, THREE.MathUtils.smoothstep(bankL(z) - x + n * 2, 6, 11) * 0.85);
         return grass;
       },
@@ -66,36 +67,39 @@ runLevel({
     stones(420, () => { const z = -100 + R() * 150, x = bankR(z) - 0.2 - R() * 1.6, r = 0.2 + R() * 0.4; return { p: V(x, 0.05 + R() * 0.15, z), r, c: C('#d9cfb8', '#c3baa4', '#b0a88f') }; });
     stones(46, () => { const k = R(), x = -6 + k * 22; return { p: V(x, 0, -44 - k * 9 + R() * 2.4), r: 0.18 + R() * 0.4, c: C('#e6dcc4', '#cfc4a8') }; });
     // low stone wall on the far bank
-    scatter(new THREE.BoxGeometry(0.8, 1.7, 2.7), rock, 62, (i) => { const z = -102 + i * 2.5; return { p: V(bankR(z) + 0.6, 1.25, z), rot: new THREE.Euler(0, 0, 0), c: C('#ded8c8', '#cfc8b6', '#e6dfcd') }; }, { cast: true });
+    scatter(new THREE.BoxGeometry(0.8, SUMMER ? 2.9 : 1.7, 2.7), rock, 62, (i) => { const z = -102 + i * 2.5; return { p: V(bankR(z) + 0.6, SUMMER ? 0.65 : 1.25, z), rot: new THREE.Euler(0, 0, 0), c: C('#ded8c8', '#cfc8b6', '#e6dfcd') }; }, { cast: true });
     // golden cottonwoods lean over the beach: the shared oaks with yellow leaves
     const yellow = foliageMaterial({ map: leafTexture(), sway: 0.04 }); yellow.color.setRGB(1.7, 1.02, 0.09);
-    const leaf = SUMMER && ['#74b236', '#8cc03e', '#55983a'].map((color) => foliageMaterial({ map: leafTexture(), sway: 0.04, color }));
-    for (let i = 0; i < 15; i++) { const z = 24 - i * 7.5 + R() * 3, x = bankL(z) - 10 - R() * 3; forest.tree(at(x, z), 8 + R() * 3).children[1].material = SUMMER ? leaf[i % 3] : yellow; }
-    const line = SUMMER ? (a, b, o) => mixedTreeline(scene, a, b, { ...o, n: Math.round(o.n * 0.8), r: R, cols: ['#7cb63e', '#5a9c3e', '#93c44a', '#3f8546', '#68a840'] }) : forest.treeline;
+    const tall = []; // summer: the trees you can walk under
+    for (let i = 0; i < 15; i++) { const z = 24 - i * 7.5 + R() * 3, x = bankL(z) - 10 - R() * 3; if (SUMMER) tall.push({ p: at(x, z, -0.1), h: 9.5 + R() * 3, turn: (R() - 0.5) * 1.6 }); else forest.tree(at(x, z), 8 + R() * 3).children[1].material = yellow; }
+    const line = SUMMER ? (a, b, o) => mixedTreeline(scene, a, b, { ...o, r: R, cols: ['#ffffff', '#e4ecc8', '#c8dcc4', '#fff2cc', '#d8ecd8'] }) : forest.treeline;
     // green behind them, and a dense green wall of trees along the far bank with a few tall oaks in it
     line(V(-34, 1.5, 62), V(-36, 1.5, -105), { n: 46, h: [6, 11], depth: 7, cols: ['#a9bf4e', '#c9c24a', '#7fa63e', '#8fb04a'] });
     const greens = ['#6f9150', '#4c7a56', '#8aa252', '#44705a', '#a8b257'];
     line(V(33, 1.2, 48), V(33, 1.2, -106), { n: 80, h: [7, 13], depth: 5, cols: greens });
     line(V(39, 1.2, 48), V(39, 1.2, -106), { n: 50, h: [12, 17], depth: 6, cols: greens });
-    for (let i = 0; i < 9; i++) { const z = 30 - i * 13 + R() * 6; forest.tree(V(bankR(z) + 3.5, 1.5, z), 8 + R() * 4); }
+    for (let i = 0; i < 9; i++) { const z = 30 - i * 13 + R() * 6; if (SUMMER) tall.push({ p: V(bankR(z) + 3.5, 1.4, z), h: 10 + R() * 4, turn: (R() - 0.5) * 1.6 }); else forest.tree(V(bankR(z) + 3.5, 1.5, z), 8 + R() * 4); }
+    if (SUMMER) { nearTrees(scene, tall); line(V(29.5, 1.5, 48), V(29.5, 1.5, -106), { n: 64, h: [3, 5.5], depth: 2, bush: true }); line(V(-29, 2, 62), V(-31, 2, -105), { n: 54, h: [3, 6], depth: 4, bush: true });
+      line(V(-40, 0, 58), V(45, 0, 57), { n: 24, h: [4, 7], depth: 2, bush: true }); line(V(-40, 0.2, -101), V(45, 0.2, -115), { n: 30, h: [4, 7], depth: 2, bush: true }); }
     // the river bends away behind trees at both ends; the skyline just clears them
     line(V(-40, 0, 64), V(45, 0, 62), { n: 44, h: [8, 13], depth: 8, cols: greens });
     line(V(-40, 0, -106), V(45, 0, -120), { n: 56, h: [8, 14], depth: 10, cols: ['#8fae4c', '#a9ba50', '#6d9a4a', '#5c8c4c'] });
     [[-14, 25, 6], [3, 30, 7], [11, 22, 5]].forEach(([x, h, w]) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), new THREE.MeshStandardMaterial({ color: '#5f86a8', roughness: 1 })); b.position.set(x, h / 2, -185); scene.add(b); });
     if (SUMMER) {
-      const cam = (deep, right, kind, s, c, turn) => ({ kind, s, c, turn, x: -10.15 + 0.249 * deep + 0.969 * right, z: 28.45 - 0.969 * deep + 0.249 * right }); // metres from the start camera
-      const patch = (x, z) => Math.sin(x * 0.55 + z * 0.33) + Math.sin(z * 0.71 - x * 0.2);
-      window.__flora = plantMeadow(scene, {
-        z0: -68, z1: 40, ground: groundH, r: R, counts: { grass: 760, daisy: 200, spray: 110, hibiscus: 6, sunflower: 12, broad: 14, fern: 8 },
+      const cam = (deep, right, kind, s, turn) => ({ kind, s, turn, x: -10.15 + 0.249 * deep + 0.969 * right, z: 28.45 - 0.969 * deep + 0.249 * right }); // metres from the start camera
+      const patch = (x, z) => Math.sin(x * 0.45 + z * 0.23) + Math.sin(z * 0.41 - x * 0.2);
+      plantMeadow(scene, {
+        z0: -68, z1: 40, ground: groundH, tone: bankTone, r: R, counts: { clump: 500, daisy: 50, cosmos: 50, hibiscus: 2, sunflower: 9, leafy: 12 },
         where: (kind, z, r) => {
-          const strip = r() < 0.5, d = strip ? 0.4 + r() * 3.4 : 5.0 + r() ** 1.3 * 9, x = bankL(z) - d;
-          if (Math.abs(d - pathAt(z)) < 0.75 || (strip && kind !== 'grass' && patch(x, z) < -0.3 - d * 0.3) || (kind === 'sunflower' && d < 6.5)) return null;
-          return { x, z, s: (0.8 + r() * 0.55) * (kind === 'daisy' || kind === 'spray' ? 1.35 : 1) };
+          const strip = r() < 0.4, d = strip ? 0.4 + r() * 3.4 : 5.2 + r() ** 1.2 * 12, x = bankL(z) - d, k = patch(x, z) + (r() - 0.5) * 1.3; // flowers grow in drifts of one color
+          if (Math.abs(d - pathAt(z)) < 0.95 || (kind === 'sunflower' && d < 6.5)) return null;
+          return { x, z, s: 0.7 + r() * 0.45, cell: r() < 0.6 ? [0, 1, 2][(r() * 3) | 0] : k < -1 ? 3 : k < -0.3 ? 4 : k < 0.5 ? 5 : k < 1.2 ? 6 : r() < 0.5 ? 7 : 3 };
         },
         extra: [ // the frame: big blooms close to the lens in both lower corners; the middle stays open for the dogs
-          cam(2.9, -2.3, 'daisy', 2.1, '#ffffff'), cam(3.0, -2.35, 'hibiscus', 1.0, '#ff3b46'), cam(3.7, -2.75, 'hibiscus', 1.1, '#ff5f7e'), cam(4.9, -3.7, 'sunflower', 0.95, null, 0.4), cam(5.5, -4.1, 'sunflower', 1.1, null, 0.7), cam(4.4, -3.55, 'sunflower', 0.8, null, 1),
-          cam(3.3, -2.1, 'broad', 0.8), cam(4.3, -2.9, 'fern', 1), cam(2.7, 1.95, 'hibiscus', 0.75, '#ff4b52'), cam(3.0, 2.6, 'hibiscus', 0.85, '#ff6f9a'), cam(2.9, 1.95, 'daisy', 1.9, '#ffffff'), cam(2.8, 1.8, 'broad', 0.6), cam(3.4, 2.5, 'fern', 0.8),
-          ...Array.from({ length: 150 }, (_, i) => { const a = R() * 6.28, q = Math.sqrt(R()) * 0.95; return i % 3 ? cam(2.5 + R() * 4, -2.0 - R() * 2.6, i % 7 ? 'grass' : i % 2 ? 'daisy' : 'spray', 1 + R() * 0.4) : { kind: ['grass', 'grass', 'daisy', 'spray', 'grass'][(i / 3) % 5], x: ISLET[0] - 0.1 + Math.cos(a) * q, z: ISLET[1] + Math.sin(a) * q, s: 0.85 + R() * 0.35 }; }),
+          cam(2.9, -2.3, 'daisy', 1.5), cam(3.0, -2.35, 'hibiscus', 1.0), cam(3.7, -2.75, 'hibiscus', 1.1), cam(4.9, -3.7, 'sunflower', 0.95, 0.4), cam(5.5, -4.1, 'sunflower', 1.1, 0.7), cam(4.4, -3.55, 'sunflower', 0.8, 1),
+          cam(2.7, 1.95, 'hibiscus', 0.75), cam(3.0, 2.6, 'hibiscus', 0.85), cam(2.9, 1.95, 'daisy', 1.4), cam(3.6, 2.2, 'leafy', 0.5),
+          ...Array.from({ length: 90 }, (_, i) => { const a = R() * 6.28, q = Math.sqrt(R()) * 0.95, kind = ['clump', 'cosmos', 'clump', 'daisy'][i % 4], s = 0.6 + R() * 0.4, cell = [0, 3, 5, 4, 6, 7][(R() * 6) | 0];
+            return { ...(i % 3 ? cam(2.5 + R() * 4, -2.0 - R() * 2.6, kind, s) : { kind, s, x: ISLET[0] - 0.1 + Math.cos(a) * q, z: ISLET[1] + Math.sin(a) * q }), cell }; }),
         ],
       });
     } else grassTufts(1100, () => { const z = -95 + R() * 140, x = bankL(z) - 3.5 - R() * 9; return { p: at(x, z), h: 0.25 + R() * 0.4, c: C('#9fb845', '#b9c455', '#7fa33c') }; });

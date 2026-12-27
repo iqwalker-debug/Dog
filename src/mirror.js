@@ -49,7 +49,7 @@ const FRAG = /* glsl */`
     vec3 col = (refl*fres + body*thick*(1. - fres))/a;
     float light = crest*1.5, sunny = dot(reflect(-V, N), normalize(uToSun));
     if (sunny > 0.975) { // the mirrored sun: a small group of crisp glints on the finest ripples, never a disc
-      vec2 g = w_d(p*vec2(15.,26.) + uTime*vec2(0.9,-0.7)).yz*0.045 + w_d(p*vec2(41.,58.) - uTime*vec2(0.8,1.1)).yz*0.022;
+      vec2 g = w_d(p*vec2(15.,26.) + uTime*vec2(0.9,-0.7)).yz*0.032 + w_d(p*vec2(41.,58.) - uTime*vec2(0.8,1.1)).yz*0.016;
       light += 1.3*smoothstep(0.9990, 0.9997, dot(reflect(-V, normalize(N + vec3(g.x, 0., g.y))), normalize(uToSun))); }
     col += vec3(0.92,0.98,1.)*light; a = max(a, min(light, 1.));
     col = mix(col, vec3(0.90,0.97,1.), foam*0.9); a = max(a, foam*0.9);

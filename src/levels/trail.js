@@ -8,7 +8,7 @@ import { addDetail, TEX } from '../textures.js';
 import { makeSky, makeGrass, leafTexture } from '../scenery.js';
 import { CINEMA, SUMMER, SUN } from '../cinema.js';
 import { makeForest, scatter, seeded, upright } from '../world.js';
-import { mixedTreeline, plantMeadow } from '../flora.js';
+import { mixedTreeline, nearTrees, plantMeadow } from '../flora.js';
 import { makeAir } from '../air.js';
 
 const canvas = document.getElementById('game');
@@ -27,7 +27,7 @@ const pick = (a) => a[(rnd() * a.length) | 0];
 
 const TO_SUN = SUMMER ? SUN.offset : CINEMA ? [-10, 17, -24] : [-8, 34, 6];
 // ---------- light: shadows follow the walker so the canopy dapples the path ----------
-scene.add(SUMMER ? new THREE.HemisphereLight('#bccbff', '#c0b48c', 2.7) : new THREE.HemisphereLight('#e2e2ea', '#c8c08a', 2.1));
+scene.add(SUMMER ? new THREE.HemisphereLight('#bccbff', '#c8ba94', 3.4) : new THREE.HemisphereLight('#e2e2ea', '#c8c08a', 2.1));
 const sun = new THREE.DirectionalLight('#ffe6b8', 4.2);
 if (CINEMA) { sun.color.set(SUN.color); R.painterly.toSun = TO_SUN; R.painterly.uniforms.mistY.value = -50; }
 sun.castShadow = true;
@@ -53,17 +53,21 @@ function pathDist(x, z) {
 const baseH = (x, z) => -z * 0.035 + 0.5 * Math.sin(x * 0.07) * Math.cos(z * 0.05) + 0.2 * Math.sin(x * 0.21 + z * 0.17);
 const groundH = (x, z, d = pathDist(x, z)) => baseH(x, z) + THREE.MathUtils.smoothstep(d, 2.5, 14) * 1.8 + Math.sin(x * 1.3 + z * 0.9) * 0.04;
 
+const [dirt, dirtLight, litter, moss, under] = (SUMMER ? ['#f4c98c', '#ffe6b4', '#bda75a', '#8fa84a', '#66883e'] : ['#b89f92', '#dac4b0', '#b0896c', '#93a04c', '#6f8a3c']).map((c) => new THREE.Color(c));
+/** The painted color of the ground at a point; the meadow takes its own from here. */
+function groundTone(x, z, d = pathDist(x, z)) {
+  const n = Math.sin(x * 3.1) * Math.cos(z * 2.7) * 0.5 + 0.5;
+  return dirt.clone().lerp(dirtLight, n * 0.6)
+    .lerp(litter, THREE.MathUtils.smoothstep(d, 1.0, 2.2) * 0.8)
+    .lerp(moss.clone().lerp(under, n), THREE.MathUtils.smoothstep(d, 2.0, 4.5));
+}
 const ground = new THREE.PlaneGeometry(90, 180, 180, 360).rotateX(-Math.PI / 2).translate(0, 0, -68);
 {
   const P = ground.attributes.position, col = [];
-  const [dirt, dirtLight, litter, moss, under] = (SUMMER ? ['#e2b276', '#f6d6a0', '#bda75a', '#8fae48', '#5f8a3c'] : ['#b89f92', '#dac4b0', '#b0896c', '#93a04c', '#6f8a3c']).map((c) => new THREE.Color(c));
   for (let i = 0; i < P.count; i++) {
     const x = P.getX(i), z = P.getZ(i), d = pathDist(x, z);
     P.setY(i, groundH(x, z, d));
-    const n = Math.sin(x * 3.1) * Math.cos(z * 2.7) * 0.5 + 0.5;
-    const c = dirt.clone().lerp(dirtLight, n * 0.6)
-      .lerp(litter, THREE.MathUtils.smoothstep(d, 1.0, 2.2) * 0.8)
-      .lerp(moss.clone().lerp(under, n), THREE.MathUtils.smoothstep(d, 2.0, 4.5));
+    const c = groundTone(x, z, d);
     col.push(c.r, c.g, c.b);
   }
   ground.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -87,23 +91,23 @@ const cols = (...a) => a.map((c) => new THREE.Color(c)), midLeaf = cols('#93b45a
 /** Summer trail: an open way through tall trees, so the sky and its cloud show; flowers and grass crowd both edges. */
 function summerWood() {
   const forest = makeForest(scene, rnd, 900), green = cols('#7cb63e', '#5a9c3e', '#93c44a', '#4f9440'), at = (s, d) => onPath(s, d);
-  for (let s = -4; s < PATH_LEN; s += 7.5 + rnd() * 3) for (const side of [-1, 1]) {
-    const tree = forest.tree(at(s, side * (7.5 + rnd() * 4)), 6.5 + rnd() * 3);
-    path.getTangentAt(THREE.MathUtils.clamp(s / PATH_LEN, 0, 1), tmpT); tree.rotateOnWorldAxis(tmpT, -side * (0.04 + rnd() * 0.06));
-  }
+  const tall = [];
+  for (let s = -4; s < PATH_LEN; s += 7.5 + rnd() * 3) for (const side of [-1, 1]) tall.push({ p: at(s, side * (7.5 + rnd() * 4)), h: 8 + rnd() * 4, turn: (rnd() - 0.5) * 1.6 });
+  nearTrees(scene, tall);
   for (let s = 0; s < PATH_LEN; s += 1.6) for (const side of [-1, 1]) { // low hedge behind the flowers
     const d = rnd(), p = at(s + rnd(), side * (5.6 + d * 5)); forest.blob(p.x, p.y + 0.3 + rnd() * d * 1.6, p.z, 0.7 + d * 0.9, pick(green));
   }
-  const line = { r: rnd, cols: ['#7cb63e', '#5a9c3e', '#93c44a', '#3f8546', '#68a840'] };
+  const line = { r: rnd, cols: ['#ffffff', '#e4ecc8', '#c8dcc4', '#fff2cc', '#d8ecd8'] };
   for (let s = 0; s < PATH_LEN - 1; s += 24) for (const side of [-1, 1]) mixedTreeline(scene, at(s, side * 17), at(Math.min(s + 24, PATH_LEN), side * 17), { ...line, n: 8, h: [8, 13], depth: 6 });
   mixedTreeline(scene, new THREE.Vector3(-30, 4, -172), new THREE.Vector3(30, 4, -172), { ...line, n: 24, h: [6, 9], depth: 6 });
   const mid = (z) => { let b = samples[0]; for (const p of samples) if (Math.abs(p.z - z) < Math.abs(b.z - z)) b = p; return b.x; };
   plantMeadow(scene, {
-    z0: -150, z1: 12, ground: (x, z) => groundH(x, z), r: rnd, counts: { grass: 420, daisy: 110, spray: 70, hibiscus: 4, sunflower: 4, broad: 10, fern: 14 },
+    z0: -150, z1: 12, ground: (x, z) => groundH(x, z), tone: (x, z) => groundTone(x, z), floor: -9, r: rnd, counts: { clump: 380, daisy: 40, cosmos: 40, hibiscus: 2, sunflower: 3, leafy: 12 },
     where: (kind, z, r) => {
       const d = 1.75 + r() ** 1.6 * 4.6, x = mid(z) + (r() < 0.5 ? -d : d), clear = pathDist(x, z);
-      if (clear < 1.6 || (kind !== 'grass' && kind !== 'fern' && Math.sin(x * 0.55 + z * 0.33) + Math.sin(z * 0.71 - x * 0.2) < -0.5) || ((kind === 'sunflower' || kind === 'hibiscus') && clear < 2.6)) return null;
-      return { x, z, s: (0.7 + r() * 0.5) * (kind === 'daisy' || kind === 'spray' ? 1.25 : 1) };
+      if (clear < 1.6 || ((kind === 'sunflower' || kind === 'hibiscus') && clear < 2.6)) return null;
+      const k = Math.sin(x * 0.45 + z * 0.23) + Math.sin(z * 0.41 - x * 0.2) + (r() - 0.5) * 1.3; // flowers grow in drifts of one color
+      return { x, z, s: 0.55 + r() * 0.4, cell: r() < 0.6 ? (r() * 3) | 0 : k < -1 ? 3 : k < -0.3 ? 4 : k < 0.5 ? 5 : 6 };
     },
   });
 }

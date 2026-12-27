@@ -84,7 +84,10 @@ static float body(const Cloud *c, V p) {
   return mix(mix(Q(0, 0), Q(1, 0), w[1]), mix(Q(0, 1), Q(1, 1), w[1]), w[2]);
 }
 static float field(const Cloud *c, V p, int oct, float *crease) { // > 0 inside; about a distance
-  float s = body(c, p), z = c->s; if (s < -z * .15f) return s + z * .05f;
+  float z = c->s; V p0 = p;
+  if (c->wisp > 0) { float q = 1 / (8 * z); V o = add(p, c->c, -1); // curl the shred before looking it up
+    p = add(p, (V){tex(fib, o, q * 3), .8f * tex(fib, (V){o.y, o.z, o.x}, q * 3), tex(fib, (V){o.z, o.x, o.y}, q * 3)}, z * .75f); }
+  float s = body(c, p); if (s < -z * .15f) return s + z * .05f;
   V r = {p.x * .8f + p.z * .6f, p.y, p.z * .8f - p.x * .6f}; float q = 1 / (8 * z), wob = tex(fib, r, q * 9);
   V a = add(p, (V){wob, -wob, wob}, z * .035f);
   float l1 = tex(lobe, a, q / .20f), l2 = oct > 1 ? tex(lobe, r, q / .088f) : .6f, l3 = oct > 2 ? tex(lobe, a, q / .037f) : .6f, l4 = oct > 3 ? tex(lobe, r, q / .017f) : .6f;
@@ -92,7 +95,8 @@ static float field(const Cloud *c, V p, int oct, float *crease) { // > 0 inside;
   s += z * (1 - .8f * c->wisp) * ((l1 - .72f) * .15f + (l2 - .66f) * .050f * vary + (l3 - .66f) * .020f * vary + (l4 - .66f) * .007f);
   if (oct > 2) s -= z * torn * .10f * fmaxf(0, tex(fib, a, q * 14) + .06f);
   if (crease) *crease = l1 * .36f + l2 * .34f + l3 * .2f + l4 * .1f;
-  if (c->wisp > 0) s -= z * c->wisp * (1.0f * fabsf(tex(fib, (V){a.x * .5f + a.y * .6f, a.y * 1.3f, a.z}, q * 7)) + .75f * tex(fib, (V){a.x * .5f + a.y * .4f, a.y, a.z}, q * 21));
+  if (c->wisp > 0) { V m = {p0.x * .83f + p0.z * .55f, p0.y, p0.z * .83f - p0.x * .55f}; V k = {m.x * .20f + m.y * .30f, m.y, m.z * .7f}; // k: long along the wind
+    s -= z * c->wisp * (.02f + 1.0f * fmaxf(0, tex(fib, k, q * 8) + .10f) + .34f * fabsf(tex(fib, k, q * 21)) + .10f * tex(fib, m, q * 40)) - z * .10f * (tex(lobe, m, q * 7) - .6f); }
   float fl = (p.y - c->base) + tex(fib, p, q * 6) * z * .22f; return s < fl || c->wisp > 0 ? s : fl; // flat, ragged foot
 }
 int main(int argc, char **argv) {
@@ -101,12 +105,12 @@ int main(int argc, char **argv) {
   lobes(8); fibre(4, .5f); fibre(8, .3f); fibre(16, .18f); fibre(32, .11f); fibre(64, .07f);
   // the towers: azimuth 0 = down the river
   // three heroes 120 degrees apart, a second tower between each pair; the first hero stands left of the sun in the river's start view
-  for (int i = 0; i < 3; i++) { cloud(-6 + 120 * i, 12, .5f, 7.4f - .5f * i, 7.0f, -.08f, 0); cloud(54 + 120 * i, 14, .5f, 5.2f, 5.6f, i & 1 ? .1f : -.1f, 0); }
+  for (int i = 0; i < 3; i++) { cloud(-6 + 120 * i, 12, .5f, 7.2f - .5f * i, 6.1f, -.08f, 0); cloud(54 + 120 * i, 14, .5f, 5.0f, 4.9f, i & 1 ? .1f : -.1f, 0); }
   for (int i = 0; i < 30; i++) { float b = rnd(); b = .8f + 3.4f * b * b * b; cloud(i * 12 + rnd() * 9, 19 + rnd() * 9, .8f, b * (1.5f + rnd()), b * (.8f + .5f * rnd()), rnd() * .3f - .15f, 0); } // the bank behind, overlapping, mixed sizes
   for (int i = 0; i < 14; i++) { float b = rnd(); cloud(17 + i * 25.7f + rnd() * 12, 8 + rnd(), .4f, .7f + 1.8f * b * b, .3f + .8f * b * b, 0, 0); } // stray heaps in front
   for (int i = 0; i < 40; i++) cloud(i * 9 + rnd() * 8, 24 + rnd() * 16, .9f, 1.6f + rnd() * 2.6f, .5f + rnd() * 1.1f, 0, 0); // small heaps along the horizon
-  for (int i = 0; i < 48; i++) cloud(i * 7.5f + rnd() * 7, 17 + rnd() * 3, 2.2f + rnd() * 5.5f, .5f + rnd() * rnd() * 2.6f, .2f + rnd() * .5f, 0, .6f + .4f * rnd()); // torn wisps around the towers
-  for (int i = 0; i < 16; i++) { float e = (28 + rnd() * 45) * M_PI / 180; cloud(i * 22.5f + rnd() * 18, 3.2f / tanf(e), 3.2f, .5f + rnd() * .8f, .25f + rnd() * .4f, 0, .4f + .5f * rnd()); } // loose puffs overhead, for the water to mirror
+  for (int i = 0; i < 54; i++) cloud(i * 6.67f + rnd() * 6, 17 + rnd() * 3, 2.2f + rnd() * 6.5f, 1.1f + rnd() * rnd() * 3.6f, .5f + rnd() * .9f, 0, .6f + .4f * rnd()); // torn wisps around the towers
+  for (int i = 0; i < 16; i++) { float e = (28 + rnd() * 45) * M_PI / 180; cloud(i * 22.5f + rnd() * 18, 3.2f / tanf(e), 3.2f, .8f + rnd() * 1.0f, .4f + rnd() * .5f, 0, .4f + .5f * rnd()); } // loose puffs overhead, for the water to mirror
   unsigned char *out = malloc((size_t)W * H * 3);
   #pragma omp parallel for schedule(dynamic, 4)
   for (int j = 0; j < H; j++) for (int i = 0; i < W; i++) {
@@ -126,15 +130,15 @@ int main(int argc, char **argv) {
       while (s < t1[hit[n]] && T > .01f) { V p = add((V){0, 0, 0}, d, s), o = add(p, c->c, -1); if (fabsf(o.x) > c->R || fabsf(o.y) > c->R || fabsf(o.z) > c->R) { s += c->R * .03f; continue; }
         float cr, f = field(c, p, 4, &cr);
         if (f <= 0) { s += fmaxf(-f * .6f, step * .7f); continue; }
-        float torn = fmaxf(c->wisp * 2.5f, ss(.02f, .20f, tex(fib, p, .625f / z))), soft = z * (c->wisp > 0 ? .26f : mix(.009f, .06f, torn)), a = 1 - expf(-cl(0, 1, f / soft) * step / z * mix(230, 28, c->wisp)), tau = 0, e = z * .006f;
+        float torn = fmaxf(c->wisp * 2.5f, ss(.02f, .20f, tex(fib, p, .625f / z))), soft = z * (c->wisp > 0 ? .30f : mix(.009f, .06f, torn)), a = 1 - expf(-cl(0, 1, f / soft) * step / z * mix(230, 40, c->wisp)), tau = 0, e = z * .006f;
         V l = c->light; for (int m = 1; m <= 9; m++) { float q = z * .0065f * m * m; tau += cl(0, 1, field(c, add(p, l, q), m < 4 ? 3 : m < 7 ? 2 : 1, 0) / (z * .035f)) * (2 * m - 1); }
         float g = field(c, p, 3, 0), nl = 0; V nn = norm((V){g - field(c, add(p, (V){1, 0, 0}, e), 3, 0), g - field(c, add(p, (V){0, 1, 0}, e), 3, 0), g - field(c, add(p, (V){0, 0, 1}, e), 3, 0)}); nl = dot(nn, l);
         float open = 1 - cl(0, 1, body(c, add(p, (V){0, 1, 0}, z * .16f)) / (z * .16f)), hgt = ss(0, .9f, (p.y - c->base) / z), shade = expf(-tau * .075f);
         e = c->R * .06f; V big = norm((V){body(c, add(p, (V){1, 0, 0}, -e)) - body(c, add(p, (V){1, 0, 0}, e)), body(c, add(p, (V){0, 1, 0}, -e)) - body(c, add(p, (V){0, 1, 0}, e)), body(c, add(p, (V){0, 0, 1}, -e)) - body(c, add(p, (V){0, 0, 1}, e))}); // which way the whole billow faces: one bright side, one blue side
         float deep = 0; for (int m = 1; m <= 8; m++) deep += cl(0, 1, body(c, add(p, l, c->R * .11f * m)) / (c->R * .10f)); // long shadow: what stands between here and the light
-        float L = 1.35f * expf(-deep * .6f) * shade * ss(-.22f, .62f, nl) * mix(.22f, 1, ss(-.15f, .55f, dot(big, l))), am = (.66f + .20f * nn.y + .14f * big.y) * mix(.62f, 1, open) * mix(.70f, 1, hgt) * mix(.55f, 1.15f, ss(.35f, .85f, cr)); if (c->wisp > 0) { L = mix(.22f, .95f, 1 - cl(0, 1, body(c, add(p, (V){0, 1, 0}, z * .12f)) / (z * .16f))); am = .92f; }
-        L += .42f * open * ss(.62f, .08f, -dot(big, d)) * (c->wisp > 0 ? 0 : 1); // each billow is bright where it turns away
-        float rim = powf(sd, 8) * expf(-f / (z * .02f)) * .25f, cc[3] = {.15f * am + .98f * L + rim, .32f * am + .90f * L + rim, .68f * am + .78f * L + rim};
+        float L = 1.35f * expf(-deep * .8f) * shade * ss(-.22f, .62f, nl) * mix(.22f, 1, ss(-.15f, .55f, dot(big, l))), am = (.66f + .20f * nn.y + .14f * big.y) * mix(.62f, 1, open) * mix(.70f, 1, hgt) * mix(.55f, 1.15f, ss(.35f, .85f, cr)); if (c->wisp > 0) { float roof = 0; for (int m = 1; m <= 4; m++) roof += cl(0, 1, field(c, add(p, norm(add(l, (V){0, 1, 0}, .8f)), z * .05f * m), 2, 0) / (z * .07f)); L = .06f + 1.0f * expf(-roof * .75f); am = .80f + .15f * open; }
+        L += .30f * open * ss(.62f, .08f, -dot(big, d)) * (c->wisp > 0 ? 0 : 1); // each billow is bright where it turns away
+        float rim = powf(sd, 8) * expf(-f / (z * .02f)) * .25f, cc[3] = {.17f * am + .98f * L + rim, .33f * am + .90f * L + rim, .74f * am + .78f * L + rim};
         for (int k = 0; k < 3; k++) col[k] += T * a * fminf(1, cc[k]); far += T * a * s; T *= 1 - a; s += step; } }
     if (T < .999f) { float A = 1 - T, hz = 1 - expf(-far / A / 80.f), foot = .9f * ss(.09f, .03f, d.y), q[3] = {.40f, .68f, .93f}; for (int k = 0; k < 3; k++) col[k] = mix(mix(col[k], q[k] * A, hz), sky[k] * A, foot); } // the foot melts into the haze
     for (int k = 0; k < 3; k++) { float v = cl(0, 1, sky[k] * T + col[k]); out[((size_t)j * W + i) * 3 + k] = (unsigned char)(powf(v, 1 / 2.2f) * 255 + .5f); }
