@@ -9,19 +9,19 @@ const under = (p, y0 = -0.08, soft = 0.08) => THREE.MathUtils.smoothstep(-p.y, -
 
 export const BREEDS = {
   golden: {
-    name: 'Golden Retriever', size: 1.0, legH: 0.68, width: 1.0, snout: 0.17, ears: 'flop', tail: 'feather',
+    model: 'golden', name: 'Golden Retriever', size: 1.0, legH: 0.68, width: 1.0, snout: 0.17, ears: 'flop', tail: 'feather',
     coat: '#dca866', second: '#f3dcae', furLen: 0.07, curl: 0.15, shells: 20,
     mark: (p, part) => (part === 'body' ? under(p, -0.12) * 0.8 : part === 'head' ? 0.15 : 0.3),
     gear: { type: 'collar', color: '#b7e34a' },
   },
   redGolden: {
-    name: 'Red Golden', size: 1.02, legH: 0.68, width: 1.0, snout: 0.18, ears: 'flop', tail: 'feather',
+    model: 'golden', name: 'Red Golden', size: 1.02, legH: 0.68, width: 1.0, snout: 0.18, ears: 'flop', tail: 'feather',
     coat: '#cc7c4c', second: '#ecbd8e', furLen: 0.08, curl: 0.2, shells: 20,
     mark: (p, part) => (part === 'body' ? under(p, -0.1) * 0.7 : part === 'tail' || part === 'tailTip' ? 0.45 : 0.2),
     gear: { type: 'harness', color: '#26272b' },
   },
   creamGolden: {
-    name: 'Cream Golden', size: 0.98, legH: 0.66, width: 1.0, snout: 0.16, ears: 'flop', tail: 'feather',
+    model: 'golden', name: 'Cream Golden', size: 0.98, legH: 0.66, width: 1.0, snout: 0.16, ears: 'flop', tail: 'feather',
     coat: '#ecd0a0', second: '#fbf0da', furLen: 0.075, curl: 0.15, shells: 20,
     mark: (p, part) => (part === 'body' ? under(p, -0.1) : part === 'tail' || part === 'tailTip' ? 1 : 0.4),
     gear: { type: 'harness', color: '#d8364a' },
