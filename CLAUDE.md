@@ -10,8 +10,9 @@ of Austin in summer (Ian's paintings in `reference/`). Matching the paintings be
 
 - `src/painterly.js` - the rendering foundation: paint filter, paper grain, glints, riverbed
   caustics, water, dynamic resolution, N8AO. Extend it; never replace it.
+- `src/scenery.js` - sky, leaf-card foliage, grass and wind shared by every level
 - `src/dog.js` - a dog: body, face, poses, swim/shake; built from `sculpt.js` (SDF shapes ->
-  MarchingCubes), `fur.js` (shell fur), `gait.js` (planted paws, 2-bone IK), `breeds.js` (10 breeds)
+  MarchingCubes), `fur.js` (shell fur), `gait.js` (planted paws, 2-bone IK), `breeds.js` (11 breeds)
 - `src/world.js` - shared engine for dog-controlled levels: sky, water, terrain, forest, player,
   buddy AI, treats, fetch
 - `src/levels/*.js` - one file per level; `station.js` + `swimstation.js` are painted stations
@@ -52,6 +53,7 @@ Never call work done without a proof report. Proxies like "it compiles" or a sel
 ## Debug flags and keys
 
 - `?level=swimhole|trail|bluff|creek|river|station|swimstation`; L cycles levels, T/1 swap
+- K, the on-screen button or `?res=4k`: draw at 3840x2160 (remembered; dynamic resolution off)
 - `?scale=0.5` render scale; `?capture` screenshots; `?ao=0`; `?hour=12..17.5` (stations);
   `?gait=old`; F3 FPS, render scale and gait cost
 - `?showroom[=breed][&face][&pose=lie]` dog line-up and close-ups; keys 1-0 swap breed,

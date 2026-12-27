@@ -1,0 +1,30 @@
+commit 3e2b1fb8a9c162caf6460c63dd17b3855d0f3222; canvas size, game started, seconds, console and page errors
+river {"w":3840,"h":2160,"g":true} 119s [
+  '[.WebGL-0x73400391a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels',
+  '[.WebGL-0x73400391a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)'
+]
+creek {"w":3840,"h":2160,"g":true} 139s [
+  '[.WebGL-0x120400379400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels',
+  '[.WebGL-0x120400379400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)'
+]
+trail {"w":3840,"h":2160,"g":true} 145s [
+  '[.WebGL-0x3a4400379a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels',
+  '[.WebGL-0x3a4400379a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)'
+]
+bluff {"w":3840,"h":2160,"g":true} 144s [
+  '[.WebGL-0x3644003c1a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels',
+  '[.WebGL-0x3644003c1a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)'
+]
+station {"w":3840,"h":2160,"g":true} 104s [
+  '[.WebGL-0x2d440036da00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels',
+  '[.WebGL-0x2d440036da00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)'
+]
+swimhole {"w":3840,"h":2160,"g":true} 141s [
+  '[.WebGL-0xe2c003c2600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels',
+  '[.WebGL-0xe2c003c2600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)'
+]
+swimstation {"w":3840,"h":2160,"g":true} 106s [
+  '[.WebGL-0x1c6c003b5a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels',
+  '[.WebGL-0x1c6c003b5a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)'
+]
+finished

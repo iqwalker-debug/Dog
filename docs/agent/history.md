@@ -148,3 +148,9 @@ proof: proofs/genesis-tools.md
 What: genesis.yml runs on pushes to main (tests, build, secret scan; no deploy), and Renovate targets main.
 Lessons: a workflow limited to a pilot branch goes silent when the pilot merges. Update branch filters in the same PR as the merge.
 proof: proofs/genesis-main-branch.md
+
+## 4K look pass • 2026-12-27
+What: every level repainted toward its painting. New `src/scenery.js` (sky, leaf cards, grass, wind), brush strokes that follow edges and stay the right size at 4K, neutral tone mapping, depth-tinted water with one shared light net, smoother dogs, an Aussie (`?showroom=aussie`), buddies kept out of the camera's view.
+Flags: K, the on-screen button or `?res=4k` draw at 3840x2160 and show live fps.
+Lessons: ACES tone mapping greyed the paintings' greens. Effects sized in pixels shrink at 4K, so size them on a 1080-line page. Glint crosses on bright ripples pile up into a grid at 4K unless their sources are thinned. Fur is the largest share of the triangles.
+proof: proofs/look-4k.md
