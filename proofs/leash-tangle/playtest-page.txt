@@ -1,0 +1,7 @@
+a real keys: z 8.3 to -1.6, tangles undefined
+a to the end, no freeze, z -136.1
+b real keys: z 8.3 to -0.7, tangles 1
+b-tune real keys: z 8.3 to -0.7, tangles 1
+a after Start again z 8.3
+b after Start again z 8.3
+b-tune after Start again z 8.3

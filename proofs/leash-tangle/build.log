@@ -11,11 +11,11 @@ dist/index.html                          1.09 kB │ gzip:     0.66 kB
 dist/assets/station-BHp_-BMi.js          0.70 kB │ gzip:     0.53 kB
 dist/assets/swimstation-CWqy6I1G.js      0.72 kB │ gzip:     0.53 kB
 dist/assets/river-D9Svvmn6.js            2.50 kB │ gzip:     1.37 kB
-dist/assets/index-BHtV8EwH.js            2.66 kB │ gzip:     1.24 kB
+dist/assets/index-GiH6Oexr.js            2.66 kB │ gzip:     1.24 kB
 dist/assets/bluff-D6ugENCR.js            3.35 kB │ gzip:     1.75 kB
 dist/assets/creek-lMPH9FJb.js            3.95 kB │ gzip:     2.00 kB
 dist/assets/swimhole-Cyvm2_9R.js        10.97 kB │ gzip:     4.78 kB
-dist/assets/trail-BAEh9tyQ.js           14.24 kB │ gzip:     6.62 kB
+dist/assets/trail-CIOLtVpG.js           14.27 kB │ gzip:     6.63 kB
 dist/assets/world-CF-0GQcT.js           21.09 kB │ gzip:     9.32 kB
 dist/assets/textures-C5WY7RiR.js     4,906.86 kB │ gzip: 3,267.66 kB
 
@@ -23,4 +23,4 @@ dist/assets/textures-C5WY7RiR.js     4,906.86 kB │ gzip: 3,267.66 kB
 - Using dynamic import() to code-split the application
 - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-✓ built in 2.90s
+✓ built in 2.44s

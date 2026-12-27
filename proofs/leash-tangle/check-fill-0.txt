@@ -1,0 +1,19 @@
+PASS  ?tune sliders change the three numbers  ({"limit":1,"fill":0.5,"drain":0.1})
+PASS  clock waits for the first step  (time 0)
+PASS  normal walk (1.4 m/s) never fills the meter  (meter 0)
+FAIL  brisk walk (2.4 m/s) fills the meter  (meter 0.00, "Leashes tangling: slow down")
+FAIL  slowing down drains it  (0.00 to 0.00, "Happy pack")
+FAIL  a full meter tangles the leashes  (tangles 0, "Leashes tangling: slow down")
+FAIL  the pack stands still with W and Shift held  (moved 4.799 m)
+FAIL  dogs stand too  (fastest 2.66 m/s)
+PASS  after 3 s the walk goes on  (moved 3.60 m)
+PASS  the round ends and shows time and tangles  (Trail done in 1:11 with 0 tangles | Walk again (R))
+FAIL  rushing costs more time than managing the meter  (walk 122.5 s/0, rush 71.3 s/0, managed 71.3 s/0)
+PASS  60 steps a second gives the same round  (71.3 s against 71.3 s)
+PASS  Walk again resets the round  ({"meter":0,"stop":0,"tangles":0,"time":0,"over":false,"x":4.322076043276476,"z":8.299135584865962})
+FAIL  a long drag up walks briskly  (meter 0.00)
+FAIL  a shorter drag drains the meter  (0.00 to 0.00)
+PASS  no page errors  (none)
+
+FAIL: 8 check(s) failed
+exit 1

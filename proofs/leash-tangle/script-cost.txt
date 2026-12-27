@@ -1,0 +1,4 @@
+Script time per frame in ms, drawing off, 8 alternating runs of 300 frames (normal walk)
+old: 0.80 0.74 0.78 0.64 0.97 0.70 0.66 0.80 median 0.78 
+new: 0.75 0.99 0.78 0.79 0.71 1.19 1.14 0.77 median 0.79 
+change 0.8%

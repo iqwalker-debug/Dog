@@ -9,7 +9,7 @@ import { addDetail, TEX } from '../textures.js';
 const canvas = document.getElementById('game');
 const hud = document.getElementById('hud');
 const help = document.getElementById('help');
-help.textContent = 'W/S walk · A/D drift · Shift brisk · V camera · Space call dogs · R new walk · L next level · 1 swimming hole';
+help.textContent = 'W/S or drag up to walk · A/D drift · Shift or a long drag brisk · V camera · Space call dogs · R new walk · L next level · 1 swimming hole';
 const R = createPainterlyRenderer(canvas);
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog('#d8e6c8', 25, 95);
