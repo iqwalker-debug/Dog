@@ -16,7 +16,7 @@ function groundH(x, z) {
 }
 
 runLevel({
-  id: 'river', name: 'Golden River', seed: 82,
+  id: 'river', name: 'Golden River', seed: 82, feel: true,
   fog: ['#cfe3ea', 50, 220], groundTint: '#a39556',
   groundH, waterY: 0, waterOpts: { w: 400, d: 400, color: '#2a9c8c', clear: 0.14 },
   bounds: { x0: -26, x1: 25, z0: -70, z1: 40 },
