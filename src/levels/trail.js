@@ -6,8 +6,10 @@ import { createDog } from '../dog.js';
 import { updateTrees } from '../trees.js';
 import { addDetail, TEX } from '../textures.js';
 import { makeSky, makeGrass, leafTexture } from '../scenery.js';
-import { CINEMA, SUN } from '../cinema.js';
-import { makeForest, scatter, seeded } from '../world.js';
+import { CINEMA, SUMMER, SUN } from '../cinema.js';
+import { makeForest, scatter, seeded, upright } from '../world.js';
+import { mixedTreeline, plantMeadow } from '../flora.js';
+import { makeAir } from '../air.js';
 
 const canvas = document.getElementById('game');
 const hud = document.getElementById('hud');
@@ -15,7 +17,7 @@ const help = document.getElementById('help');
 help.textContent = 'W/S walk · A/D drift · Shift brisk · V camera · Space call dogs · L next level · 1 swimming hole';
 const R = createPainterlyRenderer(canvas);
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog('#c3d58c', 16, 95);
+scene.fog = SUMMER ? new THREE.Fog('#8cc0f2', 30, 330) : new THREE.Fog('#c3d58c', 16, 95);
 const camera = new THREE.PerspectiveCamera(CINEMA ? 58 : 70, innerWidth / innerHeight, 0.05, 300);
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
 
@@ -23,15 +25,16 @@ addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; cam
 const rnd = seeded(7);
 const pick = (a) => a[(rnd() * a.length) | 0];
 
-const TO_SUN = CINEMA ? [-10, 17, -24] : [-8, 34, 6];
+const TO_SUN = SUMMER ? SUN.offset : CINEMA ? [-10, 17, -24] : [-8, 34, 6];
 // ---------- light: shadows follow the walker so the canopy dapples the path ----------
-scene.add(new THREE.HemisphereLight('#e2e2ea', '#c8c08a', 2.1));
+scene.add(SUMMER ? new THREE.HemisphereLight('#a6c3ff', '#a8b090', 2.2) : new THREE.HemisphereLight('#e2e2ea', '#c8c08a', 2.1));
 const sun = new THREE.DirectionalLight('#ffe6b8', 4.2);
 if (CINEMA) { sun.color.set(SUN.color); R.painterly.toSun = TO_SUN; R.painterly.uniforms.mistY.value = -50; }
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 90 });
 sun.shadow.bias = -0.0008;
+if (SUMMER) { sun.intensity = SUN.power; sun.shadow.camera.far = 110; sun.shadow.normalBias = 0.04; }
 scene.add(sun, sun.target);
 
 makeSky(scene, { radius: 280, cover: 0.5 });
@@ -53,8 +56,7 @@ const groundH = (x, z, d = pathDist(x, z)) => baseH(x, z) + THREE.MathUtils.smoo
 const ground = new THREE.PlaneGeometry(90, 180, 180, 360).rotateX(-Math.PI / 2).translate(0, 0, -68);
 {
   const P = ground.attributes.position, col = [];
-  const dirt = new THREE.Color('#b89f92'), dirtLight = new THREE.Color('#dac4b0'), litter = new THREE.Color('#b0896c'),
-    moss = new THREE.Color('#93a04c'), under = new THREE.Color('#6f8a3c');
+  const [dirt, dirtLight, litter, moss, under] = (SUMMER ? ['#dcc49a', '#f3e2bd', '#b9b36c', '#7dba3c', '#4f9434'] : ['#b89f92', '#dac4b0', '#b0896c', '#93a04c', '#6f8a3c']).map((c) => new THREE.Color(c));
   for (let i = 0; i < P.count; i++) {
     const x = P.getX(i), z = P.getZ(i), d = pathDist(x, z);
     P.setY(i, groundH(x, z, d));
@@ -72,7 +74,7 @@ groundMesh.receiveShadow = true;
 scene.add(groundMesh);
 
 // helper: place along path at arc length s with lateral offset
-const tmpT = new THREE.Vector3();
+const tmpT = new THREE.Vector3(), E = new THREE.Euler();
 function onPath(s, lateral = 0, out = new THREE.Vector3()) {
   const u = THREE.MathUtils.clamp(s / PATH_LEN, 0, 1);
   path.getPointAt(u, out); path.getTangentAt(u, tmpT);
@@ -81,12 +83,37 @@ function onPath(s, lateral = 0, out = new THREE.Vector3()) {
   return out;
 }
 
+const cols = (...a) => a.map((c) => new THREE.Color(c)), midLeaf = cols('#93b45a', '#aec262', '#83a65a', '#c3cc66'), lowLeaf = cols('#7ba372', '#8fb07c', '#6b9870', '#a8bb7c');
+/** Summer trail: an open way through tall trees, so the sky and its cloud show; flowers and grass crowd both edges. */
+function summerWood() {
+  const forest = makeForest(scene, rnd, 900), green = cols('#7cb63e', '#5a9c3e', '#93c44a', '#4f9440'), at = (s, d) => onPath(s, d);
+  for (let s = -4; s < PATH_LEN; s += 7.5 + rnd() * 3) for (const side of [-1, 1]) {
+    const tree = forest.tree(at(s, side * (7.5 + rnd() * 4)), 6.5 + rnd() * 3);
+    path.getTangentAt(THREE.MathUtils.clamp(s / PATH_LEN, 0, 1), tmpT); tree.rotateOnWorldAxis(tmpT, -side * (0.04 + rnd() * 0.06));
+  }
+  for (let s = 0; s < PATH_LEN; s += 1.6) for (const side of [-1, 1]) { // low hedge behind the flowers
+    const d = rnd(), p = at(s + rnd(), side * (5.6 + d * 5)); forest.blob(p.x, p.y + 0.3 + rnd() * d * 1.6, p.z, 0.7 + d * 0.9, pick(green));
+  }
+  const line = { r: rnd, cols: ['#7cb63e', '#5a9c3e', '#93c44a', '#3f8546', '#68a840'] };
+  for (let s = 0; s < PATH_LEN - 1; s += 24) for (const side of [-1, 1]) mixedTreeline(scene, at(s, side * 17), at(Math.min(s + 24, PATH_LEN), side * 17), { ...line, n: 8, h: [8, 13], depth: 6 });
+  mixedTreeline(scene, new THREE.Vector3(-30, 4, -172), new THREE.Vector3(30, 4, -172), { ...line, n: 24, h: [6, 9], depth: 6 });
+  const mid = (z) => { let b = samples[0]; for (const p of samples) if (Math.abs(p.z - z) < Math.abs(b.z - z)) b = p; return b.x; };
+  plantMeadow(scene, {
+    z0: -150, z1: 12, ground: (x, z) => groundH(x, z), r: rnd, counts: { grass: 420, daisy: 110, spray: 70, hibiscus: 4, sunflower: 4, broad: 10, fern: 14 },
+    where: (kind, z, r) => {
+      const d = 1.75 + r() ** 1.6 * 4.6, x = mid(z) + (r() < 0.5 ? -d : d), clear = pathDist(x, z);
+      if (clear < 1.6 || (kind !== 'grass' && kind !== 'fern' && Math.sin(x * 0.55 + z * 0.33) + Math.sin(z * 0.71 - x * 0.2) < -0.5) || ((kind === 'sunflower' || kind === 'hibiscus') && clear < 2.6)) return null;
+      return { x, z, s: (0.7 + r() * 0.5) * (kind === 'daisy' || kind === 'spray' ? 1.25 : 1) };
+    },
+  });
+}
+
 // ---------- oak tunnel: real trees, leaf clumps overhead, layered understory, far trees closing the horizon ----------
+if (SUMMER) summerWood(); else {
 const canopy = makeForest(scene, rnd, 1200); // overhead clumps: lit from below, their shade comes from the dapple cards
 canopy.mesh.castShadow = canopy.mesh.receiveShadow = false;
 const forest = makeForest(scene, rnd, 3600);
-const cols = (...a) => a.map((c) => new THREE.Color(c));
-const sunLeaf = cols('#d3dc62', '#bccf5c', '#e6e070', '#a5c45c').map((c) => c.multiplyScalar(1.7)), midLeaf = cols('#93b45a', '#aec262', '#83a65a', '#c3cc66'), lowLeaf = cols('#7ba372', '#8fb07c', '#6b9870', '#a8bb7c');
+const sunLeaf = cols('#d3dc62', '#bccf5c', '#e6e070', '#a5c45c').map((c) => c.multiplyScalar(1.7));
 const lit = new Set(); // leaf and bark materials are shared between trees: brighten each once
 for (let s = 0; s < PATH_LEN; s += 5 + rnd() * 2) for (const side of [-1, 1]) {
   const tree = forest.tree(onPath(s, side * (5 + rnd() * 4.5)), 6.5 + rnd() * 2.5, null, 0, 0.12);
@@ -112,7 +139,7 @@ forest.treeline(new THREE.Vector3(-22, 5, -156), new THREE.Vector3(22, 5, -156),
 
 // bent oak limbs that arch over the trail; local +x points away from the path
 const limb = new THREE.CatmullRomCurve3([[0, -0.4, 0], [0.35, 1.6, 0.2], [0.1, 3.4, -0.2], [-1.1, 5, 0.1], [-3, 6.1, -0.2], [-5.4, 6.5, 0.5]].map((p) => new THREE.Vector3(...p)));
-const limbGeo = new THREE.TubeGeometry(limb, 18, 0.16, 7), E = new THREE.Euler();
+const limbGeo = new THREE.TubeGeometry(limb, 18, 0.16, 7);
 {
   const P = limbGeo.attributes.position, v = new THREE.Vector3(), c = new THREE.Vector3();
   for (let i = 0; i < P.count; i++) { const k = ((i / 8) | 0) / 18; limb.getPointAt(k, c); v.fromBufferAttribute(P, i).sub(c).multiplyScalar(1.15 - k + 0.1 * Math.sin(i * 1.7)).add(c); P.setXYZ(i, v.x, v.y, v.z); }
@@ -122,16 +149,17 @@ scatter(scene, limbGeo, addDetail(new THREE.MeshStandardMaterial({ roughness: 1 
   const side = i % 2 ? 1 : -1, s = (i + rnd()) / 56 * PATH_LEN, p = onPath(s, side * (2.7 + rnd() * 1.6)); // onPath leaves the tangent in tmpT
   return { p, s: new THREE.Vector3(0.8 + rnd() * 0.35, 0.8 + rnd() * 0.35, 0.8 + rnd() * 0.4), c: pick(barkCols), rot: E.set(0, Math.atan2(-tmpT.x * side, -tmpT.z * side) + (rnd() - 0.5) * 0.9, 0) };
 }, { cast: true });
+}
 
 // sun dapple: unseen leaf sprays that only cast shadows, so the light on the path has big bright gaps
-scatter(scene, new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: leafTexture(), alphaTest: 0.45, colorWrite: false, depthWrite: false, side: THREE.DoubleSide }), 2600, () => {
+scatter(scene, new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: leafTexture(), alphaTest: 0.45, colorWrite: false, depthWrite: false, side: THREE.DoubleSide }), SUMMER ? 900 : 2600, () => {
   const p = onPath(rnd() * PATH_LEN, (rnd() - 0.5) * 20);
   return { p: p.setY(p.y + 8 + rnd() * 2), s: 0.9 + rnd() * 1.3 };
 }, { cast: true, receive: false });
 
 // ---------- grass, limestone rocks, leaf litter, wildflowers ----------
 const edge = (min, w) => onPath(rnd() * PATH_LEN, (rnd() < 0.5 ? -1 : 1) * (min + rnd() * w));
-makeGrass(scene, 3200, () => { const h = 0.1 + rnd() * rnd() * 0.5; return { p: edge(1.9, 2.6), h, w: h * 1.6, c: pick(rnd() < 0.4 ? midLeaf : lowLeaf) }; });
+if (!SUMMER) makeGrass(scene, 3200, () => { const h = 0.1 + rnd() * rnd() * 0.5; return { p: edge(1.9, 2.6), h, w: h * 1.6, c: pick(rnd() < 0.4 ? midLeaf : lowLeaf) }; });
 const rockGeo = new THREE.IcosahedronGeometry(1, 1); // a ball chopped by random planes: flat limestone faces
 {
   const P = rockGeo.attributes.position, v = new THREE.Vector3();
@@ -140,7 +168,7 @@ const rockGeo = new THREE.IcosahedronGeometry(1, 1); // a ball chopped by random
   rockGeo.computeVertexNormals();
 }
 const rockCols = cols('#d8d2c4', '#c4c0b6', '#e2dac8', '#b7b6b0').map((c) => c.multiplyScalar(0.88));
-scatter(scene, rockGeo, addDetail(new THREE.MeshStandardMaterial({ roughness: 0.95 }), TEX.boulder, { scale: 0.5, strength: 0.6 }), 300, (i) => {
+scatter(scene, rockGeo, addDetail(new THREE.MeshStandardMaterial({ roughness: 0.95 }), TEX.boulder, { scale: 0.5, strength: 0.6 }), SUMMER ? 170 : 300, (i) => {
   const r = i < 60 ? 0.05 + rnd() * 0.08 : 0.14 + rnd() * rnd() * 0.6, p = i < 60 ? edge(0.3, 1) : edge(1.5 + r * 0.6, 1.8); // only small stones on the path itself
   return { p: p.setY(p.y + r * 0.2), s: new THREE.Vector3(r * 1.5, r * 0.95, r * 1.2), c: pick(rockCols), rot: E.set(rnd() * 0.5, rnd() * 6, rnd() * 0.5) };
 }, { cast: true });
@@ -150,11 +178,12 @@ const star = (r, n, k, tilt) => {
   for (let i = 2; i < P.count; i += 2) P.setXY(i, P.getX(i) * k, P.getY(i) * k);
   return g.rotateX(tilt);
 };
-const litterCols = cols('#c39a78', '#a67c62', '#d9b684', '#b98a6a', '#e6cda6', '#c47a44');
-scatter(scene, star(0.05, 5, 0.62, -Math.PI / 2), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 1 }), 10000, () => {
+const litterCols = SUMMER ? cols('#ffffff', '#ffd7e6', '#f4e7a0', '#8fbf4a') : cols('#c39a78', '#a67c62', '#d9b684', '#b98a6a', '#e6cda6', '#c47a44');
+scatter(scene, star(0.05, 5, 0.62, -Math.PI / 2), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 1 }), SUMMER ? 900 : 10000, () => {
   const p = onPath(rnd() * PATH_LEN, (rnd() + rnd() - 1) * 4);
   return { p: p.setY(p.y + 0.04), s: new THREE.Vector3(1.5, 1, 0.8).multiplyScalar(0.6 + rnd() * 0.9), c: pick(litterCols), rot: E.set((rnd() - 0.5) * 0.5, rnd() * 6, (rnd() - 0.5) * 0.5) };
 });
+if (!SUMMER) {
 const flowers = [];
 while (flowers.length < 700) { // small clusters, one color each
   const c = edge(1.8, 1.4), yellow = rnd() < 0.75;
@@ -164,6 +193,7 @@ scatter(scene, new THREE.CylinderGeometry(0.005, 0.007, 1, 3).translate(0, -0.5,
 scatter(scene, star(0.055, 6, 0.45, -Math.PI / 3), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, emissive: '#6a5200', roughness: 0.7 }), flowers.length,
   (i) => ({ p: flowers[i].p, s: flowers[i].yellow ? 1 : 0.7, c: new THREE.Color(flowers[i].yellow ? '#f6cc22' : '#f4f1e6'), rot: E.set(0, rnd() - 0.5, 0) }));
 scatter(scene, new THREE.SphereGeometry(0.016, 5, 3), new THREE.MeshStandardMaterial({ color: '#c98a1c' }), flowers.length, (i) => ({ p: flowers[i].p }));
+}
 
 // ---------- people ----------
 function makePerson({ shirt = '#f2f0ea', bottoms = '#d9caa6', skin = '#d7a27c', hair = '#3b2a1e', long = false } = {}) {
@@ -268,6 +298,8 @@ addEventListener('pointerup', () => (drag = null));
 
 // ---------- loop ----------
 R.setup(scene, camera);
+if (SUMMER && R.painterly.ao) R.painterly.ao.configuration.color.set('#1c2560');
+const air = SUMMER ? makeAir(scene) : null;
 const clock = new THREE.Clock();
 let s = 6, lateral = 0, speed = 0, t = 0;
 const wp = new THREE.Vector3(), tan = new THREE.Vector3(), hand = new THREE.Vector3(), collar = new THREE.Vector3(), tgt = new THREE.Vector3(), look = new THREE.Vector3();
@@ -309,7 +341,10 @@ function tick() {
     bob += dt * Math.abs(speed) * 2.4; const bobK = Math.min(1, Math.abs(speed) / 1.5);
     camera.position.copy(wp).addScaledVector(tan, -0.05).setY(wp.y + 1.62 + Math.abs(Math.sin(bob)) * 0.03 * bobK)
       .add(tmpT.set(-tan.z, 0, tan.x).multiplyScalar(Math.sin(bob * 0.5) * 0.02 * bobK));
-    look.copy(wp).addScaledVector(tan, 7).setY(groundH(wp.x + tan.x * 7, wp.z + tan.z * 7) + 0.25);
+    look.copy(wp).addScaledVector(tan, 7).setY(groundH(wp.x + tan.x * 7, wp.z + tan.z * 7) + (SUMMER ? 0.75 : 0.25));
+    const up = upright(); // a phone held upright: step back and up, so the dogs do not hide the path
+    camera.position.addScaledVector(tan, -1.3 * up); camera.position.y += 0.8 * up;
+    camera.fov = (CINEMA ? 58 : 70) + (CINEMA ? 16 : 6) * up; camera.updateProjectionMatrix();
   }
   camera.lookAt(look);
   walker.group.visible = thirdPerson;
@@ -356,7 +391,7 @@ function tick() {
   sun.position.copy(wp).add(tgt.set(...TO_SUN));
   sun.target.position.copy(wp);
 
-  updateTrees(t);
+  updateTrees(t); if (air) air(t, camera, wp);
   R.render(dt);
   if (hud.style.display === 'block') hud.textContent = `${(1 / dt).toFixed(0)} fps · ${s.toFixed(0)}/${PATH_LEN.toFixed(0)} m`;
   requestAnimationFrame(tick);

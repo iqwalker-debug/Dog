@@ -3,15 +3,18 @@
 
 # Dog
 
-A 3D dog-adventure game in Three.js set in Austin in summer. Ian chose a golden cinematic look on
-2026-12-27 (low sun, light shafts, mist, glowing water); the hand-painted watercolor after the paintings
-in `reference/` stays behind `?look=paint`. Picture quality beats adding features.
+A 3D dog-adventure game in Three.js set in Austin in summer. The look is a bright anime summer, set by Ian on
+2026-12-27; the bar is Ian's 10 screenshots, described in `docs/agent/brief.md`. The golden cinematic look and the
+watercolor after the paintings in `reference/` stay behind flags. Picture quality beats adding features.
 
 ## Architecture
 
 - `src/painterly.js` - the rendering foundation: paint filter, paper grain, glints, riverbed
   caustics, water, dynamic resolution, N8AO. Extend it; never replace it.
-- `src/cinema.js` - the default golden look: sun, lens, glow, shafts, mist, grade. `CINEMA` is false with `?look=paint`
+- `src/cinema.js` - the final picture: sun, lens, glow, grade. `SUMMER` (anime summer) is the default; `?look=golden` and
+  `?look=paint` are the older looks
+- `src/upscale.js` - draws small and sharpens up to the canvas; `painterly.js` changes the drawn size to hold 60 fps
+- `src/flora.js`, `src/air.js`, `src/mirror.js` - summer flowers and grass, petals and butterflies, water mirror
 - `src/scenery.js` - sky, leaf-card foliage, grass and wind shared by every level
 - `src/dog.js` - a dog: body, face, poses, swim/shake; built from `sculpt.js` (SDF shapes ->
   MarchingCubes), `fur.js` (shell fur), `gait.js` (planted paws, 2-bone IK), `breeds.js` (11 breeds)
@@ -56,8 +59,8 @@ Never call work done without a proof report. Proxies like "it compiles" or a sel
 ## Debug flags and keys
 
 - `?level=swimhole|trail|bluff|creek|river|station|swimstation`; L cycles levels, T/1 swap
-- K, the on-screen button or `?res=4k`: draw at 3840x2160 (remembered; dynamic resolution off)
-- `?look=paint` watercolor look; `?scale=0.5` render scale; `?capture` screenshots; `?ao=0`; `?hour=12..17.5` (stations);
+- K, the on-screen button or `?res=4k`: a 3840x2160 canvas (remembered; the drawn size still follows the frame rate)
+- `?look=golden`, `?look=paint` older looks; `?scale=0.5` render scale; `?capture` screenshots; `?ao=0`; `?hour=12..17.5` (stations);
   `?gait=old`; F3 FPS, render scale and gait cost
 - `?showroom[=breed][&face][&pose=lie]` dog line-up and close-ups; keys 1-0 swap breed,
   C cycles poses, V switches POV on the trail, F starts fetch

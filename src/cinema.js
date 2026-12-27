@@ -1,10 +1,10 @@
-// Golden cinematic look (the default): low golden back light, sun shafts, glow, rim light, mist and a soft distance.
+// The final picture pass. Default: bright midday anime summer (SUMMER). ?look=golden: low golden back light, shafts, mist.
 // ?look=paint brings back the watercolor (painterly.js PainterlyShader). Every size is set on a 1080-line page.
 import * as THREE from 'three';
 import { Pass, FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 
 export const CINEMA = typeof location !== 'undefined' && new URLSearchParams(location.search).get('look') !== 'paint';
-export const SUMMER = CINEMA && new URLSearchParams(location.search).get('look') === 'summer'; // bright midday anime summer, on trial
+export const SUMMER = CINEMA && new URLSearchParams(location.search).get('look') !== 'golden'; // bright midday anime summer: the look of the game (Ian, 27 Dec 2026)
 export const LENS = 50; // degrees tall: a longer lens than the watercolor's 70, so the dogs fill more of the frame
 export const SUN = SUMMER ? { offset: [12.17, 32.68, -48.82], color: '#fff4e2', power: 4.1 } // 60 m out at azimuth 14, elevation 33 degrees
   : { offset: [-15, 15, -30], color: '#ffc98a', power: 3.6 }; // offset = toward the sun, ahead and left of the start view

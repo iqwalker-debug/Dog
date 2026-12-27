@@ -1,14 +1,26 @@
 # Brief
 
-The original design brief and art direction, moved out of CLAUDE.md on 2026-12-11 unchanged.
+The design brief and art direction, moved out of CLAUDE.md on 2026-12-11. The look was changed by Ian on 2026-12-27.
 Read it before any visual, level or dog work.
 
 Build a 3D dog-adventure game in Three.js (Vite + TypeScript) whose every frame
-looks like a hand-painted watercolor/gouache illustration of Austin, TX in summer.
+looks like a frame of an anime summer film set in Austin, TX (it began as a watercolor; see the looks below).
 Use /src/painterly.js as the rendering foundation (post pass, riverbed caustics,
 water material, dynamic-res renderer). Do not replace it; extend it.
 
-DEFAULT LOOK SINCE 2026-12-27: GOLDEN CINEMATIC (Ian picked it over ink and anime trials)
+THE LOOK OF THE GAME SINCE 2026-12-27: ANIME SUMMER (Ian: "That anime summer and all the reference photos is how the
+game needs to look"; "The reference photos here are the bar nothing else is acceptable")
+- The bar is Ian's 10 screenshots of an anime summer account. They are someone else's work: compare with them, never copy
+  them into the repo or use them as textures. They are not `reference/` (that is the older watercolor set).
+- Sky: cobalt overhead to azure at the horizon, one giant bright cumulus with blue-gray undersides, small torn clouds, birds.
+- Light: high midday sun with a small star flare. Shade is blue-violet and stays readable, never black.
+- Water: still and clear, mirrors clouds and dogs, thin ripple rings, turquoise where it is shallow.
+- Plants: the foreground is full of flowers, grass and leaves at natural sizes; greens run from warm olive to fresh lime, not neon.
+- Finish: fine drawn detail everywhere, soft shading on the characters, distance fades to pale blue. No plastic shine, no heavy bloom.
+- Judge ordinary play frames, on a desktop and on a phone held upright, not only a chosen best view.
+- Frame rate comes first when the two collide: 60 fps, or a steady 30 on weak devices.
+
+OLDER LOOK: GOLDEN CINEMATIC (`?look=golden`)
 - Light: low sun ahead and to the left (#ffc98a), light shafts, warm rim light, cool shade.
 - Air: low mist over water, soft far distance, gentle glow. Clear water with a glitter path and foam behind moving dogs.
 - Surfaces: stone relief from the photo detail, dark and shiny at the waterline.
@@ -16,7 +28,7 @@ DEFAULT LOOK SINCE 2026-12-27: GOLDEN CINEMATIC (Ian picked it over ink and anim
 - No storm, night or ocean unless Ian asks. The watercolor rules below apply to `?look=paint`;
   dogs, levels, gear and performance targets apply to both looks.
 
-ART DIRECTION FOR THE WATERCOLOR LOOK (`?look=paint`)
+OLDER LOOK: WATERCOLOR (`?look=paint`)
 - Look: Studio-Ghibli-adjacent painted realism. Saturated summer palette:
   turquoise/jade water, golden limestone, yellow-green live oaks, cerulean sky
   with cotton clouds. Paper grain and visible brush strokes on everything.

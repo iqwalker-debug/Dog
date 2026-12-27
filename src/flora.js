@@ -1,4 +1,4 @@
-// Summer planting (?look=summer): flowers, grass, broad leaves and ferns as real curved geometry near the camera,
+// Summer planting (the default look): flowers, grass, broad leaves and ferns as real curved geometry near the camera,
 // painted cards far away, and mixed tree lines. Every plant is a list of ribbons (petal, leaf or blade) with a color
 // at the root and at the tip; everything is instanced and split along the bank into chunks that switch at LOD_FAR.
 import * as THREE from 'three';
