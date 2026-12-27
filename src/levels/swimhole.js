@@ -6,6 +6,8 @@ import { createDog } from '../dog.js';
 import { BREED_ORDER } from '../breeds.js';
 import { updateTrees } from '../trees.js';
 import { makeSky, makeGrass } from '../scenery.js';
+import { CINEMA, LENS } from '../cinema.js';
+import { WET } from '../textures.js';
 import { addDetail, TEX, terrain, scatter, makeForest, makeWater, seeded } from '../world.js';
 
 const canvas = document.getElementById('game');
@@ -14,13 +16,16 @@ const R = createPainterlyRenderer(canvas);
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog('#c4dce4', 60, 240);
 
-const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
+const camera = new THREE.PerspectiveCamera(CINEMA ? LENS : 70, innerWidth / innerHeight, 0.1, 400);
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
 
 // ---------- Light ----------
 scene.add(new THREE.HemisphereLight('#cfe8ff', '#7a7a45', 0.95));
 const sun = new THREE.DirectionalLight('#fff1d0', 3);
 sun.position.set(-32, 52, 32);
+const GLOW = [-34, 15, -18]; // golden look: shafts and glitter come from ahead and left; the light itself grazes the wall so the graffiti stays lit
+if (CINEMA) { sun.color.set('#ffdcae'); sun.intensity = 3; sun.position.set(-54, 32, 20); R.painterly.toSun = GLOW; }
+WET.value = 0;
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -50, right: 50, top: 50, bottom: -50, far: 160 });
@@ -72,7 +77,7 @@ const rockMat = addDetail(makeRiverbedMaterial(C('#c4841a')), TEX.boulder, { sca
 }
 
 // ---------- Water ----------
-const water = makeWater(scene, { w: 124, d: 100, cz: -4, ground: groundHeight, color: '#0a6b42', deep: '#043c40', clear: 0.46, trees: '#2f6420' });
+const water = makeWater(scene, { w: 124, d: 100, cz: -4, ground: groundHeight, color: '#0a6b42', deep: '#043c40', clear: 0.46, trees: '#2f6420', toSun: GLOW });
 water.mesh.name = 'water';
 
 // ---------- Graffiti wall, walkway, rail, dam ----------
@@ -255,7 +260,7 @@ const WATERLINE = -0.35; // ground below this = swimming
 
 function tick() {
   const dt = Math.min(clock.getDelta(), 0.05); t += dt;
-  water.uniforms.uTime.value = t;
+  water.uniforms.uTime.value = t; water.follow([dog, ...buddies], dt);
   bedMat.userData.uniforms.uTime.value = t;
   rockMat.userData.uniforms.uTime.value = t;
 

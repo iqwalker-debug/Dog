@@ -6,7 +6,8 @@ import { createDog } from './dog.js';
 import { gaitFrameMs, OLD_GAIT } from './gait.js';
 import { BREED_ORDER } from './breeds.js';
 import { placeTree, updateTrees } from './trees.js';
-import { addDetail, TEX } from './textures.js';
+import { addDetail, TEX, WET } from './textures.js';
+import { CINEMA, LENS, SUN } from './cinema.js';
 import { makeSky, makeLeafPool, makeGrass } from './scenery.js';
 export { addDetail, TEX, placeTree };
 
@@ -88,7 +89,7 @@ export function makeForest(scene, rnd, max = 5000) {
  * gold shallows -> jade -> deep teal and fades out at the shore, as in the paintings.
  * area {x0,x1,z0,z1} = where the bed is sampled; outside it the edge value repeats.
  */
-export function makeWater(scene, { w, d, cx = 0, cz = 0, y = 0, color = '#138a80', clear = 0.38, opacity = 0.5, ground = null, area = null, deep = '#0b4f58', maxDepth = 2.2, trees = '#5f8a34' }) {
+export function makeWater(scene, { w, d, cx = 0, cz = 0, y = 0, color = '#138a80', clear = 0.38, opacity = 0.5, ground = null, area = null, deep = '#0b4f58', maxDepth = 2.2, trees = '#5f8a34', toSun = SUN.offset }) {
   const N = 256, A = area || { x0: cx - w / 2, x1: cx + w / 2, z0: cz - d / 2, z1: cz + d / 2 };
   const data = new Uint8Array(N * N * 4).fill(128);
   if (ground) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
@@ -96,7 +97,7 @@ export function makeWater(scene, { w, d, cx = 0, cz = 0, y = 0, color = '#138a80
     data[(j * N + i) * 4] = THREE.MathUtils.clamp(dep / maxDepth, 0, 1) * 255;
   }
   const depthTex = new THREE.DataTexture(data, N, N); depthTex.magFilter = depthTex.minFilter = THREE.LinearFilter; depthTex.needsUpdate = true;
-  const uniforms = { uTime: { value: 0 }, uDepth: { value: depthTex }, uArea: { value: new THREE.Vector4(A.x0, A.z0, A.x1 - A.x0, A.z1 - A.z0) }, uDeep: { value: new THREE.Color(deep) }, uTrees: { value: new THREE.Color(trees) } };
+  const uniforms = { uTime: { value: 0 }, uDepth: { value: depthTex }, uArea: { value: new THREE.Vector4(A.x0, A.z0, A.x1 - A.x0, A.z1 - A.z0) }, uDeep: { value: new THREE.Color(deep) }, uTrees: { value: new THREE.Color(trees) }, uToSun: { value: new THREE.Vector3(...toSun) }, uDogs: { value: Array.from({ length: 4 }, () => new THREE.Vector3(1e4, 0, 1e4)) }, uWake: { value: Array.from({ length: 4 }, () => new THREE.Vector2()) } };
   const mat = new THREE.MeshStandardMaterial({ color, transparent: true, opacity, roughness: 0.12, depthWrite: false });
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
@@ -105,7 +106,7 @@ export function makeWater(scene, { w, d, cx = 0, cz = 0, y = 0, color = '#138a80
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvW = (modelMatrix*vec4(transformed,1.)).xyz;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform float uTime; uniform sampler2D uDepth; uniform vec4 uArea; uniform vec3 uDeep, uTrees; varying vec3 vW;
+        uniform float uTime; uniform sampler2D uDepth; uniform vec4 uArea; uniform vec3 uDeep, uTrees, uToSun, uDogs[4]; uniform vec2 uWake[4]; varying vec3 vW;
         float w_h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
         float w_n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
           return mix(mix(w_h(i),w_h(i+vec2(1,0)),f.x),mix(w_h(i+vec2(0,1)),w_h(i+vec2(1,1)),f.x),f.y); }
@@ -130,31 +131,49 @@ export function makeWater(scene, { w, d, cx = 0, cz = 0, y = 0, color = '#138a80
         float fres = 0.03 + 0.97*pow(1.0 - clamp(dot(V, wN), 0., 1.), 4.0);
         vec3 body = mix(diffuse, uDeep, smoothstep(0.30, 0.85, dep)) * (0.45 + 1.1*w0);
         float see = ${ground ? `mix(${clear.toFixed(2)}*0.4, ${clear.toFixed(2)}+0.62, smoothstep(0.12, 0.75, dep))` : clear.toFixed(2)};
+        // a wading dog's legs are just under the surface, so little water color lies over them
+        for (int i = 0; i < 4; i++) see *= mix(0.25, 1.0, smoothstep(0.75, 1.35, distance(vW.xz, uDogs[i].xz)));
         // reflection: sky, or trees where the mirrored ray meets a bank; the ripples break it into strokes
         vec3 Rf = reflect(-V, wN); float ry = abs(Rf.y);
         ${ground ? `vec2 Rd = normalize(Rf.xz); float slope = ry/length(Rf.xz), band = smoothstep(0.10, 0.05, slope), rs = 4.0;
         for (int i = 0; i < 5; i++) { band = max(band, smoothstep(0.012, 0.0, w_dep(vW.xz + Rd*rs)) * smoothstep(11.0, 7.0, slope*rs)); rs *= 2.1; }`
     : 'float band = smoothstep(0.42, 0.16, ry + (w_n(vec2(atan(Rf.x,Rf.z)*14., 1.))-0.5)*0.22);'}
         float tone = w_n(vec2(atan(Rf.x,Rf.z)*16., ry*3.)); // upright light and dark trunks of color
-        vec3 refl = mix(mix(vec3(0.42,0.68,0.88), vec3(0.08,0.32,0.70), smoothstep(0.05,0.7,ry)), uTrees*(0.18+0.75*tone*tone+0.25*w0), band*0.92);
-        outgoingLight = mix(body, refl, clamp(fres*1.15, 0., 0.85));
+        vec3 refl = mix(mix(${CINEMA ? 'vec3(1.0,0.66,0.38), vec3(0.16,0.32,0.60)' : 'vec3(0.42,0.68,0.88), vec3(0.08,0.32,0.70)'}, smoothstep(0.05,0.7,ry)), uTrees*(0.18+0.75*tone*tone+0.25*w0), band*0.92);
+        fres *= ${CINEMA ? 'smoothstep(1.5, 9.0, wDist)' : '1.0'};
+        outgoingLight = mix(body, refl, clamp(fres*${CINEMA ? '1.7' : '1.15'}, 0., 0.85));
+        ${CINEMA ? `outgoingLight += vec3(1.0,0.72,0.40)*pow(max(dot(Rf, normalize(uToSun)), 0.), 42.)*2.6; // glitter path under the low sun` : ''}
         // thin pale strokes on the crests nearby
         float crest = smoothstep(0.66, 0.80, w0) * smoothstep(60., 5., wDist);
         outgoingLight += vec3(0.42,0.62,0.66)*crest*0.16;
+        float foam = 0.0;
+        ${CINEMA ? `for (int i = 0; i < 4; i++) { // a moving dog trails foam: two arms opening behind the shoulders and a churned middle
+          float sp = length(uWake[i]); if (sp < 0.15) continue;
+          vec2 fw = uWake[i]/sp, rel = vW.xz - uDogs[i].xz; float back = 0.35 - dot(rel, fw), side = abs(rel.x*fw.y - rel.y*fw.x);
+          float arm = smoothstep(0.10 + back*0.05, 0.0, abs(side - 0.22 - back*0.30)), churn = smoothstep(0.30 + back*0.08, 0.0, side)*0.8*smoothstep(0.5, 1.2, back);
+          foam = max(foam, max(arm, churn) * step(0., back) * exp(-back*0.55) * smoothstep(0.2, 1.8, sp)); }
+        foam *= smoothstep(0.30, 0.62, w_n(vW.xz*9. + uTime*0.4)*0.6 + w_n(vW.xz*23. - uTime*0.3)*0.4 + foam*0.25);
+        outgoingLight = mix(outgoingLight, vec3(0.98,0.90,0.78), foam*0.85);` : ''}
         // sun sparks: drifting clusters, thicker toward the sun (bright enough for the paint pass to star them)
         vec2 sunD = normalize(vec2(-0.42, 0.30)), look = normalize(V.xz), sq = vW.xz*7., si = floor(sq), sc = fract(sq)-0.5;
         float toSun = smoothstep(-1.0, 0.9, dot(-look, sunD)), sh1 = w_h(si);
         float spark = step(0.62 - 0.25*toSun, sh1) * smoothstep(0.52, 0.62, w_n(vW.xz*0.5 + vec2(uTime*0.06, 7.)) + 0.18*toSun)
-          * step(0.35, sin(uTime*(1.5+3.*w_h(si+3.)) + sh1*60.)) * smoothstep(1.0, 0.5, length(vec2(dot(sc, look)*0.45, dot(sc, vec2(-look.y, look.x))))/clamp(wDist*0.026, 0.14, 0.32)) * smoothstep(20., 7., wDist);
+          * step(0.35, sin(uTime*(1.5+3.*w_h(si+3.)) + sh1*60.)) * smoothstep(1.0, 0.5, length(vec2(dot(sc, look)*0.45, dot(sc, vec2(-look.y, look.x))))/clamp(wDist*0.026, ${CINEMA ? '0.07' : '0.14'}, 0.32)) * smoothstep(20., 7., wDist)${CINEMA ? ' * smoothstep(5., 10., wDist)' : ''};
         ${ground ? '' : 'spark = 0.0;'} // painted stations carry their own sparkle
         outgoingLight += vec3(1.9,1.8,1.5)*spark;
-        diffuseColor.a = clamp(max(see, fres*0.95) + crest*0.08 + spark, 0., 0.97) ${ground ? '* smoothstep(0.0, 0.03, dep)' : ''};
+        diffuseColor.a = clamp(max(see, fres*0.95) + crest*0.08 + spark + foam, 0., 0.97) ${ground ? '* smoothstep(0.0, 0.03, dep)' : ''};
         #include <opaque_fragment>`);
   };
   mat.customProgramCacheKey = () => 'water' + !!ground + clear;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d, 1, 1).rotateX(-Math.PI / 2), mat);
   m.position.set(cx, y, cz); m.renderOrder = 2; scene.add(m);
-  return { mesh: m, uniforms };
+  const v = new THREE.Vector2();
+  const follow = (dogs, dt) => dogs.slice(0, 4).forEach((d, i) => { // where the dogs are and how fast they move, for clear water over legs and for foam
+    const p = d.group.position, q = uniforms.uDogs.value[i];
+    if (dt > 0) { v.set(p.x - q.x, p.z - q.z).divideScalar(dt); if (v.length() > 12) v.set(0, 0); uniforms.uWake.value[i].lerp(v, 1 - Math.exp(-dt * 5)); }
+    q.copy(p);
+  });
+  return { mesh: m, uniforms, follow };
 }
 
 function makeBone() {
@@ -181,10 +200,11 @@ export function runLevel(cfg) {
   const R = createPainterlyRenderer(canvas);
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(...(cfg.fog || ['#cfe0e8', 40, 160]));
-  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 400);
+  const camera = new THREE.PerspectiveCamera(CINEMA ? LENS : 70, innerWidth / innerHeight, 0.05, 400);
   addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
   const rnd = seeded(cfg.seed || 11);
   const groundH = cfg.groundH, waterY = cfg.waterY ?? null;
+  WET.value = waterY ?? -1e4; R.painterly.uniforms.mistY && (R.painterly.uniforms.mistY.value = waterY ?? 0);
 
   // light
   scene.add(new THREE.HemisphereLight('#cfe8ff', cfg.groundTint || '#7a7a45', 0.95));
@@ -192,6 +212,8 @@ export function runLevel(cfg) {
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 120 });
   sun.shadow.bias = -0.0008;
+  const toSun = cfg.sun || SUN.offset; // golden look: direction toward the low sun
+  if (CINEMA) { sun.color.set(SUN.color); sun.intensity = SUN.power; R.painterly.toSun = toSun; }
   scene.add(sun, sun.target);
 
   if (!cfg.station) makeSky(scene, cfg.sky);
@@ -238,9 +260,10 @@ export function runLevel(cfg) {
     R.painterly.uniforms.saturation.value = st.saturation ?? 1.0; // the painting already carries the palette
     R.painterly.uniforms.glint.value = st.glint ?? 0;            // no stars on the painting's white clouds
     R.painterly.uniforms.bleed.value = st.bleed ?? 0.7;         // soften the seam where 3D dogs meet the painting
+    if (CINEMA) R.painterly.setFlat(...(st.sunUv || [0.3, 0.98]));
 
     // time of day: ?hour= (default from the level). Noon = high white-gold sun; 17-18 = low, long, orange.
-    const hour = parseFloat(new URLSearchParams(location.search).get('hour')) || st.hour || 12;
+    const hour = parseFloat(new URLSearchParams(location.search).get('hour')) || (CINEMA ? 17 : st.hour || 12);
     const elev = THREE.MathUtils.degToRad(THREE.MathUtils.clamp(78 - Math.abs(hour - 12.5) * 11, 8, 78));
     const warm = THREE.MathUtils.clamp((Math.abs(hour - 12.5) - 2.5) / 3.5, 0, 1); // 0 at midday -> 1 at golden hour
     const sunColor = new THREE.Color('#fff1d0').lerp(new THREE.Color('#ffb466'), warm);
@@ -274,7 +297,7 @@ export function runLevel(cfg) {
   }
 
   const ctx = { scene, rnd, groundH, waterY, THREE, scatter: (...a) => scatter(scene, ...a), grass: (...a) => makeGrass(scene, ...a), terrain: (o) => terrain(scene, o), forest: makeForest(scene, rnd), makeRiverbedMaterial };
-  const water = waterY !== null && cfg.water !== false ? makeWater(scene, { y: waterY, ground: st ? null : groundH, area: { x0: cfg.bounds.x0 - 20, x1: cfg.bounds.x1 + 20, z0: cfg.bounds.z0 - 30, z1: cfg.bounds.z1 + 20 }, ...(cfg.waterOpts || { w: 400, d: 400 }) }) : null;
+  const water = waterY !== null && cfg.water !== false ? makeWater(scene, { y: waterY, toSun, ground: st ? null : groundH, area: { x0: cfg.bounds.x0 - 20, x1: cfg.bounds.x1 + 20, z0: cfg.bounds.z0 - 30, z1: cfg.bounds.z1 + 20 }, ...(cfg.waterOpts || { w: 400, d: 400 }) }) : null;
   const animated = cfg.build(ctx) || [];
 
   // ---- dogs ----
@@ -377,7 +400,7 @@ export function runLevel(cfg) {
 
   function tick() {
     const dt = Math.min(clock.getDelta(), 0.05); t += dt;
-    water && (water.uniforms.uTime.value = t);
+    if (water) { water.uniforms.uTime.value = t; water.follow([dog, ...buddies.map((b) => b.dog)], dt); }
     updateTrees(t);
     animated.forEach((a) => a(t, dt));
 
@@ -468,7 +491,7 @@ export function runLevel(cfg) {
       camLook.set(p.x + Math.sin(heading) * 8, base + 0.3, p.z + Math.cos(heading) * 8);
       camera.position.lerp(camPos, t > dt ? 1 - Math.exp(-dt * 4) : 1); // start behind the dog, not gliding in from the origin
       camera.lookAt(camLook);
-      sun.position.copy(p).add(tmp.set(-16, 34, 12)); sun.target.position.copy(p);
+      sun.position.copy(p).add(CINEMA ? tmp.set(...toSun) : tmp.set(-16, 34, 12)); sun.target.position.copy(p);
     }
     for (const d of [dog, ...buddies.map((b) => b.dog)]) { const dist = d.group.position.distanceTo(camera.position); d.setFurDetail(dist < 10 ? 24 : dist < 25 ? 12 : 6); }
     R.render(dt);

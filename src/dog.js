@@ -183,14 +183,25 @@ export function createDog(opts = {}) {
   // ---- legs: upper + lower + paw, pivots at shoulder/hip and elbow/knee ----
   const top = 0.12, pawR = 0.045;
   const segLen = (B.legH / S - top - pawR) / 2;
+  // paw: a pad with four toes, creased between them, dark claws at the tips
+  const pawSdf = smoothUnion([sdf.ellipsoid(v3(0, 0.004, -0.004), v3(0.046, pawR * 0.95, 0.056)),
+    ...[-0.037, -0.0125, 0.0125, 0.037].map((x) => sdf.ellipsoid(v3(x, -0.012, Math.abs(x) > 0.02 ? 0.05 : 0.064), v3(0.0145, 0.03, 0.034)))], 0.012);
+  const pawBase = sculpt(pawSdf, v3(0, 0, 0.025), 0.1, 30, (p) => { const c = tint('paw', p), crease = Math.min(...[-0.025, 0, 0.025].map((x) => Math.abs(p.x - x)));
+    return p.z > 0.088 && p.y < -0.012 ? c.set('#1d1816') : p.z > 0.045 ? c.multiplyScalar(0.55 + 0.45 * THREE.MathUtils.smoothstep(crease, 0.001, 0.007)) : c; }).translate(0, -segLen, 0.022);
+  const pawGeo = () => pawBase.clone();
   const legs = [[-1, 0.3, true], [1, 0.3, true], [-1, -0.42, false], [1, -0.42, false]].map(([s, z, front], i) => {
     const hip = new THREE.Group(); hip.position.set(s * 0.13 * W, -top, z); rig.add(hip);
     const comb = { comb: [0, wool ? -0.3 : -0.7, -0.2] };
     const knee = new THREE.Group(); knee.position.y = -segLen; hip.add(knee);
-    const rU = (front ? 0.07 : 0.085) * (wool ? 1.15 : 1), rL = wool ? 0.062 : 0.05;
-    furred(withLen(colorize(new THREE.CapsuleGeometry(rU, segLen, 4, 10).translate(0, -segLen / 2, 0), (p) => tint('leg', p)), (p) => 1 + 0.55 * Math.max(-1, p.y / segLen)), hip, wool ? 1 : 0.65, comb); // shorter toward the knee
-    furred(colorize(new THREE.CapsuleGeometry(rL, segLen, 4, 10).translate(0, -segLen / 2, 0), (p) => tint('paw', p)), knee, wool ? 0.85 : 0.42, comb);
-    furred(colorize(new THREE.SphereGeometry(1, 12, 8).scale(0.055, pawR, 0.075).translate(0, -segLen, 0.025), (p) => tint('paw', p)), knee, wool ? 0.7 : 0.4, comb);
+    const rU = (front ? 0.07 : 0.09) * (wool ? 1.1 : 1), rK = wool ? 0.066 : 0.048, rL = wool ? 0.06 : 0.034, rW = wool ? 0.06 : 0.04; // thigh, elbow, shin, wrist or hock
+    const limb = (rows, deep) => { // [height, radius] rows, bottom to top: a tapered limb, deeper than it is wide
+      const c = new THREE.SplineCurve(rows.map(([y, r]) => new THREE.Vector2(r, y)));
+      return new THREE.LatheGeometry(c.getPoints(14), 14).scale(0.92, 1, deep);
+    };
+    const L = segLen;
+    furred(withLen(colorize(limb([[-L - rK, 0.004], [-L - rK * 0.5, rK * 0.85], [-L, rK], [-L * 0.55, (rK + rU) * 0.5], [0, rU], [rU * 0.8, rU * 0.7], [rU * 1.2, 0.004]], front ? 1.1 : 1.3), (p) => tint('leg', p)), (p) => 1 + 0.55 * Math.max(-1, p.y / segLen)), hip, wool ? 1 : 0.65, comb); // shorter toward the knee
+    furred(colorize(limb([[-L - 0.02, 0.004], [-L, rL], [-L * 0.86, rL], [-L * 0.72, rW], [-L * 0.55, rL], [-L * 0.25, (rL + rK) * 0.52], [0, rK], [rK * 0.7, rK * 0.6], [rK, 0.004]], 1.15), (p) => tint('paw', p)), knee, wool ? 0.85 : 0.42, comb);
+    furred(pawGeo(), knee, wool ? 0.45 : 0.22, { ...comb, shells: Math.min(B.shells, 8) });
     return {
       hip, knee, front, restU: front ? -0.04 : 0.32, restK: front ? 0.06 : -0.62,
       phase: [0, Math.PI, Math.PI * 0.5, Math.PI * 1.5][i],

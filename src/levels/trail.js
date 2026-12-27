@@ -6,6 +6,7 @@ import { createDog } from '../dog.js';
 import { updateTrees } from '../trees.js';
 import { addDetail, TEX } from '../textures.js';
 import { makeSky, makeGrass, leafTexture } from '../scenery.js';
+import { CINEMA, SUN } from '../cinema.js';
 import { makeForest, scatter, seeded } from '../world.js';
 
 const canvas = document.getElementById('game');
@@ -15,16 +16,18 @@ help.textContent = 'W/S walk · A/D drift · Shift brisk · V camera · Space ca
 const R = createPainterlyRenderer(canvas);
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog('#c3d58c', 16, 95);
-const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 300);
+const camera = new THREE.PerspectiveCamera(CINEMA ? 58 : 70, innerWidth / innerHeight, 0.05, 300);
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
 
 // seeded random so the trail is the same every visit
 const rnd = seeded(7);
 const pick = (a) => a[(rnd() * a.length) | 0];
 
-// ---------- light: high sun, shadows follow the walker so the canopy dapples the path ----------
+const TO_SUN = CINEMA ? [-10, 17, -24] : [-8, 34, 6];
+// ---------- light: shadows follow the walker so the canopy dapples the path ----------
 scene.add(new THREE.HemisphereLight('#e2e2ea', '#c8c08a', 2.1));
 const sun = new THREE.DirectionalLight('#ffe6b8', 4.2);
+if (CINEMA) { sun.color.set(SUN.color); R.painterly.toSun = TO_SUN; R.painterly.uniforms.mistY.value = -50; }
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 90 });
@@ -350,7 +353,7 @@ function tick() {
   });
 
   // shadows follow the walker
-  sun.position.copy(wp).add(tgt.set(-8, 34, 6));
+  sun.position.copy(wp).add(tgt.set(...TO_SUN));
   sun.target.position.copy(wp);
 
   updateTrees(t);

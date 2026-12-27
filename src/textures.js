@@ -1,9 +1,11 @@
 // Real-world surface detail from Poly Haven CC0 textures (public/textures/), applied as
 // triplanar luminance detail so our painted vertex colors stay in charge of the palette.
 import * as THREE from 'three';
+import { CINEMA } from './cinema.js';
 
 const loader = new THREE.TextureLoader();
 const cache = new Map();
+export const WET = { value: -1e4 }; // water height: golden look, stone just above it is dark and shiny
 export const TEX = {
   boulder: 'rock_boulder_dry', riverbed: 'dry_riverbed_rock', forest: 'forest_ground_04', pebbles: 'river_small_rocks',
 };
@@ -30,7 +32,7 @@ export function addDetail(material, name, { scale = 0.35, strength = 0.85 } = {}
     if (prev) prev.call(material, sh, r);
     sh.uniforms.uDetail = { value: map };
     sh.uniforms.uDetailScale = { value: scale };
-    sh.uniforms.uDetailStrength = { value: strength };
+    sh.uniforms.uDetailStrength = { value: strength }; sh.uniforms.uWetY = WET;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vDW; varying vec3 vDN;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -42,7 +44,7 @@ export function addDetail(material, name, { scale = 0.35, strength = 0.85 } = {}
         vDW = (modelMatrix * dw).xyz;
         vDN = normalize(dn * objectNormal);`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uDetail; uniform float uDetailScale, uDetailStrength; varying vec3 vDW; varying vec3 vDN;')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uDetail; uniform float uDetailScale, uDetailStrength, uWetY; varying vec3 vDW; varying vec3 vDN;')
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec3 bw = pow(abs(normalize(vDN)), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);
         vec3 tx = texture2D(uDetail, vDW.zy * uDetailScale).rgb * bw.x
@@ -50,6 +52,14 @@ export function addDetail(material, name, { scale = 0.35, strength = 0.85 } = {}
                 + texture2D(uDetail, vDW.xy * uDetailScale).rgb * bw.z;
         float lum = dot(tx, vec3(0.299, 0.587, 0.114));
         diffuseColor.rgb *= mix(1.0, clamp(lum / 0.42, 0.45, 1.6), uDetailStrength);`);
+    if (CINEMA) sh.fragmentShader = sh.fragmentShader // relief from the photo's light and dark, and a wet band at the waterline
+      .replace('vec3 bw = pow', 'float wetK = smoothstep(uWetY + 0.30, uWetY + 0.04, vDW.y + 0.12*sin(vDW.x*1.7)*sin(vDW.z*2.3)); diffuseColor.rgb *= 1.0 - 0.45*wetK;\nvec3 bw = pow')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.28, wetK * step(uWetY, vDW.y));')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        { vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition); float hs = 0.035*uDetailStrength/uDetailScale*0.4 * smoothstep(40., 8., length(vViewPosition));
+          vec3 r1 = cross(dy, normal), r2 = cross(normal, dx); float det = dot(dx, r1);
+          vec3 grad = sign(det)*(dFdx(lum)*r1 + dFdy(lum)*r2)*hs; float gl = length(grad)/max(abs(det), 1e-9);
+          normal = normalize(normal - grad/max(abs(det), 1e-9)*min(1., 1.1/max(gl, 1e-5))); }`);
   };
   material.customProgramCacheKey = () => 'detail-' + name + (prev ? '-chain' : '');
   material.needsUpdate = true;

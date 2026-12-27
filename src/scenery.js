@@ -1,6 +1,7 @@
 // Shared painted scenery: sky with cumulus, leaf clumps, tree lines and grass tufts.
 // Everything here is drawn in code (no image files) and instanced, so a whole bank of trees is one draw call.
 import * as THREE from 'three';
+import { CINEMA } from './cinema.js';
 
 const wind = { value: 0 }; // one clock for every leaf and blade
 export const updateWind = (t) => { wind.value = t; };
@@ -9,7 +10,23 @@ const GLSL_NOISE = /* glsl */`
   float n_h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float n_v(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
     return mix(mix(n_h(i), n_h(i+vec2(1,0)), f.x), mix(n_h(i+vec2(0,1)), n_h(i+vec2(1,1)), f.x), f.y); }
-  float n_fbm(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 5; i++) { s += a*n_v(p); p = p*2.03 + 17.; a *= .5; } return s; }`;
+  float n_fbm(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 5; i++) { s += a*n_v(p); p = p*2.03 + 17.; a *= .5; } return s; }
+  float n_3(vec3 p){ float i = floor(p.y), f = fract(p.y); f = f*f*(3.-2.*f); return mix(n_v(p.xz + i*37.7), n_v(p.xz + (i+1.)*37.7), f); }
+  float n_puff(vec3 p){ float a = .5, s = 0.; for (int i = 0; i < 5; i++) { s += a*(1.-abs(2.*n_3(p)-1.)); p = p*2.07 + 11.3; a *= .5; } return s; }`;
+
+// golden cinematic sky: towering summer cumulus around the horizon, lit from the sun side
+const TOWERS = /* glsl */`
+  vec2 nd = normalize(d.xz + 1e-5); float el = d.y; vec3 deep = mix(mix(vec3(.98,.64,.34), vec3(.78,.80,.80), smoothstep(0.,.16,h)), vec3(.10,.30,.62), smoothstep(.06,.62,h));
+  c = mix(c, deep, .8);
+  for (int k = 0; k < 2; k++) {
+    float s = k == 0 ? 1. : 1.8, seed = float(k)*31.; vec3 p = vec3(nd.x*4.6, el*8., nd.y*4.6)*s + seed; p.x += uT*.004;
+    float top = (k == 0 ? .74 : .30) * smoothstep(.28, .72, n_v(nd*1.7*s + seed*2. + 5.)) + .05; // where the towers stand
+    float puff = n_puff(p), puff2 = n_puff(p + vec3(-.35,-.55,-.7));
+    float edge = top*(.30 + 1.25*puff) - el, a = smoothstep(0., .03, edge) * smoothstep(-.01, .05, el);
+    float lt = clamp(.55 + (puff - puff2)*1.5 + (el/top - .5)*.5, 0., 1.);
+    vec3 cl = mix(vec3(.60,.52,.54), vec3(1.0,.84,.64), smoothstep(.1,.95,lt));
+    c = mix(c, mix(cl, deep, k == 0 ? .15 : .0), a*.96);
+  }`;
 
 /** Cerulean summer sky with cotton clouds. cover 0..1 = how much cloud. */
 export function makeSky(scene, { radius = 320, cover = 0.45, sun = [-0.4, 0.8, 0.3] } = {}) {
@@ -28,6 +45,7 @@ export function makeSky(scene, { radius = 320, cover = 0.45, sun = [-0.4, 0.8, 0
         float a = smoothstep(lim, lim+0.10, k) * smoothstep(0.015, 0.10, d.y);
         float lit = clamp(0.5 + (k - cloud(q + uSun.xz*0.16))*3.2, 0., 1.); // sun side bright, far side blue-grey
         c = mix(c, mix(vec3(0.42,0.52,0.66), vec3(0.72,0.71,0.67), lit), a*0.94);
+        ${CINEMA ? TOWERS : ''}
         gl_FragColor = vec4(c, 1.);
       }`,
   }));

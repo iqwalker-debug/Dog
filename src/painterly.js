@@ -7,6 +7,7 @@ import { N8AOPass } from 'n8ao'; // ambient occlusion (github.com/N8python/n8ao)
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
+import { CINEMA, CinemaPass } from './cinema.js';
 const NOISE = /* glsl */`
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -166,7 +167,7 @@ export function createPainterlyRenderer(canvas) {
   try { uhd ||= localStorage.getItem('dog-4k') === '1'; } catch { /* storage blocked: start in auto */ }
   let scale = forced > 0 ? forced : 0.75; // internal render scale; paint filter hides upscaling
   const composer = new EffectComposer(renderer);
-  const painterly = new ShaderPass(PainterlyShader);
+  const painterly = CINEMA ? new CinemaPass() : new ShaderPass(PainterlyShader);
 
   function setup(scene, camera) {
     composer.passes.length = 0;
@@ -177,7 +178,12 @@ export function createPainterlyRenderer(canvas) {
       ao.configuration.color = new THREE.Color('#2b2416'); // warm umber shadows, like pigment
       ao.setQualityMode('Medium');
       composer.addPass(ao);
-    } else composer.addPass(new RenderPass(scene, camera));
+      painterly.ao = ao;
+    } else {
+      composer.addPass(new RenderPass(scene, camera));
+      if (CINEMA) for (const rt of [composer.renderTarget1, composer.renderTarget2]) rt.depthTexture ||= new THREE.DepthTexture(1, 1);
+    }
+    painterly.camera = camera;
     composer.addPass(new OutputPass()); // tone map + sRGB first, so we paint in display colors
     composer.addPass(painterly);
     resize();
