@@ -7,7 +7,8 @@ import { gaitFrameMs, OLD_GAIT } from './gait.js';
 import { BREED_ORDER } from './breeds.js';
 import { placeTree, updateTrees } from './trees.js';
 import { addDetail, TEX, WET } from './textures.js';
-import { CINEMA, LENS, SUN } from './cinema.js';
+import { CINEMA, LENS, SUMMER, SUN } from './cinema.js';
+import { makeAir } from './air.js';
 import { makeSky, makeLeafPool, makeGrass } from './scenery.js';
 export { addDetail, TEX, placeTree };
 
@@ -199,7 +200,7 @@ export function runLevel(cfg) {
   const help = document.getElementById('help');
   const R = createPainterlyRenderer(canvas);
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(...(cfg.fog || ['#cfe0e8', 40, 160]));
+  scene.fog = SUMMER ? new THREE.Fog('#8cc0f2', 40, 480) : new THREE.Fog(...(cfg.fog || ['#cfe0e8', 40, 160]));
   const camera = new THREE.PerspectiveCamera(CINEMA ? LENS : 70, innerWidth / innerHeight, 0.05, 400);
   addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
   const rnd = seeded(cfg.seed || 11);
@@ -207,12 +208,13 @@ export function runLevel(cfg) {
   WET.value = waterY ?? -1e4; R.painterly.uniforms.mistY && (R.painterly.uniforms.mistY.value = waterY ?? 0);
 
   // light
-  scene.add(new THREE.HemisphereLight('#cfe8ff', cfg.groundTint || '#7a7a45', 0.95));
+  scene.add(SUMMER ? new THREE.HemisphereLight('#a6c3ff', '#a8b090', 2.2) : new THREE.HemisphereLight('#cfe8ff', cfg.groundTint || '#7a7a45', 0.95));
   const sun = new THREE.DirectionalLight('#fff1d0', 2.5);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 120 });
   sun.shadow.bias = -0.0008;
-  const toSun = cfg.sun || SUN.offset; // golden look: direction toward the low sun
+  if (SUMMER) Object.assign(sun.shadow.camera, { left: -19, right: 19, top: 19, bottom: -19, far: 110 }), sun.shadow.normalBias = 0.04; // a tighter box: crisper edges
+  const toSun = (!SUMMER && cfg.sun) || SUN.offset; // golden look: direction toward the low sun
   if (CINEMA) { sun.color.set(SUN.color); sun.intensity = SUN.power; R.painterly.toSun = toSun; }
   scene.add(sun, sun.target);
 
@@ -300,6 +302,8 @@ export function runLevel(cfg) {
   const water = waterY !== null && cfg.water !== false ? makeWater(scene, { y: waterY, toSun, ground: st ? null : groundH, area: { x0: cfg.bounds.x0 - 20, x1: cfg.bounds.x1 + 20, z0: cfg.bounds.z0 - 30, z1: cfg.bounds.z1 + 20 }, ...(cfg.waterOpts || { w: 400, d: 400 }) }) : null;
   const animated = cfg.build(ctx) || [];
 
+  const air = SUMMER && !st ? makeAir(scene) : null;
+
   // ---- dogs ----
   let dog = createDog(cfg.player || 'golden'); dog.setGround(groundH);
   dog.group.position.set(cfg.start.x, groundH(cfg.start.x, cfg.start.z), cfg.start.z);
@@ -379,9 +383,11 @@ export function runLevel(cfg) {
 
   // ---- loop ----
   R.setup(scene, camera);
+  if (SUMMER && R.painterly.ao) R.painterly.ao.configuration.color.set('#1c2560'); // blue-violet creases, not umber
   const clock = new THREE.Clock();
   let heading = cfg.start.heading, speed = 0, t = 0, rippleT = 0;
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), tmp = new THREE.Vector3(), mouth = new THREE.Vector3();
+  const sunX = new THREE.Vector3(toSun[2], 0, -toSun[0]).normalize(), sunY = new THREE.Vector3(...toSun).normalize().cross(sunX); // the shadow map's own axes
   const inBounds = (x, z) => x > cfg.bounds.x0 && x < cfg.bounds.x1 && z > cfg.bounds.z0 && z < cfg.bounds.z1 && (!cfg.blocked || !cfg.blocked(x, z));
 
   // swim if deeper than ~80% of leg height; wade otherwise
@@ -492,6 +498,13 @@ export function runLevel(cfg) {
       camera.position.lerp(camPos, t > dt ? 1 - Math.exp(-dt * 4) : 1); // start behind the dog, not gliding in from the origin
       camera.lookAt(camLook);
       sun.position.copy(p).add(CINEMA ? tmp.set(...toSun) : tmp.set(-16, 34, 12)); sun.target.position.copy(p);
+      if (SUMMER) { // the box reaches ahead of the player and moves in whole shadow texels, so edges do not crawl
+        tmp.set(p.x + Math.sin(heading) * 9, p.y, p.z + Math.cos(heading) * 9);
+        const a = tmp.dot(sunX), b = tmp.dot(sunY), k = 38 / 2048;
+        tmp.addScaledVector(sunX, Math.round(a / k) * k - a).addScaledVector(sunY, Math.round(b / k) * k - b);
+        sun.target.position.copy(tmp); sun.position.set(...toSun).add(tmp);
+      }
+      if (air) air(t, camera, p);
     }
     for (const d of [dog, ...buddies.map((b) => b.dog)]) { const dist = d.group.position.distanceTo(camera.position); d.setFurDetail(dist < 10 ? 24 : dist < 25 ? 12 : 6); }
     R.render(dt);
