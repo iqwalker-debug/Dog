@@ -35,10 +35,10 @@ export class UpscalePass extends Pass {
     const quad = (fragmentShader, uniforms) => new FullScreenQuad(new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader, uniforms, depthTest: false, depthWrite: false }));
     this.upU = { tDiffuse: { value: null }, inner: { value: new THREE.Vector2(1, 1) } }; this.up = quad(UP, this.upU);
     this.mid = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
-    this.sharpU = { tDiffuse: { value: this.mid.texture }, outer: { value: new THREE.Vector2(1, 1) }, amount: { value: 0.8 } }; this.sharp = quad(SHARP, this.sharpU);
+    this.sharpU = { tDiffuse: { value: this.mid.texture }, outer: { value: new THREE.Vector2(1, 1) }, amount: { value: 0.5 } }; this.sharp = quad(SHARP, this.sharpU);
   }
   setSize(w, h) { this.upU.inner.value.set(w, h); } // the composer's inner size
-  setOuter(w, h) { this.mid.setSize(w, h); this.sharpU.outer.value.set(w, h); }
+  setOuter(w, h) { this.mid.setSize(w, h); this.sharpU.outer.value.set(w, h); this.sharpU.amount.value = 1.1 - this.upU.inner.value.x / w; } // the more it stretches, the more it sharpens
   render(renderer, writeBuffer, readBuffer) {
     this.upU.tDiffuse.value = readBuffer.texture;
     renderer.setRenderTarget(this.mid); this.up.render(renderer);

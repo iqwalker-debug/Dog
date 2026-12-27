@@ -1,7 +1,7 @@
 // Real-world surface detail from Poly Haven CC0 textures (public/textures/), applied as
 // triplanar luminance detail so our painted vertex colors stay in charge of the palette.
 import * as THREE from 'three';
-import { CINEMA } from './cinema.js';
+import { CINEMA, SUMMER } from './cinema.js';
 
 const loader = new THREE.TextureLoader();
 const cache = new Map();
@@ -54,11 +54,13 @@ export function addDetail(material, name, { scale = 0.35, strength = 0.85 } = {}
         diffuseColor.rgb *= mix(1.0, clamp(lum / 0.42, 0.45, 1.6), uDetailStrength);`);
     if (CINEMA) sh.fragmentShader = sh.fragmentShader // relief from the photo's light and dark, and a wet band at the waterline
       .replace('vec3 bw = pow', 'float wetK = smoothstep(uWetY + 0.30, uWetY + 0.04, vDW.y + 0.12*sin(vDW.x*1.7)*sin(vDW.z*2.3)); diffuseColor.rgb *= 1.0 - 0.45*wetK;\nvec3 bw = pow')
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.28, wetK * step(uWetY, vDW.y));')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.28, wetK * step(uWetY, vDW.y));');
+    if (CINEMA && !SUMMER) sh.fragmentShader = sh.fragmentShader // the height is read two mip levels down: at full detail the slopes broke into 2x2 pixel blocks
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        { vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition); float hs = 0.035*uDetailStrength/uDetailScale*0.4 * smoothstep(40., 8., length(vViewPosition));
+        { vec3 soft = texture2D(uDetail, vDW.zy*uDetailScale, 2.).rgb*bw.x + texture2D(uDetail, vDW.xz*uDetailScale, 2.).rgb*bw.y + texture2D(uDetail, vDW.xy*uDetailScale, 2.).rgb*bw.z; float hl = dot(soft, vec3(.299,.587,.114));
+          vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition); float hs = 0.035*uDetailStrength/uDetailScale*0.4 * smoothstep(40., 8., length(vViewPosition));
           vec3 r1 = cross(dy, normal), r2 = cross(normal, dx); float det = dot(dx, r1);
-          vec3 grad = sign(det)*(dFdx(lum)*r1 + dFdy(lum)*r2)*hs; float gl = length(grad)/max(abs(det), 1e-9);
+          vec3 grad = sign(det)*(dFdx(hl)*r1 + dFdy(hl)*r2)*hs; float gl = length(grad)/max(abs(det), 1e-9);
           normal = normalize(normal - grad/max(abs(det), 1e-9)*min(1., 1.1/max(gl, 1e-5))); }`);
   };
   material.customProgramCacheKey = () => 'detail-' + name + (prev ? '-chain' : '');
