@@ -6,7 +6,7 @@ import { createPainterlyRenderer } from '../painterly.js';
 import { createDog } from '../dog.js';
 import { updateTrees } from '../trees.js';
 import { addDetail, TEX } from '../textures.js';
-import { makeSky, makeGrass, leafTexture } from '../scenery.js';
+import { makeSky, makeGrass, leafTexture, updateBrush } from '../scenery.js';
 import { CINEMA, SUMMER, SUN } from '../cinema.js';
 import { makeForest, scatter, seeded, upright } from '../world.js';
 import { mixedTreeline, nearTrees, plantMeadow } from '../flora.js';
@@ -458,7 +458,7 @@ function tick() {
   // shadows follow the walker
   if (SUMMER) sunBox(sun, wp, yaw, 22); else { sun.position.copy(wp).add(tgt.set(...TO_SUN)); sun.target.position.copy(wp); }
 
-  updateTrees(t); if (air) air(t, camera, wp);
+  updateTrees(t); if (SUMMER) updateBrush(pack.map((d) => d.dog), dt); if (air) air(t, camera, wp);
   R.render(dt);
   if (hud.style.display === 'block') hud.textContent = `${(1 / dt).toFixed(0)} fps · ${s.toFixed(0)}/${PATH_LEN.toFixed(0)} m`;
   requestAnimationFrame(tick);
