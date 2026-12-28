@@ -1,0 +1,33 @@
+Draw calls and triangles, one frame, 640x360 (4941 = before, 4966 = after; trail after measured again on the final build: 189 calls, 361708 tris)
+== trail 4941
+ "calls": 156,
+ "tris": 218830,
+== trail 4966
+ "calls": 184.5,
+ "tris": 346301,
+== bluff 4941
+ "calls": 117.5,
+ "tris": 292275.5,
+== bluff 4966
+ "calls": 117.5,
+ "tris": 233962.5,
+== creek 4941
+ "calls": 122,
+ "tris": 234056.5,
+== creek 4966
+ "calls": 177.5,
+ "tris": 304870.5,
+
+CPU ms of the software GPU process per frame, 402x760 @2x, builds alternated, shared machine
+trail http://127.0.0.1:4941 1052 1076 1202
+trail http://127.0.0.1:4966 1120 1120 1233
+bluff http://127.0.0.1:4941 907 882 1044
+bluff http://127.0.0.1:4966 897 907 848
+creek http://127.0.0.1:4941 1257 1290 1346
+creek http://127.0.0.1:4966 1305 1334 1218
+trail again, final build:
+trail http://127.0.0.1:4941 1021 1108 1059
+trail http://127.0.0.1:4966 1045 1043 1009
+
+-rw-r--r-- 1 root root 832872 Dec 28 03:32 public/bake/coast.webp
+-rw-r--r-- 1 root root 249536 Dec 28 02:08 public/models/roadside.glb
