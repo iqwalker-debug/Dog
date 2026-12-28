@@ -5,13 +5,13 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { createPainterlyRenderer } from '../painterly.js';
 import { createDog } from '../dog.js';
 import { updateTrees } from '../trees.js';
-import { addDetail, TEX } from '../textures.js';
+import { addDetail, matte, TEX } from '../textures.js';
 import { makeSky, makeGrass, leafTexture } from '../scenery.js';
 import { CINEMA, SUMMER, SUN } from '../cinema.js';
 import { makeForest, scatter, seeded, upright } from '../world.js';
 import { mixedTreeline, nearTrees, plantMeadow } from '../flora.js';
 import { makeAir } from '../air.js';
-import { GREENS, drift, sunBox } from './anime.js';
+import { GREENS, drift, selfLit, sunBox, tiled } from './anime.js';
 
 const canvas = document.getElementById('game');
 const hud = document.getElementById('hud');
@@ -75,14 +75,14 @@ const ground = new THREE.PlaneGeometry(90, 180, ...(SUMMER ? [120, 240] : [180, 
   ground.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   ground.computeVertexNormals();
 }
-const groundMat = addDetail(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), TEX.forest, { scale: 0.4, strength: 0.5 });
+const groundMat = addDetail(matte({ vertexColors: true }), TEX.forest, { scale: 0.4, strength: 0.5 });
 if (SUMMER) { // sand stays sandy in the blue shade: light bounced off the sunlit path
   const detail = groundMat.onBeforeCompile;
   groundMat.onBeforeCompile = (sh, r) => { detail(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb*vec3(0.50, 0.34, 0.18)*smoothstep(0.02, 0.14, vColor.r - vColor.g);'); };
 }
 const groundMesh = new THREE.Mesh(ground, groundMat);
 groundMesh.receiveShadow = true;
-scene.add(groundMesh);
+scene.add(groundMesh); if (SUMMER) tiled(groundMesh, 30);
 
 // helper: place along path at arc length s with lateral offset
 const tmpT = new THREE.Vector3(), E = new THREE.Euler();
@@ -128,8 +128,8 @@ function wornPath() {
     one.fromArray(C, k * 3).convertLinearToSRGB(); up.set(-dx * px / 2, -dy * px / 2, 1).normalize();
     color.set([one.r * 255, one.g * 255, one.b * 255, A[k]].map((v) => Math.min(255, v)), k * 4); relief.set([up.x * 127 + 128, up.y * 127 + 128, up.z * 127 + 128, 255], k * 4);
   }
-  const tex = (data, space) => { const t = new THREE.DataTexture(data, w, h); t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 8; t.colorSpace = space; t.needsUpdate = true; return t; };
-  const map = tex(color, THREE.SRGBColorSpace), mat = new THREE.MeshStandardMaterial({ map, normalMap: tex(relief, THREE.NoColorSpace), emissiveMap: map, roughness: 1, alphaTest: 0.5 });
+  const tex = (data, space) => { const t = new THREE.DataTexture(data, w, h); t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.colorSpace = space; t.needsUpdate = true; return t; };
+  const map = tex(color, THREE.SRGBColorSpace), mat = selfLit(matte({ map, normalMap: tex(relief, THREE.NoColorSpace), alphaTest: 0.5 }));
   mat.emissive.setRGB(0.42, 0.30, 0.17); // sand stays sandy in the blue shade: light bounced off the sunlit path
   const N = Math.round(PATH_LEN / 0.45), K = 16, pos = [], uv = [], idx = [], mid = new THREE.Vector3();
   for (let j = 0; j <= N; j++) {
@@ -211,10 +211,11 @@ scatter(scene, limbGeo, addDetail(new THREE.MeshStandardMaterial({ roughness: 1 
 }
 
 // sun dapple: unseen leaf sprays that only cast shadows, so the light on the path has big bright gaps
-scatter(scene, new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: leafTexture(), alphaTest: 0.45, colorWrite: false, depthWrite: false, side: THREE.DoubleSide }), SUMMER ? 900 : 2600, () => {
+const dapple = scatter(scene, new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: leafTexture(), alphaTest: 0.45, colorWrite: false, depthWrite: false, side: THREE.DoubleSide }), SUMMER ? 900 : 2600, () => {
   const p = onPath(rnd() * PATH_LEN, (rnd() - 0.5) * 20);
   return { p: p.setY(p.y + 8 + rnd() * 2), s: 0.9 + rnd() * 1.3 };
 }, { cast: true, receive: false });
+if (SUMMER) { const n = dapple.count; dapple.onBeforeShadow = () => { dapple.count = n; }; dapple.onBeforeRender = () => { dapple.count = 0; }; } // the shadow pass is the only one that draws them
 
 // ---------- grass, limestone rocks, leaf litter, wildflowers ----------
 const edge = (min, w) => onPath(rnd() * PATH_LEN, (rnd() < 0.5 ? -1 : 1) * (min + rnd() * w));
@@ -227,7 +228,7 @@ const rockGeo = new THREE.IcosahedronGeometry(1, 1); // a ball chopped by random
   rockGeo.computeVertexNormals();
 }
 const rockCols = cols('#d8d2c4', '#c4c0b6', '#e2dac8', '#b7b6b0').map((c) => c.multiplyScalar(0.88));
-scatter(scene, rockGeo, addDetail(new THREE.MeshStandardMaterial({ roughness: 0.95 }), TEX.boulder, { scale: 0.5, strength: 0.6 }), SUMMER ? 170 : 300, (i) => {
+scatter(scene, rockGeo, addDetail(matte({ roughness: 0.95 }), TEX.boulder, { scale: 0.5, strength: 0.6 }), SUMMER ? 170 : 300, (i) => {
   const r = i < 60 ? 0.05 + rnd() * 0.08 : 0.14 + rnd() * rnd() * 0.6, p = i < 60 ? edge(0.3, 1) : edge(1.5 + r * 0.6, 1.8); // only small stones on the path itself
   return { p: p.setY(p.y + r * 0.2), s: new THREE.Vector3(r * 1.5, r * 0.95, r * 1.2), c: pick(rockCols), rot: E.set(rnd() * 0.5, rnd() * 6, rnd() * 0.5) };
 }, { cast: true });
@@ -238,7 +239,7 @@ const star = (r, n, k, tilt) => {
   return g.rotateX(tilt);
 };
 const litterCols = SUMMER ? cols('#ffb0cc', '#ffd7e6', '#ffe28a', '#a8cc58') : cols('#c39a78', '#a67c62', '#d9b684', '#b98a6a', '#e6cda6', '#c47a44');
-scatter(scene, star(0.05, 5, 0.62, -Math.PI / 2), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 1 }), SUMMER ? 900 : 10000, () => {
+scatter(scene, star(0.05, 5, 0.62, -Math.PI / 2), matte({ side: THREE.DoubleSide }), SUMMER ? 900 : 10000, () => {
   const p = onPath(rnd() * PATH_LEN, (rnd() + rnd() - 1) * 4);
   return { p: p.setY(p.y + 0.04), s: new THREE.Vector3(1.5, 1, 0.8).multiplyScalar((SUMMER ? 0.35 : 0.6) + rnd() * (SUMMER ? 0.5 : 0.9)), c: pick(litterCols), rot: E.set((rnd() - 0.5) * 0.5, rnd() * 6, (rnd() - 0.5) * 0.5) };
 });
@@ -365,6 +366,7 @@ addEventListener('pointerup', () => (drag = null));
 R.setup(scene, camera);
 if (SUMMER && R.painterly.ao) R.painterly.ao.configuration.color.set('#1c2560');
 const air = SUMMER ? makeAir(scene) : null;
+if (SUMMER && R.painterly.ao) R.painterly.ao.configuration.transparencyAware = false; // only motes and drops are see-through here: no two extra full-screen passes to keep creases off them
 const clock = new THREE.Clock();
 let s = 6, lateral = 0, speed = 0, t = 0;
 const wp = new THREE.Vector3(), tan = new THREE.Vector3(), hand = new THREE.Vector3(), collar = new THREE.Vector3(), tgt = new THREE.Vector3(), look = new THREE.Vector3();

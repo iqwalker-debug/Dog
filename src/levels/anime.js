@@ -1,15 +1,48 @@
 // Shared by the summer versions of the levels: clear pale bed, flowers in drifts, the moving shadow box.
 import * as THREE from 'three';
 import { SUN } from '../cinema.js';
+import { matte } from '../textures.js';
 
 export const GREENS = ['#ffffff', '#e4ecc8', '#c8dcc4', '#fff2cc', '#d8ecd8']; // light tints over the baked trees
 
+const N = 256, f32 = Math.fround;
+/** The hash behind the shader noise, stored: one filtered read of this picture replaces four sines. It repeats after 256 cells. */
+const grains = new THREE.DataTexture(Uint16Array.from({ length: N * N }, (_, k) => {
+  const i = (k % N + N / 2) % N - N / 2, j = (Math.floor(k / N) + N / 2) % N - N / 2, v = f32(f32(Math.sin(f32(f32(i * f32(127.1)) + f32(j * f32(311.7))))) * f32(43758.5453));
+  return THREE.DataUtils.toHalfFloat(v - Math.floor(v));
+}), N, N, THREE.RedFormat, THREE.HalfFloatType, THREE.UVMapping, THREE.RepeatWrapping, THREE.RepeatWrapping, THREE.LinearFilter, THREE.LinearFilter);
+grains.needsUpdate = true;
+/** Put the stored noise in place of the value noise called `name` in a fragment shader. */
+export function storedNoise(sh, name) {
+  sh.uniforms.uGrains = { value: grains };
+  sh.fragmentShader = sh.fragmentShader.replace(new RegExp(`float ${name}\\(vec2 p\\)\\{.*`), `uniform sampler2D uGrains; float ${name}(vec2 p){ vec2 i = floor(p), f = p - i; return textureLod(uGrains, (i + f*f*(3. - 2.*f) + 0.5)/${N}., 0.).r; }`);
+}
+
+/** A picture that also glows by `emissive`: reads it once, where an emissiveMap would read it again. */
+export function selfLit(mat) {
+  mat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= diffuseColor.rgb;'); };
+  return mat;
+}
+
+/** Cut a wide mesh into tiles, so the view and the shadow box draw only the ones they hold. The vertices stay shared. */
+export function tiled(mesh, size) {
+  const g = mesh.geometry, P = g.attributes.position, I = g.index.array, cells = new Map(), v = new THREE.Vector3();
+  for (let i = 0; i < I.length; i += 3) { const id = Math.floor(P.getX(I[i]) / size) + ',' + Math.floor(P.getZ(I[i]) / size); (cells.get(id) || cells.set(id, []).get(id)).push(I[i], I[i + 1], I[i + 2]); }
+  for (const list of cells.values()) {
+    const t = new THREE.BufferGeometry(), m = new THREE.Mesh(t, mesh.material), box = new THREE.Box3(); for (const k in g.attributes) t.setAttribute(k, g.attributes[k]); t.setIndex(list);
+    for (const i of list) box.expandByPoint(v.fromBufferAttribute(P, i)); t.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+    m.castShadow = mesh.castShadow; m.receiveShadow = mesh.receiveShadow; mesh.parent.add(m);
+  }
+  mesh.removeFromParent();
+}
+
 /** Riverbed material for clear water: white-aqua light net, and water that drinks the red (turquoise over pale sand). */
-export function summerBed(mat) {
-  const inner = mat.onBeforeCompile;
+export function summerBed(rich) {
+  const mat = matte({ color: rich.color }), inner = rich.onBeforeCompile; mat.userData = rich.userData;
   mat.onBeforeCompile = (sh, r) => {
-    inner(sh, r);
+    inner(sh, r); storedNoise(sh, 'nn');
     sh.fragmentShader = sh.fragmentShader.replace('vec3(1.0,0.86,0.45) * cs * 0.9', 'vec3(0.72,1.0,0.94) * cs')
+      .replace('net(vWPos.xz, uTime) *', '(vWPos.y > 0.02 || vWPos.y < -2.2 || distance(vWPos, cameraPosition) > 32. ? 0. : net(vWPos.xz, uTime)) *') // no light net on dry land, in the deep or far off
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ndiffuseColor.rgb *= exp(max(-vWPos.y, 0.)*vec3(-1.6, -0.18, -0.25));');
   };
   return mat;

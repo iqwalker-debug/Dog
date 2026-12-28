@@ -13,6 +13,12 @@ if (CINEMA && !SUMMER) THREE.ShaderChunk.lights_fragment_end += /* glsl */`
   { float rim = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0) * saturate(normal.y*0.7 + 0.45); // low sun catches every outline
     reflectedLight.directDiffuse += diffuseColor.rgb * rim * vec3(2.4,1.7,0.95); }`;
 
+// Soft shadows read 16 texels per pixel. Summer reads the middle four and the corners first and stops there when all eight agree, which is nearly everywhere.
+if (SUMMER) THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(/(uv -= f \* texelSize;\s*)(shadow = \([\s\S]*?\* \( 1\.0 \/ 9\.0 \);)/, (_, a, all) => {
+  const tap = (x, y) => `texture2DCompare( shadowMap, uv + vec2( ${x}., ${y}. ) * texelSize, shadowCoord.z )`;
+  return `${a}shadow = ( ${[[-1, -1], [2, -1], [-1, 2], [2, 2], [0, 0], [1, 0], [0, 1], [1, 1]].map((q) => tap(...q)).join(' + ')} ) / 8.0;\nif ( shadow > 0.0 && shadow < 1.0 ) { ${all} }`;
+});
+
 const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 const DEPTH = /* glsl */`
   uniform sampler2D tDiffuse, tDepth; uniform vec2 resolution; uniform float near, far, time, flat_, mistY; uniform mat4 unproj; varying vec2 vUv;

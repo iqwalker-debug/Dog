@@ -15,10 +15,18 @@ export function detailTexture(name) {
   const t = loader.load(`${import.meta.env.BASE_URL}textures/${name}_diff_1k.jpg`);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
+  t.anisotropy = SUMMER ? 4 : 8;
   cache.set(name, t);
   return t;
 }
+
+if (SUMMER) THREE.ShaderChunk.lights_lambert_pars_fragment = THREE.ShaderChunk.lights_lambert_pars_fragment.replace('irradiance * BRDF_Lambert( material.diffuseColor );', `$&
+  #ifdef MATTE // the faint sheen of a MeshStandardMaterial at roughness 1, its formula with everything that cancels left out
+    reflectedLight.directDiffuse += irradiance * RECIPROCAL_PI * 0.5 / max( dotNL + saturate( dot( geometryNormal, geometryViewDir ) ), 1e-3 )
+      * F_Schlick( vec3( 0.04 ), 1.0, saturate( dot( geometryViewDir, normalize( directLight.direction + geometryViewDir ) ) ) );
+  #endif`);
+/** Rough stone, soil, wood. Summer: the cheaper Lambert shader plus that sheen, which looks the same. The older looks keep the full material. */
+export const matte = ({ roughness = 1, ...o } = {}) => (SUMMER ? Object.assign(new THREE.MeshLambertMaterial(o), { defines: { MATTE: '' } }) : new THREE.MeshStandardMaterial({ roughness, ...o }));
 
 /**
  * Add triplanar texture detail to any MeshStandard/Phong material (works with instancing and
@@ -53,8 +61,14 @@ export function addDetail(material, name, { scale = 0.35, strength = 0.85 } = {}
         float lum = dot(tx, vec3(0.299, 0.587, 0.114));
         diffuseColor.rgb *= mix(1.0, clamp(lum / 0.42, 0.45, 1.6), uDetailStrength);`);
     if (CINEMA) sh.fragmentShader = sh.fragmentShader // relief from the photo's light and dark, and a wet band at the waterline
-      .replace('vec3 bw = pow', 'float wetK = smoothstep(uWetY + 0.30, uWetY + 0.04, vDW.y + 0.12*sin(vDW.x*1.7)*sin(vDW.z*2.3)); diffuseColor.rgb *= 1.0 - 0.45*wetK;\nvec3 bw = pow')
+      .replace('vec3 bw = pow', 'float wetK = vDW.y > uWetY + 0.45 ? 0.0 : smoothstep(uWetY + 0.30, uWetY + 0.04, vDW.y + 0.12*sin(vDW.x*1.7)*sin(vDW.z*2.3)); diffuseColor.rgb *= 1.0 - 0.45*wetK;\nvec3 bw = pow')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.28, wetK * step(uWetY, vDW.y));');
+    if (SUMMER) sh.fragmentShader = sh.fragmentShader // one fetch where the surface faces one way, not always three
+      .replace('pow(abs(normalize(vDN)), vec3(4.0));', 'abs(normalize(vDN)); bw *= bw; bw = max(bw*bw - 0.02*dot(bw, bw), 0.0);')
+      .replace(/vec3 tx = texture2D[\s\S]*?bw\.z;/, `vec3 tx = vec3(0.0); // an edge where the mip level is unsure falls where the weight is still nearly 0
+        if (bw.x > 0.0) tx += texture2D(uDetail, vDW.zy * uDetailScale).rgb * bw.x;
+        if (bw.y > 0.0) tx += texture2D(uDetail, vDW.xz * uDetailScale).rgb * bw.y;
+        if (bw.z > 0.0) tx += texture2D(uDetail, vDW.xy * uDetailScale).rgb * bw.z;`);
     if (CINEMA && !SUMMER) sh.fragmentShader = sh.fragmentShader // the height is read two mip levels down: at full detail the slopes broke into 2x2 pixel blocks
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         { vec3 soft = texture2D(uDetail, vDW.zy*uDetailScale, 2.).rgb*bw.x + texture2D(uDetail, vDW.xz*uDetailScale, 2.).rgb*bw.y + texture2D(uDetail, vDW.xy*uDetailScale, 2.).rgb*bw.z; float hl = dot(soft, vec3(.299,.587,.114));

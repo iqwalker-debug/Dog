@@ -1,8 +1,8 @@
 // Level 6 — Dry limestone creek bed under a layered limestone bluff (painting 12). Boulder hopping.
-import { runLevel, THREE, seeded, addDetail, TEX } from '../world.js';
+import { runLevel, THREE, seeded, addDetail, matte, TEX } from '../world.js';
 import { SUMMER } from '../cinema.js';
 import { mixedTreeline, nearTrees, plantMeadow } from '../flora.js';
-import { GREENS, drift } from './anime.js';
+import { GREENS, drift, storedNoise, tiled } from './anime.js';
 
 const rnd = seeded(61), S = THREE.MathUtils.smoothstep;
 // the bluff face winds; a wooded talus slope climbs to its foot
@@ -33,7 +33,7 @@ function groundH(x, z) {
 
 // limestone: blue-grey shade broken by cream leaf-dapple, with small dark pits
 const limestone = () => {
-  const m = new THREE.MeshStandardMaterial({ roughness: 1, vertexColors: true });
+  const m = matte({ vertexColors: true });
   m.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
@@ -46,6 +46,7 @@ const limestone = () => {
         diffuseColor.rgb *= 1.0 - 0.35*smoothstep(0.74, 0.82, l_n(lp*7.3)*0.7 + l_n(lp*2.1)*0.3);
         float crk = abs(fract(lq.y*0.16 + l_n(lp*0.5)*0.22 + l_n(lp*2.7)*0.04) - 0.5); // broken joints across the slabs
         diffuseColor.rgb *= 1.0 - 0.6*smoothstep(0.008, 0.003, crk)*smoothstep(0.42, 0.6, l_n(lp*0.6 + 5.));`);
+    if (SUMMER) storedNoise(sh, 'l_n');
     if (SUMMER) sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb*vec3(0.36, 0.31, 0.20);'); // warm bounce light in the shade
   };
   return m;
@@ -86,10 +87,11 @@ runLevel({
     const [lime, grey, warm, gravel, green, gap] = (SUMMER ? ['#f2e8d0', '#dcd6ca', '#fbeac4', '#d8c79c', '#94cc48', '#8f8266'] : ['#e4dcc8', '#c3bfb5', '#f0e2c0', '#b5a98c', '#6f8a3a', '#5d5644']).map(C);
     const tone = (x, z) => gravel.clone().lerp(lime, 0.5 + 0.5 * Math.sin(x * 0.7 + z * 0.9)).lerp(green, Math.max(S(-z, 19, 23), S(z, 13, 18), S(Math.abs(x), 41, 46)) * 0.85);
     // gravel bed; it runs under the rocks, never through them
-    terrain({
+    const bed = terrain({
       w: 150, d: 100, cz: -8, seg: 1.4, height: base, material: limestone(), detail: TEX.pebbles,
       color: tone,
     });
+    if (SUMMER) tiled(bed, 25);
 
     // rock shells sampled from the same height the dogs walk on, all in one mesh
     const pos = [], col = [], idx = [], c = new THREE.Color();
@@ -109,11 +111,11 @@ runLevel({
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
-    const rocks = new THREE.Mesh(g, addDetail(limestone(), TEX.boulder, { scale: 0.4, strength: 0.8 })); rocks.castShadow = rocks.receiveShadow = true; scene.add(rocks);
+    const rocks = new THREE.Mesh(g, addDetail(limestone(), TEX.boulder, { scale: 0.4, strength: 0.8 })); rocks.castShadow = rocks.receiveShadow = true; scene.add(rocks); if (SUMMER) tiled(rocks, 15);
 
     // rounded cobbles packed between the rocks
     const onBed = () => { let x, z; do { x = -45 + rnd() * 90; z = -21 + rnd() * 37; } while (groundH(x, z) > base(x, z)); return V(x, z); };
-    scatter(new THREE.SphereGeometry(1, 6, SUMMER ? 3 : 4), new THREE.MeshStandardMaterial({ roughness: 1 }), SUMMER ? 1500 : 3000, () => {
+    scatter(new THREE.SphereGeometry(1, 6, SUMMER ? 3 : 4), matte(), SUMMER ? 1500 : 3000, () => {
       const r = 0.08 + rnd() * rnd() * 0.32;
       return { p: onBed(), s: new THREE.Vector3(r * 1.35, r * 0.75, r), c: pick([lime, grey, warm, C('#9aa0a3')]).clone().multiplyScalar(0.75 + rnd() * 0.25) };
     });
@@ -136,7 +138,7 @@ runLevel({
       }
       y += h;
     }
-    scatter(block, addDetail(new THREE.MeshStandardMaterial({ roughness: 1, vertexColors: true, flatShading: true, emissive: '#8a7448', emissiveIntensity: 0.5 }), TEX.boulder, { scale: 0.22, strength: 0.6 }), list.length, (i) => list[i]);
+    scatter(block, addDetail(matte({ vertexColors: true, flatShading: true, emissive: '#8a7448', emissiveIntensity: 0.5 }), TEX.boulder, { scale: 0.22, strength: 0.6 }), list.length, (i) => list[i]);
 
     // trees on top, a dark-to-light band below, and woods closing both ends and the near bank
     if (SUMMER) return summerWoods({ scene, terrain, rnd, tone, V, C, onBed });

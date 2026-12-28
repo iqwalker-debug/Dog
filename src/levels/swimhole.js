@@ -9,9 +9,9 @@ import { makeSky, makeGrass } from '../scenery.js';
 import { CINEMA, LENS, SUMMER, SUN } from '../cinema.js';
 import { mixedTreeline, nearTrees, plantMeadow } from '../flora.js';
 import { makeAir } from '../air.js';
-import { GREENS, drift, summerBed, sunBox } from './anime.js';
+import { GREENS, drift, selfLit, summerBed, sunBox } from './anime.js';
 import { WET } from '../textures.js';
-import { addDetail, TEX, terrain, scatter, makeForest, makeWater, seeded, upright } from '../world.js';
+import { addDetail, matte, TEX, terrain, scatter, makeForest, makeWater, seeded, upright } from '../world.js';
 
 const canvas = document.getElementById('game');
 const hud = document.getElementById('hud');
@@ -61,7 +61,7 @@ function groundHeight(x, z) {
 }
 const C = (h) => new THREE.Color(h);
 const [gold, moss, deepBed, pale, grass, litter] = (SUMMER ? ['#f3e6c4', '#a9bfae', '#4fb0b0', '#f7e6c2', '#7dba3c', '#c9b27a'] : ['#c4841a', '#3f5a22', '#1f5a45', '#e6d3a6', '#93ad43', '#b39a62']).map(C);
-const bedMat = makeRiverbedMaterial(C('#ffffff')); if (SUMMER) summerBed(bedMat);
+const bedMat = SUMMER ? summerBed(makeRiverbedMaterial(C('#ffffff'))) : makeRiverbedMaterial(C('#ffffff'));
 const groundTone = (x, z, y = groundHeight(x, z)) => {
   const n = noise(x * 0.8, z * 0.8);
   if (y < 0) return moss.clone().lerp(gold, sm(ledge(x, z), 0.15, 0.7) * (0.65 + 0.35 * n)).lerp(deepBed, sm(-y, 1.0, 1.9) * 0.85).lerp(pale, sm(y, -0.35, 0));
@@ -86,14 +86,14 @@ water.mesh.name = 'water';
 if (SUMMER) water.mesh.material.fragmentShader = water.mesh.material.fragmentShader.replace('900.)*6.', '700.)*3.*smoothstep(0.55, 0.8, w_d(p*18. + uTime*0.8).x)'); // still pool: the sun's image breaks into glints
 
 // ---------- Graffiti wall, walkway, rail, dam ----------
-const std = (color, o) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...o });
+const std = (color, o) => matte({ color, roughness: 0.9, ...o });
 const boxes = new Map(); // by material: one mesh each
 function box(w, h, d, x, y, z, mat) { boxes.set(mat, [...(boxes.get(mat) || []), new THREE.BoxGeometry(w, h, d).translate(x, y, z)]); }
 // canvas texture drawn in metres, L long and H high
 function paint(L, H, pxL, pxH, draw) {
   const c = document.createElement('canvas'); c.width = pxL; c.height = pxH;
   const g = c.getContext('2d'); g.scale(pxL / L, pxH / H); g.lineJoin = g.lineCap = 'round'; draw(g);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = SUMMER ? 4 : 8; return t;
 }
 const WALL_H = 2.7;
 // bubble-letter tags shoulder to shoulder over loose sprayed color
@@ -125,7 +125,8 @@ const artL = graffiti(CORNER - DAM[1], ['SPLASH', 'MOSS', 'WOOF', 'ATX', 'SWIM']
 const artR = graffiti(20, ['OSO', 'SPRING', 'WAVE'], ['#3f7f9c', '#54a3b0', '#6c6aa8', '#c9604e'], [['#e2604c', '#5b2234'], ['#9fc3d4', '#24405c'], ['#58aebc', '#223a5a']]);
 const wallW = CORNER - DAM[1];
 for (const [w, x, z, map] of [[wallW, DAM[1] + wallW / 2, -20.6, artL], [20, CORNER + 10, -23.6, artR]]) {
-  box(w, WALL_H, 1.2, x, 0.85, z, std('#ffffff', { map, ...(SUMMER && { emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.3 }) })); // summer: its face is away from the sun
+  const art = std('#ffffff', { map, ...(SUMMER && { emissive: '#ffffff', emissiveIntensity: 0.3 }) }); if (SUMMER) selfLit(art);
+  box(w, WALL_H, 1.2, x, 0.85, z, art); // summer: its face is away from the sun
 }
 box(1, 3, 3.6, CORNER, 0.8, -22, concrete);
 box(62, 0.3, 5.5, CORNER - 30.5, 2.32, -22.6, concrete);            // pale walkway
@@ -134,7 +135,7 @@ box(14, 3, 1.2, DAM[0] - 7, 0.7, -20.6, concrete);
 box(DAM[1] - DAM[0], 2.6, 0.6, (DAM[0] + DAM[1]) / 2, 0.3, -21.4, std('#56645c'));
 for (let i = 0; i <= 3; i++) box(0.5, 3, 1.4, lerp(DAM[0], DAM[1], i / 3), 0.7, -20.5, concrete);
 
-const dark = std('#2b2f33', { metalness: 0.3, roughness: 0.6 }), RAIL = [-54, CORNER];
+const dark = new THREE.MeshStandardMaterial({ color: '#2b2f33', metalness: 0.3, roughness: 0.6 }), RAIL = [-54, CORNER];
 const railL = RAIL[1] - RAIL[0], railX = (RAIL[0] + RAIL[1]) / 2;
 for (const y of [3.05, 3.7]) box(railL, 0.06, 0.06, railX, y, -20.2, dark);
 scatter(scene, new THREE.BoxGeometry(0.08, 1.3, 0.08), dark, 26, (i) => ({ p: new THREE.Vector3(lerp(...RAIL, i / 25), 3.07, -20.2), rot: new THREE.Euler() }), { cast: true });
@@ -156,7 +157,7 @@ for (const x of [-5, 0, 5]) for (const z of [-30.4, -35.6]) box(0.22, 3.4, 0.22,
 for (const [mat, geos] of boxes) { const m = new THREE.Mesh(mergeGeometries(geos), mat); m.castShadow = m.receiveShadow = true; scene.add(m); }
 
 // dam waterfall: falling sheets and the churn at their foot
-const fallMat = std('#ffffff', { emissive: '#8fb4bc', emissiveIntensity: 0.6, transparent: true, opacity: 0.95, roughness: 0.4, depthWrite: false });
+const fallMat = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#8fb4bc', emissiveIntensity: 0.6, transparent: true, opacity: 0.95, roughness: 0.4, depthWrite: false });
 fallMat.defines = { USE_UV: '' };
 fallMat.onBeforeCompile = (sh) => {
   sh.uniforms.uTime = water.uniforms.uTime;
