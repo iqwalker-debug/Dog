@@ -69,16 +69,17 @@ const clumpMat = (rootShade) => baked('meadow', THREE.MeshLambertMaterial, { roo
 // This ramp paints it: blue-black shade, deep green, green, lime where the sun lands. vColor = hue of the tree; its green = how light it stands.
 const RAMP = /* glsl */`vec3 leafLight(vec3 p, float lift, vec3 hue, float h) {
     float L = p.r*lift, bark = clamp((p.r - p.g)/(p.r + .02), 0., 1.), bloom = clamp((p.r - p.b)/(p.r + .02)*1.3, 0., 1.)*(1. - bark); vec3 tint = hue/hue.g; L *= hue.g;
-    vec3 c = mix(vec3(.010,.036,.034), vec3(.030,.110,.040), smoothstep(.03, .22, L)); c = mix(c, vec3(.135,.270,.026), smoothstep(.22, .46, L)); c = mix(c, vec3(.60,.72,.08), smoothstep(.42, .80, L));
-    c *= mix(vec3(1.), tint, .35 + .65*smoothstep(.1, .5, L)); c = mix(c, vec3(.030,.024,.032) + vec3(.50,.35,.23)*L, bark);
+    vec3 c = mix(vec3(.020,.066,.096), vec3(.034,.128,.092), smoothstep(.03, .22, L)); c = mix(c, vec3(.130,.262,.040), smoothstep(.22, .46, L)); c = mix(c, vec3(.58,.68,.12), smoothstep(.42, .80, L));
+    c *= mix(vec3(1.), tint, .35 + .65*smoothstep(.1, .5, L)); c = mix(c, vec3(.040,.036,.052) + vec3(.50,.36,.25)*L, bark);
     return mix(c, (h < .5 ? vec3(1.,.30,.46) : vec3(1.,.86,.80))*(.12 + .9*L), bloom); }`;
 const farTreeMat = () => baked('trees', THREE.MeshBasicMaterial, { light: true, head: CARD, begin: `${CARD_UV} ${FACE}
   transformed = vec3(side.x*position.x*0.5, position.y, side.y*position.x*0.5); transformed.xz += blow(ip*0.5)*0.008*position.y;`,
-  shade: 'diffuseColor.rgb = leafLight(diffuseColor.rgb, 1., vColor, vHue);' });
+  shade: `if (diffuseColor.g < 0.6*diffuseColor.r) { vec2 b = vMapUv*vec2(900., 150.) + 0.8*sin(vMapUv.yx*vec2(700., 900.)); diffuseColor.rgb *= 0.55 + 0.75*abs(sin(b.x + 1.3*sin(b.y))); } // furrows, where the picture holds a flat trunk
+    diffuseColor.rgb = leafLight(diffuseColor.rgb, 1., vColor, vHue);` });
 // a crown is a heap of leaf pictures, each opened toward the lens from its middle (color.g = half size / 4 m, 0 on the trunk). One about to touch the lens folds away.
 const OPEN = `if (color.g > 0.) { vec3 eye = cameraPosition - (modelMatrix*instanceMatrix*vec4(position, 1.)).xyz, z = normalize((vec4(eye, 0.)*instanceMatrix).xyz), x = normalize(cross(vec3(0., 1., 0.), z));
   vec2 k = sign(fract(uv*vec2(4., 2.)) - 0.5)*color.g*4.*smoothstep(0.7, 2.4, length(eye)); transformed += x*k.x - cross(z, x)*k.y; }`;
-const treeMat = () => baked('leaf', THREE.MeshBasicMaterial, { light: true, head: 'attribute vec4 color;', vary: 'varying float vLit;', begin: `vLit = color.g > 0. ? 0.50 + 0.62*color.r + 0.30*smoothstep(0.72, 0.8, color.b) : 1.5*color.r; // one bough in four catches a fleck of sun
+const treeMat = () => baked('leaf', THREE.MeshBasicMaterial, { light: true, head: 'attribute vec4 color;', vary: 'varying float vLit;', begin: `vLit = color.g > 0. ? 0.54 + 0.60*color.r + 0.42*smoothstep(0.72, 0.8, color.b) : 1.5*color.r; // one bough in four catches a fleck of sun
   ${OPEN} transformed.xz += blow(ip + position)*0.05*smoothstep(2., 5., position.y);`,
   shade: 'diffuseColor.rgb = leafLight(diffuseColor.rgb, vLit, vColor, vHue);' });
 

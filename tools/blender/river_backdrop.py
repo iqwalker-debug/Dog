@@ -36,7 +36,13 @@ for i in range(34): # the low town
     x = 60 + r.gauss(0, 24); x = min(max(x, 6), 114); h = r.uniform(12, 20) * (1 - abs(x - 60) / 110); prism(rect(x, 30 + r.uniform(0, 20), r.uniform(3, 7), r.uniform(3, 6), r.uniform(0.4, 0.9)), 0, h, r.choice((1, 3, 1, 2, 3)))
 # towers: x, y, turn, then blocks (width, depth, z0, z1, material, roof scale)
 def tower(x, y, turn, blocks):
-    for w, d, z0, z1, mi, *t in blocks: prism(rect(x + (t[1] if len(t) > 1 else 0), y, w, d, turn), z0, z1, mi, t[0] if t else None)
+    for w, d, z0, z1, mi, *t in blocks:
+        if w > 2 and not (t and t[0] < 0.5): # cornice, then balconies on the stone houses, fins and floor lines on the glass ones
+            cx, k = x + (t[1] if len(t) > 1 else 0), t[0] if t else 1; prism(rect(cx, y, w * k + 0.45, d * k + 0.45, turn), z1 - 0.28, z1 + 0.12, 4)
+            for z in np.arange(z0 + 1.5, z1 - 1, 3.0 if mi in (1, 3) else 5.4): q = 1 - (1 - k) * (z - z0) / (z1 - z0); prism(rect(cx, y, w * q + (0.6 if mi in (1, 3) else 0.25), d * q + (0.2 if mi in (1, 3) else 0.25), turn), z, z + 0.2, 4)
+            if mi in (0, 2) and k == 1:
+                for a in (-0.5, -0.17, 0.17, 0.5): c, s = math.cos(turn), math.sin(turn); prism(rect(cx + a * w * c + (d / 2 + 0.1) * s, y + a * w * s - (d / 2 + 0.1) * c, 0.16, 0.35, turn), z0, z1, 4)
+        prism(rect(x + (t[1] if len(t) > 1 else 0), y, w, d, turn), z0, z1, mi, t[0] if t else None)
 tower(48, 10, 0.62, [(6.6, 6.6, 0, 24, 0), (5.6, 5.6, 24, 29, 0), (4.4, 4.4, 29, 32.5, 0), (4.4, 4.4, 32.5, 36.5, 2, 0.12)])                 # stepped, with a folded glass crown
 tower(63, 14, 0.70, [(5.4, 5.4, 0, 13, 1), (5.6, 5.6, 13, 22, 0, 1, 0.9), (5.2, 5.2, 22, 31, 2, 1, -0.5), (4.8, 4.8, 31, 38.5, 0, 1, 0.5), (1.2, 1.2, 38.5, 40, 4)]) # shifted blocks
 prism(ngon(38, 16, 3.4, 18, 0.8), 0, 27, 2); prism(ngon(38, 16, 2.6, 18, 0.8), 27, 29, 4)                                                    # round tower
