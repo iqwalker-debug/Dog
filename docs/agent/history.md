@@ -209,6 +209,27 @@ What: `brush` in `src/scenery.js` holds up to 4 dogs, each with a point trailing
 Lessons: one vec4 per dog carries both place and trail, and how far along the trail a plant stands is the time since the dog passed, so the swing back needs no stored state. Capture motion by holding `requestAnimationFrame`; a screenshot takes several frames.
 proof: proofs/touch.md
 
+## Layered sky panorama • 2026-12-28
+What: `tools/sky_bake.c` was rewritten. It paints the sky in layers: blue, cirrus strokes, rows of small heaps, banks, towers with nearer heaps against them, torn shreds. Each cloud is a relief of balls in five sizes; light is marched over it, heads toward the sun bubble white, the others stay calm blue. The picture covers 180 degrees and repeats, 4096x2048. The drawn sun star stands lower than the light (`STAR` in `src/cinema.js`), so a phone sees it.
+Check: `tools/sky_bake.sh 900 900 out.jpg -28 20 42 -4` previews the hero tower in a minute; the full bake takes five.
+Lessons: detail everywhere reads as noise; keep most of a cloud calm and put the small lobes only where the sun hits. Paint in true degrees, because `skyUV` stretches the low sky. Check who owns a port before you trust a capture.
+proof: proofs/sky-panorama.md
+
+## The painted valley behind the trail and the bluff • 2026-12-28
+What: `tools/blender/vista.py` builds a hill-country valley whole (lake with limestone islands, river, fields, white road, villages, sails, three blue ridges), traces it from one hilltop and cuts it by distance into three rings in one picture. `src/vista.js` hangs the rings round the camera; each follows it a little less the nearer it is, so they slide against each other and no edge can come into view. The trail now runs down a hillside that is open on the left; the bluff's creek bed is a shelf over the valley, and the far tree lines and hills are gone.
+Lessons: a valley shows only if the ground in front falls away; open the terrain first, then paint. Spend the pixels where the player looks (20 to the degree ahead, 5 behind). Light the picture from the side even when the game's sun stands ahead: every crown and roof needs a light and a dark side. Noise that follows the angle alone draws streaks down a slope; use metres. The full bake takes 25 minutes on 4 shared cores and 4 GB; `--fast` takes 2 minutes.
+proof: proofs/vista.md
+
+## Cheaper levels • 2026-12-28
+What: `matte()` in `src/textures.js` is Lambert plus the sheen of a rough standard material; `addDetail` reads one picture where a surface faces one way; `storedNoise()` in `src/levels/anime.js` reads noise from a small picture; the sky is drawn last; soft shadows stop after 8 reads when all agree; `tiled()` cuts wide ground so only the tiles in view are drawn. Trail and bluff skip N8AO's two see-through passes.
+Lessons: `textureGrad` cost more than the two reads it saved. Time the CPU of the GPU process and alternate builds. three.js draws a random number for every object it makes, so give its ids their own numbers before you compare pictures.
+proof: proofs/level-speed.md
+
+## Summer look, round 3 • 2026-12-28
+What: the summer grade darkens leaves and middle tones and leaves the sky azure (`src/cinema.js`). The trail path is two ruts with a grassy crown. The bluff has turf in the hollows of its slabs: `turf()` in `bluff.js` and the same formula in its shader. Buddies keep 1.2 m from other dogs.
+Lessons: `p.copy(hand).add(d).setY(p.y)` keeps the hand's height, because `p` is already overwritten; it lifted leashed dogs and stretched their legs. A look problem on a dog can be a position bug: print heights before you touch the model.
+proof: proofs/summer-round-3.md
+
 ## Pee checkpoints and poop • 2026-12-27
 What: hydrants and cones on river, creek and bluff are checkpoints (`src/marks.js`). Stop beside one: the dog lifts a leg, the level is saved in this browser and stamina refills. R or the button goes back to the last one. Running now costs stamina. Poop gives 30 s of more speed and half the stamina. The swimming hole and trail have their own engines and do not have this yet.
 Lessons: a sign over the object must write depth, or outlines draw through it. Hide empty speck pools and far signs: that cut the cost from 9-20 draw calls to 3-5. Pick spots by a screenshot; rocks and plants hid three of them.

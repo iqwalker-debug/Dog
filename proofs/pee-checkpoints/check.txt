@@ -19,7 +19,7 @@ PASS  creek: R goes back to the checkpoint with the treats of that moment  42.6 
 PASS  creek: reload starts at the checkpoint  
 PASS  creek: the dog cannot walk through it  closest 0.75 m
 PASS  creek: running empties the bar  12.0 s at 7.0 m/s, then 3.2 m/s
-PASS  creek: poop: stronger, but out of breath sooner  6.0 s at 9.4 m/s
+PASS  creek: poop: stronger, but out of breath sooner  6.1 s at 9.4 m/s
 PASS  creek: the strength ends and the bar refills  
 PASS  creek: drag walks, a longer drag runs  3.1 -> 6.9 m/s
 PASS  creek: Start over needs two taps and clears the save  
@@ -28,7 +28,7 @@ PASS  bluff: starts with nothing used
 PASS  bluff: moving away stops the pee and saves nothing  
 PASS  bluff: stopping at a checkpoint saves  
 PASS  bluff: the save is stored  
-PASS  bluff: R goes back to the checkpoint with the treats of that moment  39.5 m away -> 0.00 m, treats 1 -> 0
+PASS  bluff: R goes back to the checkpoint with the treats of that moment  12.4 m away -> 0.00 m, treats 1 -> 0
 PASS  bluff: reload starts at the checkpoint  
 PASS  bluff: the dog cannot walk through it  closest 0.75 m
 PASS  bluff: running empties the bar  12.0 s at 7.0 m/s, then 3.2 m/s

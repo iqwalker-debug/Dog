@@ -1,0 +1,13 @@
+river-w60 mean 0.0 bias [0. 0. 0.] >16: 0.0 % >48: 0.0 %
+trail-w60 mean 0.06 bias [-0.03 -0.03 -0.02] >16: 0.0 % >48: 0.0 %
+bluff-w60 mean 3.36 bias [0.16 0.11 0.  ] >16: 10.7 % >48: 0.52 %
+creek-w60 mean 0.67 bias [-0.38 -0.33 -0.35] >16: 1.0 % >48: 0.08 %
+swimhole-w60 mean 2.15 bias [-1.09 -0.62 -0.57] >16: 5.1 % >48: 0.29 %
+trail-look-golden mean 0.0 bias [0. 0. 0.] >16: 0.0 % >48: 0.0 %
+trail-look-paint mean 0.0 bias [0. 0. 0.] >16: 0.0 % >48: 0.0 %
+bluff-look-golden mean 0.0 bias [0. 0. 0.] >16: 0.0 % >48: 0.0 %
+bluff-look-paint mean 0.0 bias [0. 0. 0.] >16: 0.0 % >48: 0.0 %
+creek-look-golden mean 0.0 bias [0. 0. 0.] >16: 0.0 % >48: 0.0 %
+creek-look-paint mean 0.0 bias [0. 0. 0.] >16: 0.0 % >48: 0.0 %
+swimhole-look-golden mean 0.0 bias [0. 0. 0.] >16: 0.0 % >48: 0.0 %
+swimhole-look-paint mean 0.0 bias [0. 0. 0.] >16: 0.0 % >48: 0.0 %

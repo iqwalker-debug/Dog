@@ -7,14 +7,14 @@ import { createDog } from './dog.js';
 import { gaitFrameMs, OLD_GAIT } from './gait.js';
 import { BREED_ORDER } from './breeds.js';
 import { placeTree, updateTrees } from './trees.js';
-import { addDetail, TEX, WET } from './textures.js';
+import { addDetail, matte, TEX, WET } from './textures.js';
 import { CINEMA, LENS, SUMMER, SUN } from './cinema.js';
 import { makeAir } from './air.js';
 import { mirrorWater } from './mirror.js';
 import { makeSky, makeLeafPool, makeGrass, updateBrush } from './scenery.js';
 import { createSound, createSpecks } from './feel.js';
 import { createMarks } from './marks.js';
-export { addDetail, TEX, placeTree };
+export { addDetail, matte, TEX, placeTree };
 
 export const LEVEL_ORDER = ['swimhole', 'trail', 'bluff', 'creek', 'river', 'station', 'swimstation'];
 export const nextLevel = (cur) => LEVEL_ORDER[(LEVEL_ORDER.indexOf(cur) + 1) % LEVEL_ORDER.length];
@@ -56,7 +56,7 @@ export function terrain(scene, { w, d, cx = 0, cz = 0, seg = 1.6, height, color,
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.computeVertexNormals();
-  const mat = material || new THREE.MeshStandardMaterial({ roughness: 1 });
+  const mat = material || matte();
   mat.vertexColors = true;
   if (detail) addDetail(mat, detail, { scale: 0.3, strength: 0.75 });
   const m = new THREE.Mesh(g, mat); m.receiveShadow = true; scene.add(m); return m;
@@ -411,6 +411,7 @@ export function runLevel(cfg) {
   // ---- loop ----
   R.setup(scene, camera);
   if (SUMMER && R.painterly.ao) R.painterly.ao.configuration.color.set('#1c2560'); // blue-violet creases, not umber
+  if (SUMMER && !st && !water && R.painterly.ao) R.painterly.ao.configuration.transparencyAware = false; // only motes and drops are see-through here: no two extra full-screen passes to keep creases off them
   const clock = new THREE.Clock();
   let heading = cfg.start.heading, speed = 0, t = 0, rippleT = 0, settled = false; // settled: the camera has its place behind the dog
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), tmp = new THREE.Vector3(), mouth = new THREE.Vector3();
@@ -499,7 +500,11 @@ export function runLevel(cfg) {
       const chasing = ballState === 'down' || carrier === b.dog;
       const maxV = b.sniff > 0 && !chasing ? 0 : chasing ? 5.5 : Math.min(4, dist * 0.9);
       b.vel.lerp(dist > 0.6 ? want.normalize().multiplyScalar(maxV) : tmp.set(0, 0, 0), 1 - Math.exp(-dt * 3));
-      const bx = bp.x + b.vel.x * dt, bz = bp.z + b.vel.z * dt;
+      let bx = bp.x + b.vel.x * dt, bz = bp.z + b.vel.z * dt;
+      for (const o of [dog, ...buddies.map((q) => q.dog)]) if (o !== b.dog) { // bodies do not pass through each other
+        const ox = bx - o.group.position.x, oz = bz - o.group.position.z, l = Math.hypot(ox, oz) || 1e-3, push = Math.max(0, 1.2 - l) * Math.min(1, dt * 8) / l;
+        bx += ox * push; bz += oz * push;
+      }
       if (inBounds(bx, bz) && groundH(bx, bz) - groundH(bp.x, bp.z) < 0.25) { bp.x = bx; bp.z = bz; } else b.vel.multiplyScalar(-0.3);
       marks?.keepOut(bp);
       const v = Math.hypot(b.vel.x, b.vel.z);
