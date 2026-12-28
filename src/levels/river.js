@@ -3,7 +3,7 @@ import { runLevel, THREE, seeded, upright, makeRiverbedMaterial, addDetail, TEX 
 import { foliageMaterial, leafTexture, brush } from '../scenery.js';
 import { SUMMER } from '../cinema.js';
 import { plantMeadow, mixedTreeline, nearTrees } from '../flora.js';
-import { chunk, placeProps, horizon, bedMaterial, bankMesh, reefMap, glints, seedGrass } from '../props.js';
+import { chunk, placeProps, horizon, bedMaterial, bankMesh, reefMap, glints, seedGrass, roots } from '../props.js';
 
 const rnd = seeded(81);
 const bankL = (z) => -14 + Math.sin(z * 0.04) * 3;   // rocky beach side
@@ -80,6 +80,7 @@ function summerGround(scene) {
     for (const [x, z, s] of STACKS) { add('rock0', x, -0.05, z, { turn: turn(), s: [s * 1.25, s * 1.15, s * 1.25], c: warm, big: true }); for (let i = 0; i < 4; i++) { const a = turn(), q = s * (1.1 + R() * 0.6), k = s * (0.2 + R() * 0.25); add('rock' + (1 + i % 4), x + Math.cos(a) * q, -0.08, z + Math.sin(a) * q, { turn: turn(), s: k, c: warm, big: true }); } }
     for (let i = 0; i < 90; i++) { const z = 29 - R() ** 1.3 * 70, s = 0.18 + R() * R() * 0.5, d = -0.35 - R() * 0.7; if (Math.abs(z - DOCK.z) > 1.2) at('rock' + (i % 5), bankL(z) - d, z, -s * 0.05, { turn: turn(), tilt: (R() - 0.5) * 0.4, s: [s * 1.3, s * 0.8, s * 1.1], c: warm, big: i % 3 > 0 }); } // a worn ledge where the grass meets the water
     for (let i = 0; i < 40; i++) { const z = 28 - R() * 60, x = bankL(z) + 1.6 + R() * R() * 9, s = 0.12 + R() * 0.26; if (Math.hypot(x + 9, z - 24) > 1.6) at('rock' + (i % 5), x, z, 0, { turn: turn(), s, c: C('#ffffff', '#c9d6cf', '#b9c2c8') }); } // on the bed
+    [[24.35, -0.15, 0.42], [24.8, 0.3, 0.2], [25.15, -0.3, 0.3], [25.5, 0.12, 0.4], [25.85, -0.45, 0.24], [26.2, -0.1, 0.34], [26.5, 0.35, 0.18], [24.6, -0.65, 0.22], [25.35, 0.5, 0.15], [25.95, 0.35, 0.16]].forEach(([z, d, s], i) => at('rock' + (i % 5), bankL(z) + d, z, s * 0.05, { turn: i * 2.1, tilt: 0.2, s: [s * 1.2, s * 0.8, s], c: warm, big: s > 0.25 })); // the bank at the lower left of the start view
     for (let i = 0; i < 75; i++) { const z = 30 - R() ** 1.5 * 80, s = 0.6 + R() * 0.8; at('pebbles', bankL(z) + 0.35 - R() * 0.9, z, 0.01, { turn: turn(), s, c: C('#cfc4b0', '#f0dcb4', '#d0a884', '#ece4d2') }); }
   });
   return (t, dt) => { time.value = t; for (const o of [BOAT, DOCK]) if (o.set) rock(o, t, dt); };
@@ -170,6 +171,7 @@ runLevel({
           cam(2.7, 1.95, 'hibiscus', 0.75), cam(3.0, 2.6, 'hibiscus', 0.85), cam(2.9, 1.95, 'daisy', 1.4), cam(3.6, 2.2, 'leafy', 0.5),
           ...Array.from({ length: 90 }, (_, i) => { const a = R() * 6.28, q = Math.sqrt(R()) * 0.95, kind = ['clump', 'cosmos', 'clump', 'daisy'][i % 4], s = 0.6 + R() * 0.4, cell = [0, 3, 5, 4, 6, 7][(R() * 6) | 0];
             return { ...(i % 3 ? cam(2.5 + R() * 4, -2.0 - R() * 2.6, kind, s) : { kind, s, x: ISLET[0] - 0.1 + Math.cos(a) * q, z: ISLET[1] + Math.sin(a) * q }), cell }; }),
+          ...Array.from({ length: 12 }, (_, i) => { const z = 24.3 + i * 0.2; return { kind: 'clump', s: 0.38 + (i * 0.37 % 1) * 0.25, x: bankL(z) - 0.3 - (i * 0.62 % 1) * 0.6, z }; }), // tufts between the stones there
         ],
       });
     } else grassTufts(1100, () => { const z = -95 + R() * 140, x = bankL(z) - 3.5 - R() * 9; return { p: at(x, z), h: 0.25 + R() * 0.4, c: C('#9fb845', '#b9c455', '#7fa33c') }; });
@@ -179,6 +181,7 @@ runLevel({
       for (let i = 0; i < 9; i++) put(ISLET[0] + (S() - 0.5) * 1.3, ISLET[1] + (S() - 0.5) * 1.1, 0.75 + S() * 0.3, i % 3 === 2 ? 1 : 0);
       for (const [x, z, s] of STACKS) for (let i = 0; i < 16; i++) { const a = i * 2.4, q = s * 0.17 * Math.sqrt(i); put(x + Math.cos(a) * q, z + Math.sin(a) * q, 0.28 + S() * 0.35, i % 4 === 1 ? 1 : 0); }
       seedGrass(scene, spots, S);
+      roots(scene, Array.from({ length: 22 }, (_, i) => { const z = i < 7 ? 24.2 + i * 0.36 : 20 - (i - 7) * 3.1 - S() * 1.5; return [bankL(z) - 0.75, z]; }).filter(([, z]) => Math.abs(z - DOCK.z) > 1.6), bedH, S);
       glints(scene, 700, () => { const z = 14 - S() * 110; return [bankL(z) + 4 + S() * 34, z]; }, clock);
     }
     return [tick, (t) => (clock.value = t)];

@@ -99,6 +99,18 @@ export function glints(scene, count, at, time) {
 }
 const CV = new THREE.Vector4();
 
+/** Bare tree roots that creep from the grass over the stones into the water, each with a fork. One draw call. from = [[x, z]] at the top of the bank; the water lies toward +x. */
+export function roots(scene, from, ground, r) {
+  const P = [], N = [], I = [];
+  const creep = (x, z, len, w, a, fork) => {
+    const at = []; for (let i = 0; i <= 9; i++) { at.push([x, ground(x, z) + w * (0.35 + 0.5 * Math.sin(i * 1.7 + w * 90)), z]); a += (r() - 0.5) * 0.9 - a * 0.15; x += Math.cos(a) * len / 9; z += Math.sin(a) * len / 9; if (fork && i === 4) creep(x, z, len * 0.55, w * 0.6, a + (r() < 0.5 ? 0.8 : -0.8), false); }
+    const o = P.length / 3; at.forEach((p, i) => { const q = at[Math.min(i + 1, 9)], b = at[Math.max(i - 1, 0)], dx = q[0] - b[0], dz = q[2] - b[2], l = Math.hypot(dx, dz) || 1, k = w * (1.05 - i / 9);
+      for (let j = 0; j < 6; j++) { const c = Math.cos(j * 1.047), s = Math.sin(j * 1.047), nx = -dz / l * c, nz = dx / l * c; P.push(p[0] + nx * k, p[1] + s * k, p[2] + nz * k); N.push(nx, s, nz); if (i) { const e = o + i * 6, m = (j + 1) % 6; I.push(e + j, e + j - 6, e + m, e + m, e + j - 6, e + m - 6); } } }); };
+  for (const [x, z] of from) creep(x, z, 1.3 + r() * 0.7, 0.05 + r() * 0.035, (r() - 0.5) * 0.9, true);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I);
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: '#7a5c40', side: THREE.DoubleSide })); m.receiveShadow = true; m.name = 'roots'; scene.add(m);
+}
+
 /** Tall grass with feathery seed heads, and yellow flower stalks: thin blades in painted colors, no picture. spots = [{ x, y, z, s, turn }]. */
 export function seedGrass(scene, spots, r) {
   const material = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
@@ -158,7 +170,8 @@ export function bedMaterial() {
         if (stony > 0. && meadow < 1.) bed = strewn(uBed, uv, n1, lod);
         if (stony < 1. || meadow > 0.) sand = strewn(uSand, uv, n1, lod);
         vec3 soil = vec3(0.155, 0.255, 0.050)*(0.55 + 1.1*n2)*(0.6 + sand.g*0.8);
-        diffuseColor.rgb *= mix(mix(sand, bed, stony), soil, meadow) * ${DRINK.replaceAll('wY)', '(wY + (n2 - 0.6)*0.10))')};`)
+        diffuseColor.rgb *= mix(mix(sand, bed, stony), soil, meadow) * ${DRINK.replaceAll('wY)', '(wY + (n2 - 0.6)*0.10))')};
+        if (wY > 0. && meadow < 1.) diffuseColor.rgb *= mix(vec3(1.), vec3(0.40, 0.46, 0.55), smoothstep(0., 0.08, wY)*smoothstep(0.40, 0.52, 0.65*bn(vW.xz*7.) + 0.35*bn(vW.xz*17.))); // leaf shade on the bare rim`)
       .replace('#include <emissivemap_fragment>', `
         float lit = smoothstep(-0.08, -0.40, wY)*smoothstep(-2.2, -0.3, wY)*smoothstep(34., 8., dist);
         vec2 q = vW.xz*0.55 + 0.05*n2; if (lit > 0.) totalEmissiveRadiance += vec3(0.72, 1., 0.94)*1.1*lit*min(textureLod(uNet, q + vec2(0.013, 0.021)*uTime, lod - 0.6).r, textureLod(uNet, q.yx*1.13 + vec2(-0.017, 0.011)*uTime, lod - 0.6).r);`);
