@@ -155,12 +155,12 @@ def field(x, y, m):
 X, Y = plane(n); H, SH, RIM = field(X, Y, n)
 at = lambda A, x, y: A[np.clip(((y - CY) / SPAN + 0.5) * A.shape[0], 0, A.shape[0] - 1).astype(int), np.clip(((x - CX) / SPAN + 0.5) * A.shape[0], 0, A.shape[0] - 1).astype(int)]
 X2, Y2 = plane(n2); H2, SH2, RIM2 = field(X2, Y2, n2)
-wood2 = fbm(X2 / 520, Y2 / 520, 41); turn = 0.35 + 0.5 * np.round(vnoise(X2 / 1500, Y2 / 1500, 51) * 3); c, s = np.cos(turn), np.sin(turn); a, b = (X2 * c + Y2 * s) / 190, (Y2 * c - X2 * s) / 105 + 0.23 * np.floor((X2 * c + Y2 * s) / 190)
-i, j = np.floor(a).astype(int), np.floor(b).astype(int); key = (np.sin(i * 127.1 + j * 311.7 + np.round(turn * 10) * 17.3) * 43758.5453) % 1; edge = np.minimum(np.minimum(a - i, i + 1 - a) * 190, np.minimum(b - j, j + 1 - b) * 105)
+wood2 = fbm(X2 / 520, Y2 / 520, 41); turn = 0.35 + 0.5 * np.round(vnoise(X2 / 1500, Y2 / 1500, 51) * 3); c, s = np.cos(turn), np.sin(turn); FW, FD = (120, 66) if COAST else (190, 105); a, b = (X2 * c + Y2 * s) / FW, (Y2 * c - X2 * s) / FD + 0.23 * np.floor((X2 * c + Y2 * s) / FW)
+i, j = np.floor(a).astype(int), np.floor(b).astype(int); key = (np.sin(i * 127.1 + j * 311.7 + np.round(turn * 10) * 17.3) * 43758.5453) % 1; edge = np.minimum(np.minimum(a - i, i + 1 - a) * FW, np.minimum(b - j, j + 1 - b) * FD)
 CROP = np.array([(0.34, 0.56, 0.05), (0.18, 0.42, 0.05), (0.60, 0.62, 0.09), (0.10, 0.30, 0.05), (0.80, 0.60, 0.14), (0.26, 0.52, 0.07), (0.46, 0.66, 0.08), (0.15, 0.37, 0.10)]); col = CROP[(key * 8).astype(int)] * (0.86 + 0.28 * ((key * 91) % 1))[..., None]
 if COAST: CROP2 = np.array([(0.42, 0.16, 0.62), (0.86, 0.62, 0.06), (0.80, 0.26, 0.42), (0.55, 0.30, 0.75)]); m_ = (key * 173) % 1 < 0.15; col = col * (0.62, 0.62, 0.8); col = np.where(m_[..., None], CROP2[((key * 61) % 1 * 4).astype(int)], col) # flower fields
-stripe = 0.5 + 0.5 * np.sin(np.where((key * 37) % 1 < 0.5, a * 190, b * 105) * 6.283 / 15); col *= (1 - 0.30 * stripe * ((key * 53) % 1 < 0.6))[..., None]
-grass = np.array((0.075, 0.185, 0.035) if COAST else (0.24, 0.47, 0.05)) * (0.6 + 0.9 * fbm(X2 / 90, Y2 / 90, 61))[..., None]; farm2 = S((0.45 if COAST else 0.53) - wood2, 0, 0.02) * S(SH2, 45, 75) * (S(np.hypot(X2, Y2), 1500, 1520) if COAST else 1); col = grass + (col - grass) * farm2[..., None]; col = np.where(((edge < 3.2) & (farm2 > 0.5))[..., None], (0.10, 0.24, 0.05), col)
+stripe = 0.5 + 0.5 * np.sin(np.where((key * 37) % 1 < 0.5, a * FW, b * FD) * 6.283 / (9 if COAST else 15)); col *= (1 - 0.30 * stripe * ((key * 53) % 1 < 0.6))[..., None]
+grass = np.array((0.075, 0.185, 0.035) if COAST else (0.24, 0.47, 0.05)) * (0.6 + 0.9 * fbm(X2 / 90, Y2 / 90, 61))[..., None]; farm2 = S((0.55 if COAST else 0.53) - wood2, 0, 0.02) * S(SH2, 45, 75) * (S(np.hypot(X2, Y2), 480, 520) if COAST else 1); col = grass + (col - grass) * farm2[..., None]; col = np.where(((edge < 3.2) & (farm2 > 0.5))[..., None], (0.10, 0.24, 0.05), col)
 gy, gx = np.gradient(H2, SPAN / n2); steep = S(np.hypot(gx, gy), 0.34, 0.62) * S(SH2, -6, 3); strata = 0.68 + 0.32 * np.sin(H2 * 0.75 + 3 * vnoise(X2 / 30, Y2 / 30, 71)); rock = np.array((0.84, 0.70, 0.48))[None, None] * strata[..., None]
 if COAST: steep = steep * S(-SH2, -420, -200) # rock at the shore, woods on the hills
 if COAST: rock = np.array((0.30, 0.26, 0.24)) * (0.18 + 1.7 * vnoise(X2 / 9, Y2 / 9, 71) ** 1.6 + 0.35 * vnoise(X2 / 40, Y2 / 40, 72))[..., None] # grey rock, dark clefts running down the face
@@ -176,7 +176,7 @@ if COAST: # surf round every rock, white in rows; the open sea is see-through
     n_ = fbm(X2 / 26, Y2 / 26, 81); w_ = -SH2 + 26 * (n_ - 0.5); lace = S(fbm(X2 / 95, Y2 / 95, 83), 0.38, 0.56); foam = np.maximum(S(w_, 30, 10) * (0.55 + 0.45 * lace), np.maximum(0.8 * S(np.abs(w_ - 34 - 14 * lace), 7, 2) * S(n_, 0.46, 0.58) * lace, 0.5 * S(np.abs(w_ - 66), 6, 2) * S(n_, 0.55, 0.64))); water = np.array((0.04, 0.50, 0.66)) + (np.array((0.008, 0.16, 0.50)) - np.array((0.04, 0.50, 0.66))) * S(-SH2, 2, 60)[..., None]; water += (1 - water) * foam[..., None]
 wet = SH2 < 0; pic = np.clip(np.where(wet[..., None], water, col), 0, 1)
 im = bpy.data.images.new('ground', n2, n2, float_buffer=True); im.colorspace_settings.name = 'Non-Color'; im.pixels.foreach_set(np.concatenate([pic, S(SH2, -130, -24)[..., None] if COAST else np.ones((n2, n2, 1))], -1).astype('f').ravel())
-AIR = 9500 if COAST else 11000; land = mat('land', img=im, air=AIR, glow=0.03 if COAST else 0.05, hole=COAST); COAST and crags(land); leafA = mat('leafA', attr='c', air=AIR, wild=1.3 if COAST else 1); wallA = mat('wallA', attr='c', air=14000, glow=0.2)
+AIR = 6500 if COAST else 11000; land = mat('land', img=im, air=AIR, glow=0.03 if COAST else 0.05, hole=COAST); COAST and crags(land); leafA = mat('leafA', attr='c', air=AIR, wild=1.3 if COAST else 1); wallA = mat('wallA', attr='c', air=9000 if COAST else 14000, glow=0.0 if COAST else 0.2)
 if COAST:
     def fine(lo, hi, a0, a1, m): # m places from lo to hi, three times as close between a0 and a1
         q = np.linspace(lo, hi, 4000); d = 1 + 2.2 * S(q, a0 - 300, a0) * S(-q, -a1 - 300, -a1); c = np.concatenate([[0], np.cumsum((d[1:] + d[:-1]) / 2)]); return np.interp(np.linspace(0, c[-1], m), c, q).astype('f')
@@ -188,16 +188,17 @@ if COAST:
 A = [mesh('valley', np.c_[X.ravel(), Y.ravel(), np.maximum(H, 0).ravel()], gridF(n, n)[:, ::-1], land, uv=np.c_[(X.ravel() - CX) / SPAN + 0.5, (Y.ravel() - CY) / SPAN + 0.5])]
 del pic, col, water, rock, grass, foam, spark, stripe, X, Y, x0, y0, im; import gc; gc.collect()
 small = [crown(q, 9, 0, 0, wide=w, tall=t) for q, w, t in ((1, 1, 1), (2, 1.25, 0.8), (3, 0.75, 1.1), (4, 1.1, 0.9))] + [crown(5, 9, 0, 0, cone=True)]
-N = 900000 if COAST else 500000; u = rng.random(N); rr = 380 * (6400 / 380) ** (u ** 0.9); th = np.where(rng.random(N) < 0.7, rng.uniform(-1.5, 1.5, N), rng.uniform(-math.pi, math.pi, N)); tx, ty = np.sin(th) * rr, np.cos(th) * rr # even in the picture, not on the map
+TOWNS = ((-330, 1080, 70, 60), (-560, 1520, 80, 80), (-680, 2050, 90, 80), (-860, 2650, 120, 70), (-330, 3300, 110, 40), (-1350, 1750, 170, 170), (-1150, 1150, 110, 100), (-1750, 2450, 220, 170), (-2500, 1900, 260, 130), (-1600, 1000, 200, 110), (-2600, 2900, 300, 110), (-620, 640, 60, 26), (-1000, 420, 110, 60), (-1700, 150, 220, 90), (-1200, 1800, 900, 260)) # middle, spread, houses
+N = 1700000 if COAST else 500000; u = rng.random(N); rr = 380 * (6400 / 380) ** (u ** 0.9); th = np.where(rng.random(N) < 0.7, rng.uniform(-1.5, 1.5, N), rng.uniform(-math.pi, math.pi, N)); tx, ty = np.sin(th) * rr, np.cos(th) * rr # even in the picture, not on the map
 ok = (np.abs(tx - CX) < SPAN * 0.49) & (np.abs(ty - CY) < SPAN * 0.49) & (at(SH2, tx, ty) > 10) & (at(road2, tx, ty) > 13) & (at(steep, tx, ty) < 0.5); tx, ty = tx[ok], ty[ok]
-farm, hedge = at(farm2, tx, ty) > 0.5, at(edge, tx, ty) < 7; take = np.where(farm, np.where(hedge, 0.22 * (at(vnoise(X2 / 200, Y2 / 200, 95), tx, ty) > 0.45), 0.003), 0.55) * (0.35 if FAST else 1); ok = rng.random(len(tx)) < take; tx, ty = tx[ok], ty[ok]; far = np.hypot(tx, ty)
-A += plant('treeA', [(V_, F_, C_ * 0.80) for V_, F_, C_ in small] + [(small[4][0], small[4][1], small[4][2] * 0.4)] if COAST else small, np.c_[tx, ty, at(H2, tx, ty) - 0.5], ((6 + 19 * rng.random(len(tx)) ** 2.4) * (0.65 + 0.8 * at(fbm(X2 / 260, Y2 / 260, 77), tx, ty)) if COAST else 9 + 8 * rng.random(len(tx))) * (1 + 0.9 * S(far, 1500, 5000)), leafA); print('trees A', len(tx))
+farm, hedge = at(farm2, tx, ty) > 0.5, at(edge, tx, ty) < 7; take = np.where(farm, np.where(hedge, (0.5 if COAST else 0.22) * (at(vnoise(X2 / 200, Y2 / 200, 95), tx, ty) > (0.35 if COAST else 0.45)), 0.003), 0.55) * (0.35 if FAST else 1) * (1 - 0.65 * np.max([np.exp(-((tx - a_) ** 2 + (ty - b_) ** 2) / (1.6 * c_ * c_)) for a_, b_, c_, _ in TOWNS[:-1]], 0) if COAST else 1); ok = rng.random(len(tx)) < take; tx, ty = tx[ok], ty[ok]; far = np.hypot(tx, ty)
+A += plant('treeA', [(V_, F_, C_ * 0.80) for V_, F_, C_ in small] + [(small[4][0], small[4][1], small[4][2] * 0.4)] if COAST else small, np.c_[tx, ty, at(H2, tx, ty) - 0.5], ((5 + 10 * rng.random(len(tx)) ** 2.4) * (0.65 + 0.8 * at(fbm(X2 / 260, Y2 / 260, 77), tx, ty)) if COAST else 9 + 8 * rng.random(len(tx))) * (1 + 0.9 * S(far, 1500, 5000)), leafA); print('trees A', len(tx))
 spots = []
-for cx, cy, sig, cnt in ((-330, 1080, 70, 34), (-560, 1520, 80, 46), (-680, 2050, 90, 46), (-860, 2650, 120, 40), (-330, 3300, 110, 26), (-1350, 1750, 170, 90), (-1150, 1150, 110, 50), (-1750, 2450, 220, 90), (-2500, 1900, 260, 70), (-1600, 1000, 200, 50), (-2600, 2900, 300, 60), (-1200, 1800, 900, 80)) if COAST else ((-150, 1230, 120, 60), (520, 1640, 140, 70), (900, 2020, 150, 60), (-960, 1720, 110, 34), (-560, 2900, 170, 40), (420, 960, 60, 14), (-1000, 800, 90, 20), (1900, 1800, 200, 40), (-1700, 3000, 300, 40), (0, 1700, 1500, 60), (0, -1200, 1300, 50)):
-    for _ in range(cnt // 2 if COAST else cnt):
+for cx, cy, sig, cnt in TOWNS if COAST else ((-150, 1230, 120, 60), (520, 1640, 140, 70), (900, 2020, 150, 60), (-960, 1720, 110, 34), (-560, 2900, 170, 40), (420, 960, 60, 14), (-1000, 800, 90, 20), (1900, 1800, 200, 40), (-1700, 3000, 300, 40), (0, 1700, 1500, 60), (0, -1200, 1300, 50)):
+    for _ in range(cnt):
         x, y = R.gauss(cx, sig), R.gauss(cy, sig); X_, Y_ = np.array([x]), np.array([y])
-        if at(SH2, X_, Y_)[0] > 14 and at(road2, X_, Y_)[0] > 15 and at(steep, X_, Y_)[0] < 0.4 and math.hypot(x, y) > 420 and all((x - p[0]) ** 2 + (y - p[1]) ** 2 > 700 for p in spots): spots.append((x, y, float(at(H2, X_, Y_)[0]), R.choice((0.35, 0.35 + math.pi / 2)) + R.uniform(-0.2, 0.2)))
-A.append(houses('townA', spots, 14 if COAST else 19, wallA))
+        if at(SH2, X_, Y_)[0] > 14 and at(road2, X_, Y_)[0] > 15 and at(steep, X_, Y_)[0] < 0.4 and math.hypot(x, y) > (800 if COAST else 420) and all((x - p[0]) ** 2 + (y - p[1]) ** 2 > 700 for p in spots): spots.append((x, y, float(at(H2, X_, Y_)[0]), R.choice((0.35, 0.35 + math.pi / 2)) + R.uniform(-0.2, 0.2)))
+A.append(houses('townA', spots, 11 if COAST else 19, wallA))
 V, F = [], [] # sails and wakes on the water
 for _ in range(400):
     x, y = R.uniform(-900, 2300), R.uniform(1700, 4600)
@@ -232,15 +233,15 @@ def hillside(name, a, t, q, z, seed, leaf, kinds, tries, tree, bare, soil):
 open_view = lambda a: np.maximum(S(-a, 0.95, 1.7), S(a, 1.9, 2.6)) # 0 where the coast and the sea show
 crestB = (lambda a: -21.5 + 21 * open_view(a) + 1.1 * np.sin(a * 6 + 0.6) + 0.6 * np.sin(a * 13 + 2)) if COAST else lambda a: side(a, -11.0, 1.2, 0.34, 1.15) + 1.0 * np.sin(a * 6 + 0.6) + 0.5 * np.sin(a * 13 + 2)
 soilB = mat('soilB', attr='c', air=16000, glow=0.02); leafB = mat('leafB', attr='c', air=16000, wild=1); a, t, q, z = slope('B', 330, 760, -33 if COAST else -18, crestB, 201)
-mid = [crown(q_, 13, 900, 0.030, wide=w, tall=t_) for q_, w, t_ in ((11, 1, 1), (12, 1.3, 0.82), (13, 0.8, 1.1), (14, 1.15, 0.95))]; B, open_, crag = hillside('B', a, t, q, z, 210, leafB, mid + [crown(15, 12, 700, 0.03, cone=True)], 36000 if COAST else 16000, 17 if COAST else 14, 0.57 if COAST else 0.53, soilB)
+mid = [crown(q_, 13, 900, 0.030, wide=w, tall=t_) for q_, w, t_ in ((11, 1, 1), (12, 1.3, 0.82), (13, 0.8, 1.1), (14, 1.15, 0.95))]; B, open_, crag = hillside('B', a, t, q, z, 210, leafB, mid + [crown(15, 12, 700, 0.03, cone=True)], 110000 if COAST else 16000, 9 if COAST else 14, 0.50 if COAST else 0.53, soilB)
 spots = []
 for _ in range(6000):
     i, j = R.randrange(z.shape[0]), R.randrange(6, 58); p = (math.sin(a[i, 0]) * q[0, j], math.cos(a[i, 0]) * q[0, j], float(z[i, j]), -a[i, 0] + R.uniform(-0.5, 0.5))
     if len(spots) < 60 and open_[i, j] > 0.8 and crag[i, j] < 0.1 and all(math.hypot(p[0] - s_[0], p[1] - s_[1]) > 22 for s_ in spots): spots.append(p)
-B.append(houses('townB', spots, 11, mat('wallB', attr='c', air=16000, glow=0.15)))
+B.append(houses('townB', spots, 7 if COAST else 11, mat('wallB', attr='c', air=16000, glow=0.0 if COAST else 0.15)))
 # ---------- ring C: the oaks just below ----------
 crestC = (lambda a: -28 + 18 * open_view(a) + 1.8 * np.sin(a * 9 + 1) + 1.0 * np.sin(a * 17)) if COAST else lambda a: side(a, -15.0, -6.0, 0.30, 1.0) + 1.6 * np.sin(a * 9 + 1) + 0.9 * np.sin(a * 17)
-a, t, q, z = slope('C', 45, 150, -43 if COAST else -38, crestC, 301); C, *_ = hillside('C', a, t, q, z, 310, mat('leafC', attr='c', air=20000, wild=0.8), [crown(q_, 20, 5200, 0.017, wide=w, tall=t_) for q_, w, t_ in ((21, 1, 1), (22, 1.3, 0.8), (23, 0.85, 1.1))], 5200, 8.5, 0.62, mat('soilC', attr='c', air=20000))
+a, t, q, z = slope('C', 45, 150, -43 if COAST else -38, crestC, 301); C, *_ = hillside('C', a, t, q, z, 310, mat('leafC', attr='c', air=20000, wild=0.8), [crown(q_, 20, 5200, 0.017, wide=w, tall=t_) for q_, w, t_ in ((21, 1, 1), (22, 1.3, 0.8), (23, 0.85, 1.1))], *((16000, 4.6) if COAST else (5200, 8.5)), 0.62, mat('soilC', attr='c', air=20000))
 
 # ---------- trace each ring alone, then spend the pixels where the player looks ----------
 def warp(): # u 0..1 -> azimuth in degrees: 20 px to the degree ahead, thinning to 5 behind (src/vista.js inverts the same table)
@@ -253,16 +254,19 @@ def trace(lo, hi, rows, wide, a0, a1): # one ring, one sector; finished sectors 
     px = np.repeat(np.repeat(px, k, 0), k, 1); os.makedirs(OUT, exist_ok=True); np.save(keep, px); return px
 for big in 'H SH RIM X2 Y2 H2 SH2 RIM2 wood2 turn c s a b i j key edge farm2 steep road2 gx gy strata depth wet w_ n_ k m_ q z t open_ crag'.split(): globals().pop(big, None)
 gc.collect() # the maps are painted: leave their memory to the renderer
-if COAST: # 20 px to the degree over the 150 degrees ahead, 5.2 behind; the same split stands in src/vista.js
+if COAST: # 20 px to the degree from 100 left to 50 right, where the land lies, fewer behind and over the sea; the same split stands in src/vista.js
     full = []
     for o, (lo, hi, rows) in zip((A, B, C), ROWS):
         for q_ in A + B + C: q_.hide_render = q_ not in o
-        r_ = np.concatenate([trace(lo, hi, rows, w_, a0, a1) for w_, a0, a1 in ((548, -180, -75), (3000, -75, 75), (548, 75, 180))], 1); al = r_[..., 3]
+        r_ = np.concatenate([trace(lo, hi, rows, w_, a0, a1) for w_, a0, a1 in ((548, -180, -100), (3000, -100, 50), (548, 50, 180))], 1); al = r_[..., 3]
         c = np.clip(r_[..., :3], 0, 1) ** 1.5 * 1.12; l = c @ (0.3, 0.59, 0.11); c = np.clip(l[..., None] + (c - l[..., None]) * 1.12, 0, 1)
         g = np.repeat(np.repeat((lambda s_, w_: s_ / np.maximum(w_, 1e-4))(*[np.add.reduceat(np.add.reduceat(v, np.arange(0, 4096, 64), 1), np.arange(0, rows, 1000), 0) for v in (c * al[..., None], al[..., None])]), 64, 1), rows, 0) # mean color of the strip hides under the see-through part
-        A_, E_ = np.meshgrid(np.r_[np.linspace(-180, -75, 548), np.linspace(-75, 75, 3000), np.linspace(75, 180, 548)], np.linspace(hi, lo, rows)); n_ = S(fbm(A_ / 7 + 60, E_ / 2.4 + 60, 401) * 0.7 + fbm(A_ / 1.8 + 90, E_ / 0.8 + 90, 402) * 0.3, 0.34, 0.66)[..., None]; leafy = np.clip((c[..., 1:2] - np.maximum(c[..., :1], c[..., 2:3])) * 9, 0, 1) # woods in patches: cool dark stands, warm light ones
-        c = c * (1 - leafy + leafy * (np.array((0.46, 0.68, 1.15)) * (1 - n_) + np.array((1.36, 1.16, 0.74)) * n_)); top_ = np.argmax(al > 0.5, 0)[None, :, None]; dist = np.clip(1 - (np.arange(rows)[:, None, None] - top_) / (rows * 0.55), 0, 1) ** 1.5
+        l = c @ (0.3, 0.59, 0.11); lav = 0.8 * np.clip((np.minimum(c[..., 0], c[..., 2]) - c[..., 1]) * 5, 0, 1)[..., None]; c = c * (1 - lav) + lav * l[..., None] * np.array((1.12, 1.10, 0.86)) # lavender fields only faintly violet: far off they are hay and heath
+        A_, E_ = np.meshgrid(np.r_[np.linspace(-180, -100, 548), np.linspace(-100, 50, 3000), np.linspace(50, 180, 548)], np.linspace(hi, lo, rows)); n_ = S(fbm(A_ / 7 + 60, E_ / 2.4 + 60, 401) * 0.7 + fbm(A_ / 1.8 + 90, E_ / 0.8 + 90, 402) * 0.3, 0.34, 0.66)[..., None]; leafy = np.clip((c[..., 1:2] - np.maximum(c[..., :1], c[..., 2:3])) * 9, 0, 1) # woods in patches: cool dark stands, warm light ones
+        c = c * (1 - leafy + leafy * (np.array((0.46, 0.68, 1.15)) * (1 - n_) + np.array((1.16, 1.08, 0.80)) * n_)); top_ = np.argmax(al > 0.5, 0)[None, :, None]; dist = np.clip(1 - (np.arange(rows)[:, None, None] - top_) / (rows * 0.55), 0, 1) ** 1.5
         if o is not A: c = c + (np.array((0.30, 0.52, 0.74)) - c) * dist * (0.45 if o is B else 0.15) # the farther part of a slope lies in blue air
+        blur = lambda v: sum(np.roll(np.roll(v, i, 0), j, 1) for i in (-1, 0, 1) for j in (-1, 0, 1)) / 9
+        c = np.clip(c + 0.55 * (c - blur(c * al[..., None]) / np.maximum(blur(al[..., None]), 1e-3)), 0, 1) # crisp crowns, like ink and brush
         r_ = np.concatenate([np.where(al[..., None] > 0.02, c, g), al[..., None]], -1); full.append(r_)
     full = np.concatenate(full); full = np.concatenate([full, np.repeat(full[-1:], 1536 - len(full), 0)]); os.makedirs(OUT + '/bake', exist_ok=True); p = OUT + '/bake/coast.webp'
     for q in (82, 76, 70, 64, 58, 52): # best picture under 1 MB

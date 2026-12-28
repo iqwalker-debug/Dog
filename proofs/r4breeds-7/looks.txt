@@ -1,0 +1,4 @@
+trail, 960x600, fixed clock, this branch against a build of b948351
+?look=golden: max pixel difference 0
+?look=paint: max pixel difference 0
+trail, summer look: tr {"calls":173,"tris":360864} []

@@ -1,0 +1,82 @@
+## cost: CPU ms per frame of the software GPU, 402x760 at 2x, aa90f20 (4968) and this build (4966) measured in turn
+# bluff start view, both orders; then the cliff foot (last four lines)
+bluff http://127.0.0.1:4968 median 862 min 752 | 850 862 816 970 838 1014 882 830 990 752 932 930 812 778
+bluff http://127.0.0.1:4966 median 898 min 746 | 772 850 986 916 840 746 898 976 964 934 928 872 866 834
+bluff http://127.0.0.1:4966 median 850 min 784 | 814 922 814 930 820 874 794 850 832 908 858 954 828 784
+bluff http://127.0.0.1:4968 median 888 min 716 | 758 878 888 716 1118 920 798 794 922 806 910 892 838 942
+bluff http://127.0.0.1:4968 median 828 min 742 | 796 802 850 778 742 828 760 792 808 840 886 896 886 1010
+bluff http://127.0.0.1:4966 median 846 min 722 | 972 846 804 722 762 738 886 870 768 798 920 886 912 798
+bluff http://127.0.0.1:4966 median 832 min 726 | 838 784 974 854 868 802 998 752 786 816 832 770 726 900
+bluff http://127.0.0.1:4968 median 830 min 676 | 948 712 934 1136 890 826 828 812 816 950 832 676 808 830
+# trail, before the sea-side trees were lowered: +2.3 and +5.5 % in the median, so they were lowered
+trail http://127.0.0.1:4968 median 966 min 786 | 1024 966 786 940 880 872 944 1038 1040 870 1088 1004 1062 888
+trail http://127.0.0.1:4966 median 948 min 804 | 1042 896 1088 884 872 948 902 844 894 804 1242 1030 954 1172
+trail http://127.0.0.1:4966 median 888 min 820 | 896 888 820 946 934 866 856 924 842 994 858 852 884 1030
+trail http://127.0.0.1:4968 median 830 min 786 | 814 814 886 812 820 832 876 938 824 828 876 842 830 786
+trail http://127.0.0.1:4966 median 964 min 778 | 1186 1028 964 990 962 954 884 864 1168 1042 1072 1176 980 1032 910 898 982 872 934 884 778 1104 974 874 962 1014 940 924 984 868
+trail http://127.0.0.1:4968 median 914 min 782 | 902 924 972 1306 1066 840 872 862 1052 1032 902 852 916 948 1086 902 886 856 914 906 862 782 856 960 1020 972 1022 852 1052 844
+# trail, this commit
+trail http://127.0.0.1:4966 median 948 min 748 | 968 928 868 974 874 1004 872 900 870 806 1148 748 826 956 1042 944 1006 850 986 1096 948 908 1160 964 956 948
+trail http://127.0.0.1:4968 median 930 min 786 | 910 854 998 934 864 910 880 854 932 876 968 926 1086 786 826 1146 874 1000 984 898 1084 1012 930 930 1000 828
+
+## draw calls and triangles at the start view (stat)
+trail 190 -> 186 calls, 374686 -> 383183 triangles
+bluff 146 -> 152 calls, 328456 -> 348309 triangles
+
+## landmark: pixels of it in a 768x432 frame (hidden and shown with the clock stopped)
+trail a trail_a_0start {"halt":135} s 6.0
+trail a trail_a_1WS300 {"halt":179} s 27.9
+trail a trail_a_2D25 {"halt":196} s 28.3
+trail a trail_a_3WS300 {"halt":99} s 48.9
+trail a trail_a_4A40 {"halt":385} s 49.3
+trail a trail_a_5WS300 {"halt":1610} s 71.4
+trail a trail_a_6D25 {"halt":1451} s 71.7
+bluff right bluff_right_0start {"cliff":40525,"swing":12590} at -0.5,0.5
+bluff right bluff_right_1W90 {"cliff":47746,"swing":0} at 0.4,-8.7
+bluff right bluff_right_2D24 {"cliff":24254,"swing":0} at 0.5,-9.0
+bluff right bluff_right_3W90 {"cliff":9874,"swing":0} at 9.7,-7.8
+bluff right bluff_right_4D24 {"cliff":0,"swing":37} at 10.0,-7.7
+bluff right bluff_right_5W90 {"cliff":0,"swing":0} at 8.7,0.6
+bluff right bluff_right_6D24 {"cliff":0,"swing":1009} at 8.5,0.8
+
+## the same before the gaps were opened
+trail a trail_a_0start {"halt":0} s 6.0
+trail a trail_a_1WS300 {"halt":0} s 27.9
+trail a trail_a_2D25 {"halt":0} s 28.3
+trail a trail_a_3WS300 {"halt":116} s 48.9
+trail a trail_a_4A40 {"halt":384} s 49.3
+trail a trail_a_5WS300 {"halt":1650} s 71.4
+trail a trail_a_6D25 {"halt":1438} s 71.8
+bluff right bluff_right_0start {"cliff":20799,"swing":13012} at -0.5,0.5
+bluff right bluff_right_1W90 {"cliff":47643,"swing":0} at 0.4,-8.7
+bluff right bluff_right_2D24 {"cliff":24247,"swing":0} at 0.5,-9.0
+bluff right bluff_right_3W90 {"cliff":0,"swing":0} at 9.7,-7.8
+bluff right bluff_right_4D24 {"cliff":0,"swing":0} at 10.0,-7.7
+bluff right bluff_right_5W90 {"cliff":0,"swing":0} at 8.7,0.6
+bluff right bluff_right_6D24 {"cliff":0,"swing":1341} at 8.5,0.8
+bluff left bluff_left_0start {"cliff":20538,"swing":12739} at -0.5,0.5
+bluff left bluff_left_1W90 {"cliff":47744,"swing":0} at 0.4,-8.7
+bluff left bluff_left_2A24 {"cliff":0,"swing":1178} at 0.3,-9.0
+bluff left bluff_left_3W90 {"cliff":0,"swing":0} at -8.1,-9.6
+bluff left bluff_left_4A24 {"cliff":0,"swing":6002} at -8.4,-9.4
+bluff left bluff_left_5W90 {"cliff":0,"swing":290} at -8.7,-0.2
+bluff left bluff_left_6A24 {"cliff":0,"swing":4560} at -8.6,0.1
+bluff mix bluff_mix_0start {"cliff":20131,"swing":12928} at -0.5,0.5
+bluff mix bluff_mix_1W60 {"cliff":31251,"swing":15975} at 0.1,-5.5
+bluff mix bluff_mix_2A12 {"cliff":0,"swing":16101} at -0.0,-5.8
+bluff mix bluff_mix_3WS90 {"cliff":0,"swing":0} at -13.2,-21.3
+bluff mix bluff_mix_4D24 {"cliff":55962,"swing":0} at -13.3,-21.9
+bluff mix bluff_mix_5WS90 {"cliff":51609,"swing":0} at -13.2,-22.0
+bluff mix bluff_mix_6A24 {"cliff":0,"swing":0} at -13.2,-22.0
+
+## golden and paint looks, old build against new, same clock and random
+trail_golden pixels that differ 0 largest 0
+trail_paint pixels that differ 0 largest 0
+bluff_golden pixels that differ 0 largest 0
+bluff_paint pixels that differ 0 largest 0
+creek_summer pixels that differ 12925 largest 198
+swimhole_summer pixels that differ 9312 largest 159
+
+-rw-r--r-- 1 root root 982454 Dec 28 16:12 public/bake/coast.webp
+-rw-r--r-- 1 root root 751862 Dec 28 16:30 public/bake/halt.webp
+-rw-r--r-- 1 root root 754068 Dec 28 16:30 public/models/halt.glb

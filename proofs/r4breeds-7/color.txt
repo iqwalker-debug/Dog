@@ -1,0 +1,4 @@
+golden, bluff side view, mean of blurred patches in the shade: rgb, hue, saturation, brightness
+b948351 [189, 133, 73] h31 s0.62 v0.74
+68f9e53 [129, 92, 70] h22 s0.46 v0.51
+new [164, 99, 42] h28 s0.74 v0.64

@@ -19,14 +19,38 @@ const model = (name) => (models[name] ??= new GLTFLoader().loadAsync(url(`models
   g.scene.updateMatrixWorld(true);
   const by = {}; g.scene.traverse((o) => { if (o.isSkinnedMesh) by[o.name] = o; });
   // one index holds every version side by side, so a collar, a bare neck or a harness, near or far, is one range of it
+  const whisk = by.body.geometry.attributes.uv1 && whiskers(by.body.geometry);
   const names = ['collar', 'body', 'gear', 'collarFar', 'bodyFar', 'gearFar'].filter((n) => by[n]), parts = names.map((n) => by[n].geometry), geo = mergeGeometries(parts), span = {};
   let at = 0; names.forEach((n, i) => { span[n] = [at, parts[i].index.count]; at += parts[i].index.count; });
   const range = (far) => { const body = span['body' + far]; return { undefined: body, collar: span['collar' + far] ? [span['collar' + far][0], span['collar' + far][1] + body[1]] : body, harness: span['gear' + far] ? [body[0], body[1] + span['gear' + far][1]] : body }; };
   const bones = by.body.skeleton.bones.map((b) => ({ name: b.name.replace('_1', ''), at: b.getWorldPosition(new THREE.Vector3()) })); // the loader calls the bone 'body' body_1, because a mesh has that name too
   spine(geo, bones);
   const clip = {}; g.scene.traverse((o) => { clip.harness ??= o.userData.clip; clip.collar ??= o.userData.clipCollar; });
-  return { geo, bones, clip, near: range(''), far: range('Far') };
+  if (whisk) { whisk.index.array.forEach((v, i, a) => { a[i] = v + (by.collar ? by.collar.geometry.attributes.position.count : 0); }); whisk.geo = new THREE.BufferGeometry(); Object.assign(whisk.geo.attributes, geo.attributes); whisk.geo.setIndex(whisk.index); }
+  const on = (n) => bones.find((b) => b.name === n).at, eyeZ = on('lid0').z - on('head').z, head = new THREE.Vector4(0, on('head').y, on('head').z + 0.35 * eyeZ, eyeZ); // middle of the head, and its size
+  return { geo, bones, clip, head, whisk, near: range(''), far: range('Far') };
 }));
+// Takes the whiskers out of a body (their eight triangles each follow one another) and lists them again: three a side first, then the rest.
+function whiskers(geo) {
+  const { index, uv, color, position: P } = geo.attributes.uv ? { ...geo.attributes, index: geo.index } : {}, body = [], all = [];
+  for (let i = 0; i < index.count; i += 3) { const t = [0, 1, 2].map((k) => index.getX(i + k)); (uv.getY(t[0]) < 0.1 && color.getW(t[0]) < 0.9 && t.every((v) => color.getW(v) < 0.9) ? all : body).push(...t); }
+  geo.setIndex(body); if (!all.length) return null;
+  const each = []; for (let i = 0; i < all.length; i += 24) each.push(all.slice(i, i + 24));
+  const side = each.length / 2, first = [1, 4, 7], rank = (i) => (first.includes(i % side) ? 0 : 1);
+  return { index: new THREE.BufferAttribute(new Uint32Array(each.map((w, i) => [rank(i), i, w]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).flatMap((w) => w[2])), 1), few: 6 * 24, many: all.length };
+}
+// Thinner than a pixel, a line breaks into dots. So it is drawn half a pixel to each side at least, and as much fainter as it should have been thinner.
+function whiskerMaterial(map, thin) {
+  const mat = new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uThin = thin;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; uniform float uThin; varying float vFaint;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        { float own = 0.0011*(0.35 + 1.3*color.a), want = max(own*0.6, uThin*0.5); vFaint = 0.8*clamp(own*0.75/want, 0., 1.)*smoothstep(0., 0.12, color.a + 0.03); transformed += (color.rgb*2. - 1.)*(want - own); }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFaint;').replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a = vFaint;');
+  };
+  return mat;
+}
 // The models have one bone for the whole trunk. Give its two ends their own: the loin bends, the chest breathes.
 function spine(geo, bones) {
   const body = bones.findIndex((b) => b.name === 'body'), hipZ = bones.find((b) => b.name === 'hu2').at.z, n = bones.length, { position: P, skinIndex: I, skinWeight: Q } = geo.attributes, { smoothstep } = THREE.MathUtils;
@@ -47,7 +71,7 @@ const texture = (p, srgb) => new THREE.TextureLoader().loadAsync(url(p)).then((t
 export function loadBaked(key, ready, fail) {
   if (skins[key]?.model) return ready(skins[key]);
   (skins[key + '…'] ??= Promise.all([model(BREEDS[key].model), texture(`bake/dog-${key}.webp`, true), texture(`bake/dog-${BREEDS[key].model}-n.webp`)])
-    .then(async ([m, map, hair]) => (skins[key] = { model: m, map, hair, tufts: m.geo.attributes.uv1 && await (tuftPicture ??= texture('bake/dog-tufts.webp')) }))).then(ready, (e) => { console.warn('dog model not loaded, using the built one', e); fail(); });
+    .then(async ([m, map, hair]) => (skins[key] = { model: m, map, hair, warm: BREEDS[key].honey, tufts: m.geo.attributes.uv1 && await (tuftPicture ??= texture('bake/dog-tufts.webp')) }))).then(ready, (e) => { console.warn('dog model not loaded, using the built one', e); fail(); });
 }
 
 // Drawn light, like a cel: one crisp border between a warm sunlit side and a cool, still luminous shade side. The border runs along the
@@ -79,19 +103,24 @@ const LIGHT = /* glsl */`
 const FUR = /* glsl */`
   #if NUM_DIR_LIGHTS > 0
   { vec3 sunC = directionalLights[0].color*RECIPROCAL_PI, L = directionalLights[0].direction, up = normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz), V = normalize(vViewPosition), G = normalize(vNormal), D = mix(vec3(dot(diffuseColor.rgb, vec3(0.3,0.6,0.1))), diffuseColor.rgb, 0.82);
-    float raw = dot(G, V), u = dot(G, up), calm = mix(vCol.g, 0., isCard); G = normalize(G + V*max(0., 0.10 - raw));
+    float raw = dot(G, V), u = dot(G, up), head = vFace.w*fur, calm = max(mix(vCol.g, 0., isCard), head); G = normalize(G + V*max(0., 0.10 - raw));
     float shadow = smoothstep(0.1, 0.8, dot(directLight.color, vec3(1.))/max(dot(directionalLights[0].color, vec3(1.)), 1e-3)); shadow = mix(1., shadow, smoothstep(0., 0.35, dot(G, L))*mix(0.85, 0.06, calm)*fur);
-    float nl = dot(G, normalize(L + V*0.35)) - 0.22 - (1. - vCol.b)*0.10*(1. - calm), sun = smoothstep(-0.035 - 0.05*calm, 0.055 + 0.05*calm, nl + (tone*mix(0.13, 0.30, calm) + (own*0.03 + grp*0.05)*isLock)*fur)*shadow, seam = exp(-nl*nl*12.);
-    D *= 1. + tone*fur*mix(0.28, 0.42, seam)*mix(0.24, 0.70, isLock);
-    vec3 lit = D*mix(vec3(0.90,0.85,0.85), vec3(1.06,1.03,0.98), smoothstep(0., 0.5, nl));
-    float deep = smoothstep(0.55, 1., 1. - vCol.r); // the shade keeps the color of the fur; only its deepest places go blue
-    vec3 dim = D*vec3(0.65,0.59,0.57)*mix(0.86, 1.06, smoothstep(-0.8, 0.6, u)) + (D*0.10 + 0.006)*vec3(0.35,0.62,1.)*smoothstep(0., 0.9, u) + D*0.10*vec3(0.90,0.70,0.34)*smoothstep(0.1, 0.9, -u);
+    vec3 F0 = normalize(mix(G, normalize(vFace.xyz), 0.85*head)); // the head is lit as one round form, so a face holds one shade shape
+    float nl = dot(F0, normalize(L + V*0.18)) - mix(0.25, 0.23, calm) - (1. - vCol.b)*0.14*(1. - calm), sun = smoothstep(-0.035 - 0.05*calm, 0.055 + 0.05*calm, nl + (tone*mix(0.13, 0.03, calm) + (own*0.05 + grp*0.12)*isLock*(1. - head))*fur)*shadow, seam = exp(-nl*nl*12.);
+    D *= 1. + tone*fur*mix(0.20, 0.42, seam)*mix(0.24, 0.70, isLock)*(1. - 0.5*smoothstep(0.0015, 0.004, length(px))); // from play distance the strokes melt into the two big shapes
+    vec3 lit = D*mix(vec3(0.94,0.87,0.85), vec3(1.14,1.12,1.08), smoothstep(0., 0.40, nl)); lit = mix(lit, dot(lit, vec3(0.3,0.6,0.1))*mix(vec3(1.62,1.44,1.16), vec3(2.0,1.36,0.70), uWarm), mix(0.55, 0.26, uWarm)*smoothstep(0., 0.36, nl)*fur*(1. - cool)); // the sun bleaches what faces it
+    float deep = smoothstep(0.55, 1., 1. - vCol.r); // the shade is one cool shape
+    vec3 dim = mix(vec3(dot(D, vec3(0.3,0.6,0.1))), D, 0.80)*vec3(0.41,0.385,0.49)*mix(0.80, 1.08, smoothstep(-0.8, 0.6, u)) + (D*0.14 + 0.012)*vec3(0.35,0.62,1.)*smoothstep(-0.3, 0.9, u) + D*0.08*vec3(0.90,0.70,0.34)*smoothstep(0.1, 0.9, -u);
+    float top = smoothstep(-0.07, 0.09, u - 0.06 + (tone*0.10 + (own*0.06 + grp*0.14)*isLock)*(1. - head)); // a honey coat stays honey in the shade: rosier and deeper, in two tones, sky on what looks up and warm ground light on what looks down
+    vec3 honey = D*mix(vec3(0.47,0.355,0.32), vec3(0.74,0.60,0.55), mix(top, 0.7, 0.8*head)) + (D*0.12 + 0.012)*vec3(0.35,0.62,1.)*smoothstep(0.35, 0.9, u) + D*vec3(0.34,0.19,0.07)*smoothstep(0.20, 0.80, -u)*mix(0.6, 1., vCol.b);
+    dim = mix(dim, honey, uWarm);
     float ink = cool*(1. - smoothstep(0.05, 0.16, dot(D, vec3(0.33)))); // white, grey and black coats: blue shade, and blue-violet shapes of sky on the black
-    dim = mix(dim, D*mix(vec3(0.56,0.63,0.90), vec3(0.66,0.67,0.78), 1. - smoothstep(0.018, 0.045, dot(D, vec3(0.33))))*mix(0.80, 1.10, smoothstep(-0.8, 0.6, u)), cool);
-    dim = mix(dim, dot(dim, vec3(0.3,0.6,0.1))*vec3(0.80,0.72,1.20), deep*0.30)*mix(0.72, 1., vCol.r);
+    dim = mix(dim, D*mix(vec3(0.56,0.63,0.90), vec3(0.66,0.67,0.78), 1. - smoothstep(0.018, 0.045, dot(D, vec3(0.33))))*mix(0.80, 1.10, smoothstep(-0.8, 0.6, u)), cool*(1. - uWarm));
+    dim = mix(dim, dot(dim, vec3(0.3,0.6,0.1))*vec3(0.80,0.72,1.20), deep*0.30*(1. - uWarm))*mix(mix(0.72, 0.80, uWarm), 1., vCol.r)*mix(mix(mix(0.70, 0.86, uWarm), 1., calm), 1., vCol.b); // belly and inner legs
     vec3 col = mix(dim, lit, sun); col += ink*fur*(1. - 0.75*calm*SLEEK)*mix(vec3(0.022,0.029,0.056), vec3(0.050,0.066,0.135), sun)*smoothstep(-0.03, 0.06, dot(G, normalize(up*0.6 + L*(0.5*sun) + V*mix(0.8, 0.4, sun))) - mix(0.75, 0.80, sun) + tone*0.29 + (own*0.11 + grp*0.18)*isLock); // sky on black hair, quieter in the shade and on a smooth face (SLEEK: short coat)
+    col += SLEEK*ink*fur*mix(vec3(0.006,0.011,0.023), vec3(0.008,0.010,0.018), sun)*(0.45 + 0.55*smoothstep(-0.5, 0.5, u) + 0.8*calm); // short black hair: the shade side takes blue light from the sky, most on the face, and the sun side a paler one
     float edge = 1. - abs(raw), side = smoothstep(-0.1, 0.6, dot(G, normalize(L - V*dot(L, V)))), behind = 0.45 + 0.55*smoothstep(0.3, -0.6, dot(L, V));
-    col += (D*1.25 + 0.05)*vec3(1.20,0.98,0.66)*smoothstep(0.55, 0.92, edge)*side*behind*fur*mix(0.35, 1., along)*(1. - 0.85*(isCard - isLock)); // sun through the hair at the outline
+    col += (D*1.25 + 0.05)*vec3(1.20,0.98,0.66)*mix(2.2, 4.0, uWarm)*smoothstep(0.72 - 0.20*uWarm, 0.88 - 0.20*uWarm, edge)*side*behind*fur*mix(0.35, 1., along)*(1. - 0.85*(isCard - isLock)); // sun through the hair at the outline
     col += (D*0.30 + 0.035)*vec3(0.34,0.62,1.10)*smoothstep(0.60, 0.92, edge)*(1. - side)*smoothstep(-0.5, 0.3, u)*fur;
     float across = dot(T, normalize(L + V)); col += (D*0.6 + mix(0.14, 0.03, ink))*mix(vec3(1.,0.94,0.82), vec3(0.60,0.72,1.12), cool)*pow(max(1. - across*across, 0.), mix(14., 40., soaked))*smoothstep(0.1, 0.7, dot(G, L))*shadow*isLock*mix(0.10, 0.6, soaked);
     float ring = dot(G, normalize(up + V*0.45)) - 0.80 + (own*0.10 + grp*0.12 + tone*0.03 + (along - 0.4)*0.16)*isLock + CURL*tone*0.16*(1. - isLock); // CURL: 1 on the painted curls of a doodle
@@ -101,20 +130,21 @@ const FUR = /* glsl */`
       col += wetLook*vec3(0.42,0.66,1.)*smoothstep(-0.1, 0.7, dot(M, up)) + gloss*vec3(0.9)*smoothstep(0.955, 0.985, dot(M, L)); }
     reflectedLight.directDiffuse = col*mix(sunC, vec3(dot(sunC, vec3(0.33))), 0.60); reflectedLight.indirectDiffuse = vec3(0.); }
   #endif`;
-function furMaterial({ map, hair, tufts }, coat, wet, go, gaze) {
+function furMaterial({ map, hair, tufts, warm, model }, coat, wet, go, gaze) {
   const mat = new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide });
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uWet = wet; sh.uniforms.uTime = wind; sh.uniforms.uGo = go; sh.uniforms.uGaze = gaze; sh.uniforms.uHair = { value: hair }; sh.uniforms.uTuft = { value: tufts };
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; attribute vec2 uv1; varying vec4 vCol; varying vec3 vTuft; uniform float uWet, uTime, uGo;')
+    sh.uniforms.uWet = wet; sh.uniforms.uTime = wind; sh.uniforms.uGo = go; sh.uniforms.uGaze = gaze; sh.uniforms.uWarm = { value: warm ? 1 : 0 }; sh.uniforms.uHead = { value: model.head }; sh.uniforms.uHair = { value: hair }; sh.uniforms.uTuft = { value: tufts };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; attribute vec2 uv1; varying vec4 vCol; varying vec3 vTuft; varying vec4 vFace; uniform vec4 uHead; uniform float uWet, uTime, uGo;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vCol = color; vTuft = vec3(uv1, clamp(uWet*1.7 - smoothstep(-0.55, 0.20, position.y)*0.7, 0., 1.)); // water climbs from the legs
         { float k = color.a < 0.9 ? 1. - 2.*color.a : 0.7*(1. - color.a)/0.09, t = uTime*2.3 - dot(position, vec3(2., 3., 6.)); k *= k*(uv1.y < 0.5 ? 0.12 : 0.5)*(1. - 0.7*vTuft.z)*mix(1., 0.35, smoothstep(-0.42, -0.52, position.z)); // the tips move, the roots hold
           transformed += k*(vec3(sin(t) + 0.4*sin(t*2.7), 0.3*sin(t*1.7 + 1.), 0.)*(0.013 + 0.010*uGo) + vec3(0., 0.25 + 0.35*sin(uTime*13. - position.z*9.), -1.)*0.032*uGo)
-            - normal*max(0.5 - color.a, 0.)*vTuft.z*0.016; }`); // a breeze, the wind of running, and water that makes hair cling
+            - normal*max(0.5 - color.a, 0.)*vTuft.z*0.016; } // a breeze, the wind of running, and water that makes hair cling
+        vFace = vec4(normalMatrix*(skinMatrix*vec4(normalize((position - uHead.xyz)*vec3(1., 1., 0.8)), 0.)).xyz, 1. - smoothstep(2.7*uHead.w, 3.5*uHead.w, distance(position, uHead.xyz)));`);
     sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
         if (uv.y < 0.1 && uv.x < 0.81 && (uv.x > 0.63 || uv.y < 0.044 || (uv.x > 0.415 && uv.x < 0.455))) { vec4 q = projectionMatrix*(mvPosition + vec4(0., 0., 0.045, 0.)); gl_Position.z = q.z/q.w*gl_Position.w; } // straps win over the hair that lies on them
-        if (color.a < 0.9 && uv1.y < 0.5 && modelViewMatrix[3].z < (uv.y < 0.1 ? -2.6 : -4.)) gl_Position = vec4(0., 0., 2., 1.); // the fine short hairs and the whiskers are thinner than a pixel from here on`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vCol; varying vec3 vTuft; uniform sampler2D uHair, uTuft; uniform vec2 uGaze;\n#define CURL ' + (coat === 'wool' ? '1.' : '0.') + '\n#define SLEEK ' + (coat === 'short' ? '1.' : '0.'))
+        if (color.a < 0.9 && uv1.y < 0.5 && modelViewMatrix[3].z < -4.) gl_Position = vec4(0., 0., 2., 1.); // the fine short hairs are thinner than a pixel from here on`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vCol; varying vec3 vTuft; varying vec4 vFace; uniform float uWarm; uniform sampler2D uHair, uTuft; uniform vec2 uGaze;\n#define CURL ' + (coat === 'wool' ? '1.' : '0.') + '\n#define SLEEK ' + (coat === 'short' ? '1.' : '0.'))
       .replace('#include <map_fragment>', `#include <map_fragment>
         float isCard = step(vCol.a, 0.9), isLock = isCard*step(0.5, vTuft.y), fur = step(0.1, vMapUv.y), eye = step(vMapUv.y, 0.092)*step(0.815, vMapUv.x), gloss = step(vMapUv.y, 0.096)*step(vMapUv.x, 0.13)*step(0.048, vMapUv.y), along = 0., tone = 0., own = 0., grp = 0., soaked = vTuft.z; vec3 T = vec3(0.);
         vec2 dx = dFdx(vTuft.xy), dy = dFdy(vTuft.xy); vec3 px = dFdx(vViewPosition), py = dFdy(vViewPosition);
@@ -192,6 +222,15 @@ export function wear(skin, { rig, group, joints, inv, legs, flop, gear, coat, S,
   const mesh = new THREE.SkinnedMesh(geo, skin.tufts ? furMaterial(skin, coat, wet, go, gaze) : material(skin, coat, wet, px)); mesh.name = 'dog'; mesh.castShadow = mesh.receiveShadow = true;
   mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, -0.1, 0.1), 1.3);
   rig.add(mesh); mesh.updateWorldMatrix(true, false); mesh.bind(new THREE.Skeleton(bones.map((b) => J[b.name]), inverses), new THREE.Matrix4());
+  const thin = { value: 0 }, W = skin.model.whisk, hairs = W && new THREE.SkinnedMesh(W.geo, whiskerMaterial(skin.map, thin));
+  if (W) {
+    hairs.frustumCulled = false; rig.add(hairs); hairs.bind(mesh.skeleton, new THREE.Matrix4());
+    hairs.onBeforeRender = (r, s, camera) => { // thin: how wide a pixel is here
+      eyeAt.setFromMatrixPosition(camera.matrixWorld); at.setFromMatrixPosition(head.matrixWorld);
+      thin.value = eyeAt.distanceTo(at) * 2 / (camera.projectionMatrix.elements[5] * r.getDrawingBufferSize(buf).y * S);
+      W.geo.setDrawRange(0, thin.value > 0.004 ? 0 : thin.value > 0.0012 ? W.few : W.many);
+    };
+  }
   const range = (r) => geo.setDrawRange(r[0], r[1]);
   mesh.onBeforeShadow = () => range(far);
   mesh.onBeforeRender = (r, s, camera) => { // the mirror's camera looks up from under the water
@@ -306,6 +345,6 @@ export function wear(skin, { rig, group, joints, inv, legs, flop, gear, coat, S,
     });
     quad.position.needsUpdate = quad.at.needsUpdate = true;
   }
-  const api = { mesh, update, wet, watch: null, clip: skin.model.clip[gear], dispose() { pack.delete(head); mesh.skeleton.dispose(); mesh.material.dispose(); } }; // watch: a point that holds its eyes, such as a flying ball
+  const api = { mesh, update, wet, watch: null, clip: skin.model.clip[gear], dispose() { pack.delete(head); mesh.skeleton.dispose(); mesh.material.dispose(); hairs?.material.dispose(); } }; // watch: a point that holds its eyes, such as a flying ball
   return api;
 }

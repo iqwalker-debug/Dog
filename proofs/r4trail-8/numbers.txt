@@ -1,0 +1,47 @@
+# GPU-process ms, 4968 = 850c8fe, 4966 = this pass
+## trail, final code, 26 rounds
+trail http://127.0.0.1:4966 median 892 min 774 | 924 976 1122 806 892 868 912 846 902 946 794 798 774 940 914 778 892 856 1060 954 792 784 1040 776 922 890
+trail http://127.0.0.1:4968 median 872 min 742 | 938 864 992 872 842 868 868 872 886 858 844 826 792 742 874 1180 1030 816 876 866 866 1004 1182 938 852 920
+## trail, denser bank (4111dd3), 38 rounds
+trail http://127.0.0.1:4968 median 890 min 798 | 828 842 798 912 976 856 838 890 892 860 1104 980 926 818
+trail http://127.0.0.1:4966 median 888 min 772 | 908 992 944 868 888 906 868 866 906 918 772 814 844 864
+trail http://127.0.0.1:4966 median 894 min 868 | 1080 894 868 890 890 890 1054 1064
+trail http://127.0.0.1:4968 median 894 min 794 | 1076 894 932 880 794 796 884 928
+trail http://127.0.0.1:4968 median 882 min 728 | 934 834 796 876 922 1104 882 946 882 894 728 862 834 878 892 1016
+trail http://127.0.0.1:4966 median 908 min 796 | 884 876 1072 1110 886 1172 1096 852 900 810 932 996 888 796 962 908
+## bluff, final code, 20 rounds
+bluff http://127.0.0.1:4968 median 784 min 738 | 746 784 800 782 778 738 770 742 790 808 798 934 780 784 820 792 746 800 774 866
+bluff http://127.0.0.1:4966 median 772 min 698 | 700 798 698 870 718 938 732 768 766 810 928 820 882 772 746 778 798 764 754 764
+## bluff before the shader was cut down (rejected)
+bluff http://127.0.0.1:4968 median 800 min 642 | 758 642 782 786 710 738 888 1064 906 772 800 864 814 932
+bluff http://127.0.0.1:4966 median 856 min 734 | 830 734 858 846 830 790 860 934 846 856 804 864 910 862
+bluff http://127.0.0.1:4966 median 922 min 796 | 994 822 1046 846 896 894 830 852 1004 1008 1120 856 796 956 864 922 980 1052 846 960 950 864
+bluff http://127.0.0.1:4968 median 832 min 682 | 848 786 774 742 850 736 682 734 872 788 822 832 712 778 936 804 916 860 946 912 864 890
+bluff http://127.0.0.1:4968 median 834 min 654 | 1050 818 890 852 818 878 824 862 784 802 814 838 786 654 1136 852 730 858 824 834
+bluff http://127.0.0.1:4966 median 872 min 744 | 800 848 918 946 744 872 958 948 894 1028 780 770 840 870 918 872 812 786 794 890
+# calls and triangles
+trail 4968 "calls": 184.5, "tris": 355031.5,
+trail 4966 "calls": 184.5, "tris": 401773,
+bluff 4968 "calls": 152.5, "tris": 383908
+bluff 4966 "calls": 161.5, "tris": 445861
+# landmark, pixels of 331776
+trail a trail_a_0start {"halt":149} s 6.0
+trail a trail_a_1WS300 {"halt":174} s 27.9
+trail a trail_a_2D25 {"halt":203} s 28.2
+trail a trail_a_3WS300 {"halt":130} s 49.5
+trail a trail_a_4A40 {"halt":395} s 49.7
+trail a trail_a_5WS300 {"halt":1879} s 70.4
+trail a trail_a_6D25 {"halt":1896} s 70.8
+bluff right 0start cliff 40795 swing 12622; 1W90 cliff 47794; 2D24 cliff 24235; 3W90 cliff 9872; 4D24 swing 38; 5W90 none (walking); 6D24 swing 1058
+# golden and paint, 850c8fe against 4111dd3 (the later commit only changes a number inside the summer code)
+trail_golden 0, trail_paint 0, bluff_golden 0, bluff_paint 0 pixels differ
+# play (4111dd3)
+swing {"seats":2,"windOnly":0.12,"afterDog":0.24}
+trail {"lampColorsNear":2,"lampColorsFar":1,"walked":1.6,"farthestDog":3.48}
+# signal (final code)
+called away from the halt {"s":60,"clear":false,"poses":["stand","stand","stand","stand"]}
+at the halt, not called {"s":104,"clear":false,"poses":["lie","stand","stand","stand"]}
+called {"s":104,"clear":true,"poses":["sit","sit","sit","sit"]}
+30 m on {"s":136,"clear":false,"poses":["stand","stand","stand","stand"]}
+go(199) lands at 154
+walking {"s":133.1,"clear":false,"poses":["stand","stand","stand","stand"]}

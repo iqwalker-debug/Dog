@@ -1,8 +1,10 @@
 // Level 6 — Dry limestone creek bed under a layered limestone bluff (painting 12). Boulder hopping.
 import { runLevel, THREE, seeded, addDetail, matte, TEX } from '../world.js';
 import { SUMMER } from '../cinema.js';
-import { leafMass, mixedTreeline, nearTrees, plantMeadow } from '../flora.js';
+import { leafMass, mixedTreeline, nearTrees, plantMeadow, turfed } from '../flora.js';
 import { GREENS, drift, storedNoise, tiled } from './anime.js';
+import { SKY_GLSL, skyUniforms } from '../scenery.js';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { vista } from '../vista.js';
 import { swing } from '../roadside.js';
 
@@ -16,7 +18,17 @@ const land = (x, z) => 0.25 * Math.sin(x * 0.15) * Math.cos(z * 0.2) + 0.12 * Ma
   + S(z, 14, 26) * 2.5 + S(SUMMER ? x : Math.abs(x), 40, 56) * 3
   - (SUMMER ? (1 - rise(x)) * (S(-z, 2, 24) * 3.5 + S(-z, 23, 46) * 22) + S(-x, 43, 66) * 20 * (1 - S(-z, 16, 30)) - S(-x - 0.4 * (-z - 24), 32, 64) * S(-z, 22, 46) * 24 : 0); // a wooded spur closes the left
 
-const base = (x, z) => { const h = land(x, z); return SUMMER ? h + (land(SW.x, SW.z) - h) * (1 - S(Math.hypot(x - SW.x, z - SW.z), 2.2, 3.6)) : h; };
+// summer: under the end of the cliff the slope is broken rock, stepping down to the sea in blocks
+const SEA = -19, hash2 = (a, b) => { const f = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return f - Math.floor(f); };
+const crag = (x, z) => (SUMMER ? S(x, 3, 12) * (1 - S(x + 0.5 * (z + 30), 29, 37)) * S(-z, 22.6, 24.5) : 0);
+const broken = (x, z, h) => {
+  const u = x * 0.8 + z * 0.6, v = z * 0.8 - x * 0.6, j = Math.floor(v / 2.3), i = Math.floor(u / 3.1 + hash2(j, 3)), k = hash2(i, j); // blocks between the joints of the rock
+  const deep = h - 9 * S(-z, 23, 33) - 0.6 * Math.sin(x * 0.45 + 1) * Math.sin(z * 0.3), q = deep / 1.9 + k * 0.9, f = q - Math.floor(q);
+  return Math.max(-29, (Math.floor(q) + S(f, 0.62, 0.95) + 0.12 * f - k * 0.9) * 1.9);
+};
+const ground0 = (x, z) => { const h = land(x, z), k = crag(x, z); return k > 0 ? h + (broken(x, z, h) - h) * k : h; };
+
+const base = (x, z) => { const h = ground0(x, z); return SUMMER ? h + (land(SW.x, SW.z) - h) * (1 - S(Math.hypot(x - SW.x, z - SW.z), 2.2, 3.6)) : h; };
 
 // boulders are part of the ground, so dogs climb over them; the first is the big slab the dogs cross in the painting
 const boulders = [SUMMER ? { x: 3.7, z: 0.9, r: 4.3, h: 1.1, a: 1 } : { x: 0, z: 0, r: 5.6, h: 1.35, a: 1 }];
@@ -51,36 +63,41 @@ const limestone = (joints = 1) => { // joints 0..1: how dark the cracks are
         float l_h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float l_n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(l_h(i), l_h(i+vec2(1,0)), f.x), mix(l_h(i+vec2(0,1)), l_h(i+vec2(1,1)), f.x), f.y); }`)
       .replace('#include <color_fragment>', SUMMER ? `#include <color_fragment>
-        vec2 lp = vDW.xz + vDW.y*0.6; float n1 = l_n(lp*0.7), n2 = l_n(lp*2.9 + 7.), n3 = l_n(lp*11.), n4 = l_n(lp*31.), top = smoothstep(0.62, 0.93, normalize(vDN).y), bare = 1. - smoothstep(0.03, 0.16, vColor.g - vColor.r);
-        vec3 st = mix(vec3(0.56,0.60,0.74), vec3(1.10,1.00,0.84), smoothstep(0.25, 0.68, n1*0.55 + n2*0.30 + n3*0.15)); st = mix(st, vec3(1.02,0.76,0.48), 0.55*smoothstep(0.58, 0.82, l_n(lp*0.45 + 31.)*0.7 + n2*0.3)); // cool shade, cream light, ochre stains
+        vec2 lp = vDW.xz + vDW.y*0.6; float n1 = l_n(lp*0.7), n2 = l_n(lp*2.9 + 7.), n3 = 0., n4 = 0., trf = 0., top = smoothstep(0.62, 0.93, normalize(vDN).y), bare = 1. - smoothstep(0.03, 0.16, vColor.g - vColor.r), tl = turfLod(vDW.xz), jd = 1.;
+        vec3 st = vec3(1.); if (bare > 0.) { n3 = l_n(lp*11.); n4 = l_n(lp*31.); // rock is worked out only where rock shows, and meadow only where something grows
+        st = mix(vec3(0.56,0.60,0.74), vec3(1.10,1.00,0.84), smoothstep(0.25, 0.68, n1*0.55 + n2*0.30 + n3*0.15)); st = mix(st, vec3(1.02,0.76,0.48), 0.55*smoothstep(0.58, 0.82, l_n(lp*0.45 + 31.)*0.7 + n2*0.3)); // cool shade, cream light, ochre stains
         st *= 0.70 + 0.30*n4 + 0.32*n3;
-        float bd = vDW.y*2.6 + l_n(vDW.xz*0.5)*2. + l_n(vDW.xz*1.9)*0.5 + n3*0.12, sd = fract(bd) - 0.5; st *= 1. - (1. - top)*smoothstep(0.30, 0.55, l_n(lp*1.1 + 19.))*(0.55*smoothstep(-0.02, 0.0, sd)*smoothstep(0.30, 0.0, sd) - 0.22*smoothstep(-0.12, -0.03, sd)*step(sd, -0.02)); st *= 1. - 0.25*(1. - top); // beds of rock: a dark line under each ledge, light on its lip
+        if (top < 1.) { float bd = vDW.y*2.6 + l_n(vDW.xz*0.5)*2. + l_n(vDW.xz*1.9)*0.5 + n3*0.12, sd = fract(bd) - 0.5; st *= 1. - (1. - top)*smoothstep(0.30, 0.55, l_n(lp*1.1 + 19.))*(0.55*smoothstep(-0.02, 0.0, sd)*smoothstep(0.30, 0.0, sd) - 0.22*smoothstep(-0.12, -0.03, sd)*step(sd, -0.02)); st *= 1. - 0.25*(1. - top); } // beds of rock: a dark line under each ledge, light on its lip
         vec2 q = vec2(lp.x*0.8 + lp.y*0.6, lp.y*0.8 - lp.x*0.6) + (vec2(n1, l_n(lp*0.7 + 50.)) - 0.5)*0.7 + (n2 - 0.5)*0.30 + (n3 - 0.5)*0.10; float far = 1. + 0.12*length(vViewPosition);
         vec2 ce = vec2(floor(q.y*0.62), 0.), jt = vec2(fract(q.x*0.36 + l_h(ce)) - 0.5, fract(q.y*0.62) - 0.5)/vec2(0.36, 0.62); // joints: long ones, and short ones across, like broken paving
-        float jd = min(abs(jt.x), abs(abs(jt.y) - 0.806)), broken = smoothstep(0.46, 0.60, l_n(q*1.3 + 9.)*0.7 + n2*0.3), crk = smoothstep(0.017*far*(0.5 + n3), 0.002, jd)*broken*(0.25 + 0.75*top); st = mix(st, st*vec3(0.34, 0.30, 0.36), crk*${joints.toFixed(2)}); st *= 1. + 0.14*broken*top*smoothstep(0.03, 0.06, jd)*smoothstep(0.13, 0.06, jd);
-        diffuseColor.rgb *= mix(mix(vec3(0.42,0.60,0.44), vec3(1.05,1.02,0.86), smoothstep(0.3, 0.7, n1*0.5 + n2*0.3 + l_n(lp*0.17)*0.3))*(0.72 + 0.5*n4)*mix(vec3(1.), vec3(0.42,0.50,0.62), smoothstep(12., 16., vDW.z)*smoothstep(0.56, 0.46, l_n(lp*0.55 + 3.)*0.55 + l_n(lp*1.9)*0.45)), st, bare); // leaf shade on the meadow under the trees
-        vec3 grass = mix(vec3(0.055,0.13,0.02), vec3(0.23,0.36,0.06), n3*0.6 + n4*0.4); diffuseColor.rgb = mix(diffuseColor.rgb, grass, bare*${(0.85 * joints).toFixed(2)}*top*smoothstep(0.13, 0.0, jd - 0.10*n3)*smoothstep(0.56, 0.70, n2*0.6 + n1*0.4)); // moss here and there in the joints
-        float trf = sin(vDW.x*0.9 + 1.3*sin(vDW.z*0.7))*sin(vDW.z*1.1 + 1.7*sin(vDW.x*0.5)) - 2.*smoothstep(3.4, 2.2, distance(vDW.xz, vec2(${SW.x.toFixed(2)}, ${SW.z.toFixed(2)}))) + (n2 - 0.5)*0.42 + (n3 - 0.5)*0.40 + (n4 - 0.5)*0.22; trf -= 0.7*smoothstep(0.80, 0.55, normalize(vDN).y); // turf lies on top, not down the sides
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16,0.115,0.055)*(0.6 + n4), 0.75*smoothstep(0.30, 0.48, trf)*bare); diffuseColor.rgb = mix(diffuseColor.rgb, grass, smoothstep(0.44, 0.56, trf)*bare);` : `#include <color_fragment>
+        jd = min(abs(jt.x), abs(abs(jt.y) - 0.806)); float broken = smoothstep(0.46, 0.60, l_n(q*1.3 + 9.)*0.7 + n2*0.3), crk = smoothstep(0.017*far*(0.5 + n3), 0.002, jd)*broken*top; st = mix(st, st*vec3(0.34, 0.30, 0.36), crk*${joints.toFixed(2)}); st *= 1. + 0.14*broken*top*smoothstep(0.03, 0.06, jd)*smoothstep(0.13, 0.06, jd);
+        trf = sin(vDW.x*0.9 + 1.3*sin(vDW.z*0.7))*sin(vDW.z*1.1 + 1.7*sin(vDW.x*0.5)) - 2.*smoothstep(3.4, 2.2, distance(vDW.xz, vec2(${SW.x.toFixed(2)}, ${SW.z.toFixed(2)}))) + (n2 - 0.5)*0.42 + (n3 - 0.5)*0.40 + (n4 - 0.5)*0.22; trf -= 0.7*smoothstep(0.80, 0.55, normalize(vDN).y); // turf lies on top, not down the sides
+        }
+        float lawn = smoothstep(0.44, 0.56, trf)*bare; vec3 sward = vec3(0.); if (bare < 1. || lawn > 0.) sward = turf(vDW.xz, l_n(vDW.xz*0.13 + 9.), distance(vDW, cameraPosition), tl); // the painted meadow shared with the river
+        diffuseColor.rgb *= st; if (bare < 1.) diffuseColor.rgb = mix(sward*mix(vec3(0.62,0.74,0.80), vec3(1.), smoothstep(0.3, 0.7, n1*0.5 + n2*0.3 + l_n(lp*0.17)*0.3))*(vDW.z < 12. ? vec3(1.) : mix(vec3(1.), vec3(0.42,0.50,0.62), smoothstep(12., 16., vDW.z)*smoothstep(0.56, 0.46, l_n(lp*0.55 + 3.)*0.55 + l_n(lp*1.9)*0.45))), diffuseColor.rgb, bare); // leaf shade on the meadow under the trees
+        if (bare > 0.) { vec3 grass = mix(vec3(0.055,0.13,0.02), vec3(0.23,0.36,0.06), n3*0.6 + n4*0.4); diffuseColor.rgb = mix(diffuseColor.rgb, grass, bare*${(0.85 * joints).toFixed(2)}*top*smoothstep(0.13, 0.0, jd - 0.10*n3)*smoothstep(0.56, 0.70, n2*0.6 + n1*0.4)); // moss here and there in the joints
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16,0.115,0.055)*(0.6 + n4), 0.75*smoothstep(0.30, 0.48, trf)*bare); diffuseColor.rgb = mix(diffuseColor.rgb, sward, lawn); }` : `#include <color_fragment>
         vec2 lp = vDW.xz + vDW.y*0.6, lq = vec2(lp.x*0.8 + lp.y*0.6, lp.y*0.8 - lp.x*0.6)*vec2(0.9, 1.7);
         float dap = l_n(lp*0.33)*0.45 + l_n(lq*1.3)*0.33 + l_n(lq*4.1)*0.22;
         diffuseColor.rgb *= mix(vec3(0.48,0.53,0.63), vec3(1.12,1.04,0.88), smoothstep(0.44, 0.54, dap));
         diffuseColor.rgb *= 1.0 - 0.35*smoothstep(0.74, 0.82, l_n(lp*7.3)*0.7 + l_n(lp*2.1)*0.3);
         float crk = abs(fract(lq.y*0.16 + l_n(lp*0.5)*0.22 + l_n(lp*2.7)*0.04) - 0.5); // broken joints across the slabs
         diffuseColor.rgb *= 1.0 - 0.6*smoothstep(0.008, 0.003, crk)*smoothstep(0.42, 0.6, l_n(lp*0.6 + 5.));`);
-    if (SUMMER) storedNoise(sh, 'l_n');
+    if (SUMMER) { storedNoise(sh, 'l_n'); turfed(sh); }
     if (SUMMER) sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb*vec3(0.30, 0.26, 0.18);'); // warm bounce light in the shade
   };
   return m;
 };
 
 /** Summer: the bluff as one rock face. Beds of stone are swept along a bent line; each bed is cut into blocks that stand out or lie back, thin seams run between, gullies cut through. */
+const cliffLine = new THREE.CatmullRomCurve3([[84, -30], [67, -34], [53, -37], [43, -35.5], [35, -38], [29.5, -43], [28, -51], [33, -64]].map(([x, z]) => new THREE.Vector3(x, 0, z)));
 function rockFace(scene, rnd) {
-  const line = new THREE.CatmullRomCurve3([[84, -30], [67, -34], [53, -37], [43, -35.5], [35, -38], [29.5, -43], [28, -51], [33, -64]].map(([x, z]) => new THREE.Vector3(x, 0, z))), long = line.getLength(), low = -17, A = [0]; while (A.at(-1) < long) { const a = A.at(-1); A.push(Math.min(long, a + 1.25 - 0.75 * S(a, 36, 44) * (1 - S(a, 66, 74)))); } const N = A.length - 1; // finer where a dog comes near
+  const line = cliffLine, long = line.getLength(), low = -17, A = [0]; while (A.at(-1) < long) { const a = A.at(-1); A.push(Math.min(long, a + 1.25 - 0.75 * S(a, 36, 44) * (1 - S(a, 66, 74)))); } const N = A.length - 1; // finer where a dog comes near
   const hash = (a, b) => { const f = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return f - Math.floor(f); }, wave = (a, k) => Math.sin(a * 0.21 + k) * 0.6 + Math.sin(a * 0.53 + k * 2.1) * 0.4;
   const rows = []; let y = low; for (let j = 0; y < 18.5; j++) { // [height, how far out, bed, which edge of the bed]
     const thin = Math.sin(y * 0.55) > 0.45, seam = !thin && j % 2 === 1, h = seam ? 0.22 + rnd() * 0.25 : thin ? 0.35 + rnd() * 0.4 : 2 + rnd() * 2.4, out = (seam ? -0.5 : thin ? (j % 2 ? 0.1 : -0.35) - 0.5 : rnd() * 0.5) - (y - low) * 0.085; // walls of massive stone between bands of thin beds
     if (seam) rows.push([y + 0.02, out, j, 0], [y + h - 0.02, out, j, 1]); else rows.push([y, out - 0.34, j, 0], [y + 0.10 * h, out - 0.06, j, 1], [y + 0.5 * h, out + 0.08, j, 1], [y + 0.88 * h, out + 0.02, j, 2], [y + h - 0.02, out - 0.30, j, 3]); y += h; } // each bed with worn, rounded edges
+  rows.unshift([-30, 2.6, -1, 0], [-22, 1.9, -1, 1], [-18.6, 1.3, -1, 2], [-17.1, 0.3, -1, 3]); // its foot stands in the sea
   const top = y; for (const [d, up] of [[1.5, 0.25], [4, 0.6], [9, 0.7], [16, 0.2]]) rows.push([y + up, -(y - low) * 0.075 - d, 999, 9]);
   const ledges = [], P = [], U = [], idx = [], p = new THREE.Vector3(), t = new THREE.Vector3();
   for (const [h, out, bed, e] of rows) for (let i = 0; i <= N; i++) {
@@ -108,6 +125,46 @@ function rockFace(scene, rnd) {
   const face = new THREE.Mesh(g, m); face.name = 'bluff'; scene.add(face); return { top: top + 0.4, ledges };
 }
 
+/** Rock that fell from the cliff: blocks with broken corners, big ones in the surf, small ones on the ledges. Adds them to the lists of the rock mesh; returns [x, z, radius at the waterline]. */
+function fallen(pos, col, idx, tints) {
+  const r = seeded(19), shapes = [2, 2, 2, 2, 4, 4, 4, 4].map((fine) => {
+    const cuts = Array.from({ length: 13 }, () => ({ n: new THREE.Vector3(r() - 0.5, (r() - 0.5) * 0.9, r() - 0.5).normalize(), d: 0.52 + r() * 0.3 })), g0 = new THREE.IcosahedronGeometry(1, fine); g0.deleteAttribute('uv'); g0.deleteAttribute('normal'); const g = mergeVertices(g0, 1e-3), P = g.attributes.position, v = new THREE.Vector3();
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).normalize(); let R = 0.95; for (const c of cuts) { const k = v.dot(c.n); if (k > 0.05) R = Math.min(R, c.d / k); } v.multiplyScalar(R * (1 + 0.025 * Math.sin(v.x * 17 + v.y * 23) * Math.sin(v.z * 19))); P.setXYZ(i, v.x, v.y, v.z); } return g; });
+  const wet = [], m = new THREE.Matrix4(), v = new THREE.Vector3(), p = new THREE.Vector3(), t = new THREE.Vector3(), c = new THREE.Color(), sea = new THREE.Color('#5d5a50');
+  const put = (x, z, s) => {
+    const h = Math.max(base(x, z), SEA - s * 0.75), o = pos.length / 3, g = shapes[((r() * 4) | 0) + (s > 1.3 ? 4 : 0)], P = g.attributes.position, tint = tints[(r() * tints.length) | 0];
+    m.compose(p.set(x, h + s * (0.1 + 0.25 * r()), z), new THREE.Quaternion().setFromEuler(new THREE.Euler((r() - 0.5) * 0.8, r() * 6.28, (r() - 0.5) * 0.8)), t.set(s * (0.95 + r() * 0.5), s * (0.6 + r() * 0.35), s * (0.8 + r() * 0.3)));
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m); pos.push(v.x, v.y, v.z); c.copy(tint).lerp(sea, 0.8 * (1 - S(v.y + 0.3 * Math.sin(v.x * 2 + v.z * 3), SEA + 0.2, SEA + 1.1))); col.push(c.r, c.g, c.b); } // dark and wet to the height of the surf
+    for (let i = 0; i < g.index.count; i++) idx.push(o + g.index.getX(i)); if (h - s * 0.4 < SEA) wet.push([x, z, s * 0.95]); };
+  for (let i = 0; i < 74; i++) { cliffLine.getPointAt(0.5 + 0.5 * (i + r()) / 74, p); cliffLine.getTangentAt(0.5 + 0.5 * (i + 0.5) / 74, t); const s = 0.45 + 2.3 * r() ** 2.4, d = 1.6 + s * 0.6 + r() ** 1.6 * 11, x = p.x + t.z * d, z = p.z - t.x * d; if (z < -25) put(x, z, s); } // round the end of the cliff
+  for (let i = 0; i < 60; i++) { const x = 6 + r() * 24, z = -25.5 - r() * 22, s = 0.3 + 1.5 * r() ** 3; put(x, z, s); }
+  for (let i = 0; i < 46; i++) { const k = (i / 8) | 0, a = r() * 6.28, d = 7 * r() ** 1.5, s = (i % 8 ? 0.4 + 1.5 * r() ** 2 : 1.9 + 1.5 * r()); put([10, 15, 21, 25, 18, 13][k] + Math.cos(a) * d, [-50, -57, -52, -61, -66, -44][k] + Math.sin(a) * d, s); } // reefs of it, out in the surf
+  return wet;
+}
+
+/** The sea at the foot of the cliff: deep blue like the far sea, which it fades into, green over the shelf, with surf that runs up the rocks and draws back. One draw call. */
+function surf(scene, wet) {
+  const x0 = 2, z0 = -92, w = 62, d = 64, P = [], D = [], I = [], land = [], n = w + 1;
+  for (let i = 0; i <= w; i += 1) for (let j = 0; j <= d; j += 1) if (base(x0 + i, z0 + j) > SEA && z0 + j > -58) land.push([x0 + i, z0 + j, 0.4]);
+  for (let i = 0; i <= 60; i++) { const p = cliffLine.getPointAt(0.4 + 0.6 * i / 60); land.push([p.x, p.z, 3.2]); } land.push(...wet);
+  for (let j = 0; j <= d; j++) for (let i = 0; i <= w; i++) { const x = x0 + i, z = z0 + j; P.push(x, SEA, z); D.push(land.reduce((m, q) => Math.min(m, Math.hypot(q[0] - x, q[1] - z) - q[2]), 40), S(z, z0 + 1, z0 + 15) * S(x, x0, x0 + 9)); if (i && j) { const q = j * n + i; I.push(q - n - 1, q - 1, q, q - n - 1, q, q - n); } }
+  const g = new THREE.BufferGeometry().setIndex(I); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aD', new THREE.Float32BufferAttribute(D, 2));
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: { ...skyUniforms },
+    vertexShader: 'attribute vec2 aD; varying vec2 vD, vP; void main(){ vD = aD; vP = position.xz; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); }',
+    fragmentShader: `varying vec2 vD, vP; ${SKY_GLSL}
+      float sn(vec2 p){ return 0.; }
+      void main(){
+        float t = uSkyT, n = sn(vP*.45 + t*vec2(.05, .08)), f = sn(vP*1.9 - t*vec2(.12, .2)), d = vD.x + (n - .5)*2.4 + (f - .5)*.9;
+        vec3 c = mix(vec3(.02,.33,.46), vec3(.006,.13,.38), smoothstep(.0, 6., d)); c = mix(c, vec3(.004,.085,.27), smoothstep(5., 15., d)); c *= .70 + .40*n + .34*f;
+        if (d < 13.) { float g = sn(vP*6.5 + n*4. + t*.15);
+        float run = .5 + .5*sin(t*.55 + n*7. + vP.x*.12), wash = smoothstep(.5 + 1.1*run, .0, d + (g - .5)*1.6 + (f - .4)*1.2); // the surf on the rock
+        float lace = smoothstep(.20, .02, abs(sn(vP*1.3 + n*2. + vec2(0., t*.12)) - .5) + .06*g)*smoothstep(7., 1.5, d); // old foam drawn into threads
+        float w = fract((d - t*.5)/6.5 + .25*n), crest = smoothstep(.16, .02, abs(w - .5) + .22*(g - .3))*smoothstep(13., 6., d)*smoothstep(1.5, 4., d)*smoothstep(.42, .60, sn(vP*.21 + 7.)); // low breakers coming in
+        c = mix(c, vec3(.80,.92,.97)*(.82 + .25*g), clamp(wash + .55*lace + .8*crest, 0., 1.)); }
+        gl_FragColor = vec4(sceneSky(c), vD.y); }` });
+  storedNoise(mat, 'sn'); const m = new THREE.Mesh(g, mat); m.name = 'surf'; m.userData.treatAsOpaque = true; scene.add(m);
+}
+
 /** Summer: flowers in every gap between the stones, woods on the right and behind, and the valley ahead and on the left. */
 function summerWoods({ scene, terrain, rnd, tone, V, C, onBed }) {
   const cliff = rockFace(scene, rnd);
@@ -115,11 +172,12 @@ function summerWoods({ scene, terrain, rnd, tone, V, C, onBed }) {
     const im = scene.children.at(-1); for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, im4); const e = im4.elements; e[13] = ground(e[12], e[14]) - 0.3 - e[5] * 0.02; im.setMatrixAt(i, im4); } im.computeBoundingSphere(); };
   const row = (x0, z0, x1, z1, runs, o, ground = base) => { for (let k = 0; k < runs; k++) { const p = (q) => new THREE.Vector3(x0 + (x1 - x0) * q / runs, 0, z0 + (z1 - z0) * q / runs); mixedTreeline(scene, p(k), p(k + 1), { cols: GREENS, r: rnd, ...o }); foot(ground); } };
   row(82, -37, 33, -45, 3, { n: 14, h: [4, 8], depth: 4 }, () => cliff.top); // on the bluff, and at its foot
-  row(70, -31, 34, -32, 2, { n: 14, h: [2.5, 6], depth: 4 }); row(31, -34, 17, -58, 3, { n: 12, h: [3, 6.5], depth: 7 });
+  row(70, -31, 34, -32, 2, { n: 14, h: [2.5, 6], depth: 4 }); row(31, -34, 17, -58, 3, { n: 12, h: [3, 6.5], depth: 7 }, (x, z) => (base(x, z) < SEA + 3 ? -90 : base(x, z))); // none in the sea
   row(56, -26, 56, 36, 4, { n: 13, h: [7, 12], depth: 6 }); row(61, -28, 61, 40, 2, { n: 26, h: [4, 7], depth: 3, bush: true }); // no sky between the trunks
   row(-42, 34, 58, 34, 3, { n: 15, h: [7, 12], depth: 5 }); row(-46, 39, 62, 39, 2, { n: 28, h: [4, 7], depth: 3, bush: true });
   row(-51, -20, -51, 34, 4, { n: 14, h: [8, 13], depth: 6 }); row(-57, -20, -57, 38, 2, { n: 24, h: [4, 7], depth: 3, bush: true });
   row(-50, -22, -71, -56, 3, { n: 14, h: [9, 14], depth: 8 }); row(-46, -25, -58, -57, 2, { n: 17, h: [3, 6], depth: 7, bush: true }); row(-38, -27, -44, -57, 2, { n: 20, h: [3, 6], depth: 7, bush: true }); row(-29, -29, -39, -54, 2, { n: 24, h: [3, 6], depth: 9, bush: true }); // the far picture is coarse from here on round
+  row(-66, -56, -41, -56.5, 2, { n: 26, h: [4, 8], depth: 5 }); row(-62, -50, -44, -52, 2, { n: 22, h: [3, 5], depth: 8, bush: true }); // the far edge of the shoulder on the left
   row(-42, -24, 20, -24, 3, { n: 13, h: [0.9, 2.2], depth: 2.5, bush: true }); // the near edge of the far picture stays behind these
   vista(scene, { coast: true, turn: 0.3, glint: 0.32, far: [7000, 1000, 260] });
   const tall = [], heap = [], twigs = []; for (let i = 0; i < 6; i++) { const x = -40 + i * 10 + rnd() * 4; if (x < -14 || x > 16) tall.push({ p: V(x, -21.5 - rnd() * 2), h: 5.5 + rnd() * 2.5, turn: (rnd() - 0.5) * 1.6 }); }
@@ -129,13 +187,15 @@ function summerWoods({ scene, terrain, rnd, tone, V, C, onBed }) {
     const [x, z] = rim((i + rnd()) / 44), w = 0.5 + rnd() * 0.7, bx = x + (rnd() - 0.3) * 5 * Math.sign(x), bz = z + (rnd() - 0.5) * 5, tint = ['#ffffff', '#d6dc8c', '#a8d8c0', '#dfe65a'][(rnd() * 4) | 0];
     for (let j = 0, n = 3 + rnd() * 4; j < n; j++) { const a = j * 2.4, d = w * 0.75 * Math.sqrt(j), p = V(bx + Math.cos(a) * d, bz + Math.sin(a) * d); p.y += w * (0.35 + 0.5 * rnd() + (j ? 0 : 0.4)); heap.push({ p, s: w * (0.7 + rnd() * 0.4), k: 0.7 + 0.6 * rnd(), tint }); if (j % 2) twigs.push({ p: p.clone().add(new THREE.Vector3((rnd() - 0.5) * w, w * (0.5 + rnd() * 0.5), (rnd() - 0.5) * w)), s: w * (0.8 + rnd() * 0.5), k: 0.9 + 0.4 * rnd(), tint }); }
   }
-  tall.push({ p: V(-6.6, -0.6), h: 8.4, turn: 2, k: 0.62 }, { p: V(-8.4, -5), h: 7.5, turn: 1, k: 0.75 }, { p: V(9.5, -9), h: 6.5, turn: 3, k: 0.8 }); // dark crowns that frame the view
+  { const r = seeded(23); for (let i = 0; i < 150; i++) { const cove = i < 90, x = cove ? 4 + r() * 26 : -44 - r() * 20, z = cove ? -23.5 - r() * 15 : -22 - r() * 26, h = base(x, z), w = cove ? 0.35 + 0.5 * r() : 0.9 + 0.9 * r(); if (h < SEA + 2) continue; // scrub on the broken ledges, and over the bare shoulder on the left
+    for (let j = 0; j < (cove ? 3 : 4); j++) heap.push({ p: new THREE.Vector3(x + (r() - 0.5) * w * 1.8, h + w * (0.2 + 0.45 * r() + (j ? 0 : 0.4)), z + (r() - 0.5) * w * 1.8), s: w * (0.7 + 0.4 * r()), k: 0.6 + 0.6 * r(), tint: ['#ffffff', '#d6dc8c', '#a8d8c0', '#dfe65a'][(r() * 4) | 0] }); } }
+  tall.push({ p: V(-6.6, -0.6), h: 8.4, turn: 2, k: 0.62 }, { p: V(-8.4, -5), h: 7.5, turn: 1, k: 0.75 }, { p: V(20, 3), h: 6.5, turn: 3, k: 0.8 }); // dark crowns that frame the view; none between the meadow and the cliff
   cliff.ledges.forEach((q, i) => { const f = (n) => { const v = Math.sin(i * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); }, w = 0.22 + 0.4 * f(1) ** 2, tint = ['#ffffff', '#dfe65a', '#a8d8c0'][i % 3]; for (let j = 0; j < 3; j++) (j < 2 ? heap : twigs).push({ p: q.clone().add(new THREE.Vector3((f(j + 2) - 0.5) * w * 2.4, w * (j < 1 ? 0.3 : -0.35), (f(j + 5) - 0.5) * w * 2.4)), s: w * (0.8 + 0.5 * f(j + 8)), k: 0.55 + 0.6 * f(j + 11), tint }); }); // plants that found a hold on the ledges, some hang over
   nearTrees(scene, tall); leafMass(scene, heap); leafMass(scene, twigs, true);
   const soil = C('#5f8a34'), root = (x, z) => (turf(x, z) > 0.36 ? soil : tone(x, z)); // what the feet of the plants fade into
   const plant = (z0, z1, counts, where, extra, middle = false) => plantMeadow(scene, { z0, z1, counts, middle, ground: groundH, tone: root, floor: -40, rootShade: true, full: 18, r: rnd, extra, where: (kind, z, r) => { const p = where(z, r); return p && Math.hypot(p.x - SW.x, p.z - SW.z) > 1.9 ? { s: 0.34 + r() * 0.3 + r() ** 4 * 0.6, cell: drift(p.x, p.z, r), ...p } : null; } });
   const gap = (x, z) => (groundH(x, z) > base(x, z) + 0.04 && turf(x, z) < 0.5 ? null : { x, z }), cam = (deep, right, kind, s, turn) => ({ kind, s, turn, x: -0.93 + 0.094 * deep + 0.996 * right, z: 5.08 - 0.996 * deep + 0.094 * right }); // metres from the start camera
-  const field = (x0, x1, z0, z1, n, w, size = 0.55) => plant(z0, z1, { clump: n, daisy: w, cosmos: w }, (z, r) => { const x = x0 + r() * (x1 - x0); return groundH(x, z) > base(x, z) + 0.04 ? null : { x, z, s: size * (0.8 + r() * 0.9) }; }, [], true); // tall grass and flowers up to the edge of the walk
+  const field = (x0, x1, z0, z1, n, w, size = 0.55) => plant(z0, z1, { clump: n, daisy: w, cosmos: w }, (z, r) => { const x = x0 + r() * (x1 - x0); return groundH(x, z) > base(x, z) + 0.04 || base(x, z) < SEA + 3 || (crag(x, z) > 0.5 && Math.abs(base(x, z - 0.8) - base(x, z)) > 0.5) ? null : { x, z, s: size * (0.8 + r() * 0.9) }; }, [], true); // tall grass and flowers up to the edge of the walk
   for (const x of [-30, 0, 30]) plant(-22, 14, { clump: 430 }, (z, r) => gap(x - 15 + r() * 30, z), [], true); // tufts and flowers between the stones
   for (const x of [-32, 0, 32]) { field(x - 16, x > 9 ? 60 : x + 16, x > 9 ? -37 : -31, -18, x > 9 ? 1150 : 420, 30, x > 9 ? 0.6 : 0.45); field(x - 16, x + 16, 12.5, 30, 1000, 56); }
   for (const x of [-42, 42]) field(x - 8, x + 8, -22, 14, 520, 34);
@@ -160,8 +220,8 @@ runLevel({
   build({ scene, terrain, scatter, grass, forest, rnd }) {
     const C = (h) => new THREE.Color(h), V = (x, z) => new THREE.Vector3(x, base(x, z), z), pick = (a) => a[(rnd() * a.length) | 0];
     const [lime, grey, warm, gravel, green, gap] = (SUMMER ? ['#f2e8d0', '#dcd6ca', '#fbeac4', '#d8c79c', '#94cc48', '#8f8266'] : ['#e4dcc8', '#c3bfb5', '#f0e2c0', '#b5a98c', '#6f8a3a', '#5d5644']).map(C);
-    const shade = C('#2f6424');
-    const tone = (x, z) => gravel.clone().lerp(lime, 0.5 + 0.5 * Math.sin(x * 0.7 + z * 0.9)).lerp(green, Math.max(S(-z, 19, 23), S(z, 13, 18), S(Math.abs(x), 41, 46)) * 0.85).lerp(warm, SUMMER ? S(Math.hypot(base(x + 0.5, z) - base(x - 0.5, z), base(x, z + 0.5) - base(x, z - 0.5)), 0.9, 1.5) * S(z, -24, -18) : 0).lerp(shade, SUMMER ? S(-z, 25, 33) * S(-x, -14, 0) * 0.85 : 0); // bare stone where it is steep; wood floor on the spur
+    const shade = C('#2f6424'), wet = C('#5d5a50');
+    const tone = (x, z) => gravel.clone().lerp(lime, 0.5 + 0.5 * Math.sin(x * 0.7 + z * 0.9)).lerp(green, Math.max(S(-z, 19, 23), S(z, 13, 18), S(Math.abs(x), 41, 46)) * 0.85).lerp(warm, SUMMER ? S(Math.hypot(base(x + 0.5, z) - base(x - 0.5, z), base(x, z + 0.5) - base(x, z - 0.5)), 0.9, 1.5) * Math.max(S(z, -24, -18), S(x, 14, 20)) : 0).lerp(shade, SUMMER ? S(-z, 25, 33) * S(-x, -14, 0) * 0.85 : 0).lerp(grey, crag(x, z) * 0.95).lerp(wet, SUMMER ? 0.75 * crag(x, z) * (1 - S(base(x, z), SEA + 0.3, SEA + 1.4)) : 0); // bare stone where it is steep; wood floor on the spur
     // gravel bed; it runs under the rocks, never through them
     const bed = terrain({
       w: 150, d: 100, cz: -8, seg: 1.4, height: base, material: limestone(0.35), detail: TEX.pebbles,
@@ -197,6 +257,7 @@ runLevel({
         }
       });
     }
+    if (SUMMER) surf(scene, fallen(pos, col, idx, [lime, grey, warm]));
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
     const rocks = new THREE.Mesh(g, addDetail(limestone(), TEX.boulder, { scale: 0.4, strength: 0.8 })); rocks.castShadow = rocks.receiveShadow = true; scene.add(rocks); if (SUMMER) tiled(rocks, 15);
