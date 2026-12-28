@@ -74,12 +74,12 @@ export function reefMap(bankL, bankR, hull) {
   const W = 256, H = 768, box = [-20, -112, 50, 156], d = new Uint8Array(W * H * 4), h = (i, j, k = 0) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); }, S = THREE.MathUtils.smoothstep;
   const n = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g), a = h(i, j), b = h(i + 1, j), c = h(i, j + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + h(i + 1, j + 1)) * u * v; };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const X = box[0] + (x + 0.5) / W * box[2], Z = box[1] + (y + 0.5) / H * box[3], a = n(X * 0.45, Z * 0.35) - 0.5, b = n(X * 0.45 + 40, Z * 0.35) - 0.5, a2 = n(X * 1.6, Z * 1.6 + 9) - 0.5;
+    const X0 = box[0] + (x + 0.5) / W * box[2], Z0 = box[1] + (y + 0.5) / H * box[3], fine = 1 + 0.8 * S(-Z0, -4, 60), X = X0 * fine, Z = Z0 * fine, a = n(X * 0.45, Z * 0.35) - 0.5, b = n(X * 0.45 + 40, Z * 0.35) - 0.5, a2 = n(X * 1.6, Z * 1.6 + 9) - 0.5;
     const px = (X + a * 3 + a2 * 1.1) / 2.3, pz = (Z + b * 3.4 + a2) / 3.1, i = Math.floor(px), j = Math.floor(pz); let d1 = 9, d2 = 9, id = 0;
     for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) { const q = Math.hypot(i + u + 0.1 + 0.8 * h(i + u, j + v, 1) - px, j + v + 0.1 + 0.8 * h(i + u, j + v, 2) - pz); if (q < d1) { d2 = d1; d1 = q; id = h(i + u, j + v, 3); } else if (q < d2) d2 = q; }
-    const off = X - bankL(Z), field = n(X * 0.11 + 3, Z * 0.06), blob = 0.42 * n(X * 0.23 + 7, Z * 0.17) + 0.36 * n(X * 0.75, Z * 0.6 + 5) + 0.22 * n(X * 2.1, Z * 1.7);
+    const off = X0 - bankL(Z0), field = n(X * 0.11 + 3, Z * 0.06), blob = 0.42 * n(X * 0.23 + 7, Z * 0.17) + 0.36 * n(X * 0.75, Z * 0.6 + 5) + 0.22 * n(X * 2.1, Z * 1.7);
     const c0 = off - 3.6 - Math.sin(Z * 0.33) * 1.3 - a * 3, gully = Math.exp(-c0 * c0 / 0.3); // a blue channel that winds along the bank
-    const plate = Math.min((d2 - d1) * 0.9 - 0.22 * n(X * 0.5 + 20, Z * 0.4) - 0.03, (blob - 0.42 - 0.35 * gully + 0.02 * S(off, 0, 6) * S(bankR(Z) - X, 1, 7) + 0.10 * (field - 0.5)) * 2.6); // ragged islands, split by cracks that open and close
+    const plate = Math.min((d2 - d1) * 0.9 - 0.22 * n(X * 0.5 + 20, Z * 0.4) - 0.03, (blob - 0.42 - 0.35 * gully + 0.02 * S(off, 0, 6) * S(bankR(Z0) - X0, 1, 7) + 0.10 * (field - 0.5)) * 2.6); // ragged islands, split by cracks that open and close
     let foam = 0; // long lines of breakers running up the river: 1 on the crest, fading over 1.7 m of wash on the shore side
     [[6.5, 0.05, 1.4, 0], [12.5, 0.037, 2.0, 2], [19.5, 0.045, 2, 4], [27, 0.05, 2, 1]].forEach(([o, f, w, s], k) => { const c = off - o - Math.sin(Z * f + s) * w - (n(Z * 0.30, k * 7) - 0.5) * 2.4 - (n(Z * 1.1, k * 7 + 3) - 0.5) * 0.7, on = S(n(Z * 0.085 + k * 5.3, k * 3 + 0.5), 0.28, 0.52); foam = Math.max(foam, on * (c < 0 ? 1 + c / 1.7 : 1 - c / 0.35)); });
     d.set([S(plate, -0.6, 0.6) * 255, THREE.MathUtils.clamp(n(X * 0.19 + 30, Z * 0.15) * 1.1 + (id - 0.5) * 0.9 + 0.06, 0, 1) * 255, foam * 255, (0.16 + 0.75 * n(X * 0.21 + 9, Z * 0.13) + 0.02 + 0.28 * S(off, 8, 24) + 0.4 * gully) * 255], (y * W + x) * 4);
@@ -108,7 +108,7 @@ export function roots(scene, from, ground, r) {
       for (let j = 0; j < 6; j++) { const c = Math.cos(j * 1.047), s = Math.sin(j * 1.047), nx = -dz / l * c, nz = dx / l * c; P.push(p[0] + nx * k, p[1] + s * k, p[2] + nz * k); N.push(nx, s, nz); if (i) { const e = o + i * 6, m = (j + 1) % 6; I.push(e + j, e + j - 6, e + m, e + m, e + j - 6, e + m - 6); } } }); };
   for (const [x, z] of from) creep(x, z, 1.3 + r() * 0.7, 0.05 + r() * 0.035, (r() - 0.5) * 0.9, true);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I);
-  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: '#7a5c40', side: THREE.DoubleSide })); m.receiveShadow = true; m.name = 'roots'; scene.add(m);
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: '#7a5c40', side: THREE.DoubleSide })); m.receiveShadow = true; m.name = 'roots'; m.layers.set(1); scene.add(m); // layer 1: not in the water mirror
 }
 
 /** Tall grass with feathery seed heads, and yellow flower stalks: thin blades in painted colors, no picture. spots = [{ x, y, z, s, turn }]. */
@@ -185,6 +185,6 @@ export function bankMesh(scene, mat, rows, xs, height, green) {
   rows.forEach((z, j) => { const line = xs(z); w = line.length; line.forEach((x, i) => { const y = height(x, z); P.push(x, y, z); G.push(green(x, z, y)); if (i && j) { const a = j * w + i; I.push(a - w - 1, a - 1, a - w, a - w, a - 1, a); } }); });
   const low = [], up = []; for (let k = 0; k < I.length; k += 3) (Math.max(P[I[k] * 3 + 1], P[I[k + 1] * 3 + 1], P[I[k + 2] * 3 + 1]) < -1.25 ? low : up).push(I[k], I[k + 1], I[k + 2]);
   const g = new THREE.BufferGeometry().setIndex(up); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('green', new THREE.Float32BufferAttribute(G, 1)); g.computeVertexNormals();
-  const deep = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', g.attributes.position).setIndex(low), new THREE.MeshBasicMaterial({ color: '#06305c' })); deep.name = 'deep'; deep.renderOrder = 1; scene.add(deep); // the reef in mirror.js covers it whole: no picture, no light, no shadow
+  const deep = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', g.attributes.position).setIndex(low), new THREE.MeshBasicMaterial({ color: '#06305c' })); deep.name = 'deep'; deep.renderOrder = 1; deep.layers.set(1); scene.add(deep); // the reef in mirror.js covers it whole: no picture, no light, no shadow
   const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.name = 'ground'; m.renderOrder = 1; scene.add(m); return m; // after the plants and dogs, so hidden ground is never painted
 }

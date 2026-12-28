@@ -214,7 +214,7 @@ export function runLevel(cfg) {
   addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
   const rnd = seeded(cfg.seed || 11);
   const groundH = cfg.groundH, waterY = cfg.waterY ?? null;
-  WET.value = waterY ?? -1e4; R.painterly.uniforms.mistY && (R.painterly.uniforms.mistY.value = waterY ?? 0);
+  WET.value = waterY ?? -1e4; R.painterly.uniforms.mistY && (R.painterly.uniforms.mistY.value = waterY ?? 0); R.painterly.uniforms.pool && (R.painterly.uniforms.pool.value = (waterY ?? -1e4) - 0.02);
 
   // light
   scene.add(SUMMER ? new THREE.HemisphereLight('#a6c3ff', '#a8b090', 2.2) : new THREE.HemisphereLight('#cfe8ff', cfg.groundTint || '#7a7a45', 0.95));

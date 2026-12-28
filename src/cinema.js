@@ -85,7 +85,7 @@ const SUMMER_VERT = /* glsl */`uniform sampler2D tDepth; uniform vec2 sunUv, res
     for(int k=0;k<12;k++){ float a = float(k)*2.4, r = .004*sqrt(float(k)); open += step(.99999, texture2D(tDepth, clamp(c + vec2(cos(a)*resolution.y/resolution.x, sin(a))*r, .005, .995)).r); }
     vSun = sunOn*(1.-flat_)*open/12.*smoothstep(.75, .0, length(off)); }`;
 const SUMMER_FINAL = /* glsl */`
-  uniform sampler2D tGlow; ${DEPTH}
+  uniform sampler2D tGlow; uniform float pool; ${DEPTH}
   vec3 T(vec2 uv){ return texture2D(tDiffuse, uv).rgb; }
   vec3 smoothEdge(vec2 uv, vec2 px){ // FXAA: the scene has no multisampling, and the paint filter that hid the stairs is gone
     vec3 m = T(uv); float a = luma(T(uv-px)), b = luma(T(uv+vec2(px.x,-px.y))), c = luma(T(uv+vec2(-px.x,px.y))), d = luma(T(uv+px)), l = luma(m), lo = min(l, min(min(a,b), min(c,d))), hi = max(l, max(max(a,b), max(c,d)));
@@ -95,7 +95,7 @@ const SUMMER_FINAL = /* glsl */`
   void main(){
     vec2 px = 1./resolution, w = px*max(resolution.y/1080., 1.);
     vec3 col = smoothEdge(vUv, px); float z = mix(Z(vUv), 400., flat_);
-    if (z < 22.) { // drawn line on the near side of a depth step
+    if (z < 22. && world(vUv).y > pool) { // drawn line on the near side of a depth step; none on what is under water
       float gap = max(max(Z(vUv+vec2(w.x,0)), Z(vUv-vec2(w.x,0))), max(Z(vUv+vec2(0,w.y)), Z(vUv-vec2(0,w.y)))) - z;
       col = mix(col, col*vec3(.50,.46,.66), smoothstep(.10, .35, gap/z)*smoothstep(22., 6., z)*.6*(1. - smoothstep(.0, .10, col.g - max(col.r, col.b)*.95))); } // not on leaves, where lines read as ink specks
     float shade = 0.; if (z < 399.) { vec3 P = world(vUv); float up = P.y - mistY; // cloud shadows cross the land, not the water
@@ -135,7 +135,7 @@ export class CinemaPass extends Pass {
   constructor() {
     super();
     const shared = { tDiffuse: { value: null }, tDepth: { value: null }, resolution: { value: new THREE.Vector2(1, 1) }, near: { value: 0.1 }, far: { value: 800 },
-      time: { value: 0 }, unproj: { value: new THREE.Matrix4() }, sunUv: { value: new THREE.Vector2(0.3, 1.1) }, sunOn: { value: 0 }, tGlow: { value: null }, cut: { value: 0.62 }, flat_: { value: 0 }, mistY: { value: 0 },
+      time: { value: 0 }, unproj: { value: new THREE.Matrix4() }, sunUv: { value: new THREE.Vector2(0.3, 1.1) }, sunOn: { value: 0 }, tGlow: { value: null }, cut: { value: 0.62 }, flat_: { value: 0 }, mistY: { value: 0 }, pool: { value: -1e4 },
       saturation: { value: 1 }, glint: { value: 0 }, bleed: { value: 0 } }; // the last three keep the paint pass's interface
     this.uniforms = shared;
     const quad = (fragmentShader, uniforms, vertexShader = VERT) => new FullScreenQuad(new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, depthTest: false, depthWrite: false }));

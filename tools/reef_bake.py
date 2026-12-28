@@ -1,4 +1,4 @@
-# Golden River reef: one 512 px picture that tiles every 5 m. red = coral heads seen from above, green = foam lace (0.5 = thread edge), blue = sunlit pits and specks.
+# Golden River reef: one 512 px picture that tiles every 5 m. red = coral heads seen from above, green = foam lace (0.5 = thread edge), blue = sunlight on the heads (0.5 = flat).
 # Run: python3 tools/reef_bake.py public  -> bake/reef.webp (numpy and Pillow only)
 import sys, os
 import numpy as np
@@ -23,5 +23,8 @@ wx, wy = 0.055 * (noise(6, 11) - 0.5) + 0.02 * (noise(17, 12) - 0.5), 0.055 * (n
 lace = np.zeros((N, N))
 for f, w, seed in ((8, 0.10, 15), (17, 0.15, 17)): d1, d2, _ = cells(f, seed, wx, wy); lace = np.maximum(lace, 1 - (d2 - d1) / w * 0.5) # threads where two cells meet: a net of torn holes
 lace = np.clip(lace * (0.72 + 0.5 * noise(7, 19)), 0, 1)
-speck = np.clip(S(noise(90, 21) * 0.6 + noise(140, 22) * 0.4, 0.62, 0.8) + 0.5 * S(coral, 0.55, 0.8), 0, 1)
-im = Image.fromarray((np.dstack([coral, lace, speck]) * 255 + 0.5).astype('uint8')); p = sys.argv[1] + '/bake/reef.webp'; im.save(p, lossless=False, quality=88, method=6); print(os.path.getsize(p), coral.mean(), lace.mean(), speck.mean())
+LX, LY = 0.75, 0.66 # toward the sun in the picture: +x, and down the rows (the game's -z)
+at = lambda h, t: np.roll(h, (-int(round(t * LY)), -int(round(t * LX))), (0, 1)) # the height t pixels nearer the sun
+face = 2.6 * (coral - at(coral, 3)) + 1.6 * (coral - at(coral, 9)); block = np.max([S(at(coral, t) - coral - 0.012 * t, 0, 0.12) for t in (3, 5, 8, 12, 17)], 0) # sides that face the sun, and the shadow of the head before them
+shade = np.clip(0.5 + 0.55 * face - 0.34 * block + 0.12 * (noise(90, 21) - 0.5), 0, 1)
+im = Image.fromarray((np.dstack([coral, lace, shade]) * 255 + 0.5).astype('uint8')); p = sys.argv[1] + '/bake/reef.webp'; im.save(p, lossless=False, quality=88, method=6); print(os.path.getsize(p), coral.mean(), lace.mean(), shade.mean())
