@@ -1,4 +1,4 @@
-"""Summer plants (?look=summer), modelled and baked by script: python plants.py [bloom] [meadow] [glb]
+"""Summer plants (?look=summer), modelled and baked by script: python plants.py [bloom] [meadow] [turf] [glb]
 Every plant is a grid ribbon (petal, leaf, blade) with vertex colors, lit in Cycles. bloom/meadow write
 public/bake/*.webp, glb writes the low-triangle meshes that wear those pictures to public/models/plants.glb."""
 import sys, os, math, tempfile
@@ -193,6 +193,39 @@ def meadow():
         cells.append(shot(clump(**a), stage(power=4., sky=('#a8c8ff', .8), glow=.3), 512, 1.0, (0, 1, -.22), (0, 0, .475)))
     save(cells, 4, 'meadow')
 
+# ---------- the ground between the plants, from straight above: one tile, 2.4 m wide ----------
+def stone(): # a flat lumpy pebble
+    m = Mesh(); u, v = np.meshgrid(np.linspace(0, TAU, 15), np.linspace(0, math.pi / 2, 6)); r = 1 + .12 * np.sin(u * 2 + 1) + .08 * np.sin(u * 3); P = np.stack([np.cos(u) * np.cos(v) * r, np.sin(u) * np.cos(v) * r * .75, np.sin(v) * .5], -1); m.grid(np.eye(4), P, (1, 1, 1)); return m
+def turf():
+    T = 2.4; m = Mesh(); W = [(R.integers(-4, 5, 2), U(0, TAU), U(.5, 1)) for _ in range(14)]
+    thick = lambda x, y: sum(a * math.sin(TAU * (k[0] * x + k[1] * y) / T + p) for k, p, a in W) / 2.1 + .22 # about -2 (bare earth) .. 2 (deep grass), and it tiles
+    def wrap(x, y, reach): # the same plant again past the far edge
+        return [(x + i * T, y + j * T) for i in (-1, 0, 1) for j in (-1, 0, 1) if abs(x + i * T) < T / 2 + reach and abs(y + j * T) < T / 2 + reach]
+    def many(shape, n, size, tint, keep, lift=(0, 0), up=.8, reach=.1):
+        pos, rot, sz, tn = [], [], [], []
+        while len(set(sz)) < n:
+            x, y = U(-T / 2, T / 2, 2); q = thick(x, y)
+            if not keep(q): continue
+            k = U(*size); c = tint(q); z = U(*lift); f = (turn(2, U(0, TAU)) @ turn(0, U(-.35, .35) * (1 - up) * 5))[:3, :3]
+            for a, b in wrap(x, y, reach): pos.append((a, b, z)); rot.append(f); sz.append(k); tn.append(c)
+        v = np.concatenate(shape.v); m.scatter(v, np.concatenate(shape.f), np.concatenate(shape.c), np.array(pos), np.array(rot), np.array(sz), np.array(tn))
+    pick = lambda *h: hexc(h[R.integers(len(h))]) * U(.8, 1.2)
+    g = np.linspace(-1.4, 1.4, 180); X, Y = np.meshgrid(g, g, indexing='ij'); q = np.vectorize(thick)(X, Y); grain = R.normal(0, 1, X.shape)
+    m.grid(np.eye(4), np.stack([X, Y, .008 * grain - .02], -1), mix(hexc('#7a5636'), hexc('#1c3a16'), step(-.9, -.1, q)) * (1 + .22 * grain)[..., None])
+    many(stone(), 230, (.008, .034), lambda q: pick('#cbb894', '#a8967c', '#e2d3b2', '#8d8478'), lambda q: q < -.35, (-.012, 0))
+    dry = Mesh(); dry.ribbon(np.eye(4), .13, .0045, bladeW, 5, 1, 1.45, .15, 0, col=(1, 1, 1)); many(dry, 420, (.6, 1.5), lambda q: pick('#d8bd7a', '#b99a5a', '#8d7440'), lambda q: q < .5, (.0, .02), .9, .2)
+    three = Mesh() # clover: three round leaflets with a pale band
+    for k in range(3): three.ribbon(turn(2, k * TAU / 3), 1., .95, lambda t: np.sin(np.pi * (.08 + .9 * t) ** .8) ** .6 + 1e-3, 6, 4, 1.35, .25, .12, col=lambda T_, X_: mix(mix(hexc('#4d8f34'), hexc('#7cc24a'), T_), hexc('#cfe8a4'), .6 * step(.12, .02, np.abs(T_ - .5 + .18 * np.abs(X_)))))
+    many(three, 1500, (.010, .020), lambda q: np.ones(3) * U(.75, 1.2), lambda q: -.75 < q < .15 and U(0, 1) < .9, (.02, .06), .85)
+    for n, size, a, lift, tint, keep in ((5200, (.7, 1.2), .7, (0, .01), ('#3f8428', '#2f6f24', '#5a9a30'), lambda q: q > -.75 + U(0, .5)), (6200, (.7, 1.35), .5, (.01, .04), ('#79b83a', '#5fa22e', '#8fcc44', '#6cae34'), lambda q: q > -.6 + U(0, .7)), (2600, (.8, 1.5), .35, (.03, .06), ('#a9da52', '#c3e56c', '#8fcf3c', '#d9e07a'), lambda q: q > -.3 + U(0, 1.))): # dark blades under, green, then sunlit ones on top
+        b = Mesh(); b.ribbon(np.eye(4), .12, .0095, bladeW, 6, 1, a, 1.15, .12, col=lambda T_, X_: (.42 + .75 * T_)[..., None] * np.ones(3)); many(b, n, size, lambda q: pick(*tint), keep, lift, .8, .2)
+    for k, n, r in (('daisy', 22, .017), ('coreopsis', 10, .015), ('cornflower', 7, .015)):
+        H = head(k)
+        for i in range(n):
+            x, y = U(-T / 2, T / 2, 2); f = turn(0, U(-.4, .4)) @ turn(2, U(0, 6)) @ scale(r * U(.8, 1.2))
+            if -.5 < thick(x, y) < 1.2: [m.put(H, move(a, b, .09) @ f) for a, b in wrap(x, y, .03)]
+    im = shot(m, stage(sun=(-.5, .35, .8), power=3.6, sky=('#a8c8ff', .8), glow=.25), 1536, T, (0, 0, -1), (0, 0, 0)); put(np.asarray(Image.fromarray((im[..., :3] * 255).astype('u1')).resize((1024, 1024), Image.LANCZOS)) / 255., 'turf', 82)
+
 # ---------- low-triangle meshes ----------
 def cell(k): # cell coordinates (0..1, v up) to the atlas
     x, y, n = SLOT[k]; return lambda u, v: np.stack([(x + np.clip(u, .01, .99) * n) / 8, 1 - (y + n - np.clip(v, .01, .99) * n) / 4], -1)
@@ -231,4 +264,4 @@ def glb():
     os.makedirs(os.path.join(ROOT, 'models'), exist_ok=True); p = os.path.join(ROOT, 'models', 'plants.glb'); bpy.ops.export_scene.gltf(filepath=p, export_format='GLB', use_selection=True, export_materials='NONE', export_vertex_color='ACTIVE', export_yup=True); print('plants.glb', os.path.getsize(p) // 1024, 'KB')
 
 if __name__ == '__main__':
-    for k in sys.argv[1:] or ['bloom', 'meadow', 'glb']: globals()[k]()
+    for k in sys.argv[1:] or ['bloom', 'meadow', 'turf', 'glb']: globals()[k]()

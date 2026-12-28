@@ -66,6 +66,7 @@ function bedH(x, z) {
   if (SUMMER) for (const [X, Z, s] of STACKS) { const q = ((x - X) ** 2 + (z - Z) ** 2) / (s * s); if (q < 6) h = Math.max(h, THREE.MathUtils.lerp(h, 0.84 * s, Math.exp(-q * q * 4.5))); }
   if (SUMMER && z < -88 && h > 0.3) h = THREE.MathUtils.lerp(h, 0.3, THREE.MathUtils.smoothstep(-z, 88, 108)); // the banks sink away, so that the headlands beyond them stand clear
   if (SUMMER && z > 47) h = Math.max(h, THREE.MathUtils.lerp(h, 0.55 + 0.15 * Math.sin(x * 0.4), THREE.MathUtils.smoothstep(z + 1.6 * Math.sin(x * 0.31) + 0.7 * Math.sin(x * 0.9), 48.5, 51.5))); // the reach behind the start ends at a meadow
+  if (SUMMER && z > 58) h += 4.5 * THREE.MathUtils.smoothstep(z, 58, 70); // and a rise under the wood, so no strip of far water shows between the trunks
   return h;
 }
 
@@ -74,7 +75,7 @@ function summerGround(scene) {
   const R = seeded(83); // its own dice: the props arrive when their file does
   const { mat, time } = bedMaterial(), sm = THREE.MathUtils.smoothstep, steps = (a, b, d) => Array.from({ length: Math.round((b - a) / d) }, (_, i) => a + i * d);
   const near = [...steps(-6.4, -1.5, 0.55), ...steps(-1.5, 1.6, 0.35), ...steps(1.65, 6.6, 0.6), ...steps(6.6, 11.5, 0.8), 11.5, 13, 15, 18, 21, 24]; // columns, metres out from the left waterline
-  bankMesh(scene, mat, [-111, ...steps(-108, -48, 5), ...steps(-48, 20, 1.5), ...steps(20, 33, 0.65), ...steps(33, 45, 2), ...steps(45, 54, 1), 54, 58, 70],
+  bankMesh(scene, mat, [-111, ...steps(-108, -48, 5), ...steps(-48, 20, 1.5), ...steps(20, 33, 0.65), ...steps(33, 45, 2), ...steps(45, 54, 1), 54, 58, 62, 66, 70],
     (z) => { const l = bankL(z), r = bankR(z); return [-60, l - 26, l - 16, l - 11, l - 8, ...near.map((d) => l + d), l + 28, l + 32, ...[-6, -1, -0.5, -0.3, -0.1, 0.1, 0.3, 0.5].map((d) => r + d), 70]; }, bedH,
     (x, z, y) => { if (y < 0) return 0; if (x > 0) return 1; const d = inland(x, z); return d < -1.5 ? 0.9 : turf(d, z); }, -0.9);
   horizon(scene, 5, -25);
@@ -182,7 +183,7 @@ runLevel({
       const sand = new THREE.Color('#f1ddb2'), meadow = new THREE.Color('#5fa03a'), sm = THREE.MathUtils.smoothstep;
       const bankTone = (x, z) => { const d = inland(x, z); return sand.clone().lerp(meadow, d < -1.5 ? 0.9 : turf(d, z)); }; // the same border as summerGround
       plantMeadow(scene, {
-        z0: -68, z1: 57, ground: bedH, tone: bankTone, rootShade: true, full: 18, r: R, counts: { clump: 500, daisy: 50, cosmos: 50, hibiscus: 2, sunflower: 9, leafy: 12 },
+        z0: -68, z1: 57, ground: bedH, tone: bankTone, rootShade: true, full: 11, own: true, r: R, counts: { clump: 640, daisy: 50, cosmos: 50, hibiscus: 2, sunflower: 9, leafy: 12 },
         where: (kind, z, r) => {
           const strip = r() < 0.4, d = strip ? r() * 4.1 - (z > 30 ? 0.7 : 0.3) + 0.3 * Math.sin(z * 2.3) : 5.2 + r() ** 1.2 * 12, x = bankL(z) - d;
           if (x > DOCK.x - 0.8 && Math.abs(z - DOCK.z) < 1.1) return null; // not through the dock
