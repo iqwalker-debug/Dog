@@ -191,7 +191,7 @@ small = [crown(q, 9, 0, 0, wide=w, tall=t) for q, w, t in ((1, 1, 1), (2, 1.25, 
 N = 900000 if COAST else 500000; u = rng.random(N); rr = 380 * (6400 / 380) ** (u ** 0.9); th = np.where(rng.random(N) < 0.7, rng.uniform(-1.5, 1.5, N), rng.uniform(-math.pi, math.pi, N)); tx, ty = np.sin(th) * rr, np.cos(th) * rr # even in the picture, not on the map
 ok = (np.abs(tx - CX) < SPAN * 0.49) & (np.abs(ty - CY) < SPAN * 0.49) & (at(SH2, tx, ty) > 10) & (at(road2, tx, ty) > 13) & (at(steep, tx, ty) < 0.5); tx, ty = tx[ok], ty[ok]
 farm, hedge = at(farm2, tx, ty) > 0.5, at(edge, tx, ty) < 7; take = np.where(farm, np.where(hedge, 0.22 * (at(vnoise(X2 / 200, Y2 / 200, 95), tx, ty) > 0.45), 0.003), 0.55) * (0.35 if FAST else 1); ok = rng.random(len(tx)) < take; tx, ty = tx[ok], ty[ok]; far = np.hypot(tx, ty)
-A += plant('treeA', [(V_, F_, C_ * 0.80) for V_, F_, C_ in small] + [(small[4][0], small[4][1], small[4][2] * 0.4)] if COAST else small, np.c_[tx, ty, at(H2, tx, ty) - 0.5], (9 + 8 * rng.random(len(tx))) * (1 + 0.9 * S(far, 1500, 5000)), leafA); print('trees A', len(tx))
+A += plant('treeA', [(V_, F_, C_ * 0.80) for V_, F_, C_ in small] + [(small[4][0], small[4][1], small[4][2] * 0.4)] if COAST else small, np.c_[tx, ty, at(H2, tx, ty) - 0.5], ((6 + 19 * rng.random(len(tx)) ** 2.4) * (0.65 + 0.8 * at(fbm(X2 / 260, Y2 / 260, 77), tx, ty)) if COAST else 9 + 8 * rng.random(len(tx))) * (1 + 0.9 * S(far, 1500, 5000)), leafA); print('trees A', len(tx))
 spots = []
 for cx, cy, sig, cnt in ((-330, 1080, 70, 34), (-560, 1520, 80, 46), (-680, 2050, 90, 46), (-860, 2650, 120, 40), (-330, 3300, 110, 26), (-1350, 1750, 170, 90), (-1150, 1150, 110, 50), (-1750, 2450, 220, 90), (-2500, 1900, 260, 70), (-1600, 1000, 200, 50), (-2600, 2900, 300, 60), (-1200, 1800, 900, 80)) if COAST else ((-150, 1230, 120, 60), (520, 1640, 140, 70), (900, 2020, 150, 60), (-960, 1720, 110, 34), (-560, 2900, 170, 40), (420, 960, 60, 14), (-1000, 800, 90, 20), (1900, 1800, 200, 40), (-1700, 3000, 300, 40), (0, 1700, 1500, 60), (0, -1200, 1300, 50)):
     for _ in range(cnt // 2 if COAST else cnt):
@@ -228,11 +228,11 @@ def hillside(name, a, t, q, z, seed, leaf, kinds, tries, tree, bare, soil):
     crag = S(vnoise(x_ * 3, y_ * 3, seed + 6), 0.92, 0.96) * S(t, 0.3, 0.5); c = c + (np.array((0.92, 0.80, 0.58)) - c) * crag[..., None]
     o = [mesh(name, np.stack([np.sin(a) * q, np.cos(a) * q, z], -1).reshape(-1, 3), gridF(m, k, True), soil, c.reshape(-1, 3))]
     N = tries // 3 if FAST else tries; i, j = rng.integers(0, m, N), (rng.random(N) * (k * 0.95)).astype(int); ok = (rng.random(N) < np.where(open_[i, j] > 0.5, 0.05, 1)) & (crag[i, j] < 0.3); i, j = i[ok], j[ok]; aa = a[i, 0] + (rng.random(len(i)) - 0.5) * 6.283 / m; qq = (q if q.shape[0] > 1 else np.repeat(q, m, 0))[i, j]
-    print(name, len(i)); return o + plant(name + 'tree', kinds, np.c_[np.sin(aa) * qq, np.cos(aa) * qq, z[i, j] - 0.4], tree * (0.65 + 0.6 * rng.random(len(i))), leaf), open_, crag
+    print(name, len(i)); return o + plant(name + 'tree', kinds, np.c_[np.sin(aa) * qq, np.cos(aa) * qq, z[i, j] - 0.4], tree * ((0.38 + 1.35 * rng.random(len(i)) ** 2.2) * (0.6 + 0.9 * fbm(x_ * 2.2, y_ * 2.2, seed + 8)[i, j]) if COAST else 0.65 + 0.6 * rng.random(len(i))), leaf), open_, crag
 open_view = lambda a: np.maximum(S(-a, 0.95, 1.7), S(a, 1.9, 2.6)) # 0 where the coast and the sea show
 crestB = (lambda a: -21.5 + 21 * open_view(a) + 1.1 * np.sin(a * 6 + 0.6) + 0.6 * np.sin(a * 13 + 2)) if COAST else lambda a: side(a, -11.0, 1.2, 0.34, 1.15) + 1.0 * np.sin(a * 6 + 0.6) + 0.5 * np.sin(a * 13 + 2)
 soilB = mat('soilB', attr='c', air=16000, glow=0.02); leafB = mat('leafB', attr='c', air=16000, wild=1); a, t, q, z = slope('B', 330, 760, -33 if COAST else -18, crestB, 201)
-mid = [crown(q_, 13, 900, 0.030, wide=w, tall=t_) for q_, w, t_ in ((11, 1, 1), (12, 1.3, 0.82), (13, 0.8, 1.1), (14, 1.15, 0.95))]; B, open_, crag = hillside('B', a, t, q, z, 210, leafB, mid + [crown(15, 12, 700, 0.03, cone=True)], 30000 if COAST else 16000, 14, 0.66 if COAST else 0.53, soilB)
+mid = [crown(q_, 13, 900, 0.030, wide=w, tall=t_) for q_, w, t_ in ((11, 1, 1), (12, 1.3, 0.82), (13, 0.8, 1.1), (14, 1.15, 0.95))]; B, open_, crag = hillside('B', a, t, q, z, 210, leafB, mid + [crown(15, 12, 700, 0.03, cone=True)], 36000 if COAST else 16000, 17 if COAST else 14, 0.57 if COAST else 0.53, soilB)
 spots = []
 for _ in range(6000):
     i, j = R.randrange(z.shape[0]), R.randrange(6, 58); p = (math.sin(a[i, 0]) * q[0, j], math.cos(a[i, 0]) * q[0, j], float(z[i, j]), -a[i, 0] + R.uniform(-0.5, 0.5))
@@ -260,6 +260,9 @@ if COAST: # 20 px to the degree over the 150 degrees ahead, 5.2 behind; the same
         r_ = np.concatenate([trace(lo, hi, rows, w_, a0, a1) for w_, a0, a1 in ((548, -180, -75), (3000, -75, 75), (548, 75, 180))], 1); al = r_[..., 3]
         c = np.clip(r_[..., :3], 0, 1) ** 1.5 * 1.12; l = c @ (0.3, 0.59, 0.11); c = np.clip(l[..., None] + (c - l[..., None]) * 1.12, 0, 1)
         g = np.repeat(np.repeat((lambda s_, w_: s_ / np.maximum(w_, 1e-4))(*[np.add.reduceat(np.add.reduceat(v, np.arange(0, 4096, 64), 1), np.arange(0, rows, 1000), 0) for v in (c * al[..., None], al[..., None])]), 64, 1), rows, 0) # mean color of the strip hides under the see-through part
+        A_, E_ = np.meshgrid(np.r_[np.linspace(-180, -75, 548), np.linspace(-75, 75, 3000), np.linspace(75, 180, 548)], np.linspace(hi, lo, rows)); n_ = S(fbm(A_ / 7 + 60, E_ / 2.4 + 60, 401) * 0.7 + fbm(A_ / 1.8 + 90, E_ / 0.8 + 90, 402) * 0.3, 0.34, 0.66)[..., None]; leafy = np.clip((c[..., 1:2] - np.maximum(c[..., :1], c[..., 2:3])) * 9, 0, 1) # woods in patches: cool dark stands, warm light ones
+        c = c * (1 - leafy + leafy * (np.array((0.46, 0.68, 1.15)) * (1 - n_) + np.array((1.36, 1.16, 0.74)) * n_)); top_ = np.argmax(al > 0.5, 0)[None, :, None]; dist = np.clip(1 - (np.arange(rows)[:, None, None] - top_) / (rows * 0.55), 0, 1) ** 1.5
+        if o is not A: c = c + (np.array((0.30, 0.52, 0.74)) - c) * dist * (0.45 if o is B else 0.15) # the farther part of a slope lies in blue air
         r_ = np.concatenate([np.where(al[..., None] > 0.02, c, g), al[..., None]], -1); full.append(r_)
     full = np.concatenate(full); full = np.concatenate([full, np.repeat(full[-1:], 1536 - len(full), 0)]); os.makedirs(OUT + '/bake', exist_ok=True); p = OUT + '/bake/coast.webp'
     for q in (82, 76, 70, 64, 58, 52): # best picture under 1 MB
