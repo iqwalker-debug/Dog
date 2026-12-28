@@ -244,3 +244,8 @@ proof: proofs/swimhole-round-4.md
 What: `src/measure.js` times the whole picture, then the picture without one part at a time (dogs, plants, water, sky, ground, grade, shadows, mirror), on the player's own device.
 Lessons: time the whole picture again next to each part; one timing at the start drifts. Press it after the dogs have loaded.
 proof: proofs/speed-button.md
+
+## Summer people on the trail • 2026-12-28
+What: `tools/blender/people.py` makes three adults (`hat`: straw hat and long skirt; `pack`: shorts and backpack; `bob`: loose shirt and rolled jeans) from soft shapes and lofts, and paints one 1024 picture for all; its alpha holds the folds. `src/people.js` has `makeAdult()`: two-tone light whose border the folds shift, a dark line from pushed-out back faces, and a walk solved from planted feet. `makePerson` in `trail.js` returns it in the summer look; golden and paint keep the capsule people. The swimming hole has no people; `makeAdult({ model, ground })` would put one there.
+Lessons: one fold function must move the surface and paint the relief, or the two disagree. The player sees walkers against the sun, so turn the light toward the lens or their backs are one flat tone. Look the shadow up 0.7 m toward the sun, so trees shade a person but the body does not blotch itself. Roll a foot over the toe joint, not over the ground below it: that took the slide from 20 mm to 0. Cloth shells need two cells of thickness or the reduction tears the hem.
+proof: proofs/people.md
