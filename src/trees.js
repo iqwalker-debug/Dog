@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { Tree } from '@dgreenheck/ez-tree';
 import { SUMMER } from './cinema.js';
+import { treeMat, treeShade } from './flora.js';
 import { boughs, foliageMaterial, foliageDepth, leafTexture, updateWind } from './scenery.js';
 
 // live-oak palette (yellow-green, like the paintings)
@@ -75,3 +76,34 @@ export const updateTrees = updateWind;
 
 // debug hook: window.__trees.placeTree(scene, pos, opts)
 if (typeof window !== 'undefined') window.__trees = { placeTree, VARIANTS, BUSHES };
+
+// ---- summer conifers: tiers of hanging boughs round a trunk, with sky between them. height = metres, wide = reach of the lowest tier, bare = trunk without boughs, tiers, droop = how far a tip hangs, lean = metres at the top
+const CONIFERS = [
+  { height: 10, wide: 1.9, bare: 0.06, tiers: 12, each: 8, droop: 0.35, lean: 0.1, taper: 1.05 }, // spruce
+  { height: 8, wide: 2.6, bare: 0.04, tiers: 9, each: 10, droop: 0.22, lean: -0.15, taper: 0.8 }, // broad fir
+  { height: 10, wide: 2.5, bare: 0.42, tiers: 5, each: 11, droop: 0.05, lean: 0.9, taper: 0.45 }, // shore pine: a bare, leaning trunk under flat shelves
+  { height: 7, wide: 1.5, bare: 0.12, tiers: 8, each: 7, droop: 0.5, lean: 0.35, taper: 0.6, gap: 0.35 }, // a thin, ragged one
+];
+let conifer;
+/** spots = [{ p, h, turn, k, tint }] (k: light, 1 = in the sun). Four draw calls, for any number of trees. */
+export function conifers(scene, spots) {
+  conifer ??= CONIFERS.map((c, n) => {
+    const pos = [], uv = [], col = [], idx = [], f = (a) => { const q = Math.sin(a * 91.7 + n * 17.3) * 43758.5; return q - Math.floor(q); }, bend = (y) => c.lean * (y / c.height) ** 2;
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++) { // trunk
+      const y = [-0.4, 0.3, 0.6, 0.97][j] * (j ? c.height : 1), r = c.height * [0.024, 0.015, 0.010, 0.003][j], a = i / 5 * 6.2832; pos.push(bend(y) + Math.cos(a) * r, y, Math.sin(a) * r); uv.push((3.04 + 0.92 * Math.abs(i / 2.5 - 1)) / 4, 0.02 + 0.15 * j); col.push(0.34 + 0.24 * Math.max(0, -Math.sin(a)), 0, 0, 1);
+      if (j < 3 && i < 5) { const q = j * 6 + i; idx.push(q, q + 6, q + 1, q + 1, q + 6, q + 7); } }
+    const card = (x, y, z, s, l, id) => { const q = pos.length / 3; for (const [u, v] of [[0, 1], [1, 1], [1, 0], [0, 0]]) { pos.push(x, y, z); uv.push((3.015 + u * 0.97) / 4, 0.5075 + v * 0.485); col.push(l, s / 4, id, 1); } idx.push(q, q + 1, q + 2, q, q + 2, q + 3); };
+    for (let t = 0, id = 0; t < c.tiers; t++) { // from the top down, the outside first: it hides the rest early
+      const u = t / (c.tiers - 1), y = c.height * (0.93 - (0.93 - c.bare) * u) , r = c.wide * (0.10 + 0.90 * u ** c.taper);
+      for (let i = 0; i < (t ? c.each : 1); i++) { id++; if (f(id) < (c.gap || 0.12) && t) continue; const a = i * 6.2832 / c.each + t * 1.9 + f(id + 50) * 0.7, d = t ? r * (i % 3 ? 0.62 + 0.30 * f(id + 90) : 0.25) : 0, s = Math.max(c.height * 0.045, r * (0.21 + 0.13 * f(id + 20)));
+        card(bend(y) + Math.cos(a) * d, y - d * c.droop + (f(id + 7) - 0.5) * 0.3, Math.sin(a) * d, s, 0.26 + 0.30 * (1 - u) + 0.62 * d / r * f(id + 33) + 0.40 * Math.max(0, -Math.sin(a) * 0.6 + 0.4) * f(id + 3), f(id + 11)); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); g.setIndex(idx);
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, c.height / 2, 0), c.height * 0.62); return g;
+  });
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(), C = new THREE.Color();
+  conifer.forEach((g, n) => {
+    const mine = spots.filter((_, i) => (i * 7 + (i >> 2)) % 4 === n); if (!mine.length) return; const im = new THREE.InstancedMesh(g, treeMat(), mine.length);
+    mine.forEach(({ p, h, turn = 0, k = 1 }, i) => { const s = h / CONIFERS[n].height, w = 0.88 + 0.24 * ((i * 0.618) % 1); im.setMatrixAt(i, M.compose(p, Q.setFromEuler(E.set(0, turn, 0)), S.set(s * w, s, s * w))); im.setColorAt(i, C.setRGB([0.58, 0.70, 0.82, 0.64][(i + n) % 4] * k, k, [1.5, 1.2, 1.0, 1.35][(i + n) % 4] * k)); });
+    im.computeBoundingSphere(); im.castShadow = true; im.customDepthMaterial = treeShade(); im.name = 'conifer'; scene.add(im);
+  });
+}
