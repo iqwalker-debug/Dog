@@ -229,3 +229,8 @@ proof: proofs/level-speed.md
 What: the summer grade darkens leaves and middle tones and leaves the sky azure (`src/cinema.js`). The trail path is two ruts with a grassy crown. The bluff has turf in the hollows of its slabs: `turf()` in `bluff.js` and the same formula in its shader. Buddies keep 1.2 m from other dogs.
 Lessons: `p.copy(hand).add(d).setY(p.y)` keeps the hand's height, because `p` is already overwritten; it lifted leashed dogs and stretched their legs. A look problem on a dog can be a position bug: print heights before you touch the model.
 proof: proofs/summer-round-3.md
+
+## Creek, round 4 • 2026-12-28
+What: the creek runs along a shelf and spills over its end; behind it stands the valley of `vista()`, raised by `lift: 6`. The far hills are gone. `leafMass()` in `src/flora.js` builds the oak from dark boughs and loose sunlit sprigs (drawn in code) and puts sprigs on the rims of the near trees. Path, turf soil and rock beds are drawn in the shaders of `creek.js`; the path there repeats the formula of `pathX`.
+Lessons: across level ground the valley hides behind the near edge; raise the rings a few degrees. A solid clump picture makes trees look like broccoli; single leaves with sky between them at the rim fix it. Thick turf cost half as much again as the whole level: read the shadow per card (`rootShade`), draw near chunks first and the ground last. Give a hand-composed tree its own random numbers, or each planting change reshapes it.
+proof: proofs/creek-round-4.md

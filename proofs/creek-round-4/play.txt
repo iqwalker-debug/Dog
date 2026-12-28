@@ -1,0 +1,5 @@
+in the pool, mode: swim
+walk at the lip, z stays >= -48: -47.98
+treats taken: 1
+ball states: flying down carried atFeet
+page errors: 0 []
