@@ -1,7 +1,7 @@
 # Golden retriever. Breed standard, dog of 58 cm (0.89 units) at the withers: length to height 12:11, chest to the elbow (45 % of the height), skull as long
 # as the muzzle, head 23 cm, eyes 2.5 cm wide and 7 cm apart, ears set at eye level and just long enough to cover the eye, tail to the hock.
 SPEC = dict(coat='long', sn=.17, tail=(5, .10, -.55, -.12), tr=(.036, .022), ear='flop', ear_size=(.176, .058, .0060, .10), fringe=1., lift=.018, gear='both', tris=(8300, 2600), head=.96,
-    at=dict(bone=1.14, tuck=(-.095, -.175), loin=.120, hips=.142, neck_r=(.116, .084)))
+    at=dict(bone=1.14, paw_r=1.10, tuck=(-.095, -.175), loin=.120, hips=.142, neck_r=(.116, .084)))
 
 def extra():              # what the long coat adds to the body: ruff and apron, belly fringe, breeches, feathers behind the forelegs, the flag of the tail
     ex, _, ez = SM['elbow']; hx, hy, hz = SM['hip']; s = [

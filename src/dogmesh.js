@@ -184,14 +184,14 @@ export function wear(skin, { rig, group, joints, inv, legs, flop, gear, coat, S,
       if (swim < 1) {
         const floor = (zz) => ground(g.x + cy * x * S + sy * zz, g.z - sy * x * S + cy * zz) - g.y - rig.position.y; // height under the paw, from the rig's origin
         if (posed > 0.01) { // sitting and lying: put the paws on the ground, hind feet tucked beside the belly
-          const zz = (l.front ? lerp(0.36, 0.67, lie) : lerp(-0.02, 0.02, lie)) * S, h = floor(zz) / S, w = zz / S;
+          const zz = (l.front ? lerp(0.27, 0.67, lie) : lerp(-0.02, 0.04, lie)) * S, h = floor(zz) / S, w = zz / S;
           y = lerp(y, cr * h + sr * w - tilt, posed); z = lerp(z, cr * w - sr * h, posed);
         }
         const zw = ((y + tilt) * sr + z * cr) * S, h = floor(zw); slope = Math.atan2(floor(zw - 0.08) - floor(zw + 0.08), 0.16);
         lift = clamp((((y + tilt) * cr - z * sr) * S - h) / 0.13, 0, 1); floorY = h + g.y + rig.position.y; zf = zw + 0.02;
       }
       const flat = slope - r, back = l.hip.position.z - z, k = lift * (1 - posed);
-      const toe = lerp(flat + k * (l.front ? 0.9 : 0.6), b * 0.7 + 0.5, swim), heel = lerp(flat + back * (l.front ? 0.7 : 1.1) * (1 - posed) + k * (l.front ? 1.1 : 0.45) + posed * (l.front ? lie * 0.9 : -0.95), b * 0.7 + 0.25, swim);
+      const toe = lerp(flat + k * (l.front ? 0.9 : 0.6), b * 0.7 + 0.5, swim), heel = lerp(flat + back * (l.front ? 0.7 : 1.1) * (1 - posed) + k * (l.front ? 1.1 : 0.45) + posed * (l.front ? lie * 0.9 : -1.2), b * 0.7 + 0.25, swim);
       const dy = y + c.soleH * Math.cos(toe), dz = z + c.soleH * Math.sin(toe), ch = Math.cos(heel), sh = Math.sin(heel);
       const wy = dy + c.cy * ch - c.cz * sh, wz = dz + c.cy * sh + c.cz * ch; // wrist or hock
       if (l.front) v.copy(c.at[0]); else v.copy(c.at[0]).sub(hipAt).applyMatrix4(pelvis.matrix); // the hips ride on the pelvis
