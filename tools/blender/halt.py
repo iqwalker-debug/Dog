@@ -49,11 +49,12 @@ def tin(name, a, b, rust): # corrugated iron, painted once: ribs, rust creeping 
         col = mix(ramp(f, [(0.62 - rust, (0, 0, 0)), (0.66 - rust, (1, 1, 1))]), coat, old); col = mix(ramp(noise_out(nt, N, 5, 4, stretch=(0.14, 5, 1)), [(0.55, (0, 0, 0)), (0.72, (0.5,) * 3)]), col, RUST[1])
         g = m('ADD', noise_out(nt, N, 5, 7), ramp(m('DIVIDE', m('ADD', x, 1.7), 3.2), [(0.0, (0.16,) * 3), (0.22, (0.02,) * 3), (1, (0, 0, 0))])); return mix(ramp(g, [(0.62, (0, 0, 0)), (0.66, (0.95,) * 3)]), col, ramp(noise_out(nt, N, 34, 3), [(0.4, (0.06, 0.13, 0.02)), (0.6, (0.32, 0.40, 0.07))]))
     return mat(name, build)
-def printed(name, a, across, ink=(0.10, 0.12, 0.20), head=None): # a sheet of small print: lines of words and column rules
+def printed(name, a, across, ink=(0.10, 0.12, 0.20), head=None): # a drawn table: three ruled columns, a short dash or two in every cell
     def build(nt, N, ramp, mix, m):
-        z, y = axis(nt, N, 2), axis(nt, N, across); line = ramp(m('FRACT', m('MULTIPLY', z, 27)), [(0.30, (0, 0, 0)), (0.36, (1, 1, 1)), (0.66, (1, 1, 1)), (0.72, (0, 0, 0))])
-        word = ramp(noise_out(nt, N, 30, 2, stretch=(2.2, 2.2, 0.001)), [(0.47, (0, 0, 0)), (0.50, (1, 1, 1))]); col = mix(m('MULTIPLY', m('MULTIPLY', line, word), 0.85), ramp(noise_out(nt, N, 3, 4), [(0.36, tuple(c * 0.80 for c in a)), (0.6, a)]), ink)
-        return mix(ramp(m('FRACT', m('MULTIPLY', y, 6)), [(0.0, (0.8,) * 3), (0.05, (0, 0, 0))]), col, ink)
+        z, y = m('MULTIPLY', axis(nt, N, 2), 15), m('MULTIPLY', axis(nt, N, across), 9.4); band = lambda q, lo, hi: m('MULTIPLY', m('GREATER_THAN', q, lo), m('LESS_THAN', q, hi))
+        at = N('CombineXYZ'); nt.links.new(m('FLOOR', y), at.inputs[0]); nt.links.new(m('FLOOR', z), at.inputs[1]); luck = N('TexWhiteNoise'); luck.noise_dimensions = '3D'; nt.links.new(at.outputs[0], luck.inputs[0]); k = luck.outputs['Value']
+        fy, fz = m('FRACT', y), m('FRACT', z); dash = m('MULTIPLY', m('MULTIPLY', m('GREATER_THAN', fy, 0.18), m('LESS_THAN', fy, m('ADD', m('MULTIPLY', k, 0.5), 0.36))), band(fz, 0.38, 0.72))
+        paper = ramp(noise_out(nt, N, 3, 4), [(0.36, tuple(c * 0.86 for c in a)), (0.6, a)]); col = mix(m('MULTIPLY', dash, 0.85), paper, ink); col = mix(m('MULTIPLY', m('LESS_THAN', fz, 0.09), 0.45), col, ink); return mix(m('MULTIPLY', m('LESS_THAN', fy, 0.07), 0.8), col, ink)
     return mat(name, build)
 def quad(bm, pts, mi, flip=False):
     f = bm.faces.new([bm.verts.new(p) for p in (pts[::-1] if flip else pts)]); f.material_index = mi; return f
