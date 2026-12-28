@@ -295,3 +295,8 @@ proof: proofs/r4river-3.md
 What: the reef is a painted map (plates, channels, tone, foam) whose edges the coral picture tears, so they stay crisp near and far (`reefAt()` in `pool.js`). The coast of `vista()` stands behind the lip. The wall is lit stone with cracks and vines between the words, and the water finds its mirror by following the ray to the wall. Stones (`wetStone()`) and sand mirror the sky at the waterline.
 Lessons: N8AO's `transparencyAware` draws every see-through mesh again; turning it off for the summer pool saved more than all shader cuts before it. Skip the mirror read where the mirror is 1% strong. Time builds side by side with frames stepped by hand; free-running frames made earlier numbers worthless.
 proof: proofs/swimhole-round-5.md
+
+## Trail and bluff, third pass • 2026-12-28
+What: `vista.py --coast` lights the coast from the side and paints cracked cliffs (`crags()`); the sea has one glitter patch. The trail's left bank rises with conifers (`kind: 4` in `nearTrees`), the rails mirror the sky (`steelMat`), the ground has grass strokes where no plant stands. The bluff has a tall back meadow, trees on both far slopes and thin broken cracks. In `people.js` a person who is set down elsewhere as a foot lands no longer keeps the old foothold.
+Lessons: scene fog plus the air in `cinema.js` made trees at 40 m pale ghosts; start the fog later. Self-shadow stripes on slopes that face away from the sun need a larger `normalBias`. Cracks look like snakes when their path bends too much and runs down the sides. A rising bank near the camera costs more than any new shader.
+proof: proofs/r4trail-3.md

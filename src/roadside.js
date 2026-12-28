@@ -80,7 +80,8 @@ export const bed = { W: 3.8, L: 7.6, material(rnd) {
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const k = j * w + i, dx = H[j * w + Math.min(i + 1, w - 1)] - H[j * w + Math.max(i - 1, 0)], dy = H[((j + 1) % h) * w + i] - H[((j + h - 1) % h) * w + i];
     one.fromArray(C3, k * 3).convertLinearToSRGB(); up.set(-dx * px / 2, -dy * px / 2, 1).normalize();
-    color.set([one.r * 255, one.g * 255, one.b * 255, A[k]].map((v) => Math.min(255, v)), k * 4); relief.set([up.x * 127 + 128, up.y * 127 + 128, up.z * 127 + 128, 255], k * 4);
+    const lit = 1 + 0.75 * THREE.MathUtils.clamp(up.y, -0.6, 0.55); // the sun stands ahead: far edges lit, near edges in shade
+    color.set([one.r * 255 * lit, one.g * 255 * lit, one.b * 255 * lit, A[k]].map((v) => Math.min(255, v)), k * 4); relief.set([up.x * 127 + 128, up.y * 127 + 128, up.z * 127 + 128, 255], k * 4);
   }
   const tex = (data, space) => { const t = new THREE.DataTexture(data, w, h); t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.colorSpace = space; t.needsUpdate = true; return t; };
   const mat = selfLit(matte({ map: tex(color, THREE.SRGBColorSpace), normalMap: tex(relief, THREE.NoColorSpace), alphaTest: 0.5 })); mat.emissive.setRGB(0.32, 0.27, 0.20); return mat; // stays warm in the blue shade: light bounced off the sunlit bed

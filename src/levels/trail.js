@@ -7,12 +7,12 @@ import { createPainterlyRenderer } from '../painterly.js';
 import { createDog } from '../dog.js';
 import { updateTrees } from '../trees.js';
 import { addDetail, matte, TEX } from '../textures.js';
-import { makeSky, makeGrass, leafTexture, updateBrush } from '../scenery.js';
+import { SKY_GLSL, skyUniforms, makeSky, makeGrass, leafTexture, updateBrush } from '../scenery.js';
 import { CINEMA, SUMMER, SUN } from '../cinema.js';
 import { makeForest, scatter, seeded, upright } from '../world.js';
 import { mixedTreeline, nearTrees, plantMeadow } from '../flora.js';
 import { makeAir } from '../air.js';
-import { GREENS, drift, sunBox, tiled } from './anime.js';
+import { GREENS, drift, storedNoise, sunBox, tiled } from './anime.js';
 import { vista } from '../vista.js';
 import { roadside, bed } from '../roadside.js';
 import { makeAdult } from '../people.js';
@@ -23,7 +23,7 @@ const help = document.getElementById('help');
 help.textContent = 'W/S walk · A/D drift · Shift brisk · V camera · Space call dogs · L next level · 1 swimming hole';
 const R = createPainterlyRenderer(canvas);
 const scene = new THREE.Scene();
-scene.fog = SUMMER ? new THREE.Fog('#8cc0f2', 30, 330) : new THREE.Fog('#c3d58c', 16, 95);
+scene.fog = SUMMER ? new THREE.Fog('#8cc0f2', 60, 620) : new THREE.Fog('#c3d58c', 16, 95);
 const camera = new THREE.PerspectiveCamera(CINEMA ? 58 : 70, innerWidth / innerHeight, 0.05, 300);
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
 
@@ -40,13 +40,13 @@ sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 90 });
 sun.shadow.bias = -0.0008;
-if (SUMMER) { sun.intensity = SUN.power; sun.shadow.camera.far = 110; sun.shadow.normalBias = 0.04; }
+if (SUMMER) { sun.intensity = SUN.power; sun.shadow.camera.far = 110; sun.shadow.normalBias = 0.12; }
 scene.add(sun, sun.target);
 
-makeSky(scene, { radius: 280, cover: 0.5, streaks: true }).rotation.y = SUMMER ? 2.14 : 0; // summer: a lone tower stands over the bay in the first view
+const SKY_TURN = 2.14; makeSky(scene, { radius: 280, cover: 0.5, streaks: true }).rotation.y = SUMMER ? SKY_TURN : 0; // summer: a lone tower stands over the bay in the first view
 
 // ---------- path + terrain ----------
-const GRADE = 0.34, pathPts = [], pathX = (z) => SUMMER ? 8.5 * Math.sin((z + 12.5) * 0.075) : 6 * Math.sin(z * 0.04) + 3 * Math.sin(z * 0.11);
+const GRADE = 0.34, pathPts = [], pathX = (z) => SUMMER ? 6.5 * Math.sin((z + 23.4) * 0.05) : 6 * Math.sin(z * 0.04) + 3 * Math.sin(z * 0.11);
 for (let z = 14; z >= -150; z -= 6) pathPts.push(new THREE.Vector3(pathX(z), 0, z));
 const path = new THREE.CatmullRomCurve3(pathPts);
 const PATH_LEN = path.getLength();
@@ -58,7 +58,7 @@ function pathDist(x, z) {
 }
 const baseH = (x, z) => z * (SUMMER ? GRADE : -0.035) + // summer: down along a hillside, the hill on the left, the sea ahead and to the right
   0.5 * Math.sin(x * 0.07) * Math.cos(z * 0.05) + 0.2 * Math.sin(x * 0.21 + z * 0.17);
-const bank = (x, z, d) => { const k = THREE.MathUtils.smoothstep; return SUMMER ? -(x > pathX(z) ? 24 * k(d, 1.6, 27) : 22 * k(d, 3.5, 32)) : k(d, 2.5, 14) * 1.8; }; // summer: the line runs down a ridge, both sides fall away
+const bank = (x, z, d) => { const k = THREE.MathUtils.smoothstep; return SUMMER ? -(x > pathX(z) ? 24 * k(d, 1.6, 27) : 26 * k(d, 13, 40) - (2.7 + 1.1 * Math.sin(z * 0.09)) * k(d, 1.9, 8)) : k(d, 2.5, 14) * 1.8; }; // summer: a bank rises on the left, the right falls away to the sea
 const groundH = (x, z, d = pathDist(x, z)) => baseH(x, z) + bank(x, z, d) + Math.sin(x * 1.3 + z * 0.9) * 0.04;
 
 const [dirt, dirtLight, litter, moss, under] = (SUMMER ? ['#cdb794', '#e8dabb', '#a8a062', '#7f9a42', '#547a36'] : ['#b89f92', '#dac4b0', '#b0896c', '#93a04c', '#6f8a3c']).map((c) => new THREE.Color(c));
@@ -84,7 +84,12 @@ const ground = new THREE.PlaneGeometry(90, 180, ...(SUMMER ? [120, 240] : [180, 
 const groundMat = addDetail(matte({ vertexColors: true }), TEX.forest, { scale: 0.4, strength: 0.5 });
 if (SUMMER) { // sand stays sandy in the blue shade: light bounced off the sunlit path
   const detail = groundMat.onBeforeCompile;
-  groundMat.onBeforeCompile = (sh, r) => { detail(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb*vec3(0.50, 0.34, 0.18)*smoothstep(0.02, 0.14, vColor.r - vColor.g);'); };
+  groundMat.onBeforeCompile = (sh, r) => { detail(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb*vec3(0.50, 0.34, 0.18)*smoothstep(0.02, 0.14, vColor.r - vColor.g);')
+    .replace('#include <common>', '#include <common>\nfloat gn(vec2 p){ return 0.; }')
+    .replace('#include <color_fragment>', `#include <color_fragment>
+      float blade = gn(vec2(vDW.x*30., vDW.z*11. + vDW.y*14.)), turf = smoothstep(0.02, 0.12, vColor.g - vColor.r);
+      diffuseColor.rgb *= mix(vec3(1.), mix(vec3(0.55, 0.70, 0.50), vec3(1.50, 1.36, 0.90), smoothstep(0.25, 0.75, blade)), turf); // blades and tufts, also where no plant stands`);
+    storedNoise(sh, 'gn'); };
 }
 const groundMesh = new THREE.Mesh(ground, groundMat);
 groundMesh.receiveShadow = true;
@@ -105,30 +110,32 @@ const cols = (...a) => a.map((c) => new THREE.Color(c)), midLeaf = cols('#93b45a
 function summerWood() {
   oldRailway();
   const at = (s, d) => onPath(s, d), line = { r: rnd, cols: GREENS }, tall = [], N = 24;
-  for (let s = 48, i = 0; s < PATH_LEN; s += 38, i++) tall.push({ p: at(s, i % 2 ? 7.4 : -4.9), h: 8, turn: 0.4 + i, k: 0.62 }, { p: at(s + 3, i % 2 ? 10 : -8), h: 7, turn: i, k: 0.7 }); // every so often a dark crown leans into one side of the frame
+  for (let s = 48, i = 0; s < PATH_LEN; s += 38, i++) tall.push({ p: at(s, i % 2 ? 7.4 : -8), h: i % 2 ? 8 : 6, turn: 0.4 + i, k: 0.62 }, ...(i % 2 ? [{ p: at(s + 3, 10), h: 7, turn: i, k: 0.7 }] : [])); // every so often a dark crown leans into one side of the frame
   for (let s = 27, i = 0; s < PATH_LEN; s += 11 + rnd() * 5, i++) for (const side of [-1, 1]) if (side < 0 ? i % 4 === 3 && s > 80 : i % 5 === 3) tall.push({ k: 1, p: at(s, side * (8 + rnd() * 5)), h: 5.5 + rnd() * 3, turn: (rnd() - 0.5) * 1.6 });
+  for (let s = 12, i = 0; s < PATH_LEN; s += 5 + rnd() * 3, i++) { const d = -(3.6 + rnd() ** 1.3 * 10); tall.push({ kind: 4, p: at(s, d), h: 1.6 + rnd() * 1.6 + (d < -6 ? rnd() * 3 : 0), turn: i, k: 0.45 + rnd() * 0.3 }); } // dark conifers up the bank
+  for (let i = 0; i < 9; i++) tall.push({ kind: 4, p: at(15.5 + i * 1.7, -(3.2 + rnd() * 5)), h: 1.5 + rnd() * 2, turn: i * 2, k: 0.6 + rnd() * 0.5 }); // thick where the first view looks
   nearTrees(scene, tall);
   for (let s = 0; s < PATH_LEN - 1; s += N) { // woods up the hill on the left; on the right only low growth, so the sea shows over it
     const row = (d, o) => mixedTreeline(scene, at(s, d), at(Math.min(s + N, PATH_LEN), d), { ...line, ...o });
-    row(-6.5, { n: 5, h: [0.9, 1.9], depth: 5, bush: true }); row(-12, { n: 8, h: [1.2, 2.4], depth: 4, bush: true }); row(-20, s % 72 ? { n: 8, h: [2, 4], depth: 6, bush: true } : { n: 12, h: [5, 9], depth: 6 });
+    row(-5, { n: 8, h: [0.8, 1.7], depth: 5, bush: true }); row(-20, s % 72 ? { n: 8, h: [2, 4], depth: 6, bush: true } : { n: 12, h: [5, 9], depth: 6 });
     row(5.6, { n: 5, h: [0.8, 1.5], depth: 3, bush: true }); row(13, { n: 6, h: [1.6, 3.2], depth: 7, bush: true }); row(27, { n: 9, h: [2, 5], depth: 12, bush: true });
   }
   vista(scene, { coast: true, turn: -0.1, glint: 0.2, bow: [0.11, 0.3], far: [7000, 1000, 260] }); // land on the left, sea on the right, the headland where the line first points
   const mid = (z) => { let b = samples[0]; for (const p of samples) if (Math.abs(p.z - z) < Math.abs(b.z - z)) b = p; return b.x; };
   const beds = []; // where a dog walk slows down: big blooms close to the rails, one side at a time
   for (let s = 8.6, side = 1; s < PATH_LEN; s += 8 + rnd() * 5, side = -side) for (let k = 0; k < 36; k++) {
-    const p = at(s + (rnd() - 0.5) * 3.4, (k % 3 ? side : -side) * (1.2 + rnd() ** 1.7 * 1.3)), kind = k < 2 ? 'hibiscus' : k < 4 ? 'sunflower' : k < 6 ? 'leafy' : k % 2 ? 'cosmos' : 'daisy';
+    const p = at(s + (rnd() - 0.5) * 3.4, (k % 3 ? side : -side) * (1.2 + rnd() ** 1.7 * 1.3)), kind = k < 2 ? 'hibiscus' : k < 4 ? 'sunflower' : k % 2 ? 'cosmos' : 'daisy';
     if (k < 4 && pathDist(p.x, p.z) < 1.9) continue; beds.push({ kind, x: p.x, z: p.z, s: k < 4 ? 0.85 + rnd() * 0.3 : 0.75 + rnd() * 0.6 });
   }
   for (const [s, d, kind, k] of [[8.1, -1.25, 'daisy', 1.5], [8.6, -1.5, 'cosmos', 1.4], [8.9, 1.35, 'daisy', 1.5], [8.4, 1.3, 'cosmos', 1.3], [9.6, -1.4, 'daisy', 1.4], [9.9, 1.6, 'sunflower', 0.9]]) { const p = at(s, d); beds.push({ kind, x: p.x, z: p.z, s: k }); } // tall ones in the lower corners of the first view
   for (let s = 2; s < PATH_LEN; s += 0.64) for (const d of [-0.3, 0.3, -0.85, 0.85]) if (rnd() < 0.3) { const p = at(s + 0.62 - 0.4, d + (rnd() - 0.5) * 0.4); beds.push({ kind: 'clump', x: p.x, z: p.z, s: 0.15 + rnd() * 0.13, cell: rnd() < 0.7 ? 3 : 4 }); } // cornflowers and daisies between the sleepers
   const thick = (x, z) => Math.sin(x * 0.9 + 1.7 * Math.sin(z * 0.5)) * Math.sin(z * 0.8 + 1.3 * Math.sin(x * 0.7)); // -1..1: dark gaps to crowds of flowers
   plantMeadow(scene, {
-    z0: -150, z1: 20, ground: (x, z) => groundH(x, z), tone: (x, z) => groundTone(x, z), floor: -60, middle: true, rootShade: true, r: rnd, counts: { clump: 900, daisy: 80, cosmos: 74, hibiscus: 3, sunflower: 4, leafy: 16 }, extra: beds,
+    z0: -150, z1: 20, ground: (x, z) => groundH(x, z), tone: (x, z) => groundTone(x, z), floor: -60, middle: true, rootShade: true, full: 17, r: rnd, counts: { clump: 740, daisy: 74, cosmos: 68, hibiscus: 3, sunflower: 4 }, extra: beds,
     where: (kind, z, r) => {
       if (kind === 'clump' && r() < 0.12) { const x = mid(z) + (r() - 0.5) * 0.95; return thick(x * 3, z * 1.6) < 0 ? null : { x, z, s: 0.14 + r() * 0.16, cell: drift(x, z, r) }; } // tufts between the rails
       if (kind !== 'clump' && r() < 0.16) return kind === 'daisy' || kind === 'cosmos' ? { x: mid(z) + (r() - 0.5) * 0.9, z, s: 0.22 + r() * 0.16 } : null;
-      const d = 1.0 + (kind === 'clump' ? (r() < 0.22 ? r() * 0.7 : r() ** 1.4 * 10) : 0.15 + r() ** 1.8 * 4.6), x = mid(z) + (r() < 0.5 ? -d : d), clear = pathDist(x, z), k = thick(x, z), big = r() ** 3;
+      const d = 1.0 + (kind === 'clump' ? (r() < 0.22 ? r() * 0.7 : r() ** 1.2 * 9) : 0.15 + r() ** 1.8 * 4.6), x = mid(z) + (r() < 0.5 ? -d : d), clear = pathDist(x, z), k = thick(x, z), big = r() ** 3;
       if (clear < (kind === 'clump' ? 0.98 : 1.1) || ((kind === 'sunflower' || kind === 'hibiscus') && clear < 2.2)) return null;
       if (kind !== 'clump') return k < -0.1 ? null : { x, z, s: 0.42 + big * 0.75 };
       const c = drift(x, z, r); return k < -0.35 && c > 2 ? null : { x, z, s: (0.34 + 0.35 * r() + big * 0.65) * (clear < 1.5 ? 0.5 : 1) * (k < -0.35 ? 0.7 : 1), cell: k < 0.05 && r() < 0.7 ? c % 3 : c }; // grass in the gaps, flowers in crowds, a few tall stands
@@ -136,6 +143,18 @@ function summerWood() {
   });
 }
 
+// rails: flaking rust on the sides, a worn head that mirrors the sky
+const steelMat = matte({ vertexColors: true });
+steelMat.onBeforeCompile = (sh) => {
+  Object.assign(sh.uniforms, skyUniforms); storedNoise(Object.assign(sh, { fragmentShader: sh.fragmentShader
+    .replace('#include <common>', `#include <common>\nvarying vec3 vRW; ${SKY_GLSL}\nfloat rn(vec2 p){ return 0.; }\nfloat worn, fleck;`)
+    .replace('#include <color_fragment>', `#include <color_fragment>
+      worn = smoothstep(0.30, 0.42, vColor.b); fleck = rn(vec2(vRW.x*9. + vRW.y*60., vRW.z*9.))*0.6 + rn(vec2(vRW.x*31., vRW.z*31. + vRW.y*90.))*0.4;
+      diffuseColor.rgb = mix(diffuseColor.rgb*mix(vec3(0.55, 0.50, 0.50), vec3(1.30, 1.10, 0.95), smoothstep(0.3, 0.7, fleck)), diffuseColor.rgb*(0.62 + 0.2*fleck), worn);`)
+    .replace('#include <emissivemap_fragment>', `vec3 eye = normalize(vViewPosition), up = (vec4(reflect(-eye, normal), 0.)*viewMatrix).xyz; up.xz = mat2(${Math.cos(SKY_TURN).toFixed(4)}, ${Math.sin(SKY_TURN).toFixed(4)}, ${(-Math.sin(SKY_TURN)).toFixed(4)}, ${Math.cos(SKY_TURN).toFixed(4)})*up.xz; up.y = abs(up.y);
+      totalEmissiveRadiance += worn*(0.25 + 0.75*pow(1. - max(dot(eye, normal), 0.), 2.))*(0.85 + 0.25*fleck)*sceneSky(textureLod(tSky, vec2(atan(up.x, -up.z)*.15915 + .5, (degrees(asin(min(up.y, 1.)))*1.2 + 4.)/94.), 3.5).rgb);`) }), 'rn');
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRW = position;');
+};
 /** Ballast, sleepers and rails along the whole path. The ballast lies a little under the ground the dogs walk on, the sleepers level with it. */
 const signs = [];
 function oldRailway() {
@@ -150,10 +169,10 @@ function oldRailway() {
   const stones = new THREE.Mesh(strip(Array.from({ length: 13 }, (_, i) => { const lat = (i / 12 - 0.5) * bed.W; return [lat, -0.045 + 0.05 * THREE.MathUtils.smoothstep(Math.abs(lat), 0.9, 1.4)]; }), (i) => i / 12), bed.material(rnd)); stones.receiveShadow = true; scene.add(stones);
   const G = 0.6, prof = [[-0.062, 0.01], [-0.05, 0.026], [-0.011, 0.04], [-0.011, 0.105], [-0.034, 0.115], [-0.034, 0.142], [-0.022, 0.15], [0.022, 0.15], [0.034, 0.142], [0.034, 0.115], [0.011, 0.105], [0.011, 0.04], [0.05, 0.026], [0.062, 0.01]]; // a rail cut through
   for (const side of [-1, 1]) {
-    let g = strip(prof.map(([x, h]) => [side * G + x, h]), () => 0); const P = g.attributes.position, col = [], [rust, brown, steel] = cols('#a5673f', '#6b4330', '#dfe9f2'), c = new THREE.Color();
+    let g = strip(prof.map(([x, h]) => [side * G + x, h]), () => 0); const P = g.attributes.position, col = [], [rust, brown, steel] = cols('#b56a3a', '#7a4527', '#a9b0b8'), c = new THREE.Color();
     for (let i = 0; i < P.count; i++) { const k = i % prof.length; c.copy(k === 6 || k === 7 ? steel : k === 5 || k === 8 ? rust : brown).multiplyScalar(0.85 + 0.3 * Math.abs(Math.sin(i * 12.9898))); col.push(c.r, c.g, c.b); }
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g = g.toNonIndexed(); g.computeVertexNormals(); g.setIndex([...Array(g.attributes.position.count).keys()]); // hard edges
-    const m = new THREE.Mesh(g, matte({ vertexColors: true })); m.castShadow = m.receiveShadow = true; scene.add(m); tiled(m, 50);
+    const m = new THREE.Mesh(g, steelMat); m.castShadow = m.receiveShadow = true; scene.add(m); tiled(m, 50);
   }
   roadside(scene, 'sleeper', Array.from({ length: Math.floor(PATH_LEN / 0.64) }, (_, i) => { const p = onPath(i * 0.64 + 0.3, 0); return { p: p.clone().setY(p.y + 0.006), turn: Math.atan2(tmpT.x, tmpT.z) + (rnd() - 0.5) * 0.07, tilt: Math.atan(GRADE), s: 0.94 + rnd() * 0.1, tone: 0.8 + rnd() * 0.35 }; }), 48);
   for (const s of [12, 128]) signs.push({ p: onPath(s, -2.3).clone(), turn: Math.atan2(tmpT.x, tmpT.z) + Math.PI + 0.35 });
@@ -205,7 +224,7 @@ scatter(scene, limbGeo, addDetail(new THREE.MeshStandardMaterial({ roughness: 1 
 
 // sun dapple: unseen leaf sprays that only cast shadows, so the light on the path has big bright gaps
 const dapple = scatter(scene, new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: leafTexture(), alphaTest: 0.45, colorWrite: false, depthWrite: false, side: THREE.DoubleSide }), SUMMER ? 900 : 2600, () => {
-  const p = onPath(rnd() * PATH_LEN, (rnd() - 0.5) * 20);
+  const p = SUMMER ? onPath(5 + ((rnd() * PATH_LEN / 8) | 0) * 8 + 12 + rnd() ** 2 * 3.4 * (rnd() < 0.5 ? -1 : 1), (rnd() - 0.5) * 5) : onPath(rnd() * PATH_LEN, (rnd() - 0.5) * 20); // summer: bands of leaf shade across the line, open sun between
   return { p: p.setY(p.y + 8 + rnd() * 2), s: 0.9 + rnd() * 1.3 };
 }, { cast: true, receive: false });
 if (SUMMER) { const n = dapple.count; dapple.onBeforeShadow = () => { dapple.count = n; }; dapple.onBeforeRender = () => { dapple.count = 0; }; } // the shadow pass is the only one that draws them
@@ -459,4 +478,4 @@ function tick() {
   requestAnimationFrame(tick);
 }
 tick();
-window.__game = { scene, camera, R, pack, walker, go: (v) => { s = v; pack.forEach((d) => { onPath(s + d.ahead, d.slot, d.dog.group.position); d.laid = false; }); }, setThirdPerson: (v) => (thirdPerson = v), walk: (v) => (keys.KeyW = v) };
+window.__game = { scene, camera, R, pack, walker, npcs, get s() { return s; }, go: (v) => { s = v; pack.forEach((d) => { onPath(s + d.ahead, d.slot, d.dog.group.position); d.laid = false; }); }, setThirdPerson: (v) => (thirdPerson = v), walk: (v) => (keys.KeyW = v) };

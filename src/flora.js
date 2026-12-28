@@ -142,10 +142,10 @@ const GOLD = '#f2c23c', AMBER = '#ee9a34', LEMON = '#dfe65a', OLIVE = '#d6dc8c',
 const luck = (p, n) => { const f = Math.sin(p.x * 12.9898 + p.z * 78.233 + n * 37.719) * 43758.5453; return f - Math.floor(f); }; // by place: takes nothing from the level's own random row
 // near trees: model, its height, its share of the wood, its hues
 const NEAR = [['oak', 10, 0.32, [PLAIN, OLIVE, SEA]], ['wide', 9, 0.18, [PLAIN, OLIVE]], ['pecan', 11, 0.18, [PLAIN, LEMON]], ['airy', 9, 0.16, [LEMON, GOLD, LEMON]], ['spruce', 12, 0.16, [SEA, PLAIN]]];
-/** Trees to walk under: spots = [{ p, h, turn, k, tint }] (k: light, below 1 for a dark tree). The place picks the kind; a tinted one is an airy tree. */
+/** Trees to walk under: spots = [{ p, h, turn, k, tint, kind }] (k: light, below 1 for a dark tree). The place picks the kind unless `kind` names one (4 = spruce); a tinted one is an airy tree. */
 export function nearTrees(scene, spots) {
   const kinds = NEAR.map(() => []);
-  for (const o of spots) { let q = luck(o.p, 1), c = 0; while (c < NEAR.length - 1 && (q -= NEAR[c][2]) > 0) c++; kinds[o.tint ? 3 : c].push(o); }
+  for (const o of spots) { let q = luck(o.p, 1), c = 0; while (c < NEAR.length - 1 && (q -= NEAR[c][2]) > 0) c++; kinds[o.kind ?? (o.tint ? 3 : c)].push(o); }
   NEAR.forEach(([name, H,, hues], c) => {
     const mine = kinds[c]; if (!mine.length) return; const im = new THREE.InstancedMesh(model(name, H, 'trees'), treeMat(), mine.length);
     mine.forEach(({ p, h, turn, k = 1, tint }, i) => { const s = h / H * (name === 'spruce' ? 1.15 : 1) * (0.85 + 0.35 * luck(p, 2)); im.setMatrixAt(i, M.compose(p, Q.setFromEuler(E.set(0, turn * 2 + luck(p, 5) * 6.28, 0)), S.setScalar(s))); im.setColorAt(i, hue(tint || hues[(luck(p, 3) * hues.length) | 0], (0.6 + 0.4 * k) * (0.72 + 0.34 * luck(p, 4)) * (name === 'spruce' ? 0.8 : 1))); });
