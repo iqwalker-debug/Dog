@@ -376,7 +376,7 @@ export function createDog(opts = {}) {
         planted.update(dt, speed, ground, 1 - Math.min(1, (sitB + lieB) * 1.5), sitB + lieB > 0.1 || poseMode === 'sit' || poseMode === 'lie');
         wagSpeed = 8 + run * 6; wagAmp = 0.55; tailLift = 0.15;
         tongue.visible = true;
-        mouthOpen = 0.32 + run * 0.12 + Math.sin(t * 9) * 0.05; // panting
+        mouthOpen = (baked ? 0.2 : 0.32) + run * 0.12 + Math.sin(t * 9) * (baked ? 0.03 : 0.05); // panting
         idle = Math.abs(speed) < 0.2 ? idle + dt : 0;
 
         // ---- poses: sit / lie, blended in when stopped ----
@@ -431,7 +431,7 @@ export function createDog(opts = {}) {
       }
       // jaw, tongue, blink, happy squint
       jaw.rotation.x = THREE.MathUtils.lerp(jaw.rotation.x, mouthOpen, 1 - Math.exp(-dt * 10));
-      tongue.rotation.x = 0.35 + jaw.rotation.x * 0.8;
+      tongue.rotation.x = skin ? jaw.rotation.x * 0.25 : 0.35 + jaw.rotation.x * 0.8; // the modelled tongue lies flat in the jaw
       tongue.scale.z = 1 + Math.sin(t * 9) * 0.08;
       blinkT -= dt; if (blinkT < -0.14) blinkT = 2.5 + Math.random() * 3;
       const bliss = !inWater && idle > 2.5 ? THREE.MathUtils.smoothstep(Math.sin(idle * 0.6), 0.2, 0.6) : 0; // eyes-closed contentment
