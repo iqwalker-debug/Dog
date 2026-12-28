@@ -428,7 +428,7 @@ if LOCKS:
     h, _ = cast(V0, N0); h = np.where(np.isnan(h), 0.0, np.clip(h, -.01, .045)); E_ = np.vstack([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
     for _ in range(1):         # settle the outline a little so no triangle spikes
         s_, c_ = np.zeros(len(h)), np.zeros(len(h)); np.add.at(s_, E_[:, 0], h[E_[:, 1]]); np.add.at(s_, E_[:, 1], h[E_[:, 0]]); np.add.at(c_, E_[:, 0], 1); np.add.at(c_, E_[:, 1], 1); h = .55 * h + .45 * s_ / np.maximum(c_, 1)
-    if WOOL: h *= .55
+    if WOOL: h *= .7
     h *= sm(eye_rho(V0), 1.05, 1.7)                                                        # no lock rises over the eye
     V1 = V0 + N0 * h[:, None]
 else: V1 = V0
@@ -458,8 +458,8 @@ def blades(space):            # single hairs and hair clumps standing off the co
     r_ = np.random.default_rng(11); A = V1[T]; ar = np.linalg.norm(np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0]), axis=1); n = int(ar.sum() / 2 / space ** 2); tri = r_.choice(len(T), n, p=ar / ar.sum()); r = r_.random((n, 2)); fl = r.sum(1) > 1; r[fl] = 1 - r[fl]
     B = np.stack([1 - r.sum(1), r[:, 0], r[:, 1]], 1)[..., None]; P, N, w, uv = ((X * B).sum(1) for X in (V1[T[tri]], N1[T[tri]], CW[T[tri]], TU[tri])); N /= np.linalg.norm(N, axis=1, keepdims=True); q = head_local(P); pid = part_id[T[tri][:, 0]]
     B_ = lambda *k: w[:, [i for i, b in enumerate(BONES) if b.startswith(k)]].sum(1); hd = B_('head', 'jaw'); low = B_('fl', 'fm', 'hl', 'hm'); fe = feather(P, N, w, pid)
-    L = (.030 + .040 * fe) if LONG else np.full(n, .036 if WOOL else .013); L *= (1 - .55 * low * (1 - fe)) * (1 - hd * (.45 + .30 * sm(q[:, 2], .02, .09))) * r_.uniform(.6, 1.35, n); wd = L * (.085 if LONG else .15 if WOOL else .13) * r_.uniform(.7, 1.3, n)
-    ok = (band_dist(P) > .012) & ~((hd > .4) & ((eye_rho(P) < 1.5) | (q[:, 2] > NZ - .055))) & (P[:, 1] > g + .035) & ~((pid >= 2) & (np.abs(N[:, 0]) < .2)); hang = np.array([0, -.45 if LONG else 0, 0]) * np.clip(fe + .3, 0, 1)[:, None]
+    L = (.030 + .040 * fe) if LONG else np.full(n, .044 if WOOL else .014) * (1 - .4 * (pid >= 2)); L *= (1 - (.35 if WOOL else .55) * low * (1 - fe)) * (1 - hd * ((.10 if WOOL else .45) + (.45 if WOOL else .30) * sm(q[:, 2], .02, .09))) * r_.uniform(.6, 1.35, n); wd = L * (.13 if LONG else .24 if WOOL else .17) * r_.uniform(.7, 1.3, n)
+    ok = (band_dist(P) > .012) & ~((hd > .4) & ((eye_rho(P) < 1.5) | (q[:, 2] > NZ - .055))) & (P[:, 1] > g + .035) & ~((pid >= 2) & (N[:, 0] * np.sign(P[:, 0]) < .25)); hang = np.array([0, -.45 if LONG else 0, 0]) * np.clip(fe + .3, 0, 1)[:, None]
     d = tangent(w @ FM + hang, N); X = np.cross(N, d); a = r_.normal(0, .55 if WOOL else .22, n)[:, None]; d, X = d * np.cos(a) + X * np.sin(a), X * np.cos(a) - d * np.sin(a); up = r_.uniform(.35, .75, n)[:, None] if not WOOL else r_.uniform(.5, 1., n)[:, None]
     root = P - N * .003; tip = root + (d + N * up) / np.sqrt(1 + up ** 2) * L[:, None] + X * (L * r_.uniform(-.3, .3, n))[:, None]; Vs = np.stack([root - X * wd[:, None], root + X * wd[:, None], tip], 1)[ok]; k = len(Vs); I = np.arange(k * 3).reshape(-1, 3)
     o = new_mesh('blades', Vs.reshape(-1, 3), I); rep = lambda X_: np.repeat(X_[ok], 3, 0); Ns = rep(N); o.data.normals_split_custom_set_from_vertices(toB(Ns).tolist()); uvs(o, rep(uv)); set_weights(o, rep(w)); return o, Ns
@@ -494,7 +494,7 @@ def wide(P, N):                              # the big hollows, for the second s
 for o in [coat, nose] + extras + gear + collar:
     Vq = verts(o); q = (Vq - NECK) / HEAD_S; vcol(o, np.stack([shade_in(V0, N0) if o is coat else np.ones(len(Vq)), sm(q[:, 2], -.02, .06) * sm(q[:, 1], -.14, -.08) if o not in gear + collar else np.zeros(len(Vq)), np.where(part_id < 2, wide(V0, N0), 1) if o is coat else np.ones(len(Vq))], 1))
 fluff = []
-o, TN = blades(.029 if WOOL else .027 if LONG else .026); vcol(o, np.stack([shade_in(verts(o) + TN * .01, TN), 0 * TN[:, 0], wide(verts(o), TN)], 1)); fluff = [o]; log('blades', len(TN) // 3)
+o, TN = blades(.0225 if WOOL else .027 if LONG else .026); vcol(o, np.stack([shade_in(verts(o) + TN * .01, TN), 0 * TN[:, 0], wide(verts(o), TN)], 1)); fluff = [o]; log('blades', len(TN) // 3)
 log('coat ready', len(T))
 hexc = lambda h: np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)])
 def lerp(a, b, t): return a + (b - a) * np.asarray(t)[:, None]
@@ -595,11 +595,11 @@ def marks_on(P, N, space, length, width, wild, bend, near, seed):   # for each t
         i = I[:, k]; d = P - C_[i]; t = (d * D[i]).sum(1) / L[i] + .45; x_ = (d * S[i]).sum(1) - cv[i] * L[i] * (t - .3) ** 2
         w_ = Wd[i] * np.clip(np.minimum(t * 5 + .25, 1.12 * (1 - t) ** .75), 0, 1); yield np.where((t > 0) & (t < 1) & ((N * NC[i]).sum(1) > .3), w_ - np.abs(x_), -1), t, own[i]
 pen, best = np.full(len(P), .5), np.full(len(P), -1.)          # still the 2048 texels of the paint: hairs two millimetres wide
-for inside, t, own in marks_on(P, N, .0066, *((.034, .0030, .50, 1.4) if WOOL else (.040, .0025, .13, .30) if LONG else (.026, .0021, .10, .2)), 8, 3):
+for inside, t, own in marks_on(P, N, .0066, *((.046, .0028, .38, 1.9) if WOOL else (.040, .0025, .13, .30) if LONG else (.026, .0021, .10, .2)), 8, 3):
     c = sm(inside, 0, .0012) * (1 - .55 * t); top = (c > .02) & (own > best); kind = np.interp(own, [0, .18, .20, .55, .57, 1], [0, 0, -.12, -.5, .12, .5]); pen = np.where(top, .5 + kind * c, pen); best = np.where(top, own, best)
 pen = place(R, px, np.repeat(pen[:, None], 3, 1)); log('hairs')
 r = R // 2; px, tri, bc, P, N, w, Fl, pid = surf(r); tuft, best = np.full(len(P), .35), np.full(len(P), -1.)
-for inside, t, own in marks_on(P, N, .022, *((.070, .015, .45, .9) if WOOL else (.090, .0125, .18, .3) if LONG else (.055, .0085, .12, .2)), 10, 4):
+for inside, t, own in marks_on(P, N, .022, *((.105, .0190, .50, 1.6) if WOOL else (.090, .0125, .18, .3) if LONG else (.055, .0085, .12, .2)), 10, 4):
     top = (inside > 0) & (own > best); tuft = np.where(top, .15 + .35 * own + .5 * t, tuft); best = np.where(top, own, best)
 img = place(r, px, np.stack([tuft, 0 * tuft, shade_in(P, N)], 1)); img = np.asarray(Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)).resize((R, R), Image.BICUBIC)) / 255.; img[..., 1] = pen[..., 1]
 img[:int((1 - FUR_TOP) * R)] = (.5, .5, 1); save(img, f'dog-{BREED}-n', 74)
