@@ -1,0 +1,8 @@
+swing {"seats":2,"windOnly":0.12,"afterDog":0.24}
+trail {"lampColorsNear":2,"lampColorsFar":1,"walked":2.2,"farthestDog":3.52,"pawGap":[-9.5,-8.77,-9.57,-9.48]}
+called away from the halt {"s":60,"clear":false,"poses":["stand","stand","stand","stand"]}
+at the halt, not called {"s":104,"clear":false,"poses":["sit","stand","stand","sit"]}
+called {"s":104,"clear":true,"poses":["sit","sit","sit","sit"]}
+30 m on {"s":136,"clear":false,"poses":["stand","sit","stand","stand"]}
+go(199) lands at 154
+walking {"s":133.7,"clear":false,"poses":["stand","stand","stand","stand"]}

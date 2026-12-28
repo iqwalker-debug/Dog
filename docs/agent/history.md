@@ -400,3 +400,8 @@ proof: proofs/r4short.md
 What: the three doodles share a rounder eye with a raised inner corner and a higher fringe; the bernedoodle also has slanted brow strokes and light lids. The husky's eyes slant a little less and its inner brow is higher.
 Lessons: on a black face a dark upper lid reads as a frown; paint it lighter than the coat. After a change in `dogs.py`, bake every breed once into a scratch folder and compare, or old bakes hide the change.
 proof: proofs/r4breeds-4.md
+
+## Trail and bluff, seventh pass: old wood, broken rock, a sharp valley • 2026-12-28
+What: every built thing on the trail and the swing on the bluff now come from `tools/blender/halt.py` (`halt.glb`, `halt.webp`): shelter with tin roof, bench, clock, timetable and things people left, name board, fence, signal, two cabinets, crossing sign, swing. `placeProps(scene, build, 'halt', true)` draws them in one call; `live` moves the signal arm and the swing seats. On the bluff `crag()`/`broken()` step the ground down to the sea in blocks, `fallen()` adds boulders, `surf()` draws the water at the cliff foot. `coast.webp` is painted anew with small crowns, fields, houses and more pixels ahead (its window is -100 to 50 degrees; `COAST.u` in `src/vista.js` must match). The halt shows from before the wood: `open()` in `summerWood()` keeps plants out of that line of sight.
+Lessons: bake each object into a picture the size of its tile, not into the whole atlas (minutes became seconds). Water near the viewer cannot come from the far sea, which is seen from 400 m up: lay a local sheet and fade it into the painting. Moss that depends only on "faces up" covers a whole floor.
+proof: proofs/r4trail-7.md
