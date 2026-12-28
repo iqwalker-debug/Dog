@@ -400,3 +400,9 @@ proof: proofs/r4short.md
 What: the three doodles share a rounder eye with a raised inner corner and a higher fringe; the bernedoodle also has slanted brow strokes and light lids. The husky's eyes slant a little less and its inner brow is higher.
 Lessons: on a black face a dark upper lid reads as a frown; paint it lighter than the coat. After a change in `dogs.py`, bake every breed once into a scratch folder and compare, or old bakes hide the change.
 proof: proofs/r4breeds-4.md
+
+## River and creek: grass that closes over the ground • 2026-12-28
+What: `turf()` in `tools/blender/plants.py` bakes a meadow from straight above (`public/bake/turf.webp`, 2.4 m wide, tiles): three layers of blades, clover, small flowers, dry stalks, earth with stones. `turfed(shader)` in `src/flora.js` gives any ground shader `turf(xz, noise, distance, lod)`; `bedMaterial` (river) and `PATH` (creek) use it. `beds()` leaves no bare spots: low grass and daisies between the drifts. `plantMeadow({ own: true })` thins each card by its own distance, so the bank is thick round the dog and thin far off, where the picture carries it. River foam is now thin broken lines that follow the shallow edge (`net` in `mirror.js`), and the ground rises under the wood behind the start.
+To use it on trail, bluff or swimming hole: call `turfed(sh)` in the ground material, take `turfLod(xz)` outside any branch, mix `turf(...)` where grass grows, and set the card `tone` near the picture's green.
+Lessons: tufts look separate when the ground is smooth and darker than they are; a ground of the same light and grain joins them, and costs far less than more cards. Bare earth must fade with distance, or the tile shows as regular brown flecks. Thinning by chunk distance makes a wide bank fill up in ten frames as you run into it.
+proof: proofs/r4river-7.md
