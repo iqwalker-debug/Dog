@@ -761,7 +761,7 @@ if TUFTS:                    # a lock is painted with one blurred texel at its r
     idx, uv_, P_, many = CARDS; img = np.concatenate(list(PAINT.values()) if SPEC['clean'] else [next(iter(PAINT.values()))], -1); at_ = lambda I, u: I[((1 - u[:, 1]) * len(I)).astype(int).clip(0, len(I) - 1), (u[:, 0] * len(I)).astype(int).clip(0, len(I) - 1)]
     roots, first, inv = np.unique(idx, return_index=True, return_inverse=True); sharp = at_(img, uv_[roots]); k = 16; soft_ = np.stack([at_(np.pad(img, ((d[0], 0), (d[1], 0), (0, 0)), mode='edge')[:R, :R].reshape(R // k, k, R // k, k, -1).mean((1, 3)), uv_[roots] + (d[1] / R, -d[0] / R)) for d in ((0, 0), (8, 0), (0, 8), (8, 8))], 1)
     clean = np.abs(soft_ - sharp[:, None]).max((1, 2)) < .10; good = np.nonzero(clean)[0]; move = np.nonzero(~clean)[0]
-    to = [good[(((P_[roots[good]] - P_[roots[i]]) ** 2).sum(1) + 4 * ((sharp[good] - sharp[i]) ** 2).sum(1)).argmin()] for i in move]; U_ = uv_[roots].copy(); U_[move] = U_[to]; uvs(fluff[0], U_[inv]); log('locks repainted', len(move), 'of', len(roots))
+    to = [good[((10 if SPEC['clean'] else 1) * ((P_[roots[good]] - P_[roots[i]]) ** 2).sum(1) + 4 * ((sharp[good] - sharp[i]) ** 2).sum(1)).argmin()] for i in move]; U_ = uv_[roots].copy(); U_[move] = U_[to]; uvs(fluff[0], U_[inv]); log('locks repainted', len(move), 'of', len(roots))
     if SPEC['clean']:        # and a short one that crosses the edge of a marking is folded away
         from mathutils.kdtree import KDTree
         tree = KDTree(len(P_)); [tree.insert(p, i) for i, p in enumerate(P_.tolist())]; tree.balance(); V_ = verts(fluff[0]); a_ = many[0] + many[1]; n_ = 0

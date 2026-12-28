@@ -1,6 +1,6 @@
 # Bernese mountain dog: the golden's long-haired body (golden.py), made heavier, with a broad drawn head and a coat in three colors
 GOLD = {}; exec(compile(open(os.path.join(os.path.dirname(FILE), 'golden.py')).read(), 'golden.py', 'exec'), globals(), GOLD)
-SPEC = dict(GOLD['SPEC'], cards=(280, 440, 60, 80), head=1.38, nose=.1665, nose_size=1.15, gap=.021, tip=.13, clean=True, ear_size=(.128, .062, .0150, .04), ear_at=(.112, .050, -.036), eye=(.0530, .0345, .0600), eye_r=.0236, eye_open=(.60, .64, -.13), iris=.80, tongue=(.027, .060, .60), gear='collar',
+SPEC = dict(GOLD['SPEC'], cards=(280, 440, 60, 80), head=1.38, nose=.1665, nose_size=1.15, gap=.021, tip=.18, clean=True, ear_size=(.128, .062, .0150, .04), ear_at=(.112, .050, -.036), eye=(.0530, .0345, .0600), eye_r=.0236, eye_open=(.60, .64, -.13), iris=.80, tongue=(.027, .060, .60), gear='collar',
     at=dict(GOLD['SPEC']['at'], bone=1.32, paw_r=1.58, chest=.162, loin=.154, hips=.168, neck_r=(.128, .108)))
 
 def wider(z): return float(np.interp(z, [-.15, -.05, .05, .08, .19], [1.03, 1.06, 1.06, 1.24, 1.26]))
@@ -25,4 +25,4 @@ def marks(name, c):       # black above; rust on cheeks, over the eyes, on the l
     chin = on * c.soft(-.060 - y + j, .004) * c.soft(z - .02 + j, .003); cheek = on * c.soft(.004 - y + j + .10 * np.minimum(0, .035 - x) * (z > .05), .005) * c.soft(z + .055 + j, .006); u, v = (x - .042) * .87 - (y - .072) * .50, (x - .042) * .50 + (y - .072) * .87; brow = on * c.soft(1 - np.hypot(u / .0165, (v + 9 * u * u) / .0068) + j * 26, .22) * c.soft(z)      # a brush stroke that falls outward
     px = np.abs(P[:, 0]); front = c.trunk * c.soft(c.N[:, 2] - .12 + c.jig, .06) * c.soft(P[:, 2] - .36, .02)
     shirt = front * c.soft(np.interp(P[:, 1], [-.26, -.18, -.02, .12, .24], [.030, .075, .088, .060, .045]) - px + c.jig * .5, .006) * c.soft(.33 - P[:, 1]); side = front * c.soft(np.interp(P[:, 1], [-.20, -.10, .02, .08], [.06, .128, .124, .05]) - px + c.jig * .5, .006) * c.soft(.06 - P[:, 1])
-    return [(RUST, np.maximum.reduce([cheek, brow, side, c.legs(.34)])), ('white', np.maximum.reduce([blaze, lip, chin, shirt, c.legs(.105), c.tail * c.soft(sel(c.w, 'tail4') - .45 + c.jig * 2, .06)]))]
+    return [(RUST, np.maximum.reduce([cheek, brow, side, c.legs(.34)])), ('white', np.maximum.reduce([blaze, lip, chin, shirt, c.legs(.105), c.tail * c.soft(sel(c.w, 'tail4') - .45 + c.jig * .6, .06)]))]

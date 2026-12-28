@@ -32,12 +32,12 @@ def marks(name, c):       # white blaze, muzzle, collar, shirt front, forelegs, 
     P, N, soft = c.P, c.N, c.soft; x, y, z = c.q.T; ax = np.abs(x); j = c.jig * .22; aus = name == 'aussie'; on = soft(c.hd - .5 + c.jig * 3, .05) * (~c.ear); trunk = (1 - on) * (~c.ear) * (1 - c.tail)       # a drawn edge between head and mane, not a smear
     blaze = on * np.maximum(soft(np.interp(z, [-.030, .00, .05, .075, .095, .115, .140], [.0005, .005, .010, .016, .028, .048, .080]) - ax + j * .5, .003) * soft(z + .030 + j, .006), soft(z - .100 + .028 * sm(-y, .010, .050) + j * .6, .003) * soft(-.004 - y, .004)); chin = on * soft(-.058 - y + j, .004) * soft(z - .02 + j, .003)
     up = (P[:, 1] - .115) * .811 + (P[:, 2] - .42) * .585 + c.jig * .5       # how far up the neck
-    ring = trunk * soft(up - (.090 if aus else .070) + .09 * sm(-N[:, 2], -.2, .7) * (P[:, 1] > .2), .006) * soft(P[:, 2] - .28, .02); px = np.abs(P[:, 0])
+    ring = trunk * soft(up - .078 + .09 * sm(-N[:, 2], -.2, .7) * (P[:, 1] > .2), .006) * soft(P[:, 2] - .28, .02); px = np.abs(P[:, 0])
     shirt = trunk * soft(P[:, 2] - .43 + c.jig * .8 - .5 * np.maximum(0, P[:, 1] - .18) + .10 * soft(.06 - P[:, 1], .1), .008) * soft(.40 - P[:, 1])
     white = ('white', np.maximum.reduce([blaze, chin, c.pid == 1, ring, shirt, c.legs(.30 if not aus else .22) * (P[:, 2] > .1), c.legs(.13), c.tail * soft(sel(c.w, 'tail4') + .5 * sel(c.w, 'tail3') - .45 + c.jig * 2, .06)]))
     if not aus: return [white]
     Q = P + np.stack([noise(P * 8 + k) - .5 for k in (3, 17, 41)], 1) * .15 + c.jig[:, None] * .4   # bend space, so no patch is round
-    near = np.max([r - np.linalg.norm(Q - (x_, y_, z_), axis=1) for x_, y_, z_, r in PATCHES], 0); drops = noise(P * 21 + 9) - .74 + c.jig * .8
+    near = np.max([r - np.linalg.norm(Q - (x_, y_, z_), axis=1) for x_, y_, z_, r in PATCHES], 0); turn_ = np.array([(.64, .48, -.60), (-.77, .40, -.50), (0, .78, .62)]); drops = .5 * noise(Q @ turn_ * 17 + 9) + .5 * noise(Q @ turn_.T * 23 + 4) - .64 + c.jig * .4
     dark = np.maximum(soft(near, .005), soft(drops, .02) * soft(near + .09, .02)) * c.body; side = on * soft(-x - .012 + j) * soft(y - .022 + j, .006)      # one dark side of the face
     u, v = (ax - .040) * .87 - (y - .070) * .50, (ax - .040) * .50 + (y - .070) * .87; brow = on * soft(1 - np.hypot(u / .0155, (v + 9 * u * u) / .0062) + j * 14, .18) * soft(z)
     cheek = on * soft(.004 - y + j + .10 * np.minimum(0, .035 - ax) * (z > .05), .005) * soft(z + .060 + j, .006)
