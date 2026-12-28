@@ -1,0 +1,8 @@
+[   43s] locks 601 and triangles 2404
+[  160s] triangles {'body': 16838, 'bodyFar': 2600, 'gear': 1856, 'gearFar': 420} 859 KB
+[   27s] locks 462 and triangles 1848
+[  153s] triangles {'body': 15858, 'bodyFar': 2598, 'gear': 1856, 'gearFar': 419} 792 KB
+[   70s] locks 57 and 239 387 70 triangles 4476
+[  201s] triangles {'body': 19208, 'bodyFar': 2599, 'collar': 616, 'collarFar': 160} 1043 KB
+[   30s] locks 39 and 186 436 50 triangles 3944
+[  168s] triangles {'body': 18264, 'bodyFar': 2599} 879 KB

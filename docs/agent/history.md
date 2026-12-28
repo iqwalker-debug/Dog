@@ -400,3 +400,8 @@ proof: proofs/r4short.md
 What: the three doodles share a rounder eye with a raised inner corner and a higher fringe; the bernedoodle also has slanted brow strokes and light lids. The husky's eyes slant a little less and its inner brow is higher.
 Lessons: on a black face a dark upper lid reads as a frown; paint it lighter than the coat. After a change in `dogs.py`, bake every breed once into a scratch folder and compare, or old bakes hide the change.
 proof: proofs/r4breeds-4.md
+
+## Short hair painted in three tones: lab and frenchie • 2026-12-28
+What: the `SHORT` branch of the paint in `tools/blender/dogs.py` now lays small hairs in three tones. `form()` ranks how light each place is (what bulges is light, what is hollow is dark), and each hair takes the tone at its root, so a tone ends in hairs and not in a line. Long thin strands lie on the light places. `SLEEK` in `furMaterial` no longer enlarges the sheen of short coats; it only fades it on the face. The frenchie has two soft folds (hollow and lit roll). Bernese, collie and aussie were baked again for the newer iris.
+Lessons: a large sheen with a clean edge on smooth black reads as vinyl; put the light into the paint and let the hairs break the sheen. On a black face keep the stroke contrast very low, or the edge of the light looks like a scar. A pen line on a forehead reads as string; a fold needs a soft hollow and a lit roll.
+proof: proofs/r4short-2.md
