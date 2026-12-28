@@ -77,22 +77,23 @@ export function reefMap(bankL, bankR, hull) {
     const X = box[0] + (x + 0.5) / W * box[2], Z = box[1] + (y + 0.5) / H * box[3], a = n(X * 0.45, Z * 0.35) - 0.5, b = n(X * 0.45 + 40, Z * 0.35) - 0.5, a2 = n(X * 1.6, Z * 1.6 + 9) - 0.5;
     const px = (X + a * 3 + a2 * 1.1) / 2.3, pz = (Z + b * 3.4 + a2) / 3.1, i = Math.floor(px), j = Math.floor(pz); let d1 = 9, d2 = 9, id = 0;
     for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) { const q = Math.hypot(i + u + 0.1 + 0.8 * h(i + u, j + v, 1) - px, j + v + 0.1 + 0.8 * h(i + u, j + v, 2) - pz); if (q < d1) { d2 = d1; d1 = q; id = h(i + u, j + v, 3); } else if (q < d2) d2 = q; }
-    const off = X - bankL(Z), field = n(X * 0.11 + 3, Z * 0.06), blob = 0.55 * n(X * 0.23 + 7, Z * 0.17) + 0.3 * n(X * 0.62, Z * 0.5 + 5) + 0.15 * n(X * 2.1, Z * 1.7);
-    const plate = Math.min((d2 - d1) * 0.9 - 0.22 * n(X * 0.5 + 20, Z * 0.4) - 0.03, (blob - 0.56 + 0.16 * S(off, 0, 6) * S(bankR(Z) - X, 1, 7) + 0.10 * (field - 0.5)) * 2.6); // ragged islands, split by cracks that open and close
+    const off = X - bankL(Z), field = n(X * 0.11 + 3, Z * 0.06), blob = 0.42 * n(X * 0.23 + 7, Z * 0.17) + 0.36 * n(X * 0.75, Z * 0.6 + 5) + 0.22 * n(X * 2.1, Z * 1.7);
+    const c0 = off - 3.6 - Math.sin(Z * 0.33) * 1.3 - a * 3, gully = Math.exp(-c0 * c0 / 0.3); // a blue channel that winds along the bank
+    const plate = Math.min((d2 - d1) * 0.9 - 0.22 * n(X * 0.5 + 20, Z * 0.4) - 0.03, (blob - 0.42 - 0.35 * gully + 0.02 * S(off, 0, 6) * S(bankR(Z) - X, 1, 7) + 0.10 * (field - 0.5)) * 2.6); // ragged islands, split by cracks that open and close
     let foam = 0; // long lines of breakers running up the river: 1 on the crest, fading over 1.7 m of wash on the shore side
     [[6.5, 0.05, 1.4, 0], [12.5, 0.037, 2.0, 2], [19.5, 0.045, 2, 4], [27, 0.05, 2, 1]].forEach(([o, f, w, s], k) => { const c = off - o - Math.sin(Z * f + s) * w - (n(Z * 0.30, k * 7) - 0.5) * 2.4 - (n(Z * 1.1, k * 7 + 3) - 0.5) * 0.7, on = S(n(Z * 0.085 + k * 5.3, k * 3 + 0.5), 0.28, 0.52); foam = Math.max(foam, on * (c < 0 ? 1 + c / 1.7 : 1 - c / 0.35)); });
-    d.set([S(plate, -0.6, 0.6) * 255, THREE.MathUtils.clamp(n(X * 0.19 + 30, Z * 0.15) * 1.1 + (id - 0.5) * 0.6 + 0.02, 0, 1) * 255, foam * 255, (0.16 + 0.75 * n(X * 0.21 + 9, Z * 0.13) + 0.3 * S(off, 8, 24)) * 255], (y * W + x) * 4);
+    d.set([S(plate, -0.6, 0.6) * 255, THREE.MathUtils.clamp(n(X * 0.19 + 30, Z * 0.15) * 1.1 + (id - 0.5) * 0.9 + 0.06, 0, 1) * 255, foam * 255, (0.16 + 0.75 * n(X * 0.21 + 9, Z * 0.13) + 0.02 + 0.28 * S(off, 8, 24) + 0.4 * gully) * 255], (y * W + x) * 4);
   }
   const t = new THREE.DataTexture(d, W, H, THREE.RGBAFormat, THREE.UnsignedByteType, THREE.UVMapping, THREE.MirroredRepeatWrapping, THREE.MirroredRepeatWrapping, THREE.LinearFilter, THREE.LinearMipmapLinearFilter, 4); t.generateMipmaps = t.needsUpdate = true;
   return { uReef: { value: t }, uReefBox: { value: new THREE.Vector4(...box) }, uCoral: { value: picture('bake/reef.webp', false, true) }, uHull: { value: hull } };
 }
 
-/** Sun glints: four-pointed stars that open and close on the water. One draw call of points. at(i) -> [x, z] */
+/** Sun glints: many fine points and a few four-pointed stars that open and close on the water. One draw call of points. at(i) -> [x, z] */
 export function glints(scene, count, at, time) {
   const g = new THREE.BufferGeometry(), P = []; for (let i = 0; i < count; i++) { const [x, z] = at(i); P.push(x, 0.03, z); } g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   const m = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: time, uSize: { value: 1 } },
-    vertexShader: `uniform float uTime, uSize; varying float vK; void main(){ vec4 q = modelViewMatrix*vec4(position, 1.); float k = fract(sin(dot(position.xz, vec2(12.99, 78.23)))*437.58), c = sin(uTime*(0.9 + k) + k*40.); vK = smoothstep(0.55, 1., c)*smoothstep(4., 9., -q.z);
-      gl_Position = vK > 0. ? projectionMatrix*q : vec4(2., 2., 2., 1.); gl_PointSize = uSize*(0.010 + 0.022*k)*mix(1., 0.5, smoothstep(20., 90., -q.z))*(0.5 + 0.5*vK); }`,
+    vertexShader: `uniform float uTime, uSize; varying float vK; void main(){ vec4 q = modelViewMatrix*vec4(position, 1.); float k = fract(sin(dot(position.xz, vec2(12.99, 78.23)))*437.58), big = step(0.985, k), c = sin(uTime*(0.9 + k) + k*40.); vK = smoothstep(0.55, 1., c)*smoothstep(4., 9., -q.z);
+      gl_Position = vK > 0. ? projectionMatrix*q : vec4(2., 2., 2., 1.); gl_PointSize = uSize*mix(0.004 + 0.005*k, 0.030, big)*mix(1., 0.5, smoothstep(20., 90., -q.z))*(0.5 + 0.5*vK); }`,
     fragmentShader: 'varying float vK; void main(){ vec2 p = abs(gl_PointCoord - 0.5)*2.; float s = max(0., 1. - length(p)), a = s*s*(0.05/(p.x + 0.03) + 0.05/(p.y + 0.03))*0.9 + smoothstep(0.22, 0.05, length(p)); gl_FragColor = vec4(vec3(1., 0.99, 0.94)*a*vK*1.4, 1.); }' }));
   m.onBeforeRender = (r) => { m.material.uniforms.uSize.value = r.getCurrentViewport(CV).w; }; m.frustumCulled = false; m.renderOrder = 4; m.name = 'glints'; m.userData.treatAsOpaque = true; scene.add(m);
 }
