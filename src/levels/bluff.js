@@ -33,6 +33,8 @@ function groundH(x, z) {
   return base(x, z) + h;
 }
 
+// summer: soil and turf in the hollows of the slabs (the shader below draws the same patches)
+const turf = (x, z) => Math.sin(x * 0.9 + 1.3 * Math.sin(z * 0.7)) * Math.sin(z * 1.1 + 1.7 * Math.sin(x * 0.5));
 // limestone: blue-grey shade broken by cream leaf-dapple, with small dark pits
 const limestone = () => {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, vertexColors: true });
@@ -44,10 +46,12 @@ const limestone = () => {
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec2 lp = vDW.xz + vDW.y*0.6, lq = vec2(lp.x*0.8 + lp.y*0.6, lp.y*0.8 - lp.x*0.6)*vec2(0.9, 1.7);
         float dap = l_n(lp*0.33)*0.45 + l_n(lq*1.3)*0.33 + l_n(lq*4.1)*0.22;
-        diffuseColor.rgb *= mix(${SUMMER ? 'vec3(0.74,0.74,0.76)' : 'vec3(0.48,0.53,0.63)'}, vec3(1.12,1.04,0.88), smoothstep(0.44, 0.54, dap));
+        diffuseColor.rgb *= mix(${SUMMER ? 'vec3(0.60,0.63,0.72)' : 'vec3(0.48,0.53,0.63)'}, vec3(1.12,1.04,0.88), smoothstep(0.44, 0.54, dap));
         diffuseColor.rgb *= 1.0 - 0.35*smoothstep(0.74, 0.82, l_n(lp*7.3)*0.7 + l_n(lp*2.1)*0.3);
         float crk = abs(fract(lq.y*0.16 + l_n(lp*0.5)*0.22 + l_n(lp*2.7)*0.04) - 0.5); // broken joints across the slabs
-        diffuseColor.rgb *= 1.0 - 0.6*smoothstep(0.008, 0.003, crk)*smoothstep(0.42, 0.6, l_n(lp*0.6 + 5.));`);
+        diffuseColor.rgb *= 1.0 - 0.6*smoothstep(0.008, 0.003, crk)*smoothstep(0.42, 0.6, l_n(lp*0.6 + 5.));${SUMMER ? `
+        float trf = sin(vDW.x*0.9 + 1.3*sin(vDW.z*0.7))*sin(vDW.z*1.1 + 1.7*sin(vDW.x*0.5)) + (l_n(lp*3.1) - 0.5)*0.35;
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.07,0.16,0.03), vec3(0.20,0.34,0.06), l_n(lp*9.)), smoothstep(0.50, 0.58, trf));` : ''}`);
     if (SUMMER) sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb*vec3(0.36, 0.31, 0.20);'); // warm bounce light in the shade
   };
   return m;
@@ -64,8 +68,9 @@ function summerWoods({ scene, terrain, rnd, tone, V, C, onBed }) {
   const tall = []; for (let i = 0; i < 15; i++) { const back = i > 8, x = back ? -38 + (i - 9) * 15 + rnd() * 5 : -40 + i * 10 + rnd() * 4, z = back ? 19 + rnd() * 4 : -21.5 - rnd() * 2; if (back || x < -14 || x > 16) tall.push({ p: V(x, z), h: 5.5 + rnd() * 2.5, turn: (rnd() - 0.5) * 1.6 }); }
   nearTrees(scene, tall);
   const plant = (z0, z1, counts, where, extra) => plantMeadow(scene, { z0, z1, counts, ground: groundH, tone, floor: -9, r: rnd, extra, where: (kind, z, r) => { const p = where(z, r); return p && { ...p, s: 0.45 + r() * 0.4, cell: drift(p.x, p.z, r) }; } });
-  const gap = (x, z) => (groundH(x, z) > base(x, z) + 0.04 ? null : { x, z }), cam = (deep, right, kind, s, turn) => ({ kind, s, turn, x: -0.93 + 0.094 * deep + 0.996 * right, z: 5.08 - 0.996 * deep + 0.094 * right }); // metres from the start camera
-  plant(-22, 14, { clump: 900 }, (z, r) => gap(-45 + r() * 90, z)); // tufts and flowers between the stones
+  const gap = (x, z) => (groundH(x, z) > base(x, z) + 0.04 && turf(x, z) < 0.5 ? null : { x, z }), cam = (deep, right, kind, s, turn) => ({ kind, s, turn, x: -0.93 + 0.094 * deep + 0.996 * right, z: 5.08 - 0.996 * deep + 0.094 * right }); // metres from the start camera
+  plant(-22, 14, { clump: 1300 }, (z, r) => gap(-45 + r() * 90, z)); // tufts and flowers between the stones
+  plant(-13, 14, { clump: 2600 }, (z, r) => { const x = -14 + r() * 28; return turf(x, z) > 0.5 ? { x, z } : null; }); // thick turf in the hollows where the play is
   plant(-32, -20, { clump: 1000 }, (z, r) => ({ x: -46 + r() * 92, z })); plant(14, 27, { clump: 420 }, (z, r) => ({ x: -46 + r() * 92, z }));
   plant(-13, 14, { daisy: 60, cosmos: 60, leafy: 14, hibiscus: 0, sunflower: 0 }, (z, r) => gap(-11 + r() * 18, z), [ // big blooms in the lower corners
     cam(2.9, -2.3, 'hibiscus', 0.9), cam(3.6, -2.8, 'hibiscus', 1), cam(4.6, -3.7, 'sunflower', 0.9, 0.5), cam(5.2, -4.1, 'sunflower', 1, 0.8), cam(4.0, -2.2, 'hibiscus', 0.8), cam(2.9, 2.4, 'hibiscus', 0.8), cam(3.5, 2.9, 'hibiscus', 0.9),

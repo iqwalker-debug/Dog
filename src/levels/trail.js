@@ -63,8 +63,8 @@ const [dirt, dirtLight, litter, moss, under] = (SUMMER ? ['#e9c088', '#fbe3b0', 
 function groundTone(x, z, d = pathDist(x, z)) {
   const n = Math.sin(x * 3.1) * Math.cos(z * 2.7) * 0.5 + 0.5;
   return dirt.clone().lerp(dirtLight, n * 0.6)
-    .lerp(litter, THREE.MathUtils.smoothstep(d, 1.0, SUMMER ? 1.6 : 2.2) * 0.8)
-    .lerp(moss.clone().lerp(under, n), THREE.MathUtils.smoothstep(d, ...(SUMMER ? [1.4, 2] : [2, 4.5])));
+    .lerp(litter, THREE.MathUtils.smoothstep(d, SUMMER ? 0.7 : 1.0, SUMMER ? 1.1 : 2.2) * 0.8)
+    .lerp(moss.clone().lerp(under, n), THREE.MathUtils.smoothstep(d, ...(SUMMER ? [0.95, 1.5] : [2, 4.5])));
 }
 const ground = new THREE.PlaneGeometry(90, 180, ...(SUMMER ? [120, 240] : [180, 360])).rotateX(-Math.PI / 2).translate(0, 0, -68);
 {
@@ -109,11 +109,13 @@ function wornPath() {
     H[k] = n1 * 0.022 + n2 * 0.010 + n3 * 0.004 - g * (0.012 + 0.012 * n2);
     const t = THREE.MathUtils.clamp(0.25 + n1 * 0.5 + n2 * 0.35 + (n3 - 0.5) * 0.35 - g * 0.55, 0, 1);
     for (let c = 0; c < 3; c++) { const v = [sand, light, damp].map((q) => q.toArray()[c]); C[k * 3 + c] = t < 0.4 ? v[2] + (v[0] - v[2]) * t / 0.4 : v[0] + (v[1] - v[0]) * (t - 0.4) / 0.6; }
-    if (Math.abs(x) > 1.45 + n1 * 0.3 + n2 * 0.12) A[k] = 0;
+    if (Math.abs(x) > 1.08 + n1 * 0.3 + n2 * 0.12) A[k] = 0;
+    const turf = S(0.30 + (n1 - 0.5) * 0.34 + (n2 - 0.5) * 0.2 - Math.abs(x), 0, 0.07); // a grassy crown between the ruts
+    if (turf) { const b = blade[(n3 * 3.99) | 0].toArray(); H[k] += turf * n3 * 0.03; for (let c = 0; c < 3; c++) C[k * 3 + c] += (b[c] * (0.35 + n3 * 0.5) - C[k * 3 + c]) * turf; }
   }
   const px = w / W;
   for (let q = 0; q < 2600; q++) { // pebbles: swept out of the ruts, thick at the edges
-    const x = (rnd() < 0.72 ? (rnd() < 0.5 ? -1 : 1) * (1.0 + rnd() * 0.6) : (rnd() - 0.5) * 2.2), R = (0.008 + rnd() ** 4 * 0.045) * px; if (rut(x) > 0.35 && rnd() < 0.85) continue;
+    const x = (rnd() < 0.72 ? (rnd() < 0.5 ? -1 : 1) * (0.85 + rnd() * 0.5) : (rnd() - 0.5) * 2), R = (0.008 + rnd() ** 4 * 0.045) * px; if (rut(x) > 0.35 && rnd() < 0.85) continue;
     const X = (x / W + 0.5) * w, Y = rnd() * h, c = pick(stone), e = 0.65 + rnd() * 0.35, turn = rnd() * 3.14, cs = Math.cos(turn), sn = Math.sin(turn), n = Math.ceil(R * 1.5);
     for (let b = -n; b <= n; b++) for (let a = -n; a <= n; a++) {
       const u = (a * cs + b * sn) / R, v = (b * cs - a * sn) / R / e, d = u * u + v * v, i = Math.round(X + a); if (d > 1.9 || i < 0 || i >= w) continue;
@@ -122,7 +124,7 @@ function wornPath() {
     }
   }
   for (let q = 0; q < 5200; q++) { // blades creep in from both sides, and a few grow on the crown
-    const crown = q % 70 === 0, side = rnd() < 0.5 ? -1 : 1, x = crown ? (rnd() - 0.5) * 0.4 : side * (1.72 - rnd() ** 2 * 0.42), len = (crown ? 0.1 : 0.09 + rnd() * 0.16) * px, a = (crown ? rnd() * 6.28 : (side > 0 ? Math.PI : 0) + (rnd() - 0.5) * 1.9), c = pick(blade), X = (x / W + 0.5) * w, Y = rnd() * h;
+    const crown = q % 5 === 0, side = rnd() < 0.5 ? -1 : 1, x = crown ? (rnd() - 0.5) * 0.6 : side * (1.36 - rnd() ** 2 * 0.42), len = (crown ? 0.1 : 0.09 + rnd() * 0.16) * px, a = (crown ? rnd() * 6.28 : (side > 0 ? Math.PI : 0) + (rnd() - 0.5) * 1.9), c = pick(blade), X = (x / W + 0.5) * w, Y = rnd() * h;
     for (let t = 0; t < len; t += 0.7) { const f = t / len, half = (1 - f) * 2.2; for (let b = -half; b <= half; b++) { const i = Math.round(X + Math.cos(a) * t - Math.sin(a) * b), j = (Math.round(Y + Math.sin(a) * t + Math.cos(a) * b) % h + h) % h; if (i < 0 || i >= w) continue; const k = j * w + i; A[k] = 255; H[k] += 0.006; for (let m = 0; m < 3; m++) C[k * 3 + m] = c.toArray()[m] * (0.6 + 0.6 * f); } }
   }
   const color = new Uint8Array(w * h * 4), relief = new Uint8Array(w * h * 4), one = new THREE.Color(), up = new THREE.Vector3();
@@ -161,10 +163,11 @@ function summerWood() {
   vista(scene, { turn: -0.4 }); // the lake lies where the path first points
   const mid = (z) => { let b = samples[0]; for (const p of samples) if (Math.abs(p.z - z) < Math.abs(b.z - z)) b = p; return b.x; };
   plantMeadow(scene, {
-    z0: -150, z1: 12, ground: (x, z) => groundH(x, z), tone: (x, z) => groundTone(x, z), floor: -40, r: rnd, counts: { clump: 480, daisy: 44, cosmos: 44, hibiscus: 3, sunflower: 3, leafy: 10 },
+    z0: -150, z1: 12, ground: (x, z) => groundH(x, z), tone: (x, z) => groundTone(x, z), floor: -40, r: rnd, counts: { clump: 640, daisy: 56, cosmos: 50, hibiscus: 3, sunflower: 3, leafy: 10 },
     where: (kind, z, r) => {
-      const d = 1.75 + r() ** 1.6 * (kind === 'clump' ? 9 : 4.6), x = mid(z) + (r() < 0.5 ? -d : d), clear = pathDist(x, z);
-      if (clear < 1.6 || ((kind === 'sunflower' || kind === 'hibiscus') && clear < 2.6)) return null;
+      if (kind === 'clump' && r() < 0.14) { const x = mid(z) + (r() - 0.5) * 0.36; return { x, z, s: 0.13 + r() * 0.12, cell: drift(x, z, r) }; } // low tufts on the crown
+      const d = 1.35 + r() ** 1.6 * (kind === 'clump' ? 9 : 4.6), x = mid(z) + (r() < 0.5 ? -d : d), clear = pathDist(x, z);
+      if (clear < 1.22 || ((kind === 'sunflower' || kind === 'hibiscus') && clear < 2.6)) return null;
       return { x, z, s: 0.5 + r() * 0.4, cell: drift(x, z, r) };
     },
   });
@@ -443,7 +446,7 @@ function tick() {
     p.x += d.vel.x * dt; p.z += d.vel.z * dt;
     // leash keeps them within reach
     const fromHand = p.clone().sub(hand).setY(0), reach = LEASH_LEN * 0.9;
-    if (fromHand.length() > reach) p.copy(hand).add(fromHand.setLength(reach)).setY(p.y);
+    if (fromHand.length() > reach) { fromHand.setLength(reach); p.x = hand.x + fromHand.x; p.z = hand.z + fromHand.z; } // never up: a taut leash must not lift the dog
 
     const v = Math.hypot(d.vel.x, d.vel.z);
     if (v > 0.15) d.heading = Math.atan2(d.vel.x, d.vel.z);
