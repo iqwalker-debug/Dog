@@ -1,6 +1,6 @@
 # Golden retriever. Breed standard, dog of 58 cm (0.89 units) at the withers: length to height 12:11, chest to the elbow (45 % of the height), skull as long
 # as the muzzle, head 23 cm, eyes 2.5 cm wide and 7 cm apart, ears set at eye level and just long enough to cover the eye, tail to the hock.
-SPEC = dict(coat='long', fur='tufts', cards=3000, sn=.156, tail=(5, .10, -.55, -.12), tr=(.036, .022), ear='flop', ear_size=(.165, .058, .0075, .10), ear_at=(.092, .078, -.034), lift=.008, wisps=60, gear='both', tris=(8300, 2600), head=1.0, nose_size=.88,
+SPEC = dict(coat='long', fur='tufts', cards=(900, 1000), sn=.156, tail=(5, .10, -.55, -.12), tr=(.036, .022), ear='flop', ear_size=(.165, .058, .0075, .10), ear_at=(.092, .078, -.034), lift=.008, wisps=60, gear='both', tris=(8300, 2600), head=1.0, nose_size=.88,
     face_k=(1.12, 1.05, 1.13, 1.10, 1.06, 1.06), eye=(.0610, .0400, .0560), eye_r=.0202, eye_open=(.70, .50, .08), lids=(.0042, .0032), tongue=(.026, .086, .78),
     at=dict(bone=1.40, paw_r=1.32, keel=(-.215, .235), tuck=(-.128, -.175), chest=.166, loin=.136, hips=.150, neck_r=(.138, .100)))
 

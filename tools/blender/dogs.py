@@ -130,6 +130,7 @@ def limbs():
     return s
 def lock(b, a, d, r=.034, k=.030): return C(b, a, tuple(np.add(a, np.multiply(d, .75 + .6 * abs(math.sin(a[1] * 47 + a[2] * 31 + a[0] * 90))))), r, .011, k)      # a hanging tuft, thick at its root; no two are as long
 def fringe_locks(bib=1, belly=1, trousers=1, fore=1):     # rows of tufts, for a long coat; the numbers scale their length
+    if TUFTS: return []       # the cards do this
     hx = SM['hip'][0]; ex = SM['elbow'][0]; s = []
     for y_, z_, xs in () if not bib else ((.060, .560, (.025, .080)), (-.030, .552, (.000, .055, .100)), (-.115, .535, (.028, .080)), (-.200, .470, (.000, .050))):       # bib, laid like tiles
         s += [lock('body' if y_ < 0 else 'neck', (x_, y_, z_ - 1.6 * x_ * x_ / .1 - .034), (.004, -.070 * bib, .006), .040) for x_ in xs]
@@ -537,20 +538,25 @@ def blades(space):            # hair standing off the coat along its flow: short
     k = np.arange(len(leaf))[:, None] * 5; F_ = np.concatenate([k + (0, 1, 2), k + (0, 2, 3), k + (3, 2, 4), len(leaf) * 5 + np.arange(len(thin) * 3).reshape(-1, 3)]); rep = lambda X_: np.concatenate([np.repeat(X_[leaf], 5, 0), np.repeat(X_[thin], 3, 0)]); along = np.concatenate([np.tile([.5, .5, .25, .25, 0], len(leaf)), np.tile([.5, .5, 0], len(thin))])
     o = new_mesh('blades', np.concatenate(Vs), F_); Ns = rep(N); o.data.normals_split_custom_set_from_vertices(toB(Ns).tolist()); uvs(o, rep(uv)); set_weights(o, rep(w)); log('blades', len(leaf), 'locks', len(thin), 'hairs'); return o, Ns, along
 
-def cards(count):             # the coat of cards: hair length and freedom per place, then tufts.plant
+def cards(n_locks, n_strokes):  # hair length and freedom per place, then tufts.plant: locks where the coat is long, a few strokes elsewhere
     import tufts
     r_ = np.random.default_rng(11); A = V1[T]; ar = np.linalg.norm(np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0]), axis=1); n = 60000; tri = r_.choice(len(T), n, p=ar / ar.sum()); r = r_.random((n, 2)); fl = r.sum(1) > 1; r[fl] = 1 - r[fl]
     B = np.stack([1 - r.sum(1), r[:, 0], r[:, 1]], 1)[..., None]; P, N, w, uv = ((X * B).sum(1) for X in (V1[T[tri]], N1[T[tri]], CW[T[tri]], TU[tri])); N /= np.linalg.norm(N, axis=1, keepdims=True); q = head_local(P); pid = part_id[T[tri][:, 0]]
-    B_ = lambda *k: w[:, [i for i, b in enumerate(BONES) if b.startswith(k)]].sum(1); hd = B_('head', 'jaw'); fe = feather(P, N, w, pid) * (1 - hd); low = B_('fl', 'fm', 'hl', 'hm'); paw = B_('fp', 'hp'); tail_ = B_('tail')
-    L = .100 + .020 * B_('neck') + .040 * fe + .030 * tail_ - .046 * low * (1 - fe) - .066 * paw * (1 - fe); face = .056 - .028 * sm(q[:, 2], .00, .07) - .006 * sm(q[:, 2], .08, .14); L = np.where(pid >= 2, .042 + .016 * sm(-q[:, 1], .0, .10), L * (1 - hd) + face * hd); L = np.maximum(L, .016)
-    ok = (P[:, 1] > g + .020) & (band_dist(P) > .010) & ~((pid >= 2) & (N[:, 0] * np.sign(P[:, 0]) < .05)) & ~((pid == 1) & (N[:, 1] > .2)) & ~((hd > .4) & (pid < 2) & ((eye_rho(P) < 1.45) | (np.linalg.norm((q - (0, 0, NZ)) * (1, 1, .9), axis=1) < .034 * NS) | ((q[:, 2] > .045) & (N[:, 1] < -.55))))
-    P, N, w, uv, L, fe, hd, tail_, pid = (X[ok] for X in (P, N, w, uv, L, fe, hd, tail_, pid)); hang = np.clip(fe * 1.1 + .3 * tail_ - .15, 0, .85) * (pid < 2)
-    F_ = tangent(w @ FM + np.array([0, -.55, 0]) * np.clip(fe + .2, 0, 1)[:, None] * (1 - hd)[:, None], N); a = ((noise(P * 7) - .5) * .7 * (1 - .5 * hd))[:, None]; F_ = F_ * np.cos(a) + np.cross(N, F_) * np.sin(a); F_ = F_ + np.array([0, -.35, 0]) * hang[:, None]; F_ /= np.linalg.norm(F_, axis=1, keepdims=True)
-    for t in (1.2, .9, .6, .3): L = np.where(band_dist(P + F_ * (L * t)[:, None]) < .017, np.maximum(L * (t - .25), .014), L)      # hair stops at a collar instead of lying over it
+    B_ = lambda *k: w[:, [i for i, b in enumerate(BONES) if b.startswith(k)]].sum(1); hd = B_('head', 'jaw'); fe = feather(P, N, w, pid) * (1 - hd) * (pid < 2); low = B_('fl', 'fm', 'hl', 'hm'); paw = B_('fp', 'hp'); tail_ = B_('tail'); rim = (pid >= 2) * sm(-q[:, 1], -.01, .05)
+    ok = (P[:, 1] > g + .020) & (band_dist(P) > .010) & ~((pid >= 2) & (N[:, 0] * np.sign(P[:, 0]) < .05)) & ~((pid == 1) & (N[:, 1] > .2)) & ~((hd > .4) & (pid < 2) & ((eye_rho(P) < 1.6) | (np.linalg.norm((q - (0, 0, NZ)) * (1, 1, .9), axis=1) < .040 * NS) | ((q[:, 2] > .045) & (N[:, 1] < -.55))))
+    F_ = tangent(w @ FM + np.array([0, -.55, 0]) * np.clip(fe + .2, 0, 1)[:, None] * (1 - hd)[:, None], N); a = ((noise(P * 7) - .5) * .7 * (1 - .5 * hd))[:, None]; F_ = F_ * np.cos(a) + np.cross(N, F_) * np.sin(a)
     bt = BVHTree.FromPolygons([tuple(v) for v in V1.tolist()], [tuple(t) for t in T.tolist()])
     def project(X): h = [bt.find_nearest(tuple(x)) for x in X.tolist()]; i = T[[k[2] for k in h]]; m = N1[i].mean(1); return np.array([tuple(k[0]) for k in h]), m / np.linalg.norm(m, axis=1, keepdims=True)
-    keep = lambda X: ~((eye_rho(X) < 1.30) & (head_local(X)[:, 2] > -.05)) & (band_dist(X) > .007)
-    I, V, F, UV_, along = tufts.plant(P, N, F_, L, .72 - .12 * np.clip(fe, 0, 1), hang, 1 - .30 * hd - .15 * (pid >= 2), keep, project, count); o = new_mesh('cards', V, F); rep = lambda X: np.repeat(X[I], 6, 0); Ns = rep(N); o.data.normals_split_custom_set_from_vertices(toB(Ns).tolist()); uvs(o, rep(uv)); second(o, UV_); set_weights(o, rep(w)); log('cards', len(I)); return o, Ns, along, rep(hd)
+    keep = lambda X: ~((eye_rho(X) < 1.45) & (head_local(X)[:, 2] > -.05)) & (band_dist(X) > .007)
+    def lay(where, L, wide, hang, count, lock, rows):
+        i = np.nonzero(ok & where)[0]; L = L[i]; hang = hang[i]; f = F_[i] + np.array([0, -.35, 0]) * hang[:, None]; f /= np.linalg.norm(f, axis=1, keepdims=True)
+        for t in (1.2, .9, .6, .3): L = np.where(band_dist(P[i] + f * (L * t)[:, None]) < .017, np.maximum(L * (t - .25), .014), L)      # hair stops at a collar instead of lying over it
+        I, *rest = tufts.plant(P[i], N[i], f, L, np.full(len(i), wide), hang, keep, project, count, lock, rows); return i[I], *rest, 2 * len(rows)
+    long_ = .115 + .045 * fe + .055 * tail_ + .035 * B_('hu') - .030 * low * (1 - tail_); long_ = np.where(pid >= 2, .070, long_); short = (.140 - .060 * low - .090 * paw) * (1 - hd) + (.064 - .032 * sm(q[:, 2], .0, .1)) * hd
+    sets = [lay((fe > .30) | (rim > .5), long_, .46, np.clip(fe * 1.1 + .3 * tail_ - .10, .15, .85), n_locks, True, ((-.05, -.02), (.33, .05), (.68, .10), (1., .13))), lay((fe < .45) & (rim < .5), short, .42, 0 * fe, n_strokes, False, ((-.03, .022), (.5, .032), (1., .045)))]
+    at = 0; V, F, UV_, along, idx = [], [], [], [], []
+    for I, v, f, u, al, k in sets: V.append(v); F.append(f + at); UV_.append(u); along.append(al); idx.append(np.repeat(I, k)); at += len(v)
+    V, UV_, along, idx = map(np.concatenate, (V, UV_, along, idx)); F = np.concatenate(F); o = new_mesh('cards', V, F); Ns = N[idx]; o.data.normals_split_custom_set_from_vertices(toB(Ns).tolist()); uvs(o, uv[idx]); second(o, UV_); set_weights(o, w[idx]); log('locks', len(sets[0][0]), 'strokes', len(sets[1][0]), 'triangles', len(F)); return o, Ns, along, hd[idx]
 def second(o, UV=None):       # the second coordinates: where on the tuft picture; nought on everything that is not a card
     l = o.data.uv_layers.new(name='Tuft'); vi = np.empty(len(o.data.loops), int); o.data.loops.foreach_get('vertex_index', vi); l.data.foreach_set('uv', (np.zeros((len(vi), 2)) if UV is None else np.asarray(UV, float)[vi]).ravel())
 
@@ -586,7 +592,7 @@ for o in [coat, nose] + extras + gear + collar:
 fluff = []
 if TUFTS:
     for o in [coat, nose] + extras + gear + collar: second(o)
-    o, TN, along, face_ = cards(SPEC['cards']); vcol(o, np.stack([shade_in(verts(o) + TN * .01, TN), face_, wide(verts(o), TN), along], 1)); fluff = [o]
+    o, TN, along, face_ = cards(*SPEC['cards']); vcol(o, np.stack([shade_in(verts(o) + TN * .01, TN), face_, wide(verts(o), TN), along], 1)); fluff = [o]
 else: o, TN, along = blades(.0275 if WOOL else .0225 if LONG else .024); vcol(o, np.stack([shade_in(verts(o) + TN * .01, TN), 0 * TN[:, 0], wide(verts(o), TN), along], 1)); fluff = [o]
 log('coat ready', len(T))
 hexc = lambda h: np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)])
@@ -648,7 +654,7 @@ else: rn, v = .5 + 0 * st, .52 + (0 if TUFTS else .34) * (st - .5)
 PAINT = {}
 # a coat is never one color: long soft streaks along the hair, a deeper back, paler flanks and under side, a tone of its own for each drawn lock
 trunk_ = 1 - np.clip(hdw + (pid >= 1), 0, 1); streak = hair(P + 7, Fl, 17, .15) - .5; cloud = noise(P * 5.5 + 3) - .5
-v = v + (.05 if TUFTS else .26) * streak + .08 * cloud + trunk_ * (.10 * sm(-Nb[:, 1], -.1, .7) - .16 * sm(Nb[:, 1], .45, .95)) - (1 - trunk_) * .10 * sm(Nb[:, 1], .3, .9) * (q[:, 2] < .10)
+v = v + (.38 if TUFTS else .26) * streak + .08 * cloud + trunk_ * (.10 * sm(-Nb[:, 1], -.1, .7) - .16 * sm(Nb[:, 1], .45, .95)) - (1 - trunk_) * .10 * sm(Nb[:, 1], .3, .9) * (q[:, 2] < .10)
 for name, pt in PAINTS.items():
     vv = np.clip(v + pt.get('muzzle', 0) * (hdw * sm(q[:, 2], .08, .16) + (pid == 1)), 0, 1); tone = lambda k: np.stack([np.interp(vv, [0, .22, .45, .72, 1], ramp_of(k)[:, i]) for i in range(3)], 1); COLS = tone(pt['coat'])
     if 'ears' in pt: COLS = lerp(COLS, COLS * np.array(pt['ears']), .7 * (pid >= 2))      # ears a little deeper than the coat

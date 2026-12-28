@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { SUMMER } from './cinema.js';
 import { BREEDS } from './breeds.js';
+import { wind } from './scenery.js';
 
 const NEAR = 9; // metres: the full mesh inside, the light one beyond, in shadows and in the mirror
 export const NECK_BASE = [0, 0.12, 0.42]; // same as JOINT['neck'] in dogs.py
@@ -76,43 +77,47 @@ const LIGHT = /* glsl */`
 // break their border a little. Light shines through the tips at the outline, and a sheen runs across the hair as the dog turns.
 const FUR = /* glsl */`
   #if NUM_DIR_LIGHTS > 0
-  { vec3 sunC = directionalLights[0].color*RECIPROCAL_PI, L = directionalLights[0].direction, up = normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz), V = normalize(vViewPosition), G = normalize(vNormal), D = mix(vec3(dot(diffuseColor.rgb, vec3(0.3,0.6,0.1))), diffuseColor.rgb, 0.90);
+  { vec3 sunC = directionalLights[0].color*RECIPROCAL_PI, L = directionalLights[0].direction, up = normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz), V = normalize(vViewPosition), G = normalize(vNormal), D = mix(vec3(dot(diffuseColor.rgb, vec3(0.3,0.6,0.1))), diffuseColor.rgb, 0.82);
     float raw = dot(G, V), u = dot(G, up), calm = vCol.g; G = normalize(G + V*max(0., 0.10 - raw));
     float shadow = smoothstep(0.1, 0.8, dot(directLight.color, vec3(1.))/max(dot(directionalLights[0].color, vec3(1.)), 1e-3)); shadow = mix(1., shadow, smoothstep(0., 0.35, dot(G, L))*mix(0.85, 0.5, calm)*fur);
-    float nl = dot(G, normalize(L + V*0.35)) - 0.22 - (1. - vCol.b)*0.10, sun = smoothstep(-0.14, 0.40, nl + (tone*0.16 + own*0.04)*fur)*shadow, seam = exp(-nl*nl*12.);
-    D *= 1. + tone*fur*mix(0.24, 0.38, seam);
-    vec3 lit = D*mix(vec3(0.76,0.70,0.74), vec3(1.05,1.02,0.98), smoothstep(0., 0.6, nl));
-    vec3 dim = D*vec3(0.63,0.61,0.90)*mix(0.76, 1.08, smoothstep(-0.8, 0.6, u))*mix(vec3(0.72,0.70,0.86), vec3(1.), vCol.r) + (D*0.22 + 0.010)*vec3(0.35,0.62,1.)*smoothstep(-0.2, 0.9, u) + (D*0.18 + 0.004)*vec3(0.80,0.72,0.34)*smoothstep(0.1, 0.9, -u); // blue sky from above, warm ground from below
+    float nl = dot(G, normalize(L + V*0.35)) - 0.22 - (1. - vCol.b)*0.10, sun = smoothstep(-0.035, 0.055, nl + (tone*0.13 + own*0.12*isLock)*fur)*shadow, seam = exp(-nl*nl*12.);
+    D *= 1. + tone*fur*mix(0.42, 0.55, seam)*mix(0.75, 1., isLock);
+    vec3 lit = D*mix(vec3(0.90,0.85,0.85), vec3(1.06,1.03,0.98), smoothstep(0., 0.5, nl));
+    vec3 dim = D*vec3(0.60,0.60,0.94)*mix(0.80, 1.08, smoothstep(-0.8, 0.6, u))*mix(vec3(0.72,0.70,0.86), vec3(1.), vCol.r) + (D*0.22 + 0.010)*vec3(0.35,0.62,1.)*smoothstep(-0.2, 0.9, u) + (D*0.18 + 0.004)*vec3(0.80,0.72,0.34)*smoothstep(0.1, 0.9, -u); // blue sky from above, warm ground from below
+    dim = mix(dim, dot(dim, vec3(0.3,0.6,0.1))*vec3(0.96,0.92,1.40), 0.20); // the shade is a clear lilac, never brown
     vec3 col = mix(dim, lit, sun);
     float edge = 1. - abs(raw), side = smoothstep(-0.1, 0.6, dot(G, normalize(L - V*dot(L, V)))), behind = 0.45 + 0.55*smoothstep(0.3, -0.6, dot(L, V));
     col += (D*1.25 + 0.05)*vec3(1.20,0.98,0.66)*smoothstep(0.55, 0.92, edge)*side*behind*fur*mix(0.35, 1., along); // sun through the hair at the outline
     col += (D*0.30 + 0.035)*vec3(0.34,0.62,1.10)*smoothstep(0.60, 0.92, edge)*(1. - side)*smoothstep(-0.5, 0.3, u)*fur;
-    float across = dot(T, normalize(L + V)); col += (D*0.6 + 0.14)*vec3(1.,0.94,0.82)*pow(max(1. - across*across, 0.), mix(14., 40., soaked))*smoothstep(0.1, 0.7, dot(G, L))*shadow*isCard*(0.6 + tone)*mix(0.30, 0.75, soaked)*(1. - 0.5*calm); // sheen: brightest where the hair lies square to the sun
+    float across = dot(T, normalize(L + V)); col += (D*0.6 + 0.14)*vec3(1.,0.94,0.82)*pow(max(1. - across*across, 0.), mix(14., 40., soaked))*smoothstep(0.1, 0.7, dot(G, L))*shadow*isLock*mix(0.10, 0.6, soaked);
+    col += (D*0.75 + 0.14)*vec3(1.,0.95,0.84)*isLock*smoothstep(0.13, 0.03, abs(along - 0.42 - own*0.16 - 0.35*across + tone*0.05))*mix(0.30, 1., sun)*smoothstep(-0.2, 0.5, u); // sheen: brightest where the hair lies square to the sun
     if (fur < 0.5) { vec3 F = normalize(vNormal), M = reflect(-V, F); float wetLook = gloss*(0.10 + 0.90*pow(1. - max(dot(F, V), 0.), 3.)); // nose: sky in the leather, and the sun as one spot
       col += wetLook*vec3(0.42,0.66,1.)*smoothstep(-0.1, 0.7, dot(M, up)) + gloss*vec3(0.9)*smoothstep(0.955, 0.985, dot(M, L)); }
     reflectedLight.directDiffuse = col*mix(sunC, vec3(dot(sunC, vec3(0.33))), 0.60); reflectedLight.indirectDiffuse = vec3(0.); }
   #endif`;
-function furMaterial({ map, hair, tufts }, wet) {
+function furMaterial({ map, hair, tufts }, wet, go) {
   const mat = new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide });
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uWet = wet; sh.uniforms.uHair = { value: hair }; sh.uniforms.uTuft = { value: tufts };
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; attribute vec2 uv1; varying vec4 vCol; varying vec3 vTuft; uniform float uWet;')
+    sh.uniforms.uWet = wet; sh.uniforms.uTime = wind; sh.uniforms.uGo = go; sh.uniforms.uHair = { value: hair }; sh.uniforms.uTuft = { value: tufts };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; attribute vec2 uv1; varying vec4 vCol; varying vec3 vTuft; uniform float uWet, uTime, uGo;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vCol = color; vTuft = vec3(uv1, clamp(uWet*1.7 - smoothstep(-0.55, 0.20, position.y)*0.7, 0., 1.)); // water climbs from the legs
-        if (color.a < 0.9) transformed -= normal*(0.5 - color.a)*vTuft.z*0.016;`); // wet hair clings
+        if (color.a < 0.9) { float k = 1. - 2.*color.a, t = uTime*2.3 - dot(position, vec3(2., 3., 6.)); k *= k*(uv1.y < 0.5 ? 1. : 0.12)*(1. - 0.7*vTuft.z); // the tips move, the roots hold
+          transformed += k*(vec3(sin(t) + 0.4*sin(t*2.7), 0.3*sin(t*1.7 + 1.), 0.)*(0.013 + 0.010*uGo) + vec3(0., 0.25 + 0.35*sin(uTime*13. - position.z*9.), -1.)*0.045*uGo)
+            - normal*(0.5 - color.a)*vTuft.z*0.016; }`); // a breeze, the wind of running, and water that makes hair cling
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vCol; varying vec3 vTuft; uniform sampler2D uHair, uTuft;')
       .replace('#include <map_fragment>', `#include <map_fragment>
-        float isCard = step(vCol.a, 0.9), fur = step(0.1, vMapUv.y), eye = step(vMapUv.y, 0.092)*step(0.815, vMapUv.x), gloss = step(vMapUv.y, 0.096)*step(vMapUv.x, 0.13)*step(0.048, vMapUv.y), along = 0., tone = 0., own = 0., soaked = vTuft.z; vec3 T = vec3(0.);
+        float isCard = step(vCol.a, 0.9), isLock = isCard*step(vTuft.y, 0.5), fur = step(0.1, vMapUv.y), eye = step(vMapUv.y, 0.092)*step(0.815, vMapUv.x), gloss = step(vMapUv.y, 0.096)*step(vMapUv.x, 0.13)*step(0.048, vMapUv.y), along = 0., tone = 0., own = 0., soaked = vTuft.z; vec3 T = vec3(0.);
         vec2 dx = dFdx(vTuft.xy), dy = dFdy(vTuft.xy); vec3 px = dFdx(vViewPosition), py = dFdy(vViewPosition);
         if (isCard > 0.5) { vec4 t = texture2D(uTuft, vTuft.xy); float size = log2(max(length(dx), length(dy))*1024. + 1.);
-          along = 1. - 2.*vCol.a; if (t.r < mix(0.50, 0.38, clamp(size*0.35, 0., 1.)) + soaked*0.12*along + (fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5)*0.24) discard; // from far away a tuft keeps its body
+          along = 1. - 2.*vCol.a; if (t.r < mix(0.50, mix(0.20, 0.38, isLock), clamp(size*0.35, 0., 1.)) + soaked*0.12*along + (fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5)*mix(0.08, 0.20, isLock)) discard; // from far away a tuft keeps its body
           own = fract(sin(dot(floor(vMapUv*4096. + 0.5), vec2(12.9898, 78.233)))*43758.5453) - 0.5; tone = (t.g - 0.5)*2.*clamp(1.9 - size*0.2, 0.8, 1.5);
-          vec3 h = px*dy.x - py*dx.x; T = normalize(h + 1e-6); diffuseColor.rgb *= mix(0.90, 1.05, along)*(1. + own*0.05); }
+          vec3 h = px*dy.x - py*dx.x; T = normalize(h + 1e-6); diffuseColor.rgb *= mix(1., mix(0.66, 1.10, smoothstep(0., 0.70, along)), isLock)*(1. + own*0.14*isLock); }
         diffuseColor.rgb *= 1. - soaked*0.36*fur;`)
       .replace('#include <lights_fragment_end>', FUR)
       .replace('#include <opaque_fragment>', `outgoingLight = mix(outgoingLight, texture2D(map, vMapUv).rgb*0.95, eye);
         #include <opaque_fragment>
-        if (fur > 0.5) gl_FragColor.a = 0.5; // tells the final picture to draw no ink line round hair`);
+        if (isCard > 0.5) gl_FragColor.a = 0.5; // tells the final picture to draw no ink line round hair`);
   };
   mat.customProgramCacheKey = () => 'dogfur';
   return mat;
@@ -161,14 +166,14 @@ function fit(bones, J, legs) {
 const at = new THREE.Vector3(), eyeAt = new THREE.Vector3(), buf = new THREE.Vector2();
 /** joints: { name: Object3D } of the rig in its bind pose, with inv = { name: Matrix4 } taken then. Legs' own joints are made here. */
 export function wear(skin, { rig, group, joints, inv, legs, flop, gear, coat, S, segLen, pawR, gait }) {
-  const { geo, bones } = skin.model, near = skin.model.near[gear], far = skin.model.far[gear], wet = { value: 0 }, px = { value: 1 }, J = { ...joints };
+  const { geo, bones } = skin.model, near = skin.model.near[gear], far = skin.model.far[gear], wet = { value: 0 }, px = { value: 1 }, go = { value: 0 }, J = { ...joints };
   fit(bones, J, legs);
   const inverses = bones.map((b) => {
     if (!J[b.name]) { const o = (J[b.name] = new THREE.Object3D()); o.name = b.name; o.position.copy(b.at); rig.add(o); }
     const m = b.name.startsWith('tail') ? new THREE.Matrix4().extractRotation(inv[b.name]).invert() : new THREE.Matrix4(); // only the tail is bent in the pose the model was made in
     return m.setPosition(b.at).invert();
   });
-  const mesh = new THREE.SkinnedMesh(geo, skin.tufts ? furMaterial(skin, wet) : material(skin, coat, wet, px)); mesh.name = 'dog'; mesh.castShadow = mesh.receiveShadow = true;
+  const mesh = new THREE.SkinnedMesh(geo, skin.tufts ? furMaterial(skin, wet, go) : material(skin, coat, wet, px)); mesh.name = 'dog'; mesh.castShadow = mesh.receiveShadow = true;
   mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, -0.1, 0.1), 1.3);
   rig.add(mesh); mesh.updateWorldMatrix(true, false); mesh.bind(new THREE.Skeleton(bones.map((b) => J[b.name]), inverses), new THREE.Matrix4());
   const range = (r) => geo.setDrawRange(r[0], r[1]);
@@ -195,7 +200,7 @@ export function wear(skin, { rig, group, joints, inv, legs, flop, gear, coat, S,
   // trunk, neck, tail and ears follow the steps; added to what dog.js has set this frame
   function follow(dt, swim, sit, lie, sniff) {
     const m = gait.spine, land = 1 - swim, up = land * (1 - Math.min(1, sit + lie)), calm = 1 - m.run * 0.65, still = land * (1 - m.go) * (1 - sniff);
-    clock += dt;
+    clock += dt; go.value += (land*(0.35*m.go + 0.65*m.run) - go.value)*(1 - Math.exp(-dt*4));
     pelvis.rotation.set(m.flex, m.yaw - m.turn * 0.7, m.roll); pelvis.updateMatrix();
     chest.scale.setScalar(1 + 0.012 * Math.sin(clock * 2.6) * land);
     if ((look.t -= dt) < 0) { look.t = 1.5 + Math.random() * 3; const on = Math.random() < 0.65; look.toY = on ? (Math.random() - 0.5) * 1.1 : 0; look.toX = on ? (Math.random() - 0.6) * 0.2 : 0; }
