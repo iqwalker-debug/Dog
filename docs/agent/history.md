@@ -214,3 +214,8 @@ What: `tools/sky_bake.c` was rewritten. It paints the sky in layers: blue, cirru
 Check: `tools/sky_bake.sh 900 900 out.jpg -28 20 42 -4` previews the hero tower in a minute; the full bake takes five.
 Lessons: detail everywhere reads as noise; keep most of a cloud calm and put the small lobes only where the sun hits. Paint in true degrees, because `skyUV` stretches the low sky. Check who owns a port before you trust a capture.
 proof: proofs/sky-panorama.md
+
+## Cheaper levels • 2026-12-28
+What: `matte()` in `src/textures.js` is Lambert plus the sheen of a rough standard material; `addDetail` reads one picture where a surface faces one way; `storedNoise()` in `src/levels/anime.js` reads noise from a small picture; the sky is drawn last; soft shadows stop after 8 reads when all agree; `tiled()` cuts wide ground so only the tiles in view are drawn. Trail and bluff skip N8AO's two see-through passes.
+Lessons: `textureGrad` cost more than the two reads it saved. Time the CPU of the GPU process and alternate builds. three.js draws a random number for every object it makes, so give its ids their own numbers before you compare pictures.
+proof: proofs/level-speed.md
