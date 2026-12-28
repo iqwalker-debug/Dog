@@ -492,7 +492,10 @@ export function runLevel(cfg) {
       }
       if (inBounds(bx, bz) && groundH(bx, bz) - groundH(bp.x, bp.z) < 0.25) { bp.x = bx; bp.z = bz; } else b.vel.multiplyScalar(-0.3);
       const v = Math.hypot(b.vel.x, b.vel.z);
-      if (v > 0.2) b.heading = Math.atan2(b.vel.x, b.vel.z);
+      if (v > 0.2) {
+        const to = Math.atan2(b.vel.x, b.vel.z), left = Math.atan2(Math.sin(to - b.heading), Math.cos(to - b.heading)); // the short way round
+        b.heading += SUMMER ? THREE.MathUtils.clamp(left * (1 - Math.exp(-dt * 8)), -4.5 * dt, 4.5 * dt) : left; // a dog setting off turns, it does not flip round in one frame
+      }
       b.dog.group.rotation.y = b.heading;
       stepDog(b.dog, dt, v);
       // buddy drops the ball at your feet

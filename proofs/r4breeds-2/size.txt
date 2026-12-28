@@ -1,0 +1,22 @@
+162338 public/bake/dog-aussie.webp
+256556 public/bake/dog-bernese-n.webp
+193892 public/bake/dog-bernese.webp
+233518 public/bake/dog-collie-n.webp
+135946 public/bake/dog-collie.webp
+211758 public/bake/dog-husky-n.webp
+134264 public/bake/dog-husky.webp
+1096508 public/models/dog-bernese.glb
+894184 public/models/dog-collie.glb
+933916 public/models/dog-husky.glb
+[   33s] locks 41 and 176 420 34 triangles 3688
+[  122s] locks repainted 41 of 654
+[  122s] crossing hairs folded 42
+[  144s] triangles {'body': 18120, 'bodyFar': 2599, 'collar': 616, 'collarFar': 160} 912 KB
+[   71s] locks 56 and 247 382 71 triangles 4520
+[  149s] locks repainted 71 of 737
+[  149s] crossing hairs folded 67
+[  190s] triangles {'body': 19175, 'bodyFar': 2599, 'collar': 616, 'collarFar': 160} 1070 KB
+[   36s] locks 34 and 172 444 50 triangles 3824
+[  148s] locks repainted 192 of 676
+[  148s] crossing hairs folded 207
+[  169s] triangles {'body': 18192, 'bodyFar': 2600} 873 KB

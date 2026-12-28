@@ -309,7 +309,7 @@ export function createDog(opts = {}) {
 
   let t = Math.random() * 10, gait = 0, splashT = 0, shakeT = 0, wet = 0, landTime = 0;
   let prevY = 0, prevVy = 0, mode = 'swim', mouthOpen = 0, idle = 0, blinkT = 2;
-  let poseMode = 'auto', pose = 'stand', sitB = 0, lieB = 0, sniffing = false, sniffB = 0, swimB = 0;
+  let poseMode = 'auto', pose = 'stand', sitB = 0, lieB = 0, sniffing = false, sniffB = 0, swimB = 0, wag = 0;
   const wagBase = tailRoot.rotation.x;
 
   const api = {
@@ -416,8 +416,9 @@ export function createDog(opts = {}) {
 
       // tail wag travels down the chain
       tailRoot.rotation.x = baked && T.root < 0 ? THREE.MathUtils.lerp(wagBase + tailLift, 0.42 - 0.75 * lieB, Math.min(1, sitB + lieB)) : wagBase + tailLift; // a long tail lies on the ground
-      tailRoot.rotation.y = Math.sin(t * wagSpeed) * wagAmp;
-      tailSegs.forEach((s, i) => { if (i) s.rotation.y = Math.sin(t * wagSpeed - i * 0.7) * wagAmp * 0.35; });
+      wag = SUMMER ? wag + dt * wagSpeed : t * wagSpeed; // summed, or the tail jumps whenever the speed changes
+      tailRoot.rotation.y = Math.sin(wag) * wagAmp;
+      tailSegs.forEach((s, i) => { if (i) s.rotation.y = Math.sin(wag - i * 0.7) * wagAmp * 0.35; });
 
       if (shakeT > 0) {
         const env = Math.sin(Math.min(shakeT / 1.1, 1) * Math.PI);
