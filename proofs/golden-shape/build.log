@@ -26,4 +26,4 @@ dist/assets/world-B5raTh1X.js        5,080.39 kB │ gzip: 3,330.77 kB
 - Using dynamic import() to code-split the application
 - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-✓ built in 3.89s
+✓ built in 4.29s

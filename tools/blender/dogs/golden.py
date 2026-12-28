@@ -1,16 +1,16 @@
 # Golden retriever. Breed standard, dog of 58 cm (0.89 units) at the withers: length to height 12:11, chest to the elbow (45 % of the height), skull as long
 # as the muzzle, head 23 cm, eyes 2.5 cm wide and 7 cm apart, ears set at eye level and just long enough to cover the eye, tail to the hock.
 SPEC = dict(coat='long', sn=.118, tail=(5, .10, -.50, .03), tr=(.040, .026), ear='flop', ear_size=(.128, .062, .0095, .04), ear_at=(.112, .046, -.040), ear_shape=(.96, 1, 1, .92, .74, .50, .24), ear_fold=(-.022, -.002, .003, .002), ear_edge=.009, ear_tuft=.011, lift=.008, wisps=60, gear='both', flat=True, tris=(8300, 2600),
-    head=1.36, nose_size=.94, corner=.075, eye=(.0620, .0300, .0600), eye_r=.0236, eye_yaw=.42, eye_open=(.66, .48, -.05), lids=(0, 0), tongue=(.030, .060, .42),
+    head=1.36, nose_size=.94, corner=.075, eye=(.0620, .0300, .0600), eye_r=.0264, eye_out=.16, eye_yaw=.42, eye_open=(.76, .48, -.20), lids=(0, 0), tongue=(.030, .060, .42),
     at=dict(bone=1.13, paw_r=1.42, keel=(-.215, .235), tuck=(-.128, -.125), chest=.150, loin=.146, hips=.160, wither=(.218, .225), back=(.200, .000), croup=(.196, -.232), rump=(.070, -.377), stern=(-.045, .478), neck=(0, .306, .538), neck_r=(.120, .100), tail=(0, .135, -.357),
-        shoulder=(.112, -.030, .408), elbow=(.100, -.190, .272), wrist=(.108, -.540, .298), paw=(.110, 0, .330), hip=(.080, .055, -.267), knee=(.122, -.175, -.174), hock=(.106, -.405, -.367), hpaw=(.106, 0, -.314)))
+        shoulder=(.112, -.030, .420), elbow=(.102, -.190, .252), wrist=(.108, -.540, .298), paw=(.110, 0, .330), hip=(.080, .055, -.267), knee=(.122, -.175, -.174), hock=(.106, -.405, -.367), hpaw=(.106, 0, -.314)))
 
 def head():               # a broad round skull, full cheeks, a clear stop and a short square muzzle with soft lips
     e = .072 + SN; return [
-        E('head', H(0, .040, -.036), (.128, .092, .112), .10, .03), E('head', H(.042, .046, -.004), (.076, .048, .074), .12, .04), E('head', H(0, .058, -.112), (.036, .030, .030), 0, .04),
-        E('head', H(.056, .060, .040), (.034, .013, .024), -.12, .05), E('head', H(.086, -.024, .000), (.052, .060, .070), .1, .045), E('head', H(0, -.030, -.050), (.100, .072, .084), 0, .05),
-        C('head', H(0, .000, .050), H(0, -.006, e - .040), .056, .048, .035), E('head', H(.028, -.030, .108), (.038, .040, .062), 0, .03), E('head', H(.021, -.026, e - .038), (.030, .034, .031), 0, .024),
-        C('head', H(.050, -.030, .080), H(.076, -.038, .028), .028, .032, .035)]
+        E('head', H(0, .040, -.036), (.128, .092, .112), .10, .03), E('head', H(.040, .044, -.014), (.076, .048, .062), .20, .05), E('head', H(0, .058, -.112), (.036, .030, .030), 0, .04),
+        E('head', H(.030, .062, .038), (.024, .012, .018), 0, .05), E('head', H(.086, -.024, .000), (.052, .060, .070), .1, .045), E('head', H(0, -.030, -.050), (.100, .072, .084), 0, .05),
+        C('head', H(0, -.004, .054), H(0, -.006, e - .040), .047, .047, .035), E('head', H(.028, -.030, .108), (.038, .040, .062), 0, .03), E('head', H(.021, -.026, e - .038), (.030, .034, .031), 0, .024),
+        C('head', H(.050, -.030, .080), H(.078, -.026, .030), .027, .032, .035)]
 
 def jaws():               # slim, and tucked behind the lips: the closed mouth is one line
     e = .072 + SN; return [C('jaw', H(.020, -.062, .030), H(.012, -.062, e - .056), .019, .014, .02), C('jaw', H(0, -.066, .008), H(0, -.066, e - .064), .026, .016, .02), E('jaw', H(.030, -.052, .006), (.022, .020, .036), .1, .03)]
@@ -45,9 +45,9 @@ def extra():              # what the long coat adds to the body: a ruff from che
 
 PALE = dict(golden='#c2985d #dcb87d #ecd09d #f5e0b9 #fcefd5', redGolden='#a5643a #c58650 #dca46c #ebbd89 #f7d6ab', creamGolden='#c6a473 #dfbe8e #eed7ac #f6e6c6 #fcf1da')
 PAINTS = {
-    'golden': dict(coat='#a5743c #c49153 #dbad70 #eac38a #f6d9ab', muzzle=.10, ears=(.93, .86, .78), eyes=(('#2e170c', '#5e3216', '#d08a3a'),) * 2, dark='#2a1610', lid='#cf9f60', gear='#b7e34a'),
-    'redGolden': dict(coat='#8a4c31 #aa6642 #c37f56 #d69a70 #eabb96', muzzle=.05, ears=(.93, .86, .78), eyes=(('#2e170c', '#5e3216', '#d08a3a'),) * 2, dark='#2a120c', lid='#b8744a', gear='#26272b'),
-    'creamGolden': dict(coat='#b98a52 #d3a967 #e6c38a #f1d7a8 #fae9c8', muzzle=.10, ears=(.93, .86, .78), eyes=(('#2e170c', '#5e3216', '#d08a3a'),) * 2, dark='#2e1c16', lid='#dcb478', gear='#d8364a'),
+    'golden': dict(coat='#a5743c #c49153 #dbad70 #eac38a #f6d9ab', muzzle=.10, ears=(.93, .86, .78), eyes=(('#22110a', '#43240f', '#9c6028'),) * 2, dark='#2a1610', lid='#cf9f60', gear='#b7e34a'),
+    'redGolden': dict(coat='#8a4c31 #aa6642 #c37f56 #d69a70 #eabb96', muzzle=.05, ears=(.93, .86, .78), eyes=(('#22110a', '#43240f', '#9c6028'),) * 2, dark='#2a120c', lid='#b8744a', gear='#26272b'),
+    'creamGolden': dict(coat='#b98a52 #d3a967 #e6c38a #f1d7a8 #fae9c8', muzzle=.10, ears=(.93, .86, .78), eyes=(('#22110a', '#43240f', '#9c6028'),) * 2, dark='#2e1c16', lid='#dcb478', gear='#d8364a'),
 }
 
 def marks(name, c):       # paler feathers, belly, cheeks and muzzle; the face is told by where it is, not by its bones, so no edge shows
