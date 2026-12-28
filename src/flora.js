@@ -31,7 +31,7 @@ function baked(name, Type, { head = '', vary = '', begin, shade = '', soft = '0.
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vHue; ${vary} ${NATURAL}`)
       .replace('#include <map_fragment>', `diffuseColor *= texture2D(map, vMapUv, ${soft}); // soft: out of focus at the lens, in the corners of the frame only
         vec2 fw = fwidth(vMapUv)*vec2(textureSize(map, 0)); diffuseColor.a *= 1. + 0.25*clamp(log2(max(max(fw.x, fw.y), 1.)), 0., 4.); // thin leaves stay full in the small mipmaps`)
-      .replace('#include <alphatest_fragment>', `diffuseColor.rgb = natural(diffuseColor.rgb, vHue);\n${shade}\n#include <alphatest_fragment>`);
+      .replace('#include <alphatest_fragment>', `#include <alphatest_fragment>\ndiffuseColor.rgb = natural(diffuseColor.rgb, vHue);\n${shade}`);
     if (normal) sh.fragmentShader = sh.fragmentShader
       .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;') // both faces lit alike: sun glows through a petal
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(0.20, 0.25, 0.34);');

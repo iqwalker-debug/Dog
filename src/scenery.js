@@ -67,11 +67,11 @@ export const SKY_GLSL = /* glsl */`
 
 export function makeSky(scene, { radius = 320, cover = 0.45, sun = [-0.4, 0.8, 0.3] } = {}) {
   if (SUMMER) {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(radius, 48, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyUniforms,
-      vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    const m = new THREE.Mesh(new THREE.SphereGeometry(radius, 48, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { ...skyUniforms, uBack: { value: 1 } },
+      vertexShader: 'varying vec3 vP; uniform float uBack; void main(){ vP = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); if (uBack > 0.) gl_Position.z = gl_Position.w*.99999; }',
       fragmentShader: `varying vec3 vP; ${SKY_GLSL} void main(){ vec3 c = texture2D(tSky, skyUV(normalize(vP))).rgb; gl_FragColor = vec4(sceneSky(c.b > 0. ? c : vec3(.02,.2,.7)), 1.); }` })); // plain blue until the picture has loaded
-    m.onBeforeRender = (r) => { skyUniforms.uSkyExp.value = r.toneMappingExposure; };
-    m.renderOrder = -20; scene.add(m); return m;
+    m.onBeforeRender = (r, _, cam) => { skyUniforms.uSkyExp.value = r.toneMappingExposure; m.material.uniforms.uBack.value = +(cam.projectionMatrix.elements[6] === 0); }; // the mirror's slanted clip plane needs the real depth
+    m.renderOrder = 20; /* after everything solid, behind it: only the sky you see is painted */ scene.add(m); return m;
   }
   const m = new THREE.Mesh(new THREE.SphereGeometry(radius, 48, 24), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,

@@ -1,7 +1,7 @@
 // Level 7 — Hill-country creek (painting 15): a leaning live oak frames the view, a tan path with daisies and
 // prickly pear on the left, a calm pool with stepping slabs, stacked limestone ledges right, blue hills behind.
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { runLevel, THREE, seeded, softTexture, makeRiverbedMaterial, addDetail, TEX } from '../world.js';
+import { runLevel, THREE, seeded, softTexture, makeRiverbedMaterial, addDetail, matte, TEX } from '../world.js';
 import { foliageMaterial, foliageDepth, leafTexture } from '../scenery.js';
 import { SUMMER } from '../cinema.js';
 import { mixedTreeline, nearTrees, plantMeadow } from '../flora.js';
@@ -98,7 +98,7 @@ runLevel({
       if (y < 0.05) return bedGold.clone().lerp(bedDeep, clamp(-y - 0.4, 0, 1) * 0.8).multiplyScalar(0.9 + n * 0.2);
       return green.clone().lerp(dry, n * 0.6).lerp(lime, 0.7 * smoothstep(-y, -0.45, -0.1)).lerp(Math.sin(x * 3.1 + z) + Math.sin(z * 2.7 - x * 1.3) + Math.sin(x * 1.1 - z * 5.3) > 0.7 ? shade : dirt, onPath(x, z));
     };
-    const bedMat = makeRiverbedMaterial(C('#ffffff')); if (SUMMER) summerBed(bedMat);
+    const bedMat = SUMMER ? summerBed(makeRiverbedMaterial(C('#ffffff'))) : makeRiverbedMaterial(C('#ffffff'));
     const bedMesh = terrain({ w: 100, d: 110, cz: -5, seg: SUMMER ? 1.5 : 2, height: base, material: bedMat, detail: TEX.forest, color: tone });
     // valley floor and hills beyond the playable ground (sunk under it so they never show through)
     terrain({ w: 330, d: 330, cz: -5, seg: 0.25, height: (x, z) => base(x, z) + hill(x, z) - (Math.abs(x) < 46 && Math.abs(z + 5) < 51 ? 5 : 0.05),
@@ -106,7 +106,7 @@ runLevel({
 
     for (const v of [0, 1]) {
       const list = slabs.filter((s) => s.v === v);
-      scatter(slabGeo(31 + v * 8), addDetail(new THREE.MeshStandardMaterial({ roughness: 1, vertexColors: true }), TEX.boulder, { scale: 0.35, strength: 0.9 }), list.length, (i) => {
+      scatter(slabGeo(31 + v * 8), addDetail(matte({ vertexColors: true }), TEX.boulder, { scale: 0.35, strength: 0.9 }), list.length, (i) => {
         const s = list[i];
         return { p: V(s.x, s.top, s.z), s: V(s.w, clamp(s.top - base(s.x, s.z) + 0.25, 0.45, 1.3), s.d), rot: new THREE.Euler(0, s.rot, 0), c: pick(['#f6eedd', '#e6dcc8', '#fbf5e8', '#ecdfc8']) };
       }, { cast: true });
@@ -118,7 +118,7 @@ runLevel({
     const twigs = [[o(5, 5.7, -0.8), o(6.6, 5.2, -1.4), o(8, 4.2, -2)], [o(8.5, 6.1, -1.3), o(10, 5.2, -0.8), o(11, 4.2, -0.6)], [o(12, 5.7, -1.8), o(13, 6.6, -2.4), o(14.6, 7, -3)], [o(2.2, 4.2, -0.3), o(3.4, 6.4, -1.6), o(5.6, 8, -3)]];
     const up = [o(0, -0.4, 0), o(-0.4, 3, -0.3), o(0.2, 6, -0.8), o(2.5, 9, -1.4)];
     const bark = new THREE.Mesh(mergeGeometries([limb(main, 0.75, 0.07, 48), limb(up, 0.75, 0.15), ...twigs.map((t) => limb(t, 0.15, 0.03, 12))]),
-      addDetail(new THREE.MeshStandardMaterial({ color: '#f0cda4', emissive: '#3a2a1c', roughness: 1, vertexColors: true }), TEX.boulder, { scale: 0.9, strength: 1 }));
+      addDetail(matte({ color: '#f0cda4', emissive: '#3a2a1c', vertexColors: true }), TEX.boulder, { scale: 0.9, strength: 1 }));
     bark.castShadow = bark.receiveShadow = true; scene.add(bark);
     const sprays = [], leafy = (pts, k0, n, spread, size) => { const c = new THREE.CatmullRomCurve3(pts); for (let i = 0; i < n; i++) sprays.push({ p: c.getPoint(k0 + (1 - k0) * (i + R()) / n).add(V((R() - 0.5) * spread, (R() - 0.42) * spread, (R() - 0.5) * spread * 1.4)), s: size * (0.7 + R() * 0.7) }); };
     leafy(main.map((p, i) => V(p.x, p.y + (i < 6 ? 0.8 : 0), p.z)), 0.4, 430, 1.6, 0.52); twigs.forEach((t) => leafy(t, 0.35, 95, 1.3, 0.5)); leafy(up, 0.5, 380, 4.6, 1.1);
@@ -173,11 +173,11 @@ runLevel({
     const pears = [V(-4.9, 0, 27.4), V(-6.6, 0, 25.6)]; for (let i = 0; i < (SUMMER ? 8 : 24); i++) pears.push(bank(7, 15, 0.7));
     for (const b of pears) if (onPath(b.x, b.z) < 0.1) for (let k = 0; k < 4; k++) { const x = b.x + (R() - 0.5) * 0.7, z = b.z + (R() - 0.5) * 0.5; pad(V(x, base(x, z) - 0.08, z), R() * 6, (R() - 0.5) * 0.9, 0.17 + R() * 0.07, 2); }
     const spines = softTexture((g, s) => { g.fillStyle = '#e9efdf'; g.fillRect(0, 0, s, s); for (let j = 1; j < 10; j++) for (let i = 0; i < 12; i++) { const x = (i + (j % 2) / 2) * s / 12, y = j * s / 10; g.fillStyle = '#6d7f55'; g.fillRect(x, y, 5, 5); g.fillStyle = '#fffbe6'; g.fillRect(x + 1, y - 2, 3, 3); } });
-    scatter(new THREE.SphereGeometry(1, ...(SUMMER ? [8, 6] : [10, 7])).translate(0, 0.93, 0), new THREE.MeshStandardMaterial({ map: spines, emissive: '#24381c', roughness: 0.9 }), pads.length,
+    scatter(new THREE.SphereGeometry(1, ...(SUMMER ? [8, 6] : [10, 7])).translate(0, 0.93, 0), matte({ map: spines, emissive: '#24381c', roughness: 0.9 }), pads.length,
       (i) => ({ p: pads[i].p, s: V(pads[i].s * 0.82, pads[i].s, pads[i].s * 0.2), rot: pads[i].e, c: pick(['#a6cc84', '#b8d68c', '#90be86']) }), { cast: true });
 
     // pebbles shed along the path edges
-    scatter(new THREE.DodecahedronGeometry(1), new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), 260, () => {
+    scatter(new THREE.DodecahedronGeometry(1), matte({ flatShading: true }), 260, () => {
       const z = -46 + R() * 86, x = pathX(z) + (R() < 0.5 ? -1 : 1) * (0.8 + R() * 0.6), s = 0.04 + R() ** 3 * 0.12;
       return { p: V(x, base(x, z), z), s: V(s * 1.3, s * 0.7, s), c: pick(['#ead9b8', '#d8c3a0', '#c9b596']) };
     }, { cast: true });

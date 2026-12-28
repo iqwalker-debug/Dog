@@ -7,13 +7,13 @@ import { createDog } from './dog.js';
 import { gaitFrameMs, OLD_GAIT } from './gait.js';
 import { BREED_ORDER } from './breeds.js';
 import { placeTree, updateTrees } from './trees.js';
-import { addDetail, TEX, WET } from './textures.js';
+import { addDetail, matte, TEX, WET } from './textures.js';
 import { CINEMA, LENS, SUMMER, SUN } from './cinema.js';
 import { makeAir } from './air.js';
 import { mirrorWater } from './mirror.js';
 import { makeSky, makeLeafPool, makeGrass, updateBrush } from './scenery.js';
 import { createSound, createSpecks } from './feel.js';
-export { addDetail, TEX, placeTree };
+export { addDetail, matte, TEX, placeTree };
 
 export const LEVEL_ORDER = ['swimhole', 'trail', 'bluff', 'creek', 'river', 'station', 'swimstation'];
 export const nextLevel = (cur) => LEVEL_ORDER[(LEVEL_ORDER.indexOf(cur) + 1) % LEVEL_ORDER.length];
@@ -55,7 +55,7 @@ export function terrain(scene, { w, d, cx = 0, cz = 0, seg = 1.6, height, color,
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.computeVertexNormals();
-  const mat = material || new THREE.MeshStandardMaterial({ roughness: 1 });
+  const mat = material || matte();
   mat.vertexColors = true;
   if (detail) addDetail(mat, detail, { scale: 0.3, strength: 0.75 });
   const m = new THREE.Mesh(g, mat); m.receiveShadow = true; scene.add(m); return m;
@@ -409,6 +409,7 @@ export function runLevel(cfg) {
   // ---- loop ----
   R.setup(scene, camera);
   if (SUMMER && R.painterly.ao) R.painterly.ao.configuration.color.set('#1c2560'); // blue-violet creases, not umber
+  if (SUMMER && !st && !water && R.painterly.ao) R.painterly.ao.configuration.transparencyAware = false; // only motes and drops are see-through here: no two extra full-screen passes to keep creases off them
   const clock = new THREE.Clock();
   let heading = cfg.start.heading, speed = 0, t = 0, rippleT = 0;
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), tmp = new THREE.Vector3(), mouth = new THREE.Vector3();
