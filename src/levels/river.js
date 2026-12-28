@@ -46,7 +46,15 @@ function deckH(x, z) {
   return Math.max(0.5 - out * 1.3 + (out ? 0 : give(DOCK, x - DOCK.x, 0)), q < 1 ? give(BOAT, u, v) + 0.16 + 0.2 * THREE.MathUtils.smoothstep(q, 0.55, 0.9) : 0.36 - (q - 1) * 0.75);
 }
 
-function groundH(x, z) { const h = bedH(x, z); return DOCK.on && Math.abs(z - DOCK.z) < 4 && Math.abs(x - DOCK.x - 3) < 5 ? Math.max(h, deckH(x, z)) : h; }
+const porch = (x, z) => { const u = x - HOUSE.x, v = Math.abs(z - HOUSE.z); const up = Math.min(1.46, 1.30 + (u + 3.45) * 0.875); return u < -4.9 ? up - Math.max(0, v - 1.15) : u < -3.25 ? (v < 1.15 ? up : -9) : u < 0.5 && v < 4.3 ? 1.46 : -9; }; // the boathouse steps and deck; under water the foot slopes off to the sides, so a dog can swim onto it
+const onPorch = (u, v) => u < -0.6 && (u > -2.7 ? v < 2.9 : v < 0.95); // up the middle of the steps, then the deck clear of rails, barrels and doors
+function way(p, to) { // a friend finds the steps: to their foot, up the middle, and the same way back
+  const { x, z } = HOUSE, up = to.x > x - 4.5 && Math.abs(to.z - z) < 5.2, u = p.x - x, side = Math.abs(p.z - z) > 0.8, mid = z - (side ? Math.sign(p.z - z) * 0.5 : 0); // a little past the middle: friends stop 0.6 m short
+  if (up && u > -3) to.set(Math.min(to.x, x - 1.2), to.y, THREE.MathUtils.clamp(to.z, z - 2.6, z + 2.6)); // on the deck: anywhere clear
+  else if (up) to.set(x - (side ? 5.6 : 2), to.y, mid);
+  else if (u > -4.5 && Math.abs(p.z - z) < 4.3) to.set(x - (side && u > -2.9 ? 2.2 : 5.9), to.y, mid);
+}
+function groundH(x, z) { const h = SUMMER ? Math.max(bedH(x, z), porch(x, z)) : bedH(x, z); return DOCK.on && Math.abs(z - DOCK.z) < 4 && Math.abs(x - DOCK.x - 3) < 5 ? Math.max(h, deckH(x, z)) : h; }
 function bedH(x, z) {
   const l = bankL(z), r = bankR(z);
   // golden shelf along the beach (wide where you start), then a quick drop to the channel
@@ -100,10 +108,11 @@ runLevel({
   groundH, bedH: SUMMER ? bedH : null, waterY: 0, waterOpts: { w: 400, d: 400, color: '#2f8f78', deep: '#0b5064', clear: 0.16, maxDepth: 1.7, trees: '#4f8a2e', ...(SUMMER && { reef: reefMap(bankL, bankR, HULL) }) }, lift: SUMMER ? 0.25 : 0,
   petals: SUMMER ? (x, z) => inland(x, z) > 0.4 && Math.abs(inland(x, z) - pathAt(z)) > 0.8 : null, // off the sandy path
   bounds: { x0: -26, x1: 25, z0: -70, z1: 40 },
-  blocked: (x, z) => SUMMER && (inland(x, z) > 7 || (x > HOUSE.x - 5.6 && Math.abs(z - HOUSE.z) < 5.2)), // stop before the trunks and the landing
+  blocked: (x, z) => SUMMER && (inland(x, z) > 7 || (x > HOUSE.x - 4.5 && Math.abs(z - HOUSE.z) < 5.2 && !onPorch(x - HOUSE.x, Math.abs(z - HOUSE.z)))), // stop before the trunks and the boathouse
   start: { x: -9 - upright() * 1.4, z: 24, heading: Math.PI * (0.92 + 0.1 * upright()) }, // a narrow screen turns to the flower bank
+  way: SUMMER ? way : null,
   player: 'lab', buddies: ['whiteDoodle', 'doodle'],
-  treatSpot: (r) => { const z = -60 + r() * 90; return { x: bankL(z) - 3 + r() * 22, z }; },
+  treatSpot: (r) => { const z = -60 + r() * 90, x = bankL(z) - 3 + r() * 22; return SUMMER && !HOUSE.treat ? (HOUSE.treat = { x: HOUSE.x - 1.7, z: HOUSE.z + 1.4 }) : { x, z }; }, // the first one waits on the boathouse deck
   build({ scene, terrain, scatter, forest, grass: grassTufts, rnd: R }) {
     const V = (x, y, z) => new THREE.Vector3(x, y, z), C = (...c) => new THREE.Color(c[(R() * c.length) | 0]), at = (x, z, dy = 0) => V(x, groundH(x, z) + dy, z);
     const [gold, ochre, teal] = ['#c99a3a', '#8f7434', '#3f7f66'].map((c) => new THREE.Color(c)), beach = new THREE.Color('#fff0cf'), grass = new THREE.Color('#9fb54a');
@@ -121,7 +130,7 @@ runLevel({
         diffuseColor.rgb *= mix(vec3(1.), mix(vec3(0.80,0.86,0.88), mix(vec3(0.62,0.70,0.72), vec3(1.30,1.18,0.95), ch*0.45 + nn(vWPos.xz*0.9)*0.35 + nn(vWPos.xz*7.)*0.35), smoothstep(0.0, 0.35, c2 - c1)), smoothstep(0.05, -0.1, vWPos.y));`);
     };
     const land = terrain({
-      w: 130, d: 190, cx: 5, cz: -25, seg: 1.6, height: groundH, material: bedMat, detail: TEX.pebbles,
+      w: 130, d: 190, cx: 5, cz: -25, seg: 1.6, height: bedH, material: bedMat, detail: TEX.pebbles,
       color: (x, z, y) => {
         const n = Math.sin(x * 3.1) * Math.cos(z * 2.6) * 0.5 + 0.5;
         if (y < 0) return gold.clone().lerp(ochre, n * 0.6).lerp(teal, THREE.MathUtils.clamp(-y - 0.5, 0, 1) * 0.7);
@@ -163,7 +172,8 @@ runLevel({
     }
     for (let i = 0; i < 9; i++) { const z = 30 - i * 13 + R() * 6; if (SUMMER && Math.abs(z - HOUSE.z) < 6.5) R(), R(); else if (SUMMER) tall.push({ p: V(bankR(z) + 3.5, 1.4, z), h: 10 + R() * 4, turn: (R() - 0.5) * 1.6 }); else forest.tree(V(bankR(z) + 3.5, 1.5, z), 8 + R() * 4); }
     if (SUMMER) { nearTrees(scene, tall); [[56, 38, 12, 2, 5], [38, 14, 9, 3, 6.5], [14, -6, 9, 1.8, 3.4], [-19, -30, 6, 3, 6], [-30, -70, 14, 2, 4.5], [-70, -106, 10, 3, 6]].forEach(([a, b, n, lo, hi]) => line(V(bankR(a) + 2.6, 1.5, a), V(bankR(b) + 2.6, 1.5, b), { n, h: [lo, hi], depth: 2.4, bush: true })); line(V(-29, 2, 62), V(-31, 2, -105), { n: 54, h: [3, 6], depth: 4, bush: true });
-      line(V(-40, -0.5, 58), V(45, -0.5, 57), { n: 24, h: [4, 7], depth: 2, bush: true }); }
+      line(V(-40, -0.5, 58), V(45, -0.5, 57), { n: 24, h: [4, 7], depth: 2, bush: true });
+      mixedTreeline(scene, V(-38, -0.2, 55.5), V(45, -0.2, 54.5), { n: 60, h: [3.5, 5.5], depth: 0.5, bush: true, r: seeded(31) }); } // closes the pale strip under the wood behind the start
     // the river bends away behind trees at both ends; the skyline just clears them
     line(V(-40, 0, 64), V(45, 0, 62), { n: 44, h: [8, 13], depth: 8, cols: greens });
     if (!SUMMER) line(V(-40, 0, -106), V(45, 0, -120), { n: 56, h: [8, 14], depth: 10, cols: ['#8fae4c', '#a9ba50', '#6d9a4a', '#5c8c4c'] }); // summer: open water, headlands and a bridge (horizon in props.js)

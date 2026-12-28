@@ -119,10 +119,12 @@ function shafts(scene, from) {
   from.forEach(([x, y, z, w], i) => { for (const [a, b] of [[-w, 0], [w, 0], [-w, 1], [w, 1]]) { pos.push(x, y, z); uv.push(a, b + i * 2); } const n = i * 4; idx.push(n, n + 1, n + 2, n + 2, n + 1, n + 3); });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uTime: { value: 0 } },
-    vertexShader: `varying vec2 vQ; varying float vI, vFar; const vec3 D = vec3(-0.203,-0.545,0.814); void main(){ vI = floor(uv.y*0.5); vQ = vec2(sign(uv.x), uv.y - vI*2.);
-      vec3 p = position + D*vQ.y*(position.y + 0.3)/0.545, c = cameraPosition - p; p += normalize(cross(D, c))*uv.x*(1. + 0.5*vQ.y); vFar = distance(p, cameraPosition); gl_Position = projectionMatrix*viewMatrix*vec4(p, 1.); }`,
-    fragmentShader: `varying vec2 vQ; varying float vI, vFar; uniform float uTime; void main(){ float x = vQ.x, e = 1. - x*x, rays = 0.55 + 0.45*sin(x*7. + vI*2.3 + 0.25*uTime)*sin(x*3.1 - vI + 0.17*uTime);
-      gl_FragColor = vec4(vec3(1.,0.90,0.62)*0.32*e*(0.35 + 0.65*e)*rays*smoothstep(0., 0.25, vQ.y)*smoothstep(1., 0.45, vQ.y)*smoothstep(2., 6., vFar)*smoothstep(70., 30., vFar), 1.); }` }));
+    vertexShader: `varying vec2 vQ; varying float vI, vFar, vNear; const vec3 D = vec3(-0.203,-0.545,0.814); void main(){ vI = floor(uv.y*0.5); vQ = vec2(sign(uv.x), uv.y - vI*2.);
+      vec3 p = position + D*vQ.y*(position.y + 0.3)/0.545, c = cameraPosition - p; p += normalize(cross(D, c))*uv.x*(1. + 0.5*vQ.y); vFar = distance(p, cameraPosition);
+      vec3 o = cameraPosition - position; vNear = smoothstep(1., 3.8, length(o - D*clamp(dot(o, D), 0., (position.y + 0.3)/0.545))); // a whole beam fades as the camera walks up to it; it used to fill the page and go out in 3 frames
+      gl_Position = projectionMatrix*viewMatrix*vec4(p, 1.); }`,
+    fragmentShader: `varying vec2 vQ; varying float vI, vFar, vNear; uniform float uTime; void main(){ float x = vQ.x, e = 1. - x*x, rays = 0.55 + 0.45*sin(x*7. + vI*2.3 + 0.25*uTime)*sin(x*3.1 - vI + 0.17*uTime);
+      gl_FragColor = vec4(vec3(1.,0.90,0.62)*0.32*e*(0.35 + 0.65*e)*rays*smoothstep(0., 0.25, vQ.y)*smoothstep(1., 0.45, vQ.y)*smoothstep(2., 6., vFar)*vNear*smoothstep(70., 30., vFar), 1.); }` }));
   m.frustumCulled = false; m.renderOrder = 5; m.layers.set(1); scene.add(m); return m; // layer 1: not in the mirror
 }
 const WOODS = ['#ffffff', '#b4c4a0', '#8ea58c', '#a4b890', '#ffe08a', '#c2d2b0']; // dark and light trees side by side, a gold one now and then
@@ -215,7 +217,7 @@ runLevel({
     if (SUMMER) for (const s of [-1, 1]) for (const z of [-52, -20, 12]) mixedTreeline(scene, V(cx(z) + s * 20, base(cx(z) + s * 20, z), z), V(cx(z + 32) + s * 20, base(cx(z + 32) + s * 20, z + 32), z + 32), { n: 16, h: [1.8, 3.8], depth: 6, cols: WOODS, bush: true, r: R });
     if (SUMMER) for (const s of [-1, 1]) for (const [a, b] of [[-54, -4], [-4, 46]]) mixedTreeline(scene, V(cx(a) + s * 25, base(cx(a) + s * 25, a) - 0.3, a), V(cx(b) + s * 25, base(cx(b) + s * 25, b) - 0.3, b), { n: 34, h: [4, 6.5], depth: 3, bush: true, r: R }); // a tall hedge behind the trunks: no sea between them
     if (!SUMMER) for (const z of [48, -60]) forest.treeline(V(cx(z) - 13, 0, z), V(cx(z) + 13, 0, z), { n: 12, h: [5, 8], depth: 5, cols: z > 0 ? ['#a9b844', '#7f9c40'] : ['#8fae58', '#6f9a68'] });
-    if (SUMMER) vista(scene, { coast: true, turn: 0.45, lift: 6, glint: 0.4 });
+    if (SUMMER) vista(scene, { coast: true, turn: 0.45, lift: 6, glint: 0.4, bow: [0.085 * Math.min(1, innerWidth / innerHeight / 1.78), 0] });
     // wooded hills all round: sunny green near, blue with distance
     const near = C('#8fae52'), mid = C('#4a8088'), blue = C('#2f62a0');
     if (!SUMMER) for (let r = 62; r < 152; r += 8) for (let a = R() * 0.1; a < 6.28; a += (5.5 + R() * 3) / r) {
