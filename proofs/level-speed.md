@@ -8,7 +8,7 @@ Checked by: Claude (level speed agent), https://claude.ai/code/session_01RTjLHdc
 | # | Claim | Status | Evidence | Notes |
 |---|-------|--------|----------|-------|
 | 1 | `npm run build` passes | PASS | proofs/level-speed/build.log | |
-| 2 | Software GPU cost per frame is 13 to 24% lower on the four levels than the code before (21c09f0) | PASS | proofs/level-speed/timing.txt | CPU time of the GPU process; first lines alternate frames in one browser, "old" = 21c09f0 |
+| 2 | Software GPU cost per frame is 12 to 24% lower (medians) on the four levels than the code before (21c09f0) | PASS | proofs/level-speed/timing.txt | CPU time of the GPU process; first lines alternate frames in one browser, "old" = 21c09f0 |
 | 3 | The four levels keep their picture | PASS | proofs/level-speed/trail.jpg, bluff.jpg, creek.jpg, swimhole.jpg | before, after, difference times 3; bluff stone mottling and the light net under water have the same look but not the same pattern |
 | 4 | River, golden and paint pictures are unchanged | PASS | proofs/level-speed/pixel-difference.txt | mean difference 0.0 of 255 |
 | 5 | No page errors or shader warnings | PASS | proofs/level-speed/page-errors.txt | empty brackets = none |
