@@ -1,0 +1,15 @@
+# GPU-process CPU ms per frame, software rendering, builds measured in turn. 4978 = 373d164, 4977 = 850c8fe (last round), 4965 = this round
+# 40cebbf, 16 rounds, standing at the start; the last two lines: river, dog swimming, 10 rounds
+river http://localhost:4978 median 1100 min 918 | 990 980 1156 1116 940 1054 1222 1106 1220 1100 1112 1026 1172 978 918 1050
+river http://localhost:4977 median 1046 min 814 | 1028 1046 1268 1144 814 1156 1010 1310 1116 1222 998 1078 1034 910 984 1012
+river http://localhost:4965 median 1028 min 920 | 1038 1202 1036 1066 972 1056 1010 1194 1014 1028 1000 1020 920 986 1056 940
+creek http://localhost:4978 median 1134 min 890 | 890 1126 1006 1134 1064 1348 1120 1160 1110 1332 1098 1292 1152 1090 1250 1194
+creek http://localhost:4977 median 1080 min 876 | 1016 1042 1232 1078 876 958 1162 998 1162 1026 1088 1086 920 1122 1112 1080
+creek http://localhost:4965 median 1108 min 960 | 1060 980 1120 1132 1208 1104 960 1198 1186 1108 1092 1066 1174 1098 1120 1068
+river http://localhost:4978 median 804 min 734 | 764 768 868 780 734 772 804 826 1038 818
+river http://localhost:4965 median 782 min 722 | 780 770 722 796 760 800 776 842 792 782
+# f65b30c (lens bloom blending changed), 8 rounds
+river http://localhost:4978 median 1160 min 1034 | 1034 1250 1108 1094 1168 1160 1092 1264
+river http://localhost:4965 median 1068 min 898 | 922 1068 1004 1072 1120 942 1078 898
+creek http://localhost:4978 median 1204 min 1114 | 1230 1170 1186 1204 1242 1156 1300 1114
+creek http://localhost:4965 median 1164 min 908 | 1116 1156 1178 1164 1246 1302 908 1094
