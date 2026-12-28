@@ -14,6 +14,7 @@ import { mirrorWater } from './mirror.js';
 import { makeSky, makeLeafPool, makeGrass, updateBrush } from './scenery.js';
 import { createSound, createSpecks } from './feel.js';
 import { createMarks } from './marks.js';
+import { inSight } from './flora.js';
 export { addDetail, matte, TEX, placeTree };
 
 export const LEVEL_ORDER = ['swimhole', 'trail', 'bluff', 'creek', 'river', 'station', 'swimstation'];
@@ -97,7 +98,7 @@ export function makeForest(scene, rnd, max = 5000) {
  * gold shallows -> jade -> deep teal and fades out at the shore, as in the paintings.
  * area {x0,x1,z0,z1} = where the bed is sampled; outside it the edge value repeats.
  */
-export function makeWater(scene, { w, d, cx = 0, cz = 0, y = 0, color = '#138a80', clear = 0.38, opacity = 0.5, ground = null, area = null, deep = '#0b4f58', maxDepth = 2.2, trees = '#5f8a34', toSun = SUN.offset, mirror = false }) {
+export function makeWater(scene, { w, d, cx = 0, cz = 0, y = 0, color = '#138a80', clear = 0.38, opacity = 0.5, ground = null, area = null, deep = '#0b4f58', maxDepth = 2.2, trees = '#5f8a34', toSun = SUN.offset, mirror = false, reef = null }) {
   const N = 256, A = area || { x0: cx - w / 2, x1: cx + w / 2, z0: cz - d / 2, z1: cz + d / 2 };
   const data = new Uint8Array(N * N * 4).fill(128);
   if (ground) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
@@ -112,7 +113,7 @@ export function makeWater(scene, { w, d, cx = 0, cz = 0, y = 0, color = '#138a80
     if (dt > 0) { v.set(p.x - q.x, p.z - q.z).divideScalar(dt); if (v.length() > 12) v.set(0, 0); uniforms.uWake.value[i].lerp(v, 1 - Math.exp(-dt * 5)); }
     q.copy(p);
   });
-  if (mirror) return mirrorWater(scene, { w, d, cx, cz, y, ground, uniforms, follow });
+  if (mirror) return mirrorWater(scene, { w, d, cx, cz, y, ground, uniforms, follow, reef });
   const mat = new THREE.MeshStandardMaterial({ color, transparent: true, opacity, roughness: 0.12, depthWrite: false });
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
@@ -199,6 +200,7 @@ function makeBone() { // one shared mesh: a shaft and four knobs
  * Run a level. cfg:
  *  name, helpExtra, fog [color, near, far], groundH(x,z), waterY (null = no water),
  *  bounds {x0,x1,z0,z1}, start {x,z,heading}, player breed, buddies [breed...],
+ *  lift (metres the upright-phone camera stands higher, to look down on the water),
  *  feel (true = sounds, specks, hit pause and run zoom from feel.js),
  *  marks, poops (optional: pee checkpoints and power-ups, see marks.js),
  *  petals(x, z) (true where a running paw kicks up petals instead of dust; needs feel),
@@ -215,7 +217,7 @@ export function runLevel(cfg) {
   addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
   const rnd = seeded(cfg.seed || 11);
   const groundH = cfg.groundH, waterY = cfg.waterY ?? null;
-  WET.value = waterY ?? -1e4; R.painterly.uniforms.mistY && (R.painterly.uniforms.mistY.value = waterY ?? 0);
+  WET.value = waterY ?? -1e4; R.painterly.uniforms.mistY && (R.painterly.uniforms.mistY.value = waterY ?? 0); R.painterly.uniforms.pool && (R.painterly.uniforms.pool.value = (waterY ?? -1e4) - 0.02);
 
   // light
   scene.add(SUMMER ? new THREE.HemisphereLight('#a6c3ff', '#a8b090', 2.2) : new THREE.HemisphereLight('#cfe8ff', cfg.groundTint || '#7a7a45', 0.95));
@@ -310,6 +312,7 @@ export function runLevel(cfg) {
 
   const ctx = { scene, rnd, groundH, waterY, THREE, scatter: (...a) => scatter(scene, ...a), grass: (...a) => makeGrass(scene, ...a), terrain: (o) => terrain(scene, o), forest: makeForest(scene, rnd), makeRiverbedMaterial };
   const water = waterY !== null && cfg.water !== false ? makeWater(scene, { y: waterY, toSun, mirror: SUMMER && !st, ground: st ? null : cfg.bedH || groundH, area: { x0: cfg.bounds.x0 - 20, x1: cfg.bounds.x1 + 20, z0: cfg.bounds.z0 - 30, z1: cfg.bounds.z1 + 20 }, ...(cfg.waterOpts || { w: 400, d: 400 }) }) : null;
+  inSight.push(...(cfg.marks || []).map(({ x, z }) => ({ x, z, r: 3.2 })), ...(cfg.poops || []).map(({ x, z }) => ({ x, z, r: 1.8 })));
   const animated = cfg.build(ctx) || [];
 
   const air = SUMMER && !st ? makeAir(scene) : null;
@@ -411,9 +414,9 @@ export function runLevel(cfg) {
   // ---- loop ----
   R.setup(scene, camera);
   if (SUMMER && R.painterly.ao) R.painterly.ao.configuration.color.set('#1c2560'); // blue-violet creases, not umber
-  if (SUMMER && !st && !water && R.painterly.ao) R.painterly.ao.configuration.transparencyAware = false; // only motes and drops are see-through here: no two extra full-screen passes to keep creases off them
+  if (SUMMER && !st && R.painterly.ao) R.painterly.ao.configuration.transparencyAware = false; // no second drawing of the water, motes and drops to keep creases off them
   const clock = new THREE.Clock();
-  let heading = cfg.start.heading, speed = 0, t = 0, rippleT = 0, settled = false; // settled: the camera has its place behind the dog
+  let odd = false, heading = cfg.start.heading, speed = 0, t = 0, rippleT = 0, settled = false; // settled: the camera has its place behind the dog
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), tmp = new THREE.Vector3(), mouth = new THREE.Vector3();
   const sunX = new THREE.Vector3(toSun[2], 0, -toSun[0]).normalize(), sunY = new THREE.Vector3(...toSun).normalize().cross(sunX); // the shadow map's own axes
   const inBounds = (x, z) => x > cfg.bounds.x0 && x < cfg.bounds.x1 && z > cfg.bounds.z0 && z < cfg.bounds.z1 && (!cfg.blocked || !cfg.blocked(x, z));
@@ -495,6 +498,7 @@ export function runLevel(cfg) {
           if (inLane(target, 1.9)) { const side = ((bp.x - p.x) * cs - (bp.z - p.z) * sn < 0 ? -1 : 1) * 2.2; target.set(p.x + cs * side + sn * 1.5, p.y, p.z - sn * side + cs * 1.5); }
         }
       }
+      if (cfg.way) cfg.way(bp, target);
       b.sniff = Math.max(0, b.sniff - dt); b.dog.sniff(b.sniff > 0 && ballState !== 'down');
       const want = target.sub(bp).setY(0), dist = want.length();
       const chasing = ballState === 'down' || carrier === b.dog;
@@ -549,7 +553,7 @@ export function runLevel(cfg) {
       // chase camera, low like the paintings
       const base = Math.max(p.y, waterY ?? -1e9);
       const up = upright(), back = 4.6 + up * 1.4;
-      camPos.set(p.x - Math.sin(heading) * back, base + 1.5 + up * 0.7, p.z - Math.cos(heading) * back);
+      camPos.set(p.x - Math.sin(heading) * back, base + 1.5 + up * (0.7 + (cfg.lift || 0)), p.z - Math.cos(heading) * back);
       if (groundH(camPos.x, camPos.z) + 0.6 > camPos.y) camPos.y = groundH(camPos.x, camPos.z) + 0.6;
       camLook.set(p.x + Math.sin(heading) * 8, base + (SUMMER ? 0.95 : 0.3), p.z + Math.cos(heading) * 8); // summer looks up a little, into the clouds
       camera.position.lerp(camPos, settled ? 1 - Math.exp(-dt * 4) : 1); // start behind the dog, not gliding in from the origin
@@ -567,6 +571,7 @@ export function runLevel(cfg) {
     }
     for (const d of [dog, ...buddies.map((b) => b.dog)]) { const dist = d.group.position.distanceTo(camera.position); d.setFurDetail(dist < 10 ? 24 : dist < 25 ? 12 : 6); }
     water?.render?.(R.renderer, camera, dt);
+    if (SUMMER && !water && !st) { R.renderer.shadowMap.autoUpdate = false; R.renderer.shadowMap.needsUpdate = (odd = !odd); } // shadows every second frame, as on the water levels
     R.render(dt);
 
     toastT -= dt;

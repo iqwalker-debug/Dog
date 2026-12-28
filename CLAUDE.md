@@ -20,10 +20,12 @@ watercolor after the paintings in `reference/` stay behind flags. Picture qualit
 - `src/dog.js` - a dog: body, face, poses, swim/shake; built from `sculpt.js` (SDF shapes ->
   MarchingCubes), `fur.js` (shell fur), `gait.js` (planted paws, 2-bone IK), `breeds.js` (11 breeds)
 - `src/dogmesh.js` - summer look: lab and doodles as one skinned mesh from `tools/blender/dogs.py`
+- `src/people.js` - summer look: the adults on the trail (`makeAdult`), from `tools/blender/people.py`
 - `src/world.js` - shared engine for dog-controlled levels: sky, water, terrain, forest, player,
   buddy AI, treats, fetch
 - `src/marks.js` - pee checkpoints, poop and stamina for `runLevel` levels; the rules are the `RULES` numbers at its top
 - `src/feel.js` - code-made sounds, splash/dust specks; a level opts in with `feel: true` (river)
+- `src/levels/pool.js` - the summer swimming hole (scenery, reef water, toys); `swimhole.js` runs it and holds the older looks
 - `src/levels/*.js` - one file per level; `station.js` + `swimstation.js` are painted stations
   (the painting is the scene, only the dogs are 3D: the route to reference quality on weak GPUs)
 - `src/trees.js` (EZ-Tree oaks), `src/textures.js` (Poly Haven CC0 detail), `public/stations/`
@@ -64,7 +66,8 @@ Never call work done without a proof report. Proxies like "it compiles" or a sel
 - `?level=swimhole|trail|bluff|creek|river|station|swimstation`; L cycles levels, T/1 swap
 - K, the on-screen button or `?res=4k`: a 3840x2160 canvas (remembered; the drawn size still follows the frame rate)
 - `?look=golden`, `?look=paint` older looks; `?scale=0.5` render scale; `?capture` screenshots; `?ao=0`; `?hour=12..17.5` (stations);
-  `?gait=old`; F3 FPS, render scale and gait cost
+  `?gait=old`; F3 FPS, render scale and gait cost;
+  the Speed button times the whole picture and each part of it (`src/measure.js`)
 - `?showroom[=breed][&face][&pose=lie]` dog line-up and close-ups; keys 1-0 swap breed,
   C cycles poses, V switches POV on the trail, F starts fetch
 

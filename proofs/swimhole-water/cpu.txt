@@ -1,0 +1,5 @@
+CPU ms per frame of the software GPU process at the start view, two sets of three runs, builds taken in turn
+A = original build before round 4; B = this commit with the pool.js and picture of 1aa49dc (round 1 water, two noise calls renamed to fit the new mirror.js); C = this commit
+A 968 1079 965 963 888 914     median 964
+B 1116 1190 1301 1291 1135 1025  median 1163
+C 1205 1257 1262 1304 1145 1178  median 1231

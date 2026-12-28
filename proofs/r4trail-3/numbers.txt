@@ -1,0 +1,19 @@
+4968 = build before this pass (1d8a95a), 4966 = this pass
+trail 4968 {"calls":198,"tris":425901}
+trail 4966 {"calls":184,"tris":421589}
+bluff 4968 {"calls":140,"tris":388527}
+bluff 4966 {"calls":152,"tris":394235}
+creek 4968 {"calls":192,"tris":455990}
+creek 4966 {"calls":192,"tris":455990}
+
+CPU ms per frame of the software GPU, 25-frame samples, half-size coast picture
+trail (4970 no turf noise, 4971 old sea, 4972 plain rails, 4973 plain rails and half the grass)
+trail http://127.0.0.1:4968 897 933 915
+trail http://127.0.0.1:4966 946 983 988
+trail http://127.0.0.1:4970 959 995 960
+trail http://127.0.0.1:4971 897 1002 970
+trail http://127.0.0.1:4972 957 997 976
+trail http://127.0.0.1:4973 916 946 964
+trail, separate earlier run of the same final code: 4968 926 883 961 | 4966 1024 1021 1019
+bluff, measured on the bluff code of this commit: 4968 921 909 818 | 4966 927 912 908
+public/bake/coast.webp 984628 bytes

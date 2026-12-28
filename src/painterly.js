@@ -9,6 +9,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 import { CINEMA, SUMMER, CinemaPass } from './cinema.js';
 import { UpscalePass } from './upscale.js';
+import { addMeasure } from './measure.js';
 const NOISE = /* glsl */`
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -190,6 +191,7 @@ export function createPainterlyRenderer(canvas) {
     composer.addPass(painterly);
     composer.addPass(upscale);
     resize(); restart();
+    if (!capture) addMeasure({ renderer, scene, camera, draw: () => composer.render(0), passes: [['Light and grade', painterly]], hold: (on) => { held = on; if (!on) acc = -1; }, info: () => `${new URLSearchParams(location.search).get('level') || 'level'} · ${inner.join('×')} · ${uhd ? '4K on' : '4K off'}` });
   }
 
   function resize() {
@@ -211,9 +213,10 @@ export function createPainterlyRenderer(canvas) {
   // dynamic resolution: holds 60 fps by trading inner pixels (timed on the real clock; the game's dt is capped)
   const fit = (mp) => Math.min(1, Math.sqrt(mp * 1e6 / (outer[0] * outer[1]))); // scale that draws mp megapixels
   const phone = matchMedia('(hover: none) and (pointer: coarse)').matches, start = phone ? 1.3 : 1.8, floor = phone ? 0.6 : 0.8; // megapixels: a phone starts where it can hold 60, not above it
-  let acc = 0, frames = 0, last = performance.now(), wait = 0, rest = 6, raised = false; // wait = half seconds until the next try upward
+  let acc = 0, frames = 0, last = performance.now(), wait = 0, rest = 6, raised = false, held = false; // wait = half seconds until the next try upward
   function restart() { resize(); scale = forced > 0 ? forced : capture ? 1 : fit(start); resize(); wait = rest = 6; raised = false; acc = -1; frames = 0; }
   function render(dt) {
+    if (held) return; // measure.js is drawing
     painterly.uniforms.time.value += dt;
     composer.render(dt);
     const now = performance.now(); acc += Math.min((now - last) / 1000, 0.25); last = now;

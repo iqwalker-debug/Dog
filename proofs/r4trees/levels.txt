@@ -1,0 +1,9 @@
+Console errors and warnings per level, 590x988 (empty list = none):
+river {"w":590,"h":988,"g":true} 30s [
+  '[.WebGL-0xd40036da00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels',
+  '[.WebGL-0xd40036da00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)'
+]
+trail {"w":590,"h":988,"g":true} 30s []
+bluff {"w":590,"h":988,"g":true} 25s []
+swimhole {"w":590,"h":988,"g":true} 25s []
+creek {"w":590,"h":988,"g":true} 25s []

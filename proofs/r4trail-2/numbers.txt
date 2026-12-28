@@ -1,0 +1,32 @@
+4968 = f04f410 (before), 4966 = after. One frame, 640x360
+== trail 4968
+ "calls": 191,
+ "tris": 385301,
+== trail 4966
+ "calls": 199,
+ "tris": 394581,
+== bluff 4968
+ "calls": 131,
+ "tris": 354001,
+== bluff 4966
+ "calls": 135,
+ "tris": 347943,
+== creek 4968
+ "calls": 185.5,
+ "tris": 353592,
+== creek 4966
+ "calls": 185.5,
+ "tris": 353592,
+
+CPU ms of the software GPU process per frame, builds alternated, shared machine
+trail http://127.0.0.1:4968 1126 947 894
+trail http://127.0.0.1:4966 924 898 890
+bluff http://127.0.0.1:4968 938 893 856
+bluff http://127.0.0.1:4966 828 862 837
+creek http://127.0.0.1:4968 1256 1238 1235
+creek http://127.0.0.1:4966 1300 1230 1400
+creek again:
+creek http://127.0.0.1:4968 1363 1276 1234
+creek http://127.0.0.1:4966 1188 1252 1242
+
+-rw-r--r-- 1 root root 911532 Dec 28 04:26 public/bake/coast.webp

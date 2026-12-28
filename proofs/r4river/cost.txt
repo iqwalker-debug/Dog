@@ -1,0 +1,5 @@
+CPU ms per frame of the software GPU process, 402x760 at 2x; 4941 = tip before this work (0b8ce39), 4965 = this work
+river http://127.0.0.1:4941 1451 1448 1434
+river http://127.0.0.1:4965 1316 1185 1418
+river http://127.0.0.1:4941 1494 1506 1356
+river http://127.0.0.1:4965 1353 1247 1381

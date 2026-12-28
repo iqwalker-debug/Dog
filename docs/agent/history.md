@@ -230,7 +230,148 @@ What: the summer grade darkens leaves and middle tones and leaves the sky azure 
 Lessons: `p.copy(hand).add(d).setY(p.y)` keeps the hand's height, because `p` is already overwritten; it lifted leashed dogs and stretched their legs. A look problem on a dog can be a position bug: print heights before you touch the model.
 proof: proofs/summer-round-3.md
 
+## Real anatomy for the dogs • 2026-12-28
+What: `tools/blender/dogs.py` builds each dog from breed landmarks (`SM`, overridden by `at` in `tools/blender/dogs/*.py`): trunk, throat, limbs, skull and jaw, almond eyes under real lids, draped ears, hanging tufts (`fringe_locks`). `fit()` in `src/dogmesh.js` moves the joints of `src/dog.js` onto the model's bones, so the model is the only source of joint positions.
+Lessons: give each body region its own triangle budget, or the decimator eats the trunk. Loose wisps read as shards; let clumps and tufts in the shape make the outline. GLTFLoader renames a second node called `body`, and pelvis and chest had no weights until that was handled. Let a pose settle before you photograph it. Open: the frenchie's hind leg stretches at top speed.
+proof: proofs/dog-anatomy.md
+
+## Creek, round 4 • 2026-12-28
+What: the creek runs along a shelf and spills over its end; behind it stands the valley of `vista()`, raised by `lift: 6`. The far hills are gone. `leafMass()` in `src/flora.js` builds the oak from dark boughs and loose sunlit sprigs (drawn in code) and puts sprigs on the rims of the near trees. Path, turf soil and rock beds are drawn in the shaders of `creek.js`; the path there repeats the formula of `pathX`.
+Lessons: across level ground the valley hides behind the near edge; raise the rings a few degrees. A solid clump picture makes trees look like broccoli; single leaves with sky between them at the rim fix it. Thick turf cost half as much again as the whole level: read the shadow per card (`rootShade`), draw near chunks first and the ground last. Give a hand-composed tree its own random numbers, or each planting change reshapes it.
+proof: proofs/creek-round-4.md
+
+## Swimming hole, round 4 • 2026-12-28
+What: the summer level is now `src/levels/pool.js`: flower banks on three sides, the lettered wall as weathered stone with vines, and beside it a low lip where the water runs over and the painted valley opens (`vista()` with `lift`). `tools/blender/swimhole.py` makes one picture: wall on top, reef below, its alpha marking where foam gathers. Two swim rings and a ball drift off when a dog bumps them; dogs climb the flower rock. The camera steps closer before a crown fills the lens. Golden and paint keep the old scenery in `swimhole.js`.
+Lessons: a far view needs a gap in the near edge, not a taller hill. Ground is most of the frame in a pool: read pictures outside branches with `texture2D`, keep anisotropy at 2 and skip the light net in deep water; that took a third off its cost. A ground mesh over 20,000 indices is left out of the mirror, so banks looked like floating trees; `tiled()` puts it back. Never let a shader treat ground beyond a waterfall as under water: test the place, not only the height.
+proof: proofs/swimhole-round-4.md
+
+## Speed button • 2026-12-28
+What: `src/measure.js` times the whole picture, then the picture without one part at a time (dogs, plants, water, sky, ground, grade, shadows, mirror), on the player's own device.
+Lessons: time the whole picture again next to each part; one timing at the start drifts. Press it after the dogs have loaded.
+proof: proofs/speed-button.md
+
+## Summer people on the trail • 2026-12-28
+What: `tools/blender/people.py` makes three adults (`hat`: straw hat and long skirt; `pack`: shorts and backpack; `bob`: loose shirt and rolled jeans) from soft shapes and lofts, and paints one 1024 picture for all; its alpha holds the folds. `src/people.js` has `makeAdult()`: two-tone light whose border the folds shift, a dark line from pushed-out back faces, and a walk solved from planted feet. `makePerson` in `trail.js` returns it in the summer look; golden and paint keep the capsule people. The swimming hole has no people; `makeAdult({ model, ground })` would put one there.
+Lessons: one fold function must move the surface and paint the relief, or the two disagree. The player sees walkers against the sun, so turn the light toward the lens or their backs are one flat tone. Look the shadow up 0.7 m toward the sun, so trees shade a person but the body does not blotch itself. Roll a foot over the toe joint, not over the ground below it: that took the slide from 20 mm to 0. Cloth shells need two cells of thickness or the reduction tears the hem.
+proof: proofs/people.md
+
+## Summer people, second pass • 2026-12-28
+What: the short-haired adults wear loose tapering locks (`swept()`, `strays()` in `tools/blender/people.py`) over a shorter cap. The yellow shirt has a yoke seam, folds set one by one (`BACK`, `drawn()`), sleeves in two rolls and a hem the wind takes. Eyes, lashes and the shadow under the nose are drawn line by line. The skirt panels lean with a gust in `src/people.js`.
+Lessons: noise makes crumpled paper; a dozen placed fold strokes read as cloth. Paint folds in the picture and take the normals from the shape without them, or a light mesh shows facets. Flutter outward from the body's middle, not along the normal: normals pull thin tips open and push the two sides of a cloth through each other.
+proof: proofs/people-2.md
+
+## Trail and bluff, round 4 • 2026-12-28
+What: in the summer look the trail is an old railway down a hillside above a bay (`oldRailway()` in `trail.js`; it replaces the two ruts), with a crossing sign whose lamps blink when you come near. The bluff has cracked limestone, plants in its joints and a swing that wind and dogs move. `vista(scene, { coast: true })` shows the coast from `tools/blender/vista.py --coast`: three rings of land over a live sea with glitter and a bowed horizon; the creek uses it too. `src/roadside.js` holds the man-made things from `tools/blender/roadside.py`. Golden and paint are unchanged.
+Lessons: one NaN pixel from `flatShading` on a far sliver triangle became a white box through the glow blur; compute normals instead. `THREE.smoothstep` with its edges reversed gives a wrong value, use `1 - S(d, lo, hi)`. Measure a plant chunk's distance from its middle and its own ground height, or blooms on a slope never show (`middle` in `plantMeadow`). The full bake needs about 6 GB; it saves each sector, so run it again after a crash.
+proof: proofs/r4trail.md
+
+## River as a coral reef • 2026-12-28
+What: the river's water has its own branch in `src/mirror.js` (`REEF`, only this level): coral plates in emerald, olive and gold over turquoise sand and cobalt drops, foam lines, sun glitter, and no water inside the boat. `reefMap()` in `src/props.js` draws the plan of the reef; `tools/reef_bake.py` makes the coral texture. `tools/blender/river_backdrop.py` bakes the skyline, two headlands with houses and a bridge; `tools/blender/river_props.py` bakes warmer stone and a planked boat and dock. Grass seed heads, green-topped rocks and a planted hummock fill the bank. A level can raise the upright-phone camera with `lift`.
+Cost: the deep bed is a plain dark mesh under opaque water, the noise is stored in a picture, and fine noise is read only where it shows.
+Lessons: a texture read inside a shader `if` picks a wrong mip along the border and draws a one-pixel line; use `textureLod`. In a glitter grid, let both distance terms run the same way, or cells stretch into spindles where they cancel. Playwright's `waitForFunction` polls with `requestAnimationFrame`, so it hangs once a test freezes that; poll with `evaluate`.
+proof: proofs/r4river.md
+
+## Trees with dark shade and a sunlit rim • 2026-12-28
+What: `tools/blender/trees.py` grows trunks, limbs and pads of leaves for 16 far trees and bushes and 5 near kinds (`public/models/trees.glb`). `trees.webp` and `leaf.webp` now hold light, not color: red = how sunlit, green below red = bark, blue below red = blossom. `leafLight()` in `src/flora.js` turns that into color, so one picture serves a dark oak, a gold tree and a tree in shade. Treelines stand in groups of like kinds with a few strays; kind and hue come from the place (`luck()`), so a level's own random row stays as it was.
+Lessons: put the sun behind the crown in the bake: the face goes dark and only the rim lights up. Shade needs a floor and a few lit boughs, or a near tree is a black blob. Cap red over green at 1.8, or gold clips to peach. Bushes need leaves twice as large for their size, or they read as clipped hedges. A full far bake takes 6 minutes on shared cores.
+proof: proofs/r4trees.md
+
+## River, second pass: coral up to the bank • 2026-12-28
+What: coral plates and a winding blue channel now start at the bank (`reefMap()` in `src/props.js`). Lace foam lies on the rims of the plates and along the bank. Cloud reflections close to the player are half as strong and broken up. 700 fine glints replace 220 stars, with a few stars left. The lower left bank has stones, tufts, `roots()` and leaf shade.
+Lessons: `src/levels/pool.js` edits the text of the water shader in `src/mirror.js`; keep the lines it looks for and read the console of the swimming hole after every change. Reuse the noise a pixel already has before you read more.
+proof: proofs/r4river-2.md
+
+## Trail and bluff, second pass • 2026-12-28
+What: the summer trail runs down a ridge (`GRADE`) with both sides falling away, and bends left in the first view, so the bay lies open. `vista()` takes `bow: [fall, shift]` for the horizon's curve; the sea has one patch of sun and a line of haze. `makeSky({ streaks: true })` draws thin cloud round the lone tower. The coast picture has higher cliffs, wider surf, darker woods. The bluff's big slabs have two worn steps (`steps()`), the same in the ground the dogs walk on and in the mesh.
+Lessons: a far picture looks small when the near ground hides it; tilt the ground before you paint the picture again. Give each band of a ledge its own points, or shared normals melt the edge. Sides of the coast picture hold only 5 pixels to the degree: put real trees in front of them.
+proof: proofs/r4trail-2.md
+
+## Swimming hole water • 2026-12-28
+What: the reef picture now shows up to the wall, with ledges, sand pockets and coral heads painted on a nearly flat bed; only the wall lies in its own reflection. Foam is two reads of the light net cut by a threshold, so it stays in threads. Below `DEEP` in `pool.js` the bed is drawn unlit, and the lit shader fades into it. `bankMesh()` takes a cut depth. Shake drops are round in summer.
+Lessons: a slope seen from the side smears a picture laid on it from above; paint the steps instead. `bankMesh()` leaves out ground below its cut, which showed as flat navy with no console error: look at pictures after a merge. Measure the merged branch alone before you blame your own change for the cost.
+proof: proofs/swimhole-water.md
+
+## River, third pass, and creek: light on every surface • 2026-12-28
+What: the reef map (`tools/reef_bake.py`, blue channel) holds sun and shade for each coral head; the water shader reads the map a second time towards the sun, so plates get a lit and a shaded edge. A net of light lies on shallow ground. Flowers, boat, trees and dogs keep their own color in the mirror. `wetShine()` in `src/textures.js` darkens stone and wood near the water and mirrors a sky made in the shader (dock, boat, rocks, creek limestone). `pool` in `src/cinema.js` stops the drawn line at the water surface, so hidden legs have no outline. Far bank: six kinds of tree with ragged rims, side sun, more air at the foot of the towers. Sky: grey-blue undersides, bright thin rims, small low puffs, long streaks. Creek: `shafts()` draws light through the leaves in one call; the right bank has half as many clumps again.
+Lessons: flat facets mirror the sky in white shards: smooth the normals of a wet stone first. Trees read as balls because of one build and one color, not for lack of leaves: scale and tint a few copies. Measure cost with both builds open, a fixed clock and turns of five frames; separate runs differ by more than the change.
+proof: proofs/r4river-3.md
+
+## Swimming hole, third pass • 2026-12-28
+What: the reef is a painted map (plates, channels, tone, foam) whose edges the coral picture tears, so they stay crisp near and far (`reefAt()` in `pool.js`). The coast of `vista()` stands behind the lip. The wall is lit stone with cracks and vines between the words, and the water finds its mirror by following the ray to the wall. Stones (`wetStone()`) and sand mirror the sky at the waterline.
+Lessons: N8AO's `transparencyAware` draws every see-through mesh again; turning it off for the summer pool saved more than all shader cuts before it. Skip the mirror read where the mirror is 1% strong. Time builds side by side with frames stepped by hand; free-running frames made earlier numbers worthless.
+proof: proofs/swimhole-round-5.md
+
+## Trail and bluff, third pass • 2026-12-28
+What: `vista.py --coast` lights the coast from the side and paints cracked cliffs (`crags()`); the sea has one glitter patch. The trail's left bank rises with conifers (`kind: 4` in `nearTrees`), the rails mirror the sky (`steelMat`), the ground has grass strokes where no plant stands. The bluff has a tall back meadow, trees on both far slopes and thin broken cracks. In `people.js` a person who is set down elsewhere as a foot lands no longer keeps the old foothold.
+Lessons: scene fog plus the air in `cinema.js` made trees at 40 m pale ghosts; start the fog later. Self-shadow stripes on slopes that face away from the sun need a larger `normalBias`. Cracks look like snakes when their path bends too much and runs down the sides. A rising bank near the camera costs more than any new shader.
+proof: proofs/r4trail-3.md
+
+## Trail and bluff, fourth pass: the views a player reaches • 2026-12-28
+What: the summer sky dome is drawn round the camera (`makeSky`), so clouds stay for the whole trail. Bluff: `rockFace()` is one modelled face with strata, every tree card is footed on the ground, meadows reach the walk limits, and a wooded spur closes the left. Trail: slopes curve away instead of ending in a cut, and `conifers()` in `src/trees.js` gives four shapes.
+Lessons: a start view hides most faults; put the dog at every limit and look back. A row of cards between two points floats on curved ground: foot each card. `mistY` also limits the cloud shadow and draws a hard line at that height; keep it below the ground. The far picture is sharp only ahead, so close its sides with trees and dark ground, not bare slope.
+proof: proofs/r4trail-4.md
+
+## River and creek, fourth pass: the play views, and the light for all levels • 2026-12-28
+What: open shade in `flora.js` and `cinema.js` is a readable blue-green with sun flecks, and tree lines step into blue air from about 34 m. Creek: the player stays within 13 m of the water, models with bark stand at 17 to 22 m, bushes hide their feet, the turf grows where the player can go. River: the reach behind the start ends in a planted meadow, the wall breaks up into boulders (`GAPS`), half the foam, still patches in the water, towers with floors and balconies.
+Lessons: judge the views after walking, turned round and at every limit; the start view hides the worst. A far picture and flat tree cards need a limit on where the player can walk, not more detail. Flowers in the creek's mirror cost 16 draw calls and 5 percent for something nobody sees. A comment in the middle of a shader line silently removes the rest of the line.
+proof: proofs/r4river-4.md
+
+## Dog coats: drawn hair, soft locks, sky light • 2026-12-28
+What: `dog-BUILD-n.webp` is no longer a normal map: red holds tufts that break the light border, green holds pen strokes that follow the hair, blue holds soft shade. `LIGHT` in `src/dogmesh.js` keeps broad planes calm, gathers strokes where light meets shade, gives the shade side a lilac tint and a sky-blue rim, and draws the sheen of black coats out of hairs. `blades()` in `tools/blender/dogs.py` sets hair off the outline: pointed locks in the feathers and wool, short hairs elsewhere (vertex alpha: 1 coat, 0.5 root, 0 tip). From far away the hairs lie down. The drawn line in `src/cinema.js` skips strands that have a drop on both sides.
+Rebuild: `python tools/blender/dogs.py all public` (six builds, two to four minutes each). The hair picture is painted at 2048 and stored at 1024, quality 78: beside 1536 it looked only a little softer, at half the size.
+Lessons: hair thinner than a pixel turns into dots, and a depth outline then inks each dot; lay it down with distance. Bend the normal of loose hair toward the viewer, or the fringe goes black. Contrast over the whole coat reads as dirt; put it at the light border.
+Golden, red golden and cream golden (one build) have a coat of cards instead (`fur='tufts', cards=(locks, fine short hairs, tail, ears and cheeks)` in `tools/blender/dogs/golden.py`): `tools/blender/tufts.py` draws the picture `dog-tufts.webp` and plants about 350 tapered locks where the coat hangs (chest, belly, leg backs, tail, ears, cheeks) and 480 fine short hairs that break the outline, gone beyond 4 m, on whatever shape the build has, so a new head only needs `python tools/blender/dogs.py golden public`. The cards are part of the one skinned mesh and carry the smooth normals of the body. `furMaterial` in `src/dogmesh.js` gives them one shade edge, a sheen band, back light, and sway with wind and running; the tips move most. The far mesh has no cards.
+Light and color of that coat: the head is lit with the normals of one round form (`HEADW` in `dogs.py`), so one clean shade falls over the face; the shade keeps the color of the fur and goes blue only in the deepest places; a darker honey layer lies between the locks (second UV of the skin); neighbouring locks bend to one tip and share a tone; one sheen band runs along back and ruff; straps are drawn a little nearer to the camera than the hair; the skin sways by the vertex alpha of the shape. All of it is made by the bake, so a new head needs no hand work.
+Card lessons: lift every corner of a card out of the skin or most of it sinks; thin separate strokes on a calm back read as scratches, wide flat locks do not; hair must stop short of a collar; a card that comes out on the other side of a leg shows as a dark mark; put the cards before the skin in the mesh, so hidden skin is not lit. Cut each card to the outline of its lock (`outline()`): 45 % of it was clear, and clear pixels cost as much as hair. The dogs load late: wait for all of them before timing a level. Drawn fur is paint first: broad strokes in three close tones and fine hairs over them (`marks_on`, painted into the color map, and into green of the `-n` map, where they break the edge of the light), combed by `comb()` in the breed file. Flat one-tone cards read as torn paper; a lock needs strands inside, roots at uneven heights, and the mean color of the coat round it. glTF turns v over: in the shader the locks are at v over .5.
+proof: proofs/r4dogs.md
+
+## Golden, drawn like the people of the film • 2026-12-28
+What: `tools/blender/dogs/golden.py` draws the head and jaw as a loft: `HEAD` and `JAW_` are cross-sections from neck to nose, skinned by `loft()` in `dogs.py` and melted into the neck; plus `locks()`: about 60 large locks laid on the skin by `flow()` in `dogs.py` for ruff, belly, breeches, feathers and plume. Almond eyes with a thin amber ring; the body is 8 % shorter. `flat=True` leaves out strokes and hairs, so another coat can go on top.
+Sway channel, for the coat: vertex alpha of the skin runs from 1 (still) to .91 (free tip of a lock, lower ear). In the vertex shader: `float sway = color.a < 0.9 ? 0. : (1. - color.a)/0.09;`. Under .9 stays loose hair (.5 root, 0 tip). `furMaterial` in `src/dogmesh.js` reads it.
+Lessons: wet fur is pulled in by 1.6 cm in the vertex shader; on the face that left eyes and nose standing off the skin, so it now stops where vertex green is 1. Look at a dry dog and a wet one. A ray that starts too far out finds the wrong leg, so give `flow()` a short `far`. One triangle without area gave NaN texels, which turned the empty part of the map black and tripled its size.
+proof: proofs/golden-shape.md
+
+## Speed pass • 2026-12-28
+What: software-GPU time down 20 to 33% on river, trail, creek and bluff with the same picture. The upscaler stops early on flat areas and is written out without arrays; glow blurs in 7 reads; N8AO's `transparencyAware` is off on every summer level; shadows are drawn every second frame on dry levels too; crowns draw their outer leaves first (`outerFirst()` in `flora.js`); river flowers read the shadow at the card corners.
+Lessons: the upscaler was the largest single cost on the trail, and no one had timed it: profile the passes, not only the meshes. Draw the same frame in both builds (seeded, faked clock) and subtract: it finds a loss the eye skips. A see-through card with alpha 1 used to switch N8AO off behind it.
+proof: proofs/speed-pass.md
+
+## River and creek, fifth pass: calm water, a boathouse, drifts • 2026-12-28
+What: the river is a mirror wherever the eye skims it (`low` in `mirror.js`, from about 7 m out) and shows its reef only near and below; reef plates are twice as large, lighter turquoise. The far bank has two wooded points (`bankR`), a boathouse with a landing (`tools/blender/river_house.py`), boats, a second dock and an uneven wood. `beds()` in `flora.js` grows meadows in drifts of one color with open grass between, used by river and creek. A tall hedge behind the creek's trunks hides the sea.
+Lessons: blend by view angle, not by distance and noise: mixing reef and mirror pixel by pixel is what made the marbling. Skipping the reef where the mirror wins pays for the new bank. Draw the mirror 7 percent wider than the view, or its edge smears while you turn. An empty `BatchedMesh` that shares a material with one that has colors turned the other white from some places only.
+proof: proofs/r4river-5.md
+
+## Swimming hole, play views • 2026-12-28
+What: views away from the start now hold up. Steep ground is limestone painted from the side (`rockAt()`, `steep()` in `src/levels/pool.js`), the hill beside the lip is planted and falls to the sea past its last flowers, sand has two fading lays of ripples, woods are lighter, and no spruce stands where dogs walk.
+Lessons: turn the camera round before you call a level finished. Find what a bad patch is by marching a sight line through `groundHeight()`: the "mound" was slope 30 m behind the planting, so more flowers could not hide it. A spruce skirt fills the lens.
+proof: proofs/swimhole-play.md
+
+## Trail and bluff, fifth pass: trees, a varied line, the rock face • 2026-12-28
+What: `conifers()` in `src/trees.js` grows bent fans of needles from the trunk (three shapes). The trail passes a wood, a flower cutting, a halt and an open bend (`WOOD`, `CUT`, `HALT` in `trail.js`, metres along the line). At the halt, stop and press Space: the dogs sit and the signal clears. `rockFace()` on the bluff has rounded beds, cracks and planted ledges. `vista.py --coast` gives the woods old and young stands, patches of tone and blue air.
+Lessons: tiers of cards that face the lens read as a pagoda; boughs fixed to the trunk at odd heights read as a tree. Crowns that fill the screen cost more than anything else: sort trees nearest first, keep them off the lens, and let shadow cards make their shade. The walk ends at s 154, so a test spot beyond it repeats the last view.
+proof: proofs/r4trail-5.md
+
+## Husky and Bernese, drawn like the golden • 2026-12-28
+What: `husky.py` and the new `bernese.py` draw the head from sections (`HEAD`, `JAW_`, `LIP`); without its own `head()`, a build with `HEAD` takes the shared ones in `dogs.py`. The Bernese runs `golden.py` and broadens it; it is a new entry in `breeds.js` without a number key. `SPEC['iris']` scales the iris in the eye; `bare(q)` names head places where no hair may cross a marking. In `furMaterial`, `cool` gives white, grey and black coats blue shade, and `ink` lays blue-violet sheen shapes on black.
+Lessons: warm shade and warm shine turn black fur into grey plates and white fur brown. A lock takes one blurred texel at its root, so near a seam or a marking it gets a wrong color: the bake now moves it to a clean texel. Hair cards write alpha 0.5 as a mark for the ink line, so a page that draws a dog straight to its canvas shows white locks as grey; judge color in a level. Time two builds in swapped order: twelve rounds in a fixed order said +8 %, 34 swapped ones -1 %.
+proof: proofs/r4breeds.md
+
+## Swimming hole, calm water and boathouse • 2026-12-28
+What: the pool follows the river: a clear bed near the dog, a mirror where the eye skims the water (`low`, set in `reefWater()`). `reefAt()` reads the reef map blurred, so shapes are large and soft, and fades to blue with the length of water in the way. Trees use the river's light. The river's boathouse stands on the right shore; `footing()` in `pool.js` gives the dogs its steps and deck, while `groundHeight()` stays the bare ground for mesh and water.
+Lessons: the brighter leaves made for the old dark shade turned lime once the shared shade was fixed: undo a workaround when its cause is gone. Bed and water see the same sight line, so the bed can skip its reef where the mirror wins. A camera inside a house shows it from behind: list the house in `crowded()`, and lower the lens as it moves in.
+proof: proofs/swimhole-calm.md
+
+## Motion check: 40 frames in a row, five levels • 2026-12-28
+What: each level was stepped with a fixed clock and neighbouring frames compared. Fixed: creek light beams filled the page and went out in 3 frames as the camera crossed them (`vNear` in `creek.js`); the sun star switched on through leaves (one kept pixel, `SUN_OPEN` in `cinema.js`); whole flower beds popped in at 11 m (blooms now grow between 11 and 9 m, each at its own moment, and the last cards of a thinning meadow sink: `flora.js`); lone bright dots twinkled in grass and foam (`smoothEdge`); two far tree cards that cross showed a straight seam that slid along (`oneDepth`). The river's boathouse can be climbed (`porch`, `way` in `river.js`; friends find the steps through the new `cfg.way` hook in `world.js`), the first treat waits on its deck, and a closed row of bushes stands behind the start.
+Lessons: flip through frames of a walk; stills hide all of this. A beam that fades by the distance to its corners does not fade when the camera stands in its middle: measure to the whole line. FXAA leaves a single bright pixel alone, because it has no direction. A plane that always faces the camera needs one depth for the whole card.
+proof: proofs/r4river-6.md
+
+## Doodles with painted curls, softer golden eyes • 2026-12-28
+What: `coat='wool', fur='tufts'` in a breed file now gives curls (`CURLS` in `tools/blender/dogs.py`): about 750 S-shaped clumps from one field, `curl_at()`. The field lifts the skin and also paints it (dark gap, one tone per clump, one light shape on the crest), so creases and shade always meet. About 480 wavy cards carry the outline, ears, beard and tail. The doodle has a drawn head (`HEAD` in `dogs/doodle.py`). The golden's upper lid is lower with a flat shade; the cream golden is pale cream, so the trail pair no longer look like twins. `CURL` in `src/dogmesh.js` lets the curls break the sheen.
+Lessons: clumps under about 5 cm read as stripes; make them large and few. A card that swings too far to the side turns into a zigzag. Clamp marking masks to a hard edge or black, rust and white blur into each other. Check which folder a port serves before timing: a neighbour's server gave a false 20 percent gain.
+proof: proofs/r4doodles.md
+
 ## Pee checkpoints and poop • 2026-12-27
 What: hydrants and cones on river, creek and bluff are checkpoints (`src/marks.js`). Stop beside one: the dog lifts a leg, the level is saved in this browser and stamina refills. R or the button goes back to the last one. Running now costs stamina. Poop gives 30 s of more speed and half the stamina. The swimming hole and trail have their own engines and do not have this yet.
-Lessons: a sign over the object must write depth, or outlines draw through it. Hide empty speck pools and far signs: that cut the cost from 9-20 draw calls to 3-5. Pick spots by a screenshot; rocks and plants hid three of them.
+Lessons: a sign over the object must write depth, or outlines draw through it. Hide empty speck pools and far signs: that cut the cost from 9-20 draw calls to 3-6. Pick spots by a screenshot; rocks, plants and the bluff swing hid some. `inSight` in `flora.js` keeps plants short round every hydrant, cone and poop, in any level.
 proof: proofs/pee-checkpoints.md

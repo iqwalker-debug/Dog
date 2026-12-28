@@ -1,0 +1,5 @@
+4977 = project branch 3d6e0eb, 4965 = this work
+creek mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+river_look_golden mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+river_look_paint mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+swimhole mean diff 0.0 max 1 share of pixels off by over 8: 0.0

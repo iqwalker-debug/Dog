@@ -1,0 +1,12 @@
+250482 public/bake/dog-bernese-n.webp
+175214 public/bake/dog-bernese.webp
+213452 public/bake/dog-husky-n.webp
+131134 public/bake/dog-husky.webp
+1114576 public/models/dog-bernese.glb
+945572 public/models/dog-husky.glb
+[   43s] locks 48 and 162 453 41 triangles 3820
+[  147s] locks repainted 40 of 682
+[  173s] triangles {'body': 18304, 'bodyFar': 2599, 'collar': 616, 'collarFar': 160} 923 KB
+[  105s] locks 53 and 220 435 76 triangles 4532
+[  206s] locks repainted 94 of 764
+[  245s] triangles {'body': 19192, 'bodyFar': 2599, 'collar': 616, 'collarFar': 160} 1088 KB

@@ -1,0 +1,14 @@
+GPU-process CPU ms per frame, software rendering; port 4977 = build of 2801875 (before this pass), port 4965 = this build; measured in turns
+river (same files as 159d9c2 for this level):
+river http://127.0.0.1:4977 median 1472 min 1206 | 1320 1206 1478 1398 1322 1374 1402 1492 1562 1596 1496 1472
+river http://127.0.0.1:4965 median 1460 min 1304 | 1304 1420 1460 1364 1542 1478 1412 1530 1426 1450 1492 1474
+creek, final:
+creek http://127.0.0.1:4977 median 1298 min 1232 | 1258 1334 1270 1324 1252 1338 1300 1232 1284 1300 1278 1298
+creek http://127.0.0.1:4965 median 1276 min 1150 | 1308 1276 1262 1286 1208 1324 1278 1184 1178 1272 1302 1150
+creek, earlier build with flowers in the mirror, dropped for this reason:
+creek http://127.0.0.1:4977 median 1330 min 1254 | 1326 1326 1504 1292 1366 1590 1308 1380 1296 1254 1330 1374
+creek http://127.0.0.1:4965 median 1420 min 1254 | 1472 1362 1442 1330 1328 1420 1534 1496 1336 1338 1254 1508
+swimhole http://127.0.0.1:4977 median 1010 min 848 | 848 1036 1084 996 956 1010
+swimhole http://127.0.0.1:4965 median 1012 min 922 | 1004 930 922 1038 1018 1012
+trail http://127.0.0.1:4977 median 1012 min 906 | 1012 968 906 1018 1016 974
+trail http://127.0.0.1:4965 median 1008 min 868 | 1020 908 1024 982 1008 868

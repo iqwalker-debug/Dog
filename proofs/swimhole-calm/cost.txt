@@ -1,0 +1,5 @@
+r4cpu.cjs, 16 turns, software-GPU ms per frame, start view, shared machine (load 5). 4941 = original build, 5313 = 35c0055, 5312 = this commit
+http://127.0.0.1:4941 median 996 0.0%  runs 993 1128 803 1005 948 1185 860 803 883 1220 903 998 1003 1028 1283 978
+http://127.0.0.1:5313 median 922 -7.4%  runs 970 895 1098 950 908 918 888 953 1003 963 890 878 925 795 1135 830
+http://127.0.0.1:5312 median 916 -8.0%  runs 995 943 1178 768 875 935 923 830 958 813 735 1013 835 908 858 1193
+In the last session the original build measured 1157 on the same script; minus 8.0% of that is 1064.

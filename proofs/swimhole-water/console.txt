@@ -1,0 +1,3 @@
+look summer console errors and warnings: 0 []
+look &look=golden console errors and warnings: 0 []
+look &look=paint console errors and warnings: 0 []

@@ -78,36 +78,45 @@ const BRIGHT = /* glsl */`${DEPTH} uniform vec2 sunUv; uniform float cut;
 const BLUR = /* glsl */`uniform sampler2D tDiffuse; uniform vec2 dir; varying vec2 vUv;
   void main(){ vec4 s = vec4(0); float W = 0.; for(int k=-6;k<=6;k++){ float w = exp(-float(k*k)/14.); s += texture2D(tDiffuse, vUv+dir*float(k))*w; W += w; } gl_FragColor = s/W; }`;
 
+// summer: the same curve in 7 reads, each between two pixels, so the chip blends the pair
+const BLUR7 = (() => { const w = (k) => Math.exp(-k * k / 14), all = 1 + 2 * [1, 2, 3, 4, 5, 6].reduce((s, k) => s + w(k), 0), f = (n) => n.toFixed(5);
+  return `uniform sampler2D tDiffuse; uniform vec2 dir; varying vec2 vUv; void main(){ gl_FragColor = texture2D(tDiffuse, vUv)*${f(1 / all)}${[1, 3, 5].map((k) => { const W = w(k) + w(k + 1), o = f(k + w(k + 1) / W); return ` + (texture2D(tDiffuse, vUv+dir*${o}) + texture2D(tDiffuse, vUv-dir*${o}))*${f(W / all)}`; }).join('')}; }`; })();
+
 // ---- summer: a crisp midday page. No paint, no mist, no distance blur; clean edges, clean color, a star with lens ghosts. ----
-const SUMMER_VERT = /* glsl */`uniform sampler2D tDepth; uniform vec2 sunUv, resolution; uniform float sunOn, flat_; varying vec2 vUv; varying float vSun;
-  void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); // how much of the sun is clear: a ring of depth taps, once per corner
-    vec2 c = clamp(sunUv, .01, .99), off = max(abs(sunUv-.5)-.5, 0.); float open = 0.;
+const SUN_OPEN = /* glsl */`uniform sampler2D tDepth; uniform vec2 sunUv, resolution; uniform float ease; // how much of the sun is clear: a ring of depth taps
+  void main(){ vec2 c = clamp(sunUv, .01, .99); float open = 0.;
     for(int k=0;k<12;k++){ float a = float(k)*2.4, r = .004*sqrt(float(k)); open += step(.99999, texture2D(tDepth, clamp(c + vec2(cos(a)*resolution.y/resolution.x, sin(a))*r, .005, .995)).r); }
-    vSun = sunOn*(1.-flat_)*open/12.*smoothstep(.75, .0, length(off)); }`;
+    gl_FragColor = vec4(open/12., 0., 0., ease); }`; // blended into one kept pixel, so the haze swells and fades as leaves cross the sun; it used to flash on and off in 3 frames
+const SUMMER_VERT = /* glsl */`uniform sampler2D tOpen; uniform vec2 sunUv; uniform float sunOn, flat_; varying vec2 vUv; varying float vSun;
+  void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.);
+    vSun = sunOn*(1.-flat_)*texture2D(tOpen, vec2(.5)).r*smoothstep(.75, .0, length(max(abs(sunUv-.5)-.5, 0.))); }`;
 const SUMMER_FINAL = /* glsl */`
-  uniform sampler2D tGlow; ${DEPTH}
+  uniform sampler2D tGlow; uniform float pool; ${DEPTH}
   vec3 T(vec2 uv){ return texture2D(tDiffuse, uv).rgb; }
   vec3 smoothEdge(vec2 uv, vec2 px){ // FXAA: the scene has no multisampling, and the paint filter that hid the stairs is gone
-    vec3 m = T(uv); float a = luma(T(uv-px)), b = luma(T(uv+vec2(px.x,-px.y))), c = luma(T(uv+vec2(-px.x,px.y))), d = luma(T(uv+px)), l = luma(m), lo = min(l, min(min(a,b), min(c,d))), hi = max(l, max(max(a,b), max(c,d)));
+    vec3 m = T(uv); float a = luma(T(uv-px)), b = luma(T(uv+vec2(px.x,-px.y))), c = luma(T(uv+vec2(-px.x,px.y))), d = luma(T(uv+px)), l = luma(m), lo4 = min(min(a,b), min(c,d)), hi4 = max(max(a,b), max(c,d)), lo = min(l, lo4), hi = max(l, hi4);
     if (hi-lo < max(.04, hi*.10)) return m*(1. + (l - (a+b+c+d)*.25)*.5); // flat enough: sharpen instead
     vec2 dir = vec2(c+d-a-b, a+c-b-d); dir = clamp(dir/(min(abs(dir.x),abs(dir.y)) + max((a+b+c+d)*.03125, .008)), -6., 6.)*px;
-    vec3 A = .5*(T(uv-dir/6.)+T(uv+dir/6.)), B = A*.5 + .25*(T(uv-dir*.5)+T(uv+dir*.5)); float lb = luma(B); return lb < lo || lb > hi ? A : B; }
+    vec3 A = .5*(T(uv-dir/6.)+T(uv+dir/6.)), B = A*.5 + .25*(T(uv-dir*.5)+T(uv+dir*.5)); float lb = luma(B); if (lb >= lo && lb <= hi) A = B;
+    float over = max(l - hi4, lo4 - l), la = luma(A); return A*mix(1., (a+b+c+d)*.25/max(la, .02), .7*smoothstep(.05, .20, over)); } // a lone bright or dark dot in leaves and foam twinkles as it moves: pull it to its neighbours
   void main(){
     vec2 px = 1./resolution, w = px*max(resolution.y/1080., 1.);
-    vec3 col = smoothEdge(vUv, px); float z = mix(Z(vUv), 400., flat_);
-    if (z < 22.) { // drawn line on the near side of a depth step
-      float gap = max(max(Z(vUv+vec2(w.x,0)), Z(vUv-vec2(w.x,0))), max(Z(vUv+vec2(0,w.y)), Z(vUv-vec2(0,w.y)))) - z;
+    vec3 col = smoothEdge(vUv, px); float z = mix(Z(vUv), 400., flat_); vec3 P = world(vUv);
+    if (z < 22. && P.y > pool && abs(texture2D(tDiffuse, vUv).a - .5) > .2) { // no line round tuft hair, which writes a half alpha
+      // drawn line on the near side of a depth step; none on what is under water
+      vec2 A = vec2(Z(vUv+vec2(w.x,0)), Z(vUv+vec2(0,w.y))) - z, B = vec2(Z(vUv-vec2(w.x,0)), Z(vUv-vec2(0,w.y))) - z, far = max(A, B) - 2.*max(min(A, B), 0.); // a strand has the drop on both sides: no line, or a dog's loose hair turns to ink dots
+      float gap = max(A.x, B.x) > max(A.y, B.y) ? min(far.x, far.x + min(far.y, 0.)) : min(far.y, far.y + min(far.x, 0.));
       col = mix(col, col*vec3(.50,.46,.66), smoothstep(.10, .35, gap/z)*smoothstep(22., 6., z)*.6*(1. - smoothstep(.0, .10, col.g - max(col.r, col.b)*.95))); } // not on leaves, where lines read as ink specks
-    float shade = 0.; if (z < 399.) { vec3 P = world(vUv); float up = P.y - mistY; // cloud shadows cross the land, not the water
-      if (up > .02) shade = smoothstep(.52, .60, noise(P.xz*.035 + time*vec2(.030,.012))*.8 + noise(P.xz*.13 + time*.03)*.2)*smoothstep(.02, .3, up)*mix(1., .3, smoothstep(2.5, 6., up)); }
+    float shade = 0.; if (z < 399.) { float up = P.y - mistY; // cloud shadows cross the land, not the water
+      if (up > .02) { float big = noise(P.xz*.035 + time*vec2(.030,.012))*.8; if (big > .32) shade = (big > .60 ? 1. : smoothstep(.52, .60, big + noise(P.xz*.13 + time*.03)*.2))*smoothstep(.02, .3, up)*mix(1., .3, smoothstep(2.5, 6., up)); } } // the small noise only where it can matter
     col *= mix(vec3(1.), vec3(.60,.68,.86), shade);
-    if (z < 399.) col = mix(col, vec3(.56,.76,.95), .34*(1. - exp(-max(z - 14., 0.)*.011))); // pale blue air: each row of trees a step lighter
-    float l = luma(col), leafy = smoothstep(.04, .30, col.g - max(col.r, col.b));
-    col = max(mix(vec3(l), col, 1.10 + .25*shade - .20*leafy), 0.)*1.03; col.r += .055*leafy*l; // greens lean to olive, never neon
-    col += vec3(.030,.030,.075)*pow(1. - min(l, 1.), 6.);                         // open blue-violet shade
+    if (z < 399.) col = mix(col, vec3(.50,.73,.95), .30*(1. - exp(-max(z - 14., 0.)*.012)) + .26*smoothstep(34., 120., z)); // blue air: each row of trees a step lighter, clearly so from 40 m
+    float l = luma(col), leafy = smoothstep(.04, .30, col.g - max(col.r, col.b)), teal = smoothstep(.08, .40, min(col.g, col.b) - col.r);
+    col = max(mix(vec3(l), col, 1.08 + .25*shade - .24*leafy - .16*teal), 0.)*1.03; col.r += .055*leafy*l; // greens lean to olive, never neon
+    col += vec3(.026,.038,.085)*pow(1. - min(l, 1.), 6.);                         // open blue-violet shade
     col *= mix(vec3(.97,.98,1.06), vec3(1.012,1.,.985), smoothstep(.10,.60,l));
     col = clamp(col, 0., 1.); col = mix(col, col*col*(3.-2.*col), .20); col -= .10*max(col - .82, 0.); // soft shoulder
-    float k = z > 399. ? 0. : .20 + .30*leafy; col *= pow(clamp(luma(col), .10, 1.), k*.5); col = pow(col, vec3(1. + k*.6)); // the photos' values: deep shade, most of all in leaves; whites kept
+    float k = z > 399. ? 0. : .20 + .08*leafy; col *= pow(clamp(luma(col), .10, 1.), k*.5); col = pow(col, vec3(1. + k*.6)); // the photos' values: deep shade, but still readable in leaves; whites kept
     col *= 1. - .12*smoothstep(.45, .85, col.b-col.r);                            // exposure lifts the zenith and its reflection to azure: bring the cobalt back
     col += (1.-col)*min(texture2D(tGlow, vUv).rgb, 1.);                           // bloom and sun flare
     vec2 q = vUv-.5; col *= 1.-dot(q,q)*.10;
@@ -135,13 +144,13 @@ export class CinemaPass extends Pass {
   constructor() {
     super();
     const shared = { tDiffuse: { value: null }, tDepth: { value: null }, resolution: { value: new THREE.Vector2(1, 1) }, near: { value: 0.1 }, far: { value: 800 },
-      time: { value: 0 }, unproj: { value: new THREE.Matrix4() }, sunUv: { value: new THREE.Vector2(0.3, 1.1) }, sunOn: { value: 0 }, tGlow: { value: null }, cut: { value: 0.62 }, flat_: { value: 0 }, mistY: { value: 0 },
+      time: { value: 0 }, unproj: { value: new THREE.Matrix4() }, sunUv: { value: new THREE.Vector2(0.3, 1.1) }, sunOn: { value: 0 }, tGlow: { value: null }, cut: { value: 0.62 }, flat_: { value: 0 }, mistY: { value: 0 }, pool: { value: -1e4 }, tOpen: { value: null }, ease: { value: 1 },
       saturation: { value: 1 }, glint: { value: 0 }, bleed: { value: 0 } }; // the last three keep the paint pass's interface
     this.uniforms = shared;
     const quad = (fragmentShader, uniforms, vertexShader = VERT) => new FullScreenQuad(new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, depthTest: false, depthWrite: false }));
-    this.bright = quad(SUMMER ? SUMMER_BRIGHT : BRIGHT, shared); this.final = quad(SUMMER ? SUMMER_FINAL : FINAL, shared); if (SUMMER) this.flare = quad(SUMMER_FLARE, shared, SUMMER_VERT);
-    this.blurU = { tDiffuse: { value: null }, dir: { value: new THREE.Vector2() } }; this.blur = quad(BLUR, this.blurU);
-    this.a = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }); this.b = this.a.clone();
+    this.bright = quad(SUMMER ? SUMMER_BRIGHT : BRIGHT, shared); this.final = quad(SUMMER ? SUMMER_FINAL : FINAL, shared); if (SUMMER) { this.flare = quad(SUMMER_FLARE, shared, SUMMER_VERT); this.open = quad(SUN_OPEN, shared); this.open.material.transparent = true; this.last = 0; }
+    this.blurU = { tDiffuse: { value: null }, dir: { value: new THREE.Vector2() } }; this.blur = quad(SUMMER ? BLUR7 : BLUR, this.blurU);
+    this.a = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }); this.b = this.a.clone(); if (SUMMER) this.one = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
     this.sun = new THREE.Vector3(); this.ao = this.camera = null; this.toSun = SUN.offset;
   }
   /** A painted level: the picture has no depth, so shafts come from its own bright sky and the sun has a fixed place on the page. */
@@ -163,7 +172,11 @@ export class CinemaPass extends Pass {
       renderer.setRenderTarget(dst); this.blur.render(renderer);
     }
     u.tGlow.value = this.a.texture;
-    if (SUMMER) { renderer.setRenderTarget(this.b); this.flare.render(renderer); u.tGlow.value = this.b.texture; }
+    if (SUMMER) {
+      u.ease.value = 1 - Math.exp(-3 * Math.min(Math.abs(u.time.value - this.last), 0.1)); this.last = u.time.value;
+      const clear = renderer.autoClear; renderer.autoClear = false; renderer.setRenderTarget(this.one); this.open.render(renderer); renderer.autoClear = clear; u.tOpen.value = this.one.texture;
+      renderer.setRenderTarget(this.b); this.flare.render(renderer); u.tGlow.value = this.b.texture;
+    }
     renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer); this.final.render(renderer);
   }
 }

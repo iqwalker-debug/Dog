@@ -1,26 +1,29 @@
 // Level 5 — Shaded oak trail pack walk (paintings 11 & 14).
+// Summer: an old railway line, long out of use, running down a hillside over the sea.
 // You are the walker: 4 dogs on verlet-rope leashes trot ahead, sniff, pull, and sit when you stop.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createPainterlyRenderer } from '../painterly.js';
 import { createDog } from '../dog.js';
-import { updateTrees } from '../trees.js';
+import { conifers, updateTrees } from '../trees.js';
 import { addDetail, matte, TEX } from '../textures.js';
-import { makeSky, makeGrass, leafTexture, updateBrush } from '../scenery.js';
+import { SKY_GLSL, skyUniforms, makeSky, makeGrass, leafTexture, updateBrush } from '../scenery.js';
 import { CINEMA, SUMMER, SUN } from '../cinema.js';
 import { makeForest, scatter, seeded, upright } from '../world.js';
-import { mixedTreeline, nearTrees, plantMeadow } from '../flora.js';
+import { leafMass, mixedTreeline, nearTrees, plantMeadow } from '../flora.js';
 import { makeAir } from '../air.js';
-import { GREENS, drift, selfLit, sunBox, tiled } from './anime.js';
+import { GREENS, drift, storedNoise, sunBox, tiled } from './anime.js';
 import { vista } from '../vista.js';
+import { roadside, bed } from '../roadside.js';
+import { makeAdult } from '../people.js';
 
 const canvas = document.getElementById('game');
 const hud = document.getElementById('hud');
 const help = document.getElementById('help');
-help.textContent = 'W/S walk · A/D drift · Shift brisk · V camera · Space call dogs · L next level · 1 swimming hole';
+help.textContent = `W/S walk · A/D drift · Shift brisk · V camera · Space call dogs${SUMMER ? ' (at the signal: sit)' : ''} · L next level · 1 swimming hole`;
 const R = createPainterlyRenderer(canvas);
 const scene = new THREE.Scene();
-scene.fog = SUMMER ? new THREE.Fog('#8cc0f2', 30, 330) : new THREE.Fog('#c3d58c', 16, 95);
+scene.fog = SUMMER ? new THREE.Fog('#8cc0f2', 60, 620) : new THREE.Fog('#c3d58c', 16, 95);
 const camera = new THREE.PerspectiveCamera(CINEMA ? 58 : 70, innerWidth / innerHeight, 0.05, 300);
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
 
@@ -32,18 +35,18 @@ const TO_SUN = SUMMER ? SUN.offset : CINEMA ? [-10, 17, -24] : [-8, 34, 6];
 // ---------- light: shadows follow the walker so the canopy dapples the path ----------
 scene.add(SUMMER ? new THREE.HemisphereLight('#bccbff', '#c8ba94', 3.4) : new THREE.HemisphereLight('#e2e2ea', '#c8c08a', 2.1));
 const sun = new THREE.DirectionalLight('#ffe6b8', 4.2);
-if (CINEMA) { sun.color.set(SUN.color); R.painterly.toSun = TO_SUN; R.painterly.uniforms.mistY.value = -50; }
+if (CINEMA) { sun.color.set(SUN.color); R.painterly.toSun = TO_SUN; R.painterly.uniforms.mistY.value = SUMMER ? -200 : -50; }
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 90 });
 sun.shadow.bias = -0.0008;
-if (SUMMER) { sun.intensity = SUN.power; sun.shadow.camera.far = 110; sun.shadow.normalBias = 0.04; }
+if (SUMMER) { sun.intensity = SUN.power; sun.shadow.camera.far = 110; sun.shadow.normalBias = 0.12; }
 scene.add(sun, sun.target);
 
-makeSky(scene, { radius: 280, cover: 0.5 });
+const SKY_TURN = 2.14; makeSky(scene, { radius: 280, cover: 0.5, streaks: true }).rotation.y = SUMMER ? SKY_TURN : 0; // summer: a lone tower stands over the bay in the first view
 
 // ---------- path + terrain ----------
-const pathPts = [], pathX = (z) => 6 * Math.sin(z * 0.04) + 3 * Math.sin(z * 0.11);
+const GRADE = 0.34, pathPts = [], pathX = (z) => SUMMER ? 6.5 * Math.sin((z + 23.4) * 0.05) : 6 * Math.sin(z * 0.04) + 3 * Math.sin(z * 0.11);
 for (let z = 14; z >= -150; z -= 6) pathPts.push(new THREE.Vector3(pathX(z), 0, z));
 const path = new THREE.CatmullRomCurve3(pathPts);
 const PATH_LEN = path.getLength();
@@ -53,12 +56,14 @@ function pathDist(x, z) {
   for (const p of samples) { const d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < best) best = d; }
   return Math.sqrt(best);
 }
-const baseH = (x, z) => z * (SUMMER ? 0.075 : -0.035) + // summer: down along a hillside, the valley open ahead and to the left
+const baseH = (x, z) => z * (SUMMER ? GRADE : -0.035) + // summer: down along a hillside, the hill on the left, the sea ahead and to the right
   0.5 * Math.sin(x * 0.07) * Math.cos(z * 0.05) + 0.2 * Math.sin(x * 0.21 + z * 0.17);
-const bank = (x, z, d) => (SUMMER && x < pathX(z) ? -18 * THREE.MathUtils.smoothstep(d, 3, 44) : THREE.MathUtils.smoothstep(d, 2.5, 14) * 1.8);
+// summer: what the line passes, metres along it: [from, to]. The sea first, then a wood that closes over the rails, a cutting full of flowers, a halt, and an open bend over the sea
+const WOOD = [31, 57], CUT = [63, 86], HALT = [94, 110], within = ([a, b], s, soft = 5) => THREE.MathUtils.smoothstep(s, a - soft, a + soft) * (1 - THREE.MathUtils.smoothstep(s, b - soft, b + soft)), along = (z) => (14 - z) * 1.025;
+const bank = (x, z, d) => { const k = THREE.MathUtils.smoothstep; const c = SUMMER ? within(CUT, along(z)) : 0; if (SUMMER && x < pathX(z)) d = Math.max(0, d - 2.6 * within(HALT, along(z), 3) * k(d, 1.5, 4)); return SUMMER ? c * (x > pathX(z) ? 2.5 * k(d, 1.5, 4.4) * (1 - k(d, 6, 16)) : 1.5 * k(d, 1.5, 4)) - (x > pathX(z) ? 24 * k(d, 1.6, 27) + 0.045 * Math.max(0, d - 12) ** 2 : 26 * k(d, 13, 40) + 0.06 * Math.max(0, d - 24) ** 2 - (2.7 + 1.1 * Math.sin(z * 0.09)) * k(d, 1.9, 8)) : k(d, 2.5, 14) * 1.8; }; // summer: a bank rises on the left, the right falls away to the sea
 const groundH = (x, z, d = pathDist(x, z)) => baseH(x, z) + bank(x, z, d) + Math.sin(x * 1.3 + z * 0.9) * 0.04;
 
-const [dirt, dirtLight, litter, moss, under] = (SUMMER ? ['#e9c088', '#fbe3b0', '#c4ad62', '#8fa84a', '#66883e'] : ['#b89f92', '#dac4b0', '#b0896c', '#93a04c', '#6f8a3c']).map((c) => new THREE.Color(c));
+const [dirt, dirtLight, litter, moss, under] = (SUMMER ? ['#cdb794', '#e8dabb', '#a8a062', '#7f9a42', '#547a36'] : ['#b89f92', '#dac4b0', '#b0896c', '#93a04c', '#6f8a3c']).map((c) => new THREE.Color(c));
 /** The painted color of the ground at a point; the meadow takes its own from here. */
 function groundTone(x, z, d = pathDist(x, z)) {
   const n = Math.sin(x * 3.1) * Math.cos(z * 2.7) * 0.5 + 0.5;
@@ -81,7 +86,12 @@ const ground = new THREE.PlaneGeometry(90, 180, ...(SUMMER ? [120, 240] : [180, 
 const groundMat = addDetail(matte({ vertexColors: true }), TEX.forest, { scale: 0.4, strength: 0.5 });
 if (SUMMER) { // sand stays sandy in the blue shade: light bounced off the sunlit path
   const detail = groundMat.onBeforeCompile;
-  groundMat.onBeforeCompile = (sh, r) => { detail(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb*vec3(0.50, 0.34, 0.18)*smoothstep(0.02, 0.14, vColor.r - vColor.g);'); };
+  groundMat.onBeforeCompile = (sh, r) => { detail(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb*vec3(0.50, 0.34, 0.18)*smoothstep(0.02, 0.14, vColor.r - vColor.g);')
+    .replace('#include <common>', '#include <common>\nfloat gn(vec2 p){ return 0.; }')
+    .replace('#include <color_fragment>', `#include <color_fragment>
+      float blade = 0.45*gn(vDW.xz*3.1 + vDW.y*2.) + 0.55*gn(vec2(vDW.x*31. + vDW.y*9., vDW.z*23.)), turf = smoothstep(0.02, 0.12, vColor.g - vColor.r);
+      diffuseColor.rgb *= mix(vec3(1.), mix(vec3(0.74, 0.84, 0.66), vec3(1.34, 1.26, 0.92), smoothstep(0.25, 0.75, blade)), turf); // blades and tufts, also where no plant stands`);
+    storedNoise(sh, 'gn'); };
 }
 const groundMesh = new THREE.Mesh(ground, groundMat);
 groundMesh.receiveShadow = true;
@@ -97,80 +107,112 @@ function onPath(s, lateral = 0, out = new THREE.Vector3()) {
   return out;
 }
 
-/** Summer: the worn path, a strip with two ruts in its shape and one baked picture (color, relief, ragged grassy edge) that repeats along it. */
-function wornPath() {
-  const W = 3.8, L = 7.6, w = 640, h = 1280, H = new Float32Array(w * h), C = new Float32Array(w * h * 3), A = new Uint8Array(w * h).fill(255), S = THREE.MathUtils.smoothstep;
-  const cell = (i, j, n) => { const v = Math.sin(i * 127.1 + ((j % n) + n) % n * 311.7 + n) * 43758.5453; return v - Math.floor(v); };
-  const noise = (x, y, n) => { const i = Math.floor(x), j = Math.floor(y), a = S(x - i, 0, 1), b = S(y - j, 0, 1), m = (p, q, k) => p + (q - p) * k; return m(m(cell(i, j, n), cell(i + 1, j, n), a), m(cell(i, j + 1, n), cell(i + 1, j + 1, n), a), b); }; // repeats after n cells along the path
-  const rut = (x) => Math.exp(-(((Math.abs(x) - 0.62) / 0.24) ** 2)); // x = metres from the middle
-  const [sand, light, damp] = cols('#e6bd85', '#fbe6b8', '#cc9b64'), stone = cols('#f4ead4', '#d9c6a4', '#b7a894', '#e9d2a2', '#a99c90'), blade = cols('#4f9434', '#74b03a', '#94c848', '#3d7a2c');
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const x = (i / w - 0.5) * W, y = j / h, k = j * w + i, n1 = noise(i / w * 6, y * 12, 12), n2 = noise(i / w * 30, y * 60, 60), n3 = noise(i / w * 150, y * 300, 300), g = rut(x + (n1 - 0.5) * 0.16);
-    H[k] = n1 * 0.022 + n2 * 0.010 + n3 * 0.004 - g * (0.012 + 0.012 * n2);
-    const t = THREE.MathUtils.clamp(0.25 + n1 * 0.5 + n2 * 0.35 + (n3 - 0.5) * 0.35 - g * 0.55, 0, 1);
-    for (let c = 0; c < 3; c++) { const v = [sand, light, damp].map((q) => q.toArray()[c]); C[k * 3 + c] = t < 0.4 ? v[2] + (v[0] - v[2]) * t / 0.4 : v[0] + (v[1] - v[0]) * (t - 0.4) / 0.6; }
-    if (Math.abs(x) > 1.08 + n1 * 0.3 + n2 * 0.12) A[k] = 0;
-    const turf = S(0.30 + (n1 - 0.5) * 0.34 + (n2 - 0.5) * 0.2 - Math.abs(x), 0, 0.07); // a grassy crown between the ruts
-    if (turf) { const b = blade[(n3 * 3.99) | 0].toArray(); H[k] += turf * n3 * 0.03; for (let c = 0; c < 3; c++) C[k * 3 + c] += (b[c] * (0.35 + n3 * 0.5) - C[k * 3 + c]) * turf; }
-  }
-  const px = w / W;
-  for (let q = 0; q < 2600; q++) { // pebbles: swept out of the ruts, thick at the edges
-    const x = (rnd() < 0.72 ? (rnd() < 0.5 ? -1 : 1) * (0.85 + rnd() * 0.5) : (rnd() - 0.5) * 2), R = (0.008 + rnd() ** 4 * 0.045) * px; if (rut(x) > 0.35 && rnd() < 0.85) continue;
-    const X = (x / W + 0.5) * w, Y = rnd() * h, c = pick(stone), e = 0.65 + rnd() * 0.35, turn = rnd() * 3.14, cs = Math.cos(turn), sn = Math.sin(turn), n = Math.ceil(R * 1.5);
-    for (let b = -n; b <= n; b++) for (let a = -n; a <= n; a++) {
-      const u = (a * cs + b * sn) / R, v = (b * cs - a * sn) / R / e, d = u * u + v * v, i = Math.round(X + a); if (d > 1.9 || i < 0 || i >= w) continue;
-      const k = ((Math.round(Y + b) % h + h) % h) * w + i;
-      if (d < 1) { H[k] += Math.sqrt(1 - d) * R / px * 0.7; for (let m = 0; m < 3; m++) C[k * 3 + m] = c.toArray()[m] * (0.9 - 0.1 * v); } else for (let m = 0; m < 3; m++) C[k * 3 + m] *= 0.80; // a dark seat round each stone
-    }
-  }
-  for (let q = 0; q < 5200; q++) { // blades creep in from both sides, and a few grow on the crown
-    const crown = q % 5 === 0, side = rnd() < 0.5 ? -1 : 1, x = crown ? (rnd() - 0.5) * 0.6 : side * (1.36 - rnd() ** 2 * 0.42), len = (crown ? 0.1 : 0.09 + rnd() * 0.16) * px, a = (crown ? rnd() * 6.28 : (side > 0 ? Math.PI : 0) + (rnd() - 0.5) * 1.9), c = pick(blade), X = (x / W + 0.5) * w, Y = rnd() * h;
-    for (let t = 0; t < len; t += 0.7) { const f = t / len, half = (1 - f) * 2.2; for (let b = -half; b <= half; b++) { const i = Math.round(X + Math.cos(a) * t - Math.sin(a) * b), j = (Math.round(Y + Math.sin(a) * t + Math.cos(a) * b) % h + h) % h; if (i < 0 || i >= w) continue; const k = j * w + i; A[k] = 255; H[k] += 0.006; for (let m = 0; m < 3; m++) C[k * 3 + m] = c.toArray()[m] * (0.6 + 0.6 * f); } }
-  }
-  const color = new Uint8Array(w * h * 4), relief = new Uint8Array(w * h * 4), one = new THREE.Color(), up = new THREE.Vector3();
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const k = j * w + i, dx = H[j * w + Math.min(i + 1, w - 1)] - H[j * w + Math.max(i - 1, 0)], dy = H[((j + 1) % h) * w + i] - H[((j + h - 1) % h) * w + i];
-    one.fromArray(C, k * 3).convertLinearToSRGB(); up.set(-dx * px / 2, -dy * px / 2, 1).normalize();
-    color.set([one.r * 255, one.g * 255, one.b * 255, A[k]].map((v) => Math.min(255, v)), k * 4); relief.set([up.x * 127 + 128, up.y * 127 + 128, up.z * 127 + 128, 255], k * 4);
-  }
-  const tex = (data, space) => { const t = new THREE.DataTexture(data, w, h); t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.colorSpace = space; t.needsUpdate = true; return t; };
-  const map = tex(color, THREE.SRGBColorSpace), mat = selfLit(matte({ map, normalMap: tex(relief, THREE.NoColorSpace), alphaTest: 0.5 }));
-  mat.emissive.setRGB(0.42, 0.30, 0.17); // sand stays sandy in the blue shade: light bounced off the sunlit path
-  const N = Math.round(PATH_LEN / 0.45), K = 16, pos = [], uv = [], idx = [], mid = new THREE.Vector3();
-  for (let j = 0; j <= N; j++) {
-    const s = j / N * PATH_LEN; path.getPointAt(j / N, mid); path.getTangentAt(j / N, tmpT);
-    for (let i = 0; i <= K; i++) {
-      const lat = (i / K - 0.5) * W, x = mid.x - tmpT.z * lat, z = mid.z + tmpT.x * lat;
-      pos.push(x, groundH(x, z, Math.abs(lat)) + 0.012 - 0.055 * rut(lat + 0.05 * Math.sin(s * 0.9)) + 0.012 * Math.sin(s * 1.7 + lat * 3), z); uv.push(i / K, s / L);
-      if (i < K && j < N) { const a = j * (K + 1) + i; idx.push(a, a + 1, a + K + 1, a + 1, a + K + 2, a + K + 1); }
-    }
-  }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-  const strip = new THREE.Mesh(g, mat); strip.receiveShadow = true; scene.add(strip);
-}
-
 const cols = (...a) => a.map((c) => new THREE.Color(c)), midLeaf = cols('#93b45a', '#aec262', '#83a65a', '#c3cc66'), lowLeaf = cols('#7ba372', '#8fb07c', '#6b9870', '#a8bb7c');
 /** Summer trail: an open way through tall trees, so the sky and its cloud show; flowers and grass crowd both edges. */
 function summerWood() {
-  wornPath();
-  const at = (s, d) => onPath(s, d), line = { r: rnd, cols: GREENS }, tall = [], N = 24;
-  for (let s = -4, i = 0; s < PATH_LEN; s += 11 + rnd() * 5, i++) for (const side of [-1, 1]) if (side < 0 ? i % 3 === 2 : s > 42) /* the cloud stands to the right of the start */ tall.push({ p: at(s, side * (9 + rnd() * 4)), h: (6.5 + rnd() * 3) * (side > 0 && s < 60 ? 0.8 : 1), turn: (rnd() - 0.5) * 1.6 });
-  nearTrees(scene, tall);
-  for (let s = 0; s < PATH_LEN - 1; s += N) { // woods up the hill on the right; on the left only low growth, so the valley shows over it
-    const row = (d, o) => mixedTreeline(scene, at(s, d), at(Math.min(s + N, PATH_LEN), d), { ...line, ...o });
-    row(11, { n: 9, h: [1.6, 3], depth: 3, bush: true }); row(18, { n: 12, h: [5.5, 9], depth: 6 }); row(-26, { n: 9, h: [2, 5], depth: 12, bush: true });
+  oldRailway();
+  const at = (s, d) => onPath(s, d), line = { r: rnd, cols: GREENS }, tall = [], wood = [], firs = [], heap = [], N = 24;
+  for (let s = WOOD[0], i = 0; s < WOOD[1]; s += 5.6, i++) wood.push({ p: at(s, i % 2 ? 5.4 + rnd() * 0.6 : -(4.4 + rnd())), h: (i % 2 ? 10.6 : 8.6) + rnd() * 1.2, turn: i * 1.3, k: 0.8 + 0.3 * rnd(), kind: i % 2 ? 0 : 2 }); // crowns meet over the rails
+  for (let s = 9, i = 0; s < PATH_LEN; s += (s > 112 ? 15 : 8.5) + rnd() * 3, i++) if (!within(WOOD, s, 1)) tall.push({ p: at(s, -(within(HALT, s, 3) ? 8 + rnd() * 3 : 5 + rnd() * 7)), h: 3.4 + rnd() * 3, turn: i, k: 0.65 + rnd() * 0.35, kind: [0, 1, 2, 0, 3, 1][i % 6] }); // round leafy trees up the bank
+  for (const [s, d, h] of [[24, 9, 4.6], [70, 9, 5], [90, 7.5, 5], [152, 8.5, 6], [161, 6, 6]]) tall.push({ p: at(s, d), h, turn: s, k: 0.45, kind: s % 2 }); // a few below the line on the sea side
+  for (let s = 14, i = 0; s < PATH_LEN; s += i % 3 ? 2.4 : 13, i++) if (!within(WOOD, s, 1) && !within(HALT, s, 2)) firs.push({ p: at(s, -(3.8 + rnd() * 6)), h: 2.6 + rnd() * 3.2, turn: i * 2.4, k: 0.8 + rnd() * 0.35 }); // conifers in twos and threes between them
+  for (let s = 4, i = 0; s < PATH_LEN; s += 4 + rnd() * 3, i++) { // round shrubs: lit on top, dark at the foot and between the clumps
+    const left = i % 3 > 0, q = at(s, left ? -(3 + rnd() * 5) : 3.4 + rnd() * 4), R = 0.45 + rnd() * 0.6; if (left && within(HALT, s, 2)) continue; const tint = pick(['#ffffff', '#d6dc8c', '#c4e0b4', '#eef0a0']);
+    for (let j = 0; j < 6; j++) { const a = j * 2.4, u = j / 5, w = R * Math.sqrt(1 - u * u * 0.85); heap.push({ p: new THREE.Vector3(q.x + Math.cos(a) * w, groundH(q.x + Math.cos(a) * w, q.z + Math.sin(a) * w) + R * (0.15 + 1.25 * u), q.z + Math.sin(a) * w), s: R * (0.62 + 0.3 * rnd()), k: 0.38 + 0.62 * u + 0.2 * rnd(), tint }); }
   }
-  vista(scene, { turn: -0.4 }); // the lake lies where the path first points
+  for (const l of [tall, wood, firs, heap]) l.sort((p, q) => q.p.z - p.p.z); // the nearest first: it hides the rest early
+  const k0 = scene.children.length; nearTrees(scene, wood); scene.children.slice(k0).forEach((o) => { o.castShadow = false; }); // the wood's shade on the rails comes from the dapple cards, with gaps of sun
+  const half = at(74, 0).z; nearTrees(scene, tall.filter((q) => q.p.z > half)); nearTrees(scene, tall.filter((q) => q.p.z <= half)); // two halves: the one behind you, or out of the sun's box, is not drawn
+  conifers(scene, firs); leafMass(scene, heap); halt();
+  for (let s = 0; s < PATH_LEN - 1; s += N) { // woods up the hill on the left; on the right only low growth, so the sea shows over it
+    const row = (d, o) => { mixedTreeline(scene, at(s, d), at(Math.min(s + N, PATH_LEN), d), { ...line, ...o }); const im = scene.children.at(-1), m = new THREE.Matrix4(); /* each on the ground of its own spot */ for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, m); const e = m.elements; e[13] = groundH(e[12], e[14]) - 0.25; im.setMatrixAt(i, m); } im.computeBoundingSphere(); };
+    row(-5, { n: 4, h: [0.8, 1.7], depth: 5, bush: true }); row(-20, s % 72 ? { n: 8, h: [2, 4], depth: 6, bush: true } : { n: 12, h: [5, 9], depth: 6 });
+    row(5.6, { n: 3, h: [0.8, 1.5], depth: 3, bush: true }); row(13, { n: 6, h: [1.6, 3.2], depth: 7, bush: true }); row(27, { n: 9, h: [2, 5], depth: 12, bush: true });
+  }
+  vista(scene, { coast: true, turn: -0.1, glint: 0.2, bow: [0.11, 0.3], far: [7000, 1000, 260] }); // land on the left, sea on the right, the headland where the line first points
   const mid = (z) => { let b = samples[0]; for (const p of samples) if (Math.abs(p.z - z) < Math.abs(b.z - z)) b = p; return b.x; };
+  const beds = []; // where a dog walk slows down: big blooms close to the rails, one side at a time
+  for (let s = 8.6, side = 1; s < PATH_LEN; s += 8 + rnd() * 5, side = -side) for (let k = 0; k < 36; k++) {
+    const p = at(s + (rnd() - 0.5) * 3.4, (k % 3 ? side : -side) * (1.2 + rnd() ** 1.7 * 1.3)), kind = k < 2 ? 'hibiscus' : k < 4 ? 'sunflower' : k % 2 ? 'cosmos' : 'daisy';
+    if (k < 4 && pathDist(p.x, p.z) < 1.9) continue; beds.push({ kind, x: p.x, z: p.z, s: k < 4 ? 0.85 + rnd() * 0.3 : 0.75 + rnd() * 0.6 });
+  }
+  for (const [s, d, kind, k] of [[8.1, -1.25, 'daisy', 1.5], [8.6, -1.5, 'cosmos', 1.4], [8.9, 1.35, 'daisy', 1.5], [8.4, 1.3, 'cosmos', 1.3], [9.6, -1.4, 'daisy', 1.4], [9.9, 1.6, 'sunflower', 0.9]]) { const p = at(s, d); beds.push({ kind, x: p.x, z: p.z, s: k }); } // tall ones in the lower corners of the first view
+  for (let s = 2; s < PATH_LEN; s += 0.64) for (const d of [-0.3, 0.3, -0.85, 0.85]) if (rnd() < 0.3) { const p = at(s + 0.62 - 0.4, d + (rnd() - 0.5) * 0.4); beds.push({ kind: 'clump', x: p.x, z: p.z, s: 0.15 + rnd() * 0.13, cell: rnd() < 0.7 ? 3 : 4 }); } // cornflowers and daisies between the sleepers
+  for (let i = 0; i < 620; i++) { const s = CUT[0] - 3 + rnd() * (CUT[1] - CUT[0] + 6), p = at(s, (i % 2 ? 1 : -1) * (1.35 + rnd() ** 1.3 * 3.6)), k = i % 5; beds.push(k ? { kind: 'clump', x: p.x, z: p.z, s: 0.5 + rnd() * 0.5, cell: 3 + ((rnd() * 4) | 0) } : { kind: i % 10 ? 'cosmos' : 'daisy', x: p.x, z: p.z, s: 0.6 + rnd() * 0.7 }); } // the cutting: flowers up both walls
+  const thick = (x, z) => Math.sin(x * 0.9 + 1.7 * Math.sin(z * 0.5)) * Math.sin(z * 0.8 + 1.3 * Math.sin(x * 0.7)); // -1..1: dark gaps to crowds of flowers
   plantMeadow(scene, {
-    z0: -150, z1: 12, ground: (x, z) => groundH(x, z), tone: (x, z) => groundTone(x, z), floor: -40, r: rnd, counts: { clump: 640, daisy: 56, cosmos: 50, hibiscus: 3, sunflower: 3, leafy: 10 },
+    z0: -150, z1: 20, ground: (x, z) => groundH(x, z), tone: (x, z) => groundTone(x, z), floor: -60, middle: true, rootShade: true, full: 17, r: rnd, counts: { clump: 880, daisy: 66, cosmos: 60, hibiscus: 3, sunflower: 4 }, extra: beds,
     where: (kind, z, r) => {
-      if (kind === 'clump' && r() < 0.14) { const x = mid(z) + (r() - 0.5) * 0.36; return { x, z, s: 0.13 + r() * 0.12, cell: drift(x, z, r) }; } // low tufts on the crown
-      const d = 1.35 + r() ** 1.6 * (kind === 'clump' ? 9 : 4.6), x = mid(z) + (r() < 0.5 ? -d : d), clear = pathDist(x, z);
-      if (clear < 1.22 || ((kind === 'sunflower' || kind === 'hibiscus') && clear < 2.6)) return null;
-      return { x, z, s: 0.5 + r() * 0.4, cell: drift(x, z, r) };
+      if (kind === 'clump' && r() < 0.12) { const x = mid(z) + (r() - 0.5) * 0.95; return thick(x * 3, z * 1.6) < 0 ? null : { x, z, s: 0.14 + r() * 0.16, cell: drift(x, z, r) }; } // tufts between the rails
+      if (kind !== 'clump' && r() < 0.16) return kind === 'daisy' || kind === 'cosmos' ? { x: mid(z) + (r() - 0.5) * 0.9, z, s: 0.22 + r() * 0.16 } : null;
+      const d = 1.0 + (kind === 'clump' ? (r() < 0.22 ? r() * 0.7 : r() ** 1.2 * 9) : 0.15 + r() ** 1.8 * 4.6), left = r() < 0.62, x = mid(z) + (left ? -d * (kind === 'clump' ? 1.7 : 1.3) : d), clear = pathDist(x, z), k = thick(x, z), big = r() ** 3;
+      if (clear < (kind === 'clump' ? 0.98 : 1.1) || ((kind === 'sunflower' || kind === 'hibiscus') && clear < 2.2)) return null;
+      if (kind !== 'clump') return k < -0.1 ? null : { x, z, s: 0.42 + big * 0.75 };
+      const c = drift(x, z, r); return k < -0.35 && c > 2 ? null : { x, z, s: (0.34 + 0.35 * r() + big * 0.65 + Math.min(0.35, Math.max(0, clear - 4) * 0.05)) * (clear < 1.5 ? 0.5 : 1) * (k < -0.35 ? 0.7 : 1), cell: k < 0.05 && r() < 0.7 ? c % 3 : c }; // grass in the gaps, flowers in crowds, a few tall stands
     },
   });
+}
+
+// rails: flaking rust on the sides, a worn head that mirrors the sky
+const steelMat = matte({ vertexColors: true });
+steelMat.onBeforeCompile = (sh) => {
+  Object.assign(sh.uniforms, skyUniforms); storedNoise(Object.assign(sh, { fragmentShader: sh.fragmentShader
+    .replace('#include <common>', `#include <common>\nvarying vec3 vRW; ${SKY_GLSL}\nfloat rn(vec2 p){ return 0.; }\nfloat worn, fleck;`)
+    .replace('#include <color_fragment>', `#include <color_fragment>
+      worn = smoothstep(0.30, 0.42, vColor.b); fleck = rn(vec2(vRW.x*9. + vRW.y*60., vRW.z*9.))*0.6 + rn(vec2(vRW.x*31., vRW.z*31. + vRW.y*90.))*0.4;
+      diffuseColor.rgb = mix(diffuseColor.rgb*mix(vec3(0.55, 0.50, 0.50), vec3(1.30, 1.10, 0.95), smoothstep(0.3, 0.7, fleck)), diffuseColor.rgb*(0.62 + 0.2*fleck), worn);`)
+    .replace('#include <emissivemap_fragment>', `vec3 eye = normalize(vViewPosition), up = (vec4(reflect(-eye, normal), 0.)*viewMatrix).xyz; up.xz = mat2(${Math.cos(SKY_TURN).toFixed(4)}, ${Math.sin(SKY_TURN).toFixed(4)}, ${(-Math.sin(SKY_TURN)).toFixed(4)}, ${Math.cos(SKY_TURN).toFixed(4)})*up.xz; up.y = abs(up.y);
+      totalEmissiveRadiance += worn*(0.25 + 0.75*pow(1. - max(dot(eye, normal), 0.), 2.))*(0.85 + 0.25*fleck)*sceneSky(textureLod(tSky, vec2(atan(up.x, -up.z)*.15915 + .5, (degrees(asin(min(up.y, 1.)))*1.2 + 4.)/94.), 3.5).rgb);`) }), 'rn');
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRW = position;');
+};
+/** The halt: a small deck with a roof on the hill side, a fence towards the sea, and a signal that waits for the dogs. */
+let signal;
+function halt() {
+  const parts = [], [teal, wood, pale, roof, dark, white, red] = cols('#3f8f96', '#a87a52', '#d9b98a', '#b4553a', '#4a3a34', '#f4efe2', '#d8362c'), O = new THREE.Object3D();
+  const box = (list, w, h, d, x, y, z, c, turn = 0, tilt = 0) => { const g = new THREE.BoxGeometry(w, h, d); O.position.set(x, y, z); O.rotation.set(tilt, 0, turn); O.updateMatrix(); g.applyMatrix4(O.matrix); const k = 0.86 + 0.24 * Math.abs(Math.sin(x * 7 + y * 13 + z * 5)); g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: 24 }, () => [c.r * k, c.g * k, c.b * k]).flat(), 3)); list.push(g); };
+  const put = (list, p, turn) => { const m = new THREE.Mesh(mergeGeometries(list), paint); m.position.copy(p); m.rotation.y = turn; m.castShadow = m.receiveShadow = true; m.name = 'halt'; scene.add(m); return m; }, paint = matte({ vertexColors: true });
+  const mid = (HALT[0] + HALT[1]) / 2, p = onPath(mid, -3.05).clone(), turn = Math.atan2(tmpT.x, tmpT.z); // local: +x away from the hill is -x here, +z down the line
+  const L = 3.8, W = 1.9, y = 0.5 * L * GRADE + 0.12; // level, so the lower end stands on legs
+  for (let i = 0; i < 12; i++) box(parts, W, 0.06, L / 12 - 0.02, 0, y, (i + 0.5) / 12 * L - L / 2, i % 3 ? pale : wood);
+  for (const x of [-W / 2 + 0.08, W / 2 - 0.08]) { box(parts, 0.09, 0.16, L, x, y - 0.1, 0, wood); for (const z of [-L / 2 + 0.1, 0, L / 2 - 0.1]) box(parts, 0.11, 2.2, 0.11, x, y - 1.1, z, dark); for (const z of [-L / 2 + 0.3, L / 2 - 0.3]) box(parts, 0.1, x > 0 ? 2.35 : 2.0, 0.1, x, y + (x > 0 ? 1.17 : 1.0), z, wood); }
+  const hill = W / 2 - 0.08; // the hill is on local +x
+  for (let i = 0; i < 11; i++) box(parts, 0.04, 1.25, 0.28, hill, y + 0.72, -L / 2 + 0.42 + i * 0.296, i % 4 === 2 ? pale : teal);
+  for (let i = 0; i < 9; i++) box(parts, W + 0.7, 0.05, L / 9 + 0.05, -0.05, y + 2.24 + (i % 2) * 0.025, (i + 0.5) / 9 * (L + 0.3) - L / 2 - 0.15, roof, 0.16);
+  for (const h of [0.42, 0.50]) box(parts, h < 0.45 ? 0.05 : 0.42, h < 0.45 ? 0.42 : 0.05, 2.2, hill - 0.35, y + h - (h < 0.45 ? 0.2 : 0), 0, pale); box(parts, 0.05, 0.22, 2.2, hill - 0.12, y + 0.85, 0, pale);
+  for (const x of [-0.7, 0.5]) box(parts, 0.07, 1.5, 0.07, -W / 2 + 0.9 + x * 0.9, y + 0.6, -L / 2 - 0.35, wood); box(parts, 1.3, 0.5, 0.06, -W / 2 + 0.8, y + 1.2, -L / 2 - 0.4, white); box(parts, 1.4, 0.07, 0.09, -W / 2 + 0.8, y + 1.48, -L / 2 - 0.4, teal);
+  for (const [x, h, r] of [[0, -0.07, 0.11], [-0.15, 0.04, 0.05], [-0.055, 0.12, 0.055], [0.055, 0.12, 0.055], [0.15, 0.04, 0.05]]) box(parts, r * 1.6, r * 1.6, 0.03, -W / 2 + 0.8 + x, y + 1.18 + h, -L / 2 - 0.435, teal, 0.785); // its name: a paw
+  put(parts, p, turn);
+  const rail = [], a = new THREE.Vector3(), b = new THREE.Vector3(); // the fence follows the ground
+  for (let s = HALT[0] - 5; s < HALT[1] + 6; s += 1.7) { a.copy(onPath(s, 2.35)); b.copy(onPath(s + 1.7, 2.35)); box(rail, 0.1, 1.5, 0.1, a.x, a.y + 0.35, a.z, wood, (rnd() - 0.5) * 0.08);
+    for (const h of [0.5, 0.88]) { const g = new THREE.BoxGeometry(0.05, 0.11, a.distanceTo(b) + 0.1); O.position.lerpVectors(a, b, 0.5).y += h + (rnd() - 0.5) * 0.05; O.rotation.set(0, 0, 0); O.lookAt(b.x, b.y + O.position.y - (a.y + b.y) / 2, b.z); O.updateMatrix(); g.applyMatrix4(O.matrix); const k = 0.85 + 0.3 * rnd(); g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: 24 }, () => [pale.r * k, pale.g * k, pale.b * k]).flat(), 3)); rail.push(g); } }
+  put(rail, new THREE.Vector3(), 0);
+  const post = [], arm = [], q = onPath(HALT[1] - 2, 2.0).clone(), t2 = Math.atan2(tmpT.x, tmpT.z); box(post, 0.14, 3.6, 0.14, 0, 1.5, 0, white); box(post, 0.3, 0.3, 0.3, 0, 0.1, 0, dark); box(post, 0.2, 0.1, 0.2, 0, 3.33, 0, red); for (let i = 0; i < 7; i++) box(post, 0.34, 0.03, 0.04, 0, 0.6 + i * 0.36, -0.09, dark);
+  box(arm, 0.9, 0.2, 0.04, 0.5, 0, 0, red); box(arm, 0.12, 0.2, 0.05, 0.72, 0, 0, white); box(arm, 0.18, 0.18, 0.08, -0.05, 0, 0, dark);
+  put(post, q, t2); const m = put(arm, q.clone().add(new THREE.Vector3(0, 3, 0)), t2); m.position.addScaledVector(tmpT, -0.12); const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), new THREE.MeshBasicMaterial({ color: '#ff4a30' })); lamp.position.set(-0.16, 0, -0.06); m.add(lamp);
+  signal = { s: HALT[1] - 2, clear: false, tick(dt) { m.rotation.z += ((this.clear ? -0.9 : 0) - m.rotation.z) * (1 - Math.exp(-dt * 4)); lamp.material.color.set(this.clear ? '#5dffa0' : '#ff4a30'); } };
+}
+/** Ballast, sleepers and rails along the whole path. The ballast lies a little under the ground the dogs walk on, the sleepers level with it. */
+const signs = [];
+function oldRailway() {
+  const N = Math.round(PATH_LEN / 0.9), strip = (prof, uvs) => { // sweep a profile [lateral, height] along the path
+    const K = prof.length, pos = [], uv = [], idx = [], mid = new THREE.Vector3();
+    for (let j = 0; j <= N; j++) {
+      const s = j / N * PATH_LEN; path.getPointAt(j / N, mid); path.getTangentAt(j / N, tmpT);
+      prof.forEach(([lat, h], i) => { const x = mid.x - tmpT.z * lat, z = mid.z + tmpT.x * lat; pos.push(x, groundH(x, z, Math.abs(lat)) + h, z); uv.push(uvs(i, s), s / bed.L); if (i < K - 1 && j < N) { const a = j * K + i; idx.push(a, a + 1, a + K + 1, a, a + K + 1, a + K); } });
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  };
+  const stones = new THREE.Mesh(strip(Array.from({ length: 13 }, (_, i) => { const lat = (i / 12 - 0.5) * bed.W; return [lat, -0.045 + 0.05 * THREE.MathUtils.smoothstep(Math.abs(lat), 0.9, 1.4)]; }), (i) => i / 12), bed.material(rnd)); stones.receiveShadow = true; scene.add(stones);
+  const G = 0.6, prof = [[-0.062, 0.01], [-0.05, 0.026], [-0.011, 0.04], [-0.011, 0.105], [-0.034, 0.115], [-0.034, 0.142], [-0.022, 0.15], [0.022, 0.15], [0.034, 0.142], [0.034, 0.115], [0.011, 0.105], [0.011, 0.04], [0.05, 0.026], [0.062, 0.01]]; // a rail cut through
+  for (const side of [-1, 1]) {
+    let g = strip(prof.map(([x, h]) => [side * G + x, h]), () => 0); const P = g.attributes.position, col = [], [rust, brown, steel] = cols('#b56a3a', '#7a4527', '#a9b0b8'), c = new THREE.Color();
+    for (let i = 0; i < P.count; i++) { const k = i % prof.length; c.copy(k === 6 || k === 7 ? steel : k === 5 || k === 8 ? rust : brown).multiplyScalar(0.85 + 0.3 * Math.abs(Math.sin(i * 12.9898))); col.push(c.r, c.g, c.b); }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g = g.toNonIndexed(); g.computeVertexNormals(); g.setIndex([...Array(g.attributes.position.count).keys()]); // hard edges
+    const m = new THREE.Mesh(g, steelMat); m.castShadow = m.receiveShadow = true; scene.add(m); tiled(m, 50);
+  }
+  roadside(scene, 'sleeper', Array.from({ length: Math.floor(PATH_LEN / 0.64) }, (_, i) => { const p = onPath(i * 0.64 + 0.3, 0); return { p: p.clone().setY(p.y + 0.006), turn: Math.atan2(tmpT.x, tmpT.z) + (rnd() - 0.5) * 0.07, tilt: Math.atan(GRADE), s: 0.94 + rnd() * 0.1, tone: 0.8 + rnd() * 0.35 }; }), 48);
+  for (const s of [12, 128]) signs.push({ p: onPath(s, -2.3).clone(), turn: Math.atan2(tmpT.x, tmpT.z) + Math.PI + 0.35 });
+  signs.lamps = roadside(scene, 'sign', signs);
 }
 
 // ---------- oak tunnel: real trees, leaf clumps overhead, layered understory, far trees closing the horizon ----------
@@ -217,8 +259,8 @@ scatter(scene, limbGeo, addDetail(new THREE.MeshStandardMaterial({ roughness: 1 
 }
 
 // sun dapple: unseen leaf sprays that only cast shadows, so the light on the path has big bright gaps
-const dapple = scatter(scene, new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: leafTexture(), alphaTest: 0.45, colorWrite: false, depthWrite: false, side: THREE.DoubleSide }), SUMMER ? 900 : 2600, () => {
-  const p = onPath(rnd() * PATH_LEN, (rnd() - 0.5) * 20);
+const dapple = scatter(scene, new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: leafTexture(), alphaTest: 0.45, colorWrite: false, depthWrite: false, side: THREE.DoubleSide }), SUMMER ? 640 : 2600, () => {
+  const p = SUMMER ? rnd() < 0.5 ? onPath(WOOD[0] - 3 + rnd() * (WOOD[1] - WOOD[0] + 3), (rnd() - 0.5) * 9) : onPath(5 + ((rnd() * PATH_LEN / 8) | 0) * 8 + 12 + rnd() ** 2 * 3.4 * (rnd() < 0.5 ? -1 : 1), (rnd() - 0.5) * 5) : onPath(rnd() * PATH_LEN, (rnd() - 0.5) * 20); // summer: bands of leaf shade across the line, open sun between
   return { p: p.setY(p.y + 8 + rnd() * 2), s: 0.9 + rnd() * 1.3 };
 }, { cast: true, receive: false });
 if (SUMMER) { const n = dapple.count; dapple.onBeforeShadow = () => { dapple.count = n; }; dapple.onBeforeRender = () => { dapple.count = 0; }; } // the shadow pass is the only one that draws them
@@ -262,7 +304,8 @@ scatter(scene, new THREE.SphereGeometry(0.016, 5, 3), new THREE.MeshStandardMate
 }
 
 // ---------- people ----------
-function makePerson({ shirt = '#f2f0ea', bottoms = '#d9caa6', skin = '#d7a27c', hair = '#3b2a1e', long = false } = {}) {
+function makePerson({ shirt = '#f2f0ea', bottoms = '#d9caa6', skin = '#d7a27c', hair = '#3b2a1e', long = false, summer } = {}) {
+  if (SUMMER) return makeAdult({ ground: (x, z) => groundH(x, z, 0.5), ...summer });
   const g = new THREE.Group(), mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 });
   const add = (geo, m, x, y, z, parent = g) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; parent.add(o); return o; };
   add(new THREE.CapsuleGeometry(0.17, 0.45, 4, 10), mat(shirt), 0, 1.25, 0).scale.set(1.05, 1, 0.7);
@@ -299,12 +342,12 @@ function makePerson({ shirt = '#f2f0ea', bottoms = '#d9caa6', skin = '#d7a27c', 
     },
   };
 }
-const walker = makePerson({ shirt: '#f4f2ec', bottoms: '#d6c7a3', hair: '#4a3324' });
+const walker = makePerson({ shirt: '#f4f2ec', bottoms: '#d6c7a3', hair: '#4a3324', summer: { model: 'bob' } });
 scene.add(walker.group);
 const npcs = [
-  { p: makePerson({ shirt: '#9fb58a', bottoms: '#3f5f8f', hair: '#1c1714', long: true }), s: 16, lat: 0.2, v: 1.05 },
-  { p: makePerson({ shirt: '#3f5e86', bottoms: '#2d3346', hair: '#c9a46a' }), s: 34, lat: 0.5, v: 1.15 },
-  { p: makePerson({ shirt: '#f0eee6', bottoms: '#33415a', hair: '#e6d4ae', long: true }), s: 36, lat: -0.3, v: 1.15 },
+  { p: makePerson({ shirt: '#9fb58a', bottoms: '#3f5f8f', hair: '#1c1714', long: true, summer: { model: 'hat', size: 0.98 } }), s: 16, lat: 0.2, v: 1.05 },
+  { p: makePerson({ shirt: '#3f5e86', bottoms: '#2d3346', hair: '#c9a46a', summer: { model: 'pack', size: 1.05 } }), s: 34, lat: 0.5, v: 1.15 },
+  { p: makePerson({ shirt: '#f0eee6', bottoms: '#33415a', hair: '#e6d4ae', long: true, summer: { model: 'bob', tint: '#b9d6e8' } }), s: 36, lat: -0.3, v: 1.15 },
 ];
 npcs.forEach((n) => scene.add(n.p.group));
 
@@ -353,12 +396,12 @@ function stepLeash(L, hand, collar, dt) {
 
 // ---------- input ----------
 const keys = {};
-let thirdPerson = false, bob = 0;
+let thirdPerson = false, bob = 0, callAt = -9;
 addEventListener('keydown', (e) => {
   keys[e.code] = true;
   if (e.code === 'KeyV') thirdPerson = !thirdPerson;
   if (e.code === 'F3') { e.preventDefault(); hud.style.display = hud.style.display === 'block' ? 'none' : 'block'; }
-  if (e.code === 'Space') pack.forEach((d) => { d.sniffing = 0; d.dog.sniff(false); });
+  if (e.code === 'Space') pack.forEach((d) => { d.sniffing = 0; d.dog.sniff(false); }), callAt = t;
   if (e.code === 'Digit1') location.search = '';
   if (e.code === 'KeyL') location.search = '?level=bluff';
 });
@@ -377,6 +420,7 @@ const clock = new THREE.Clock();
 let s = 6, lateral = 0, speed = 0, t = 0;
 const wp = new THREE.Vector3(), tan = new THREE.Vector3(), hand = new THREE.Vector3(), collar = new THREE.Vector3(), tgt = new THREE.Vector3(), look = new THREE.Vector3();
 
+let odd = false;
 function tick() {
   const dt = Math.min(clock.getDelta(), 0.05); t += dt;
 
@@ -414,13 +458,18 @@ function tick() {
     bob += dt * Math.abs(speed) * 2.4; const bobK = Math.min(1, Math.abs(speed) / 1.5);
     camera.position.copy(wp).addScaledVector(tan, -0.05).setY(wp.y + 1.62 + Math.abs(Math.sin(bob)) * 0.03 * bobK)
       .add(tmpT.set(-tan.z, 0, tan.x).multiplyScalar(Math.sin(bob * 0.5) * 0.02 * bobK));
-    look.copy(wp).addScaledVector(tan, 7).setY(groundH(wp.x + tan.x * 7, wp.z + tan.z * 7) + (SUMMER ? 0.75 : 0.25));
-    const up = upright(); // a phone held upright: step back and up, so the dogs do not hide the path
-    camera.position.addScaledVector(tan, -1.3 * up); camera.position.y += 0.8 * up;
+    look.copy(wp).addScaledVector(tan, 7); const up = upright();
+    look.setY(SUMMER ? wp.y - 0.65 + 1.22 * up : groundH(wp.x + tan.x * 7, wp.z + tan.z * 7) + 0.25);
+    // a phone held upright: step back and up, so the dogs do not hide the path
+    camera.position.addScaledVector(tan, (SUMMER ? -1.7 : -1.3) * up); camera.position.y += (SUMMER ? 1.15 : 0.8) * up;
     camera.fov = (CINEMA ? 58 : 70) + (CINEMA ? 16 : 6) * up; camera.updateProjectionMatrix();
   }
   camera.lookAt(look);
   walker.group.visible = thirdPerson;
+
+  // at the halt: stand by the signal and call the dogs; when all four sit, it clears
+  const near = signal && Math.abs(signal.s - s) < 12 && Math.abs(speed) < 0.4, sit = near && t - callAt < 5;
+  if (signal) { if (sit && t - callAt > 1.2) signal.clear = true; else if (Math.abs(signal.s - s) > 25) signal.clear = false; signal.tick(dt); }
 
   // dogs
   pack.forEach((d, i) => {
@@ -430,6 +479,7 @@ function tick() {
     else hand.copy(camera.position).addScaledVector(tan, 0.42).add(tmpT.set(-tan.z, 0, tan.x).multiplyScalar((i - 1.5) * (SUMMER ? 0.16 : 0.04))).setY(camera.position.y - (SUMMER ? 0.7 : 0.55));
     d.handle.position.copy(hand); d.handle.rotation.set(0.4, yaw, 0);
 
+    if (SUMMER) dog.setPose(sit ? 'sit' : 'auto');
     // sniff breaks
     d.sniffT -= dt;
     if (d.sniffT < 0 && d.sniffing <= 0) { d.sniffing = 1.5 + rnd() * 2.5; d.sniffT = 6 + rnd() * 10; d.wander = rnd() * 10; }
@@ -441,7 +491,7 @@ function tick() {
     onPath(s + d.ahead + Math.sin(t * 0.3 + i) * 0.4, lat, tgt);
     const want = tgt.sub(p).setY(0);
     const dist = want.length();
-    const maxV = d.sniffing > 0 ? 0 : Math.max(0.2, Math.abs(speed) * 1.15 + dist * 0.8);
+    if (sit) d.sniffing = 0; const maxV = d.sniffing > 0 || sit ? 0 : Math.max(0.2, Math.abs(speed) * 1.15 + dist * 0.8);
     d.vel.lerp(want.normalize().multiplyScalar(Math.min(maxV, dist * 2.2)), 1 - Math.exp(-dt * 3));
     // personal space
     pack.forEach((o) => { if (o !== d) { const away = p.clone().sub(o.dog.group.position).setY(0); const l = away.length(); if (l < 0.7) d.vel.addScaledVector(away.normalize(), (0.7 - l) * 3 * dt * 20); } });
@@ -461,12 +511,13 @@ function tick() {
   });
 
   // shadows follow the walker
-  if (SUMMER) sunBox(sun, wp, yaw, 22); else { sun.position.copy(wp).add(tgt.set(...TO_SUN)); sun.target.position.copy(wp); }
+  if (SUMMER) { sunBox(sun, wp, yaw, 22); R.renderer.shadowMap.autoUpdate = false; R.renderer.shadowMap.needsUpdate = (odd = !odd); /* every second frame */ } else { sun.position.copy(wp).add(tgt.set(...TO_SUN)); sun.target.position.copy(wp); }
 
+  if (signs.lamps) signs.lamps(t, wp); // the crossing blinks when you come near
   updateTrees(t); if (SUMMER) updateBrush(pack.map((d) => d.dog), dt); if (air) air(t, camera, wp);
   R.render(dt);
   if (hud.style.display === 'block') hud.textContent = `${(1 / dt).toFixed(0)} fps · ${s.toFixed(0)}/${PATH_LEN.toFixed(0)} m`;
   requestAnimationFrame(tick);
 }
 tick();
-window.__game = { scene, camera, R, pack, walker, setThirdPerson: (v) => (thirdPerson = v), walk: (v) => (keys.KeyW = v) };
+window.__game = { scene, camera, R, pack, walker, npcs, get s() { return s; }, get signal() { return signal; }, go: (v) => { s = v; pack.forEach((d) => { onPath(s + d.ahead, d.slot, d.dog.group.position); d.laid = false; }); }, setThirdPerson: (v) => (thirdPerson = v), walk: (v) => (keys.KeyW = v) };
