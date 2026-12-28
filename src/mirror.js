@@ -10,11 +10,13 @@ const FRAG = /* glsl */`
   #ifdef REEF
   uniform sampler2D uWaves, uReef, uCoral; uniform vec4 uReefBox, uHull; float glit = 0.;
   vec3 w_d(vec2 p){ vec3 t = texture2D(uWaves, p/16.).rgb; return vec3(t.x, (t.yz - 0.5)*4.); } // the same noise, stored. Not inside an if: the mip level goes wrong along its border
+  float foot; vec3 w_n(vec2 p, float k){ vec3 t = textureLod(uWaves, p/16., log2(max(foot*k*16., 1.))).rgb; return vec3(t.x, (t.yz - 0.5)*4.); } // for use inside an if: k = the scale of p, foot = metres of water in a pixel
   #else
   vec3 w_d(vec2 p){ // noise value and its slope in one go
     vec2 i=floor(p), f=fract(p), u=f*f*(3.-2.*f), du=6.*f*(1.-f);
     float a=w_h(i), b=w_h(i+vec2(1,0)), c=w_h(i+vec2(0,1)), k=a-b-c+w_h(i+vec2(1,1));
     return vec3(a+(b-a)*u.x+(c-a)*u.y+k*u.x*u.y, du*(vec2(b-a,c-a)+k*u.yx)); }
+  #define w_n(p, k) w_d(p)
   #endif
   vec2 w_oct(vec2 p, mat2 m, vec2 v, float a){ return w_d(m*p + v*uTime).yz*m*a; }
   vec3 w_mirror(vec3 V, float reach, vec2 sway){ // the picture where the mirrored ray is after reach metres; beyond its edge, the color of far bank and sky
@@ -26,8 +28,12 @@ const FRAG = /* glsl */`
     { vec2 h = p + V.xz*(uHull.w/V.y) - uHull.xy; float c = cos(uHull.z), n = sin(uHull.z), t = dot(h, vec2(c, -n))/1.63, e = 1. - pow(abs(t), 2.6); // no water inside the boat: the sight line passes under the rim (hull() in river_props.py)
       if (e > 0. && abs(dot(h, vec2(n, c))) < max(0.60*mix(e, 0.62*e + 0.38*sqrt(e), step(0., t)), 0.29*(1. - (t + 1.)/0.35)) - 0.02) discard; }
     #endif
+    #ifdef REEF
+    foot = max(length(dFdx(p)), length(dFdy(p)));
+    #endif
     // surface slope: a slow swell and a finer shiver, both nearly still
-    vec2 s = w_oct(p, mat2(0.30,0.12,-0.08,0.62), vec2(0.05,0.16), 0.0075) + w_oct(p, mat2(0.9,-0.5,0.3,1.9), vec2(-0.10,0.30), 0.0028) + w_oct(p, mat2(2.6,1.2,-0.8,6.1), vec2(0.25,-0.55), 0.0011*smoothstep(16., 5., dist));
+    vec2 s = w_oct(p, mat2(0.30,0.12,-0.08,0.62), vec2(0.05,0.16), 0.0075) + w_oct(p, mat2(0.9,-0.5,0.3,1.9), vec2(-0.10,0.30), 0.0028);
+    if (dist < 16.) { mat2 m = mat2(2.6,1.2,-0.8,6.1); s += w_n(m*p + vec2(0.25,-0.55)*uTime, 6.).yz*m*0.0011*smoothstep(16., 5., dist); }
     s /= 1. + dist*0.05;
     float crest = 0.;
     for (int i = 0; i < ${RINGS}; i++) { // expanding rings: xy = centre, z = birth, w = strength
@@ -39,7 +45,6 @@ const FRAG = /* glsl */`
     vec2 bed = texture2D(uDepth, (p-uArea.xy)/uArea.zw).rg; float n1 = w_d(p*0.6).x, n4 = 0.5;
     #ifdef REEF
     n4 = w_d(p*3.7).x; bed = mix(bed, vec2(1.), smoothstep(-104., -110., p.y)); // open water past the end of the banks
-    vec2 g = w_d(p*vec2(15.,26.) + uTime*vec2(0.9,-0.7)).yz*0.032 + w_d(p*vec2(41.,58.) - uTime*vec2(0.8,1.1)).yz*0.016;
     #else
     if (bed.g < 0.8) n4 = w_d(p*3.7).x;
     #endif
@@ -80,8 +85,8 @@ const FRAG = /* glsl */`
       vec2 fw = uWake[i]/sp, rel = p - uDogs[i].xz + s*5.; float back = 0.35 - dot(rel, fw), side = abs(rel.x*fw.y - rel.y*fw.x);
       float arm = smoothstep(0.10 + back*0.05, 0., abs(side - 0.22 - back*0.30)), churn = smoothstep(0.30 + back*0.08, 0., side)*0.8*smoothstep(0.5, 1.2, back);
       foam = max(foam, max(arm, churn)*step(0., back)*exp(-back*0.55)*smoothstep(0.2, 1.8, sp)); }
-    float n9 = w_d(p*9. + uTime*0.4).x; foam *= smoothstep(0.30, 0.62, n9*0.6 + w_d(p*23. - uTime*0.3).x*0.4 + foam*0.25);
-    foam = max(foam, 0.85*smoothstep(0., 0.008, shore)*smoothstep(0.034 + 0.02*n9, 0.010, shore)*smoothstep(0.25, 0.55, n9*0.6 + n4*0.5)); foam = max(foam, 0.35*smoothstep(0.014, 0., abs(shore - 0.075 - 0.03*n4))*smoothstep(0.45, 0.65, n9)); // a soft line at the edge and a broken one behind it
+    if (foam > 0. || shore < 0.13) { float n9 = w_n(p*9. + uTime*0.4, 9.).x; foam *= smoothstep(0.30, 0.62, n9*0.6 + w_n(p*23. - uTime*0.3, 23.).x*0.4 + foam*0.25);
+    foam = max(foam, 0.85*smoothstep(0., 0.008, shore)*smoothstep(0.034 + 0.02*n9, 0.010, shore)*smoothstep(0.25, 0.55, n9*0.6 + n4*0.5)); foam = max(foam, 0.35*smoothstep(0.014, 0., abs(shore - 0.075 - 0.03*n4))*smoothstep(0.45, 0.65, n9)); } // a soft line at the edge and a broken one behind it
     // lay mirror over water over bed: alpha is what hides the bed
     #ifdef REEF
     thick = mix(thick, 1., smoothstep(0.62, 0.70, dep)*nearDog); // nothing is drawn under the deep (bankMesh in props.js)
@@ -93,9 +98,7 @@ const FRAG = /* glsl */`
     #endif
     float light = crest*1.5, sunny = dot(reflect(-V, N), normalize(uToSun));
     if (sunny > 0.975) { // the mirrored sun: a small group of crisp glints on the finest ripples, never a disc
-      #ifndef REEF
-      vec2 g = w_d(p*vec2(15.,26.) + uTime*vec2(0.9,-0.7)).yz*0.032 + w_d(p*vec2(41.,58.) - uTime*vec2(0.8,1.1)).yz*0.016;
-      #endif
+      vec2 g = w_n(p*vec2(15.,26.) + uTime*vec2(0.9,-0.7), 26.).yz*0.032 + w_n(p*vec2(41.,58.) - uTime*vec2(0.8,1.1), 58.).yz*0.016;
       light += 1.3*smoothstep(0.9990, 0.9997, dot(reflect(-V, normalize(N + vec3(g.x, 0., g.y))), normalize(uToSun))); }
     col += vec3(0.92,0.98,1.)*light; a = max(a, min(light, 1.));
     col = mix(col, vec3(0.90,0.97,1.), foam*0.9); a = max(a, foam*0.9);
