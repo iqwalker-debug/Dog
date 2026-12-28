@@ -4,8 +4,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { runLevel, THREE, seeded, softTexture, makeRiverbedMaterial, addDetail, matte, TEX } from '../world.js';
 import { foliageMaterial, foliageDepth, leafTexture } from '../scenery.js';
 import { SUMMER } from '../cinema.js';
-import { leafMass, mixedTreeline, nearTrees, plantMeadow } from '../flora.js';
-import { drift, storedNoise, summerBed, tiled } from './anime.js';
+import { beds, leafMass, mixedTreeline, nearTrees, plantMeadow } from '../flora.js';
+import { storedNoise, summerBed, tiled } from './anime.js';
 import { vista } from '../vista.js';
 import { wetShine } from '../textures.js';
 
@@ -212,7 +212,8 @@ runLevel({
     }
     if (SUMMER) for (const [x0, x1, z, y] of [[cx(48) - 17, cx(48) + 17, 48, 0.5], [-46, -22, -57, -4], [9, 46, -57, -4]]) mixedTreeline(scene, V(x0, y, z), V(x1, y, z), { n: 16, h: [6, 9], depth: 5, cols: WOODS, r: R });
     if (SUMMER) mixedTreeline(scene, V(cx(44) - 19, 0.4, 44.5), V(cx(44) + 19, 0.4, 44.5), { n: 22, h: [2, 4], depth: 2, bush: true, r: R }); // hides the feet of the trees behind you
-    if (SUMMER) for (const s of [-1, 1]) for (const z of [-52, -20, 12]) mixedTreeline(scene, V(cx(z) + s * 20, base(cx(z) + s * 20, z), z), V(cx(z + 32) + s * 20, base(cx(z + 32) + s * 20, z + 32), z + 32), { n: 24, h: [1.8, 3.8], depth: 6, cols: WOODS, bush: true, r: R });
+    if (SUMMER) for (const s of [-1, 1]) for (const z of [-52, -20, 12]) mixedTreeline(scene, V(cx(z) + s * 20, base(cx(z) + s * 20, z), z), V(cx(z + 32) + s * 20, base(cx(z + 32) + s * 20, z + 32), z + 32), { n: 16, h: [1.8, 3.8], depth: 6, cols: WOODS, bush: true, r: R });
+    if (SUMMER) for (const s of [-1, 1]) for (const [a, b] of [[-54, -4], [-4, 46]]) mixedTreeline(scene, V(cx(a) + s * 25, base(cx(a) + s * 25, a) - 0.3, a), V(cx(b) + s * 25, base(cx(b) + s * 25, b) - 0.3, b), { n: 34, h: [4, 6.5], depth: 3, bush: true, r: R }); // a tall hedge behind the trunks: no sea between them
     if (!SUMMER) for (const z of [48, -60]) forest.treeline(V(cx(z) - 13, 0, z), V(cx(z) + 13, 0, z), { n: 12, h: [5, 8], depth: 5, cols: z > 0 ? ['#a9b844', '#7f9c40'] : ['#8fae58', '#6f9a68'] });
     if (SUMMER) vista(scene, { coast: true, turn: 0.45, lift: 6, glint: 0.4 });
     // wooded hills all round: sunny green near, blue with distance
@@ -254,12 +255,13 @@ runLevel({
 
     if (SUMMER) {
       const free = (x, z) => onPath(x, z) < 0.15 && slabTop(x, z) < base(x, z), soil = C('#3c6420'), count = { daisy: 50, cosmos: 34, hibiscus: 3, sunflower: 3, leafy: 10 };
+      const grow = (kind, x, z, tall, r) => { const q = beds(kind, x, z, r); return q && { x, z, s: tall * q.s, cell: q.cell }; };
       // spot(z, r) -> x; tall = largest plant; blooms keep out of the opening view
-      const plant = (z0, z1, tall, counts, spot, extra) => plantMeadow(scene, { z0, z1, ground: base, tone: () => soil, floor: 0.12, rootShade: true, full: 14, r: R, counts, extra, where: (kind, z, r) => { const x = spot(z, r); return free(x, z) && ((kind !== 'hibiscus' && kind !== 'sunflower') || Math.hypot(x - S0.x, z - S0.z) > 7) ? { x, z, s: tall * (0.55 + r() * 0.45), cell: r() < 0.3 ? (r() * 3) | 0 : drift(x, z, r) } : null; } });
+      const plant = (z0, z1, tall, counts, spot, extra) => plantMeadow(scene, { z0, z1, ground: base, tone: () => soil, floor: 0.12, rootShade: true, full: 14, r: R, counts, extra, where: (kind, z, r) => { const x = spot(z, r); return free(x, z) && ((kind !== 'hibiscus' && kind !== 'sunflower') || Math.hypot(x - S0.x, z - S0.z) > 7) ? grow(kind, x, z, tall, r) : null; } });
       const sn = Math.sin(S0.heading), cs = Math.cos(S0.heading), cam = (deep, right, kind, s, turn) => ({ kind, s, turn, x: S0.x - 4.6 * sn + sn * deep - cs * right, z: S0.z - 4.6 * cs + cs * deep + sn * right }); // metres from the start camera
       const bankX = (side, reach) => (z, r) => cx(z) + side * (4.8 + r() ** 1.2 * reach);
       const left = (z, r) => { const q = r(); return z > 41 ? cx(z) - 20 + q * 34 : q < 0.47 ? lerp(pathX(z) + 0.8, cx(z) - 4.6, r()) : q < 0.7 ? pathX(z) - 0.8 - r() ** 1.5 * 4 : cx(z) - 6 - r() * 14; }; // thick turf between path and water, thinner up the bank
-      plant(-52, 47, 0.85, { clump: 860 }, left); plant(-52, 38, 0.95, { clump: 520 }, (z, r) => cx(z) + 4.8 + r() ** 1.2 * 15); plant(-52, 38, 0.95, count, bankX(1, 11));
+      plant(-52, 47, 0.85, { clump: 780 }, left); plant(-52, 38, 0.95, { clump: 520 }, (z, r) => cx(z) + 4.8 + r() ** 1.2 * 15); plant(-52, 38, 0.95, count, bankX(1, 11));
       plant(-52, 38, 0.95, count, bankX(-1, 17), [cam(3.0, -2.1, 'hibiscus', 0.9), cam(3.6, -2.7, 'hibiscus', 1), cam(4.6, -3.4, 'sunflower', 0.9, 0.5), cam(2.9, 2.0, 'hibiscus', 0.8), cam(3.7, 2.5, 'daisy', 1.2), cam(3.2, 1.6, 'cosmos', 0.9), cam(3.4, -1.7, 'cosmos', 1), cam(3.9, -1.15, 'hibiscus', 0.6), cam(4.3, 1.35, 'sunflower', 0.62, 0.4), cam(4.5, -1.6, 'sunflower', 0.7, 0.9), cam(3.6, 1.0, 'hibiscus', 0.55), ...Array.from({ length: 26 }, (_, i) => cam(3 + R() * 2, (i % 2 ? 1 : -1) * (0.3 + R() * 1.5), i % 2 ? 'daisy' : 'cosmos', 0.8 + R() * 0.5))]);
       plantMeadow(scene, { z0: -52, z1: 38, ground: base, tone: () => soil, floor: 0.12, rootShade: true, full: 14, r: R, counts: { clump: 46 }, where: (kind, z, r) => ({ x: pathX(z) + (r() - 0.5) * 0.3, z, s: 0.14 + r() * 0.12, cell: (r() * 3) | 0 }) }); // short grass on the crown of the path
     } else {

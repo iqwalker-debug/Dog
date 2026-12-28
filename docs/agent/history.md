@@ -335,3 +335,8 @@ proof: proofs/golden-shape.md
 What: software-GPU time down 20 to 33% on river, trail, creek and bluff with the same picture. The upscaler stops early on flat areas and is written out without arrays; glow blurs in 7 reads; N8AO's `transparencyAware` is off on every summer level; shadows are drawn every second frame on dry levels too; crowns draw their outer leaves first (`outerFirst()` in `flora.js`); river flowers read the shadow at the card corners.
 Lessons: the upscaler was the largest single cost on the trail, and no one had timed it: profile the passes, not only the meshes. Draw the same frame in both builds (seeded, faked clock) and subtract: it finds a loss the eye skips. A see-through card with alpha 1 used to switch N8AO off behind it.
 proof: proofs/speed-pass.md
+
+## River and creek, fifth pass: calm water, a boathouse, drifts • 2026-12-28
+What: the river is a mirror wherever the eye skims it (`low` in `mirror.js`, from about 7 m out) and shows its reef only near and below; reef plates are twice as large, lighter turquoise. The far bank has two wooded points (`bankR`), a boathouse with a landing (`tools/blender/river_house.py`), boats, a second dock and an uneven wood. `beds()` in `flora.js` grows meadows in drifts of one color with open grass between, used by river and creek. A tall hedge behind the creek's trunks hides the sea.
+Lessons: blend by view angle, not by distance and noise: mixing reef and mirror pixel by pixel is what made the marbling. Skipping the reef where the mirror wins pays for the new bank. Draw the mirror 7 percent wider than the view, or its edge smears while you turn. An empty `BatchedMesh` that shares a material with one that has colors turned the other white from some places only.
+proof: proofs/r4river-5.md
