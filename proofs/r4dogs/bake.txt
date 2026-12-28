@@ -1,3 +1,2 @@
-  put(coat, V1); N1 = N0 * .8 + vnormals(V1, T) * .2; N1 /= np.linalg.norm(N1, axis=1, keepdims=True); N1 = np.where(np.isfinite(N1), N1, N0)   # locks make the outline; the light sees the smooth body under them
-[   82s] locks 848 strokes 259 triangles 6124
-[  180s] triangles {'body': 20335, 'bodyFar': 2597, 'gear': 1856, 'gearFar': 419, 'collar': 616, 'collarFar': 159} 1310 KB
+[   97s] locks 813 strokes 197 triangles 5666
+[  191s] triangles {'body': 19878, 'bodyFar': 2599, 'gear': 1856, 'gearFar': 420, 'collar': 616, 'collarFar': 160} 1228 KB

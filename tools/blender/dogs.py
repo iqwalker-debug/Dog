@@ -33,7 +33,7 @@ BREED, OUT = sys.argv[1], sys.argv[2]
 if BREED == 'all':       # each build in its own process, one after another
     import subprocess
     sys.exit(max(subprocess.run([sys.executable, __file__, f[:-3], OUT]).returncode for f in sorted(os.listdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'dogs'))) if f.endswith('.py')))
-SPEC = dict(brow=(.062, .019, .026, .020), ear_tuft=0, corner=.03, head=.92, muscle=1, bulk=None, eye=(.0590, .0400, .0560), eye_r=.0202, eye_yaw=.46, eye_open=(.70, .50, .08), lids=(.0042, .0032), ear_at=(.080, .078, -.030), ear_shape=(.58, .84, 1, .99, .84, .60, .30), ear_fold=(-.008, .000, .005, .004), ear_edge=.007, jaw_at=(0, -.050, -.020), tongue=(.026, .086, .78), face_k=(1, 1, 1, 1, 1, 1), stop=True, nose=None, nose_size=.88, fringe=1, wisps=110, lift=None, tr=(.04, .03))
+SPEC = dict(brow=(.062, .019, .026, .020), ear_tuft=0, corner=.03, eye_out=0, head=.92, muscle=1, bulk=None, eye=(.0590, .0400, .0560), eye_r=.0202, eye_yaw=.46, eye_open=(.70, .50, .08), lids=(.0042, .0032), ear_at=(.080, .078, -.030), ear_shape=(.58, .84, 1, .99, .84, .60, .30), ear_fold=(-.008, .000, .005, .004), ear_edge=.007, jaw_at=(0, -.050, -.020), tongue=(.026, .086, .78), face_k=(1, 1, 1, 1, 1, 1), stop=True, nose=None, nose_size=.88, fringe=1, wisps=110, lift=None, tr=(.04, .03))
 BROWN, BLUE = ('#2b130a', '#74421f'), ('#3f7fae', '#a9dcf5')      # eyes: deep, glow
 def extra(): return []        # a breed file may add shapes, replace head() or jaws(), cut grooves, and paint markings
 def grooves(): return []
@@ -348,7 +348,7 @@ for s in (-1, 1):   # eye: the front of the ball, wider than its opening so the 
     for nm, big, high, bone, tile in (('eye', 1.12, .0004, 'head', 'eye' if s < 0 else 'eye2'), ('lid', 1.14, .0030, 'lid0' if s < 0 else 'lid1', 'lid')):
         a, b = np.meshgrid(np.linspace(0, 1, 5), np.linspace(0, 2 * math.pi, 18, endpoint=False), indexing='ij'); XY = rim(b.ravel()) * a.ravel()[:, None] * big; X, Y = XY.T
         P, Q = grid(np.stack([X, Y, 0 * X], -1).reshape(5, 18, 3), True)
-        V = eye_mid + EYE_R * (X[:, None] * EYE_X + Y[:, None] * np.array([0, 1., 0])) + (high + EYE_R * (.16 - .30 * X * X - .42 * Y * Y))[:, None] * EYE_DIR
+        V = eye_mid + SPEC['eye_out'] * EYE_R * EYE_DIR + EYE_R * (X[:, None] * EYE_X + Y[:, None] * np.array([0, 1., 0])) + (high + EYE_R * (.16 - .30 * X * X - .42 * Y * Y))[:, None] * EYE_DIR
         o = rigid(new_mesh(nm, V * (s, 1, 1), Q), bone); uvs(o, box(np.stack([X * s, Y], 1) / 1.15 * .5 + .5, TILE[tile])); t = tris(o); V = verts(o)
         if (np.cross(V[t[:, 1]] - V[t[:, 0]], V[t[:, 2]] - V[t[:, 0]]).sum(0) * EYE_DIR * (s, 1, 1)).sum() < 0: o.data.flip_normals()
         extras.append(o)
@@ -746,7 +746,7 @@ def joined(name, os_):
     only(*cp)
     if len(cp) > 1: bpy.ops.object.join()
     cp[0].name = name; return cp[0]
-SMOOTH = joined('smooth', [coat, nose] + extras); BODY = joined('body', [SMOOTH] + fluff)
+SMOOTH = joined('smooth', [coat, nose] + extras); BODY = joined('body', fluff + [SMOOTH] if TUFTS else [SMOOTH] + fluff)      # cards first: the skin they hide is then never lit
 def far(o, n, name): c = joined(name, [o]); apply(c, 'DECIMATE', ratio=n / len(tris(o))); return c
 final = [BODY, far(SMOOTH, FAR_TRIS, 'bodyFar')]
 if TUFTS: l_ = final[1].data.uv_layers['Tuft'].data; l_.foreach_set('uv', np.zeros(len(l_) * 2))       # no locks far away, so no dark layer

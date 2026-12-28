@@ -61,6 +61,7 @@ def plant(P, N, F, L, wide, hang, keep, project, count, lock, rows, group=.75, s
     for t, b in rows:            # each lock is one S curve; it leaves the skin more toward its tip
         free = P + F * l * t + S * l * bend * np.sin(max(t, 0) * 5.); q, m = project(free); k = h * max(t, 0); out = N * (1 - k) + m * k; mid.append(q * (1 - k) + free * k + out * b * l * lift * (1 + h * .6))
     ok = np.all([keep(x) for x in mid[1:]], 0); m_ = len(rows); V = np.stack([v for x in mid for v in (x - w, x + w)], 1)[ok]; I = I[ok]; tone = tone[ok]; n = len(I)
+    m = project(V.reshape(-1, 3))[1].reshape(V.shape); same = ((m * N[ok][:, None]).sum(2) > .15).all(1); ok[ok] = same; V, I, tone = V[same], I[same], tone[same]; n = len(I)      # a card that would come out on the other side of a leg is left out
     q, m = project(V.reshape(-1, 3)); need = np.repeat([b * .6 for t, b in rows], 2) * L[ok][:, None] + .0012 * np.repeat(np.arange(m_) > 0, 2); V = V + (m * np.clip(need.ravel() - ((V.reshape(-1, 3) - q) * m).sum(1), 0, .05)[:, None]).reshape(V.shape)      # no corner sinks into the round body
     cell = r.integers(0, 4, n); flip = r.random(n) < .5; u0 = cell / 4 + .004; u1 = u0 + .242; v0 = .004 if lock else .504; s = np.array([t for t, b in rows]); s = (s - s[0]) / (s[-1] - s[0])
     UV = np.stack([np.stack([np.where(flip != side, u1, u0), np.full(n, v0 + .492 * t)], 1) for t in s for side in (False, True)], 1); k = np.arange(n)[:, None] * 2 * m_

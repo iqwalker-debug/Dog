@@ -1,2 +1,2 @@
-page errors: river (dog sheet, poses, red and cream golden) [], trail [], bluff [], ?look=golden trail [], ?look=paint trail []
-mean picture difference, 0..255: golden base vs base 14.05, base vs new 15.66; paint base vs base 16.78, base vs new 11.51
+page errors: river (golden, red, cream, poses) [], bluff (run, wet) [], trail [], ?look=golden trail [], ?look=paint trail []
+mean picture difference, 0..255: golden base vs base 24.17, base vs new 22.06; paint base vs base 12.85, base vs new 11.94
