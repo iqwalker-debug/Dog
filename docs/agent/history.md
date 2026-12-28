@@ -285,3 +285,8 @@ proof: proofs/r4trail-2.md
 What: the reef picture now shows up to the wall, with ledges, sand pockets and coral heads painted on a nearly flat bed; only the wall lies in its own reflection. Foam is two reads of the light net cut by a threshold, so it stays in threads. Below `DEEP` in `pool.js` the bed is drawn unlit, and the lit shader fades into it. `bankMesh()` takes a cut depth. Shake drops are round in summer.
 Lessons: a slope seen from the side smears a picture laid on it from above; paint the steps instead. `bankMesh()` leaves out ground below its cut, which showed as flat navy with no console error: look at pictures after a merge. Measure the merged branch alone before you blame your own change for the cost.
 proof: proofs/swimhole-water.md
+
+## Swimming hole, third pass • 2026-12-28
+What: the reef is a painted map (plates, channels, tone, foam) whose edges the coral picture tears, so they stay crisp near and far (`reefAt()` in `pool.js`). The coast of `vista()` stands behind the lip. The wall is lit stone with cracks and vines between the words, and the water finds its mirror by following the ray to the wall. Stones (`wetStone()`) and sand mirror the sky at the waterline.
+Lessons: N8AO's `transparencyAware` draws every see-through mesh again; turning it off for the summer pool saved more than all shader cuts before it. Skip the mirror read where the mirror is 1% strong. Time builds side by side with frames stepped by hand; free-running frames made earlier numbers worthless.
+proof: proofs/swimhole-round-5.md
