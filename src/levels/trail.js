@@ -173,16 +173,16 @@ function halt() {
   const box = (list, w, h, d, x, y, z, c, turn = 0, tilt = 0) => { const g = new THREE.BoxGeometry(w, h, d); O.position.set(x, y, z); O.rotation.set(tilt, 0, turn); O.updateMatrix(); g.applyMatrix4(O.matrix); const k = 0.86 + 0.24 * Math.abs(Math.sin(x * 7 + y * 13 + z * 5)); g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: 24 }, () => [c.r * k, c.g * k, c.b * k]).flat(), 3)); list.push(g); };
   const put = (list, p, turn) => { const m = new THREE.Mesh(mergeGeometries(list), paint); m.position.copy(p); m.rotation.y = turn; m.castShadow = m.receiveShadow = true; m.name = 'halt'; scene.add(m); return m; }, paint = matte({ vertexColors: true });
   const mid = (HALT[0] + HALT[1]) / 2, p = onPath(mid, -3.05).clone(), turn = Math.atan2(tmpT.x, tmpT.z); // local: +x away from the hill is -x here, +z down the line
-  const L = 3.8, W = 1.9, y = 0.5 * L * GRADE + 0.12; // level, so the lower end stands on legs
+  const SIGN = 0.75, L = 3.8, W = 1.9, y = 0.5 * L * GRADE + 0.12; // level, so the lower end stands on legs
   for (let i = 0; i < 12; i++) box(parts, W, 0.06, L / 12 - 0.02, 0, y, (i + 0.5) / 12 * L - L / 2, i % 3 ? pale : wood);
   for (const x of [-W / 2 + 0.08, W / 2 - 0.08]) { box(parts, 0.09, 0.16, L, x, y - 0.1, 0, wood); for (const z of [-L / 2 + 0.1, 0, L / 2 - 0.1]) box(parts, 0.11, 2.2, 0.11, x, y - 1.1, z, dark); for (const z of [-L / 2 + 0.3, L / 2 - 0.3]) box(parts, 0.1, x > 0 ? 2.35 : 2.0, 0.1, x, y + (x > 0 ? 1.17 : 1.0), z, wood); }
   const hill = W / 2 - 0.08; // the hill is on local +x
   for (let i = 0; i < 11; i++) box(parts, 0.04, 1.25, 0.28, hill, y + 0.72, -L / 2 + 0.42 + i * 0.296, i % 4 === 2 ? pale : teal);
   for (let i = 0; i < 9; i++) box(parts, W + 0.7, 0.05, L / 9 + 0.05, -0.05, y + 2.24 + (i % 2) * 0.025, (i + 0.5) / 9 * (L + 0.3) - L / 2 - 0.15, roof, 0.16);
   for (const h of [0.42, 0.50]) box(parts, h < 0.45 ? 0.05 : 0.42, h < 0.45 ? 0.42 : 0.05, 2.2, hill - 0.35, y + h - (h < 0.45 ? 0.2 : 0), 0, pale); box(parts, 0.05, 0.22, 2.2, hill - 0.12, y + 0.85, 0, pale);
-  for (const x of [-0.7, 0.5]) box(parts, 0.07, 1.5, 0.07, -W / 2 + 0.9 + x * 0.9, y + 0.6, -L / 2 - 0.35, wood); box(parts, 1.3, 0.5, 0.06, -W / 2 + 0.8, y + 1.2, -L / 2 - 0.4, white); box(parts, 1.4, 0.07, 0.09, -W / 2 + 0.8, y + 1.48, -L / 2 - 0.4, teal);
-  for (const [x, h, r] of [[0, -0.07, 0.11], [-0.15, 0.04, 0.05], [-0.055, 0.12, 0.055], [0.055, 0.12, 0.055], [0.15, 0.04, 0.05]]) box(parts, r * 1.6, r * 1.6, 0.03, -W / 2 + 0.8 + x, y + 1.18 + h, -L / 2 - 0.435, teal, 0.785); // its name: a paw
-  put(parts, p, turn); O.position.set(hill - 0.40, y + 0.03, 0.80).applyAxisAngle(O.up, turn).add(p); halt.seat = { at: O.position.clone(), turn: turn - Math.PI / 2 };
+  for (const x of [-0.7, 0.5]) box(parts, 0.07, 1.5, 0.07, SIGN + 0.1 + x * 0.9, y + 0.6, -L / 2 - 0.35, wood); box(parts, 1.3, 0.5, 0.06, SIGN, y + 1.2, -L / 2 - 0.4, white); box(parts, 1.4, 0.07, 0.09, SIGN, y + 1.48, -L / 2 - 0.4, teal);
+  for (const [x, h, r] of [[0, -0.07, 0.11], [-0.15, 0.04, 0.05], [-0.055, 0.12, 0.055], [0.055, 0.12, 0.055], [0.15, 0.04, 0.05]]) box(parts, r * 1.6, r * 1.6, 0.03, SIGN + x, y + 1.18 + h, -L / 2 - 0.435, teal, 0.785); // its name: a paw
+  put(parts, p, turn); O.position.set(hill - 0.40, y + 0.03, 0.30).applyAxisAngle(O.up, turn).add(p); halt.seat = { at: O.position.clone(), turn: turn - Math.PI / 2 };
   const rail = [], a = new THREE.Vector3(), b = new THREE.Vector3(); // the fence follows the ground
   for (let s = HALT[0] - 5; s < HALT[1] + 6; s += 1.7) { a.copy(onPath(s, 2.35)); b.copy(onPath(s + 1.7, 2.35)); box(rail, 0.1, 1.5, 0.1, a.x, a.y + 0.35, a.z, wood, (rnd() - 0.5) * 0.08);
     for (const h of [0.5, 0.88]) { const g = new THREE.BoxGeometry(0.05, 0.11, a.distanceTo(b) + 0.1); O.position.lerpVectors(a, b, 0.5).y += h + (rnd() - 0.5) * 0.05; O.rotation.set(0, 0, 0); O.lookAt(b.x, b.y + O.position.y - (a.y + b.y) / 2, b.z); O.updateMatrix(); g.applyMatrix4(O.matrix); const k = 0.85 + 0.3 * rnd(); g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: 24 }, () => [pale.r * k, pale.g * k, pale.b * k]).flat(), 3)); rail.push(g); } }
@@ -348,10 +348,14 @@ scene.add(walker.group);
 const npcs = [
   { p: makePerson({ shirt: '#9fb58a', bottoms: '#3f5f8f', hair: '#1c1714', long: true, summer: { model: 'hat', size: 0.98 } }), s: 16, lat: 0.2, v: 1.05 },
   { p: makePerson({ shirt: '#3f5e86', bottoms: '#2d3346', hair: '#c9a46a', summer: { model: 'pack', size: 1.05 } }), s: 34, lat: 0.5, v: 1.15 },
-  { p: makePerson({ shirt: '#f0eee6', bottoms: '#33415a', hair: '#e6d4ae', long: true, summer: { model: 'bob', tint: '#ffd6cc' } }), s: 36, lat: -0.3, v: 1.15 },
+  { p: makePerson({ shirt: '#f0eee6', bottoms: '#33415a', hair: '#e6d4ae', long: true, summer: { model: 'bun', size: 0.97 } }), s: 36, lat: -0.3, v: 1.15 },
 ];
 npcs.forEach((n) => scene.add(n.p.group));
 if (SUMMER) { npcs[1].dir = -1; npcs[1].s = 40; npcs[2].seat = true; }
+/** Keeps a point (a dog, a piece of leash) r metres clear of everyone in summer; at most `most` metres in one go. */
+function clear(p, r, most = 9) {
+  if (SUMMER) for (const n of npcs) { const g = n.p.group.position, x = p.x - g.x, z = p.z - g.z, l = Math.hypot(x, z); if (l < r && l > 1e-3) { const k = Math.min(r - l, most) / l; p.x += x * k; p.z += z * k; } }
+}
 /** Summer people live with the pack: they step aside when it comes, turn to the dogs, wave, and go on; one sits at the halt. */
 function meet(n, dt) {
   const g = n.p.group, gap = n.s - s, V3 = THREE.Vector3; n.dir ??= 1; n.off ??= n.lat; n.met ??= 0; n.look ??= new V3();
@@ -360,10 +364,10 @@ function meet(n, dt) {
   if (n.seat) {
     n.s = HALT[0] + 8; if (gap < -14) { n.seat = false; n.s = Math.min(s + 48, PATH_LEN - 1); n.dir = -1; } else { g.position.copy(halt.seat.at); g.rotation.y = halt.seat.turn; n.met = far < 9 ? n.met + dt : 0; n.p.update(dt, 0, false, { sit: 0.52, look, wave: n.met > 0.4 && n.met < 3.6 }); return; }
   }
-  const close = gap < 11 && gap > -2.5, wait = close && n.met < 8; n.met = close ? n.met + dt : Math.abs(gap) > 14 ? 0 : n.met;
+  const close = gap < 14 && gap > -2.5, wait = close && n.met < 8; n.met = close ? n.met + dt : Math.abs(gap) > 14 ? 0 : n.met;
   if (gap < -9 || gap > 62) { n.s = Math.min(s + 46 + rnd() * 8, PATH_LEN - 1); n.dir = -n.dir; n.met = 0; } // out of sight: another meeting further on
   else if (gap > 46 || n.s > PATH_LEN - 1) n.dir = -1;
-  const lat = close || (n.met && gap > -9) ? (n.lat < 0.3 ? -1 : 1) * (within(HALT, n.s) > 0 ? 1.9 : 2.1) : n.lat, move = lat - n.off; n.off += THREE.MathUtils.clamp(move, -0.9 * dt, 0.9 * dt);
+  const lat = close || (n.met && gap > -9) ? (n.lat < 0.3 ? -1 : 1) * (within(HALT, n.s) > 0 ? 1.9 : 2.4) : n.lat, move = lat - n.off; n.off += THREE.MathUtils.clamp(move, -1.1 * dt, 1.1 * dt);
   const v = wait ? Math.min(n.v, Math.abs(move) * 1.2) : n.v; n.s += n.dir * v * dt;
   onPath(n.s, n.off, g.position); path.getTangentAt(THREE.MathUtils.clamp(n.s / PATH_LEN, 0, 1), tmpT);
   const still = wait && Math.abs(move) < 0.25, want = still ? Math.atan2(dog.x - g.position.x, dog.z - g.position.z) : Math.atan2(tmpT.x * n.dir, tmpT.z * n.dir) + (Math.abs(move) > 0.1 ? 0.5 * Math.sign(-move) * n.dir : 0);
@@ -408,6 +412,7 @@ function stepLeash(L, hand, collar, dt) {
       const wA = k === 0 ? 0 : 0.5, wB = k + 1 === pts.length - 1 ? 0 : 0.5;
       a.addScaledVector(d, diff * wA); b.addScaledVector(d, -diff * wB);
     }
+    if (it % 6 === 5) for (let k = 1; k < pts.length - 1; k++) clear(pts[k], 0.36);
   }
   if (SUMMER && !L.laid) { L.laid = true; pts.forEach((p, k) => prev[k].copy(p.lerpVectors(hand, collar, k / LINKS))); } // starts slack in the hand, not whipped up from the ground
   L.mesh.geometry.dispose();
@@ -509,7 +514,8 @@ function tick() {
     dog.sniff(d.sniffing > 0);
 
     // target slot ahead on the path, with a little weave
-    const lat = d.slot + Math.sin(t * 0.4 + d.wander) * 0.35 + (d.sniffing > 0 ? Math.sign(d.slot) * 0.6 : 0);
+    let lat = d.slot + Math.sin(t * 0.4 + d.wander) * 0.35 + (d.sniffing > 0 ? Math.sign(d.slot) * 0.6 : 0);
+    if (SUMMER) for (const n of npcs) if (!n.seat && n.off * lat > 0 && Math.abs(n.s - s - d.ahead) < 6) lat = Math.sign(lat) * Math.min(Math.abs(lat), Math.max(0, Math.abs(n.off) - 1.3)); // pass on the near side of a person
     onPath(s + d.ahead + Math.sin(t * 0.3 + i) * 0.4, lat, tgt);
     const want = tgt.sub(p).setY(0);
     const dist = want.length();
@@ -521,6 +527,7 @@ function tick() {
     // leash keeps them within reach
     const fromHand = p.clone().sub(hand).setY(0), reach = LEASH_LEN * 0.9;
     if (fromHand.length() > reach) { fromHand.setLength(reach); p.x = hand.x + fromHand.x; p.z = hand.z + fromHand.z; } // never up: a taut leash must not lift the dog
+    clear(p, 0.95, 2.5 * dt);
 
     const v = Math.hypot(d.vel.x, d.vel.z);
     if (v > 0.15) {
