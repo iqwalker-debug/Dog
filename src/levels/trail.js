@@ -43,10 +43,10 @@ sun.shadow.bias = -0.0008;
 if (SUMMER) { sun.intensity = SUN.power; sun.shadow.camera.far = 110; sun.shadow.normalBias = 0.04; }
 scene.add(sun, sun.target);
 
-makeSky(scene, { radius: 280, cover: 0.5 });
+makeSky(scene, { radius: 280, cover: 0.5, streaks: true }).rotation.y = SUMMER ? 2.14 : 0; // summer: a lone tower stands over the bay in the first view
 
 // ---------- path + terrain ----------
-const pathPts = [], pathX = (z) => 6 * Math.sin(z * 0.04) + 3 * Math.sin(z * 0.11);
+const GRADE = 0.34, pathPts = [], pathX = (z) => SUMMER ? 8.5 * Math.sin((z + 12.5) * 0.075) : 6 * Math.sin(z * 0.04) + 3 * Math.sin(z * 0.11);
 for (let z = 14; z >= -150; z -= 6) pathPts.push(new THREE.Vector3(pathX(z), 0, z));
 const path = new THREE.CatmullRomCurve3(pathPts);
 const PATH_LEN = path.getLength();
@@ -56,9 +56,9 @@ function pathDist(x, z) {
   for (const p of samples) { const d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < best) best = d; }
   return Math.sqrt(best);
 }
-const baseH = (x, z) => z * (SUMMER ? 0.2 : -0.035) + // summer: down along a hillside, the hill on the left, the sea ahead and to the right
+const baseH = (x, z) => z * (SUMMER ? GRADE : -0.035) + // summer: down along a hillside, the hill on the left, the sea ahead and to the right
   0.5 * Math.sin(x * 0.07) * Math.cos(z * 0.05) + 0.2 * Math.sin(x * 0.21 + z * 0.17);
-const bank = (x, z, d) => THREE.MathUtils.smoothstep(d, 2.5, 14) * 1.8 * (!SUMMER || x < pathX(z)) - (SUMMER ? (x > pathX(z) ? 24 * THREE.MathUtils.smoothstep(d, 2.4, 32) : 17 * THREE.MathUtils.smoothstep(d, 8, 40)) : 0); // summer: a shoulder on the left, then both sides fall away
+const bank = (x, z, d) => { const k = THREE.MathUtils.smoothstep; return SUMMER ? -(x > pathX(z) ? 24 * k(d, 1.6, 27) : 22 * k(d, 3.5, 32)) : k(d, 2.5, 14) * 1.8; }; // summer: the line runs down a ridge, both sides fall away
 const groundH = (x, z, d = pathDist(x, z)) => baseH(x, z) + bank(x, z, d) + Math.sin(x * 1.3 + z * 0.9) * 0.04;
 
 const [dirt, dirtLight, litter, moss, under] = (SUMMER ? ['#cdb794', '#e8dabb', '#a8a062', '#7f9a42', '#547a36'] : ['#b89f92', '#dac4b0', '#b0896c', '#93a04c', '#6f8a3c']).map((c) => new THREE.Color(c));
@@ -105,15 +105,15 @@ const cols = (...a) => a.map((c) => new THREE.Color(c)), midLeaf = cols('#93b45a
 function summerWood() {
   oldRailway();
   const at = (s, d) => onPath(s, d), line = { r: rnd, cols: GREENS }, tall = [], N = 24;
-  for (let s = 13, i = 0; s < PATH_LEN; s += 38, i++) tall.push({ p: at(s, i % 2 ? 7.4 : -4.9), h: 8, turn: 0.4 + i, k: 0.62 }, { p: at(s + 3, i % 2 ? 10 : -8), h: 7, turn: i, k: 0.7 }); // every so often a dark crown leans into one side of the frame
+  for (let s = 48, i = 0; s < PATH_LEN; s += 38, i++) tall.push({ p: at(s, i % 2 ? 7.4 : -4.9), h: 8, turn: 0.4 + i, k: 0.62 }, { p: at(s + 3, i % 2 ? 10 : -8), h: 7, turn: i, k: 0.7 }); // every so often a dark crown leans into one side of the frame
   for (let s = 27, i = 0; s < PATH_LEN; s += 11 + rnd() * 5, i++) for (const side of [-1, 1]) if (side < 0 ? i % 4 === 3 && s > 80 : i % 5 === 3) tall.push({ k: 1, p: at(s, side * (8 + rnd() * 5)), h: 5.5 + rnd() * 3, turn: (rnd() - 0.5) * 1.6 });
   nearTrees(scene, tall);
   for (let s = 0; s < PATH_LEN - 1; s += N) { // woods up the hill on the left; on the right only low growth, so the sea shows over it
     const row = (d, o) => mixedTreeline(scene, at(s, d), at(Math.min(s + N, PATH_LEN), d), { ...line, ...o });
-    row(-6.5, { n: 5, h: [0.9, 1.9], depth: 5, bush: true }); row(-12, { n: 8, h: [1.6, 3.4], depth: 4, bush: true }); row(-20, s % 72 ? { n: 8, h: [2, 4], depth: 6, bush: true } : { n: 12, h: [5, 9], depth: 6 });
+    row(-6.5, { n: 5, h: [0.9, 1.9], depth: 5, bush: true }); row(-12, { n: 8, h: [1.2, 2.4], depth: 4, bush: true }); row(-20, s % 72 ? { n: 8, h: [2, 4], depth: 6, bush: true } : { n: 12, h: [5, 9], depth: 6 });
     row(5.6, { n: 5, h: [0.8, 1.5], depth: 3, bush: true }); row(13, { n: 6, h: [1.6, 3.2], depth: 7, bush: true }); row(27, { n: 9, h: [2, 5], depth: 12, bush: true });
   }
-  vista(scene, { coast: true, turn: -0.3, glint: -0.02, far: [7000, 1000, 260] }); // the headland lies where the line first points
+  vista(scene, { coast: true, turn: -0.1, glint: 0.2, bow: [0.11, 0.3], far: [7000, 1000, 260] }); // land on the left, sea on the right, the headland where the line first points
   const mid = (z) => { let b = samples[0]; for (const p of samples) if (Math.abs(p.z - z) < Math.abs(b.z - z)) b = p; return b.x; };
   const beds = []; // where a dog walk slows down: big blooms close to the rails, one side at a time
   for (let s = 8.6, side = 1; s < PATH_LEN; s += 8 + rnd() * 5, side = -side) for (let k = 0; k < 36; k++) {
@@ -121,6 +121,7 @@ function summerWood() {
     if (k < 4 && pathDist(p.x, p.z) < 1.9) continue; beds.push({ kind, x: p.x, z: p.z, s: k < 4 ? 0.85 + rnd() * 0.3 : 0.75 + rnd() * 0.6 });
   }
   for (const [s, d, kind, k] of [[8.1, -1.25, 'daisy', 1.5], [8.6, -1.5, 'cosmos', 1.4], [8.9, 1.35, 'daisy', 1.5], [8.4, 1.3, 'cosmos', 1.3], [9.6, -1.4, 'daisy', 1.4], [9.9, 1.6, 'sunflower', 0.9]]) { const p = at(s, d); beds.push({ kind, x: p.x, z: p.z, s: k }); } // tall ones in the lower corners of the first view
+  for (let s = 2; s < PATH_LEN; s += 0.64) for (const d of [-0.3, 0.3, -0.85, 0.85]) if (rnd() < 0.3) { const p = at(s + 0.62 - 0.4, d + (rnd() - 0.5) * 0.4); beds.push({ kind: 'clump', x: p.x, z: p.z, s: 0.15 + rnd() * 0.13, cell: rnd() < 0.7 ? 3 : 4 }); } // cornflowers and daisies between the sleepers
   const thick = (x, z) => Math.sin(x * 0.9 + 1.7 * Math.sin(z * 0.5)) * Math.sin(z * 0.8 + 1.3 * Math.sin(x * 0.7)); // -1..1: dark gaps to crowds of flowers
   plantMeadow(scene, {
     z0: -150, z1: 20, ground: (x, z) => groundH(x, z), tone: (x, z) => groundTone(x, z), floor: -60, middle: true, rootShade: true, r: rnd, counts: { clump: 900, daisy: 80, cosmos: 74, hibiscus: 3, sunflower: 4, leafy: 16 }, extra: beds,
@@ -154,8 +155,8 @@ function oldRailway() {
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g = g.toNonIndexed(); g.computeVertexNormals(); g.setIndex([...Array(g.attributes.position.count).keys()]); // hard edges
     const m = new THREE.Mesh(g, matte({ vertexColors: true })); m.castShadow = m.receiveShadow = true; scene.add(m); tiled(m, 50);
   }
-  roadside(scene, 'sleeper', Array.from({ length: Math.floor(PATH_LEN / 0.64) }, (_, i) => { const p = onPath(i * 0.64 + 0.3, 0); return { p: p.clone().setY(p.y + 0.006), turn: Math.atan2(tmpT.x, tmpT.z) + (rnd() - 0.5) * 0.07, tilt: Math.atan(0.2), s: 0.94 + rnd() * 0.1, tone: 0.8 + rnd() * 0.35 }; }), 48);
-  for (const s of [15.5, 92]) signs.push({ p: onPath(s, -2.15).clone(), turn: Math.atan2(tmpT.x, tmpT.z) + Math.PI + 0.35 });
+  roadside(scene, 'sleeper', Array.from({ length: Math.floor(PATH_LEN / 0.64) }, (_, i) => { const p = onPath(i * 0.64 + 0.3, 0); return { p: p.clone().setY(p.y + 0.006), turn: Math.atan2(tmpT.x, tmpT.z) + (rnd() - 0.5) * 0.07, tilt: Math.atan(GRADE), s: 0.94 + rnd() * 0.1, tone: 0.8 + rnd() * 0.35 }; }), 48);
+  for (const s of [12, 128]) signs.push({ p: onPath(s, -2.3).clone(), turn: Math.atan2(tmpT.x, tmpT.z) + Math.PI + 0.35 });
   signs.lamps = roadside(scene, 'sign', signs);
 }
 
@@ -401,9 +402,10 @@ function tick() {
     bob += dt * Math.abs(speed) * 2.4; const bobK = Math.min(1, Math.abs(speed) / 1.5);
     camera.position.copy(wp).addScaledVector(tan, -0.05).setY(wp.y + 1.62 + Math.abs(Math.sin(bob)) * 0.03 * bobK)
       .add(tmpT.set(-tan.z, 0, tan.x).multiplyScalar(Math.sin(bob * 0.5) * 0.02 * bobK));
-    look.copy(wp).addScaledVector(tan, 7).setY(groundH(wp.x + tan.x * 7, wp.z + tan.z * 7) + (SUMMER ? 0.75 : 0.25));
-    const up = upright(); // a phone held upright: step back and up, so the dogs do not hide the path
-    camera.position.addScaledVector(tan, -1.3 * up); camera.position.y += 0.8 * up;
+    look.copy(wp).addScaledVector(tan, 7); const up = upright();
+    look.setY(SUMMER ? wp.y - 0.65 + 1.22 * up : groundH(wp.x + tan.x * 7, wp.z + tan.z * 7) + 0.25);
+    // a phone held upright: step back and up, so the dogs do not hide the path
+    camera.position.addScaledVector(tan, (SUMMER ? -1.7 : -1.3) * up); camera.position.y += (SUMMER ? 1.15 : 0.8) * up;
     camera.fov = (CINEMA ? 58 : 70) + (CINEMA ? 16 : 6) * up; camera.updateProjectionMatrix();
   }
   camera.lookAt(look);

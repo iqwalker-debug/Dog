@@ -50,21 +50,21 @@ export const bed = { W: 3.8, L: 7.6, material(rnd) {
   const cols = (...a) => a.map((c) => new THREE.Color(c).toArray()), pick = (a) => a[(rnd() * a.length) | 0];
   const cell = (i, j, n) => { const v = Math.sin(i * 127.1 + ((j % n) + n) % n * 311.7 + n) * 43758.5453; return v - Math.floor(v); };
   const noise = (x, y, n) => { const i = Math.floor(x), j = Math.floor(y), a = S(x - i, 0, 1), b = S(y - j, 0, 1), m = (p, q, k) => p + (q - p) * k; return m(m(cell(i, j, n), cell(i + 1, j, n), a), m(cell(i, j + 1, n), cell(i + 1, j + 1, n), a), b); }; // repeats after n cells along the line
-  const [sand, dark, light] = cols('#b39c7c', '#6f5c48', '#e2d2b0'), stone = cols('#f2ead8', '#e2d4b8', '#cdbb9d', '#a99a86', '#857a6e', '#e8d3b0', '#c9a988'), blade = cols('#5b8f34', '#6fa53a', '#8dbb48', '#4a7f30', '#9fc552'), petal = cols('#ffffff', '#f7d23a', '#6f86f0', '#f08ab8');
+  const [sand, dark, light] = cols('#8f7a60', '#4a3d33', '#b9a688'), stone = cols('#f2ead8', '#e2d4b8', '#cdbb9d', '#a99a86', '#857a6e', '#e8d3b0', '#c9a988'), blade = cols('#5b8f34', '#6fa53a', '#8dbb48', '#4a7f30', '#9fc552'), petal = cols('#ffffff', '#f7d23a', '#6f86f0', '#f08ab8');
   const weeds = new Float32Array(w * h); // where grass has taken the line back
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const x = (i / w - 0.5) * W, y = j / h, k = j * w + i, n1 = noise(i / w * 6, y * 12, 12), n2 = noise(i / w * 24, y * 48, 48), n3 = noise(i / w * 150, y * 300, 300), t = n1 * 0.5 + n2 * 0.3 + n3 * 0.2;
-    weeds[k] = S(n1 * 0.65 + n2 * 0.35 + 0.30 * S(Math.abs(x), 0.75, 1.25), 0.60, 0.70); H[k] = n2 * 0.01 + n3 * 0.004;
+    weeds[k] = S(n1 * 0.65 + n2 * 0.35 + 0.30 * S(Math.abs(x), 0.75, 1.25), 0.70, 0.80); H[k] = n2 * 0.01 + n3 * 0.004;
     for (let c = 0; c < 3; c++) C3[k * 3 + c] = t < 0.5 ? dark[c] + (sand[c] - dark[c]) * t * 2 : sand[c] + (light[c] - sand[c]) * (t - 0.5) * 1.6;
     if (Math.abs(x) > 1.02 + n1 * 0.4 + n2 * 0.22) A[k] = 0;
   }
   for (let q = 0; q < 9000; q++) { // stones, small ones first
-    const x = (rnd() - 0.5) * 2.7, R = (0.010 + (q / 9000) ** 5 * 0.034 + rnd() ** 3 * 0.012) * px, X = (x / W + 0.5) * w, Y = rnd() * h; if (rnd() < weeds[(Y | 0) * w + (X | 0)] * 0.85 || rnd() < S(Math.abs(x), 1, 1.35)) continue;
-    const c = pick(stone), e = 0.62 + rnd() * 0.38, a = rnd() * 3.14, cs = Math.cos(a), sn = Math.sin(a), n = Math.ceil(R * 1.5), sq = 0.12 * rnd(), v0 = 0.72 + rnd() * 0.32;
+    const x = (rnd() - 0.5) * 2.7, R = (0.014 + (q / 9000) ** 3 * 0.036 + rnd() ** 3 * 0.016) * px, X = (x / W + 0.5) * w, Y = rnd() * h; if (rnd() < weeds[(Y | 0) * w + (X | 0)] * 0.85 || rnd() < S(Math.abs(x), 1, 1.35)) continue;
+    const c = pick(stone), e = 0.68 + rnd() * 0.32, a = rnd() * 3.14, cs = Math.cos(a), sn = Math.sin(a), n = Math.ceil(R * 1.5), sq = 0.12 * rnd(), v0 = 0.72 + rnd() * 0.32;
     for (let b = -n; b <= n; b++) for (let d = -n; d <= n; d++) {
       const u = (d * cs + b * sn) / R, v = (b * cs - d * sn) / R / e, r = u * u + v * v + sq * Math.sin(Math.atan2(v, u) * 3 + q), i = Math.round(X + d); if (r > 1.7 || i < 0 || i >= w) continue;
       const k = ((Math.round(Y + b) % h + h) % h) * w + i;
-      if (r < 1) { H[k] = 0.012 + Math.sqrt(1 - Math.max(r, 0)) * R / px * 0.75; for (let m = 0; m < 3; m++) C3[k * 3 + m] = c[m] * v0 * (1.04 - 0.30 * r - 0.10 * v); } else for (let m = 0; m < 3; m++) C3[k * 3 + m] *= 0.62; // the dark gap round each stone
+      if (r < 1) { H[k] = 0.012 + Math.sqrt(1 - Math.max(r, 0)) * R / px * 0.75; for (let m = 0; m < 3; m++) C3[k * 3 + m] = c[m] * v0 * (1.12 - 0.42 * r * r - 0.16 * v); } else for (let m = 0; m < 3; m++) C3[k * 3 + m] *= 0.50; // the dark gap round each stone
     }
   }
   for (let q = 0; q < 9000; q++) { // blades: thick where the weeds are, and creeping in from both sides
