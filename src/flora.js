@@ -72,17 +72,20 @@ const bloomMat = () => baked('bloom', THREE.MeshLambertMaterial, { normal: true,
 // cards: aRect = left, right, bottom, top in the picture; position.x runs -1..1 across, position.y 0..1 up
 const CARD = 'attribute vec4 aRect;', CARD_UV = 'vMapUv = vec2(mix(aRect.x, aRect.y, position.x*0.5 + 0.5), mix(aRect.z, aRect.w, position.y));';
 const GLOW = `
+  float blue_ = smoothstep(0.02, 0.16, diffuseColor.b - diffuseColor.g); if (blue_ > 0.) { float t = fract(vHue*29.7), l = dot(diffuseColor.rgb, vec3(0.75, 0.95, 0.35)); diffuseColor.rgb = mix(diffuseColor.rgb, (t < 0.40 ? vec3(0.30,0.36,1.42) : t < 0.62 ? vec3(0.72,0.40,1.40) : t < 0.80 ? vec3(1.30,0.52,1.12) : vec3(0.80,0.98,1.50))*l, 0.85*blue_); } // the spikes: blue, violet, rose and pale blue plants
   diffuseColor.rgb *= 0.74 + 0.46*vHue;
   #if NUM_DIR_LIGHTS > 0
   diffuseColor.rgb *= 1. + vec3(1.25,1.05,0.45)*vRoot.a*vRoot.a*vShade*smoothstep(0.15, 0.95, -dot(normalize(vViewPosition), directionalLights[0].direction));
   #endif`; // no two plants equally light; against the sun the tips glow
 const clumpMat = (rootShade, wild) => baked(wild ? 'wild' : 'meadow', THREE.MeshLambertMaterial, { rootShade, normal: true, bends: true, head: CARD + ' attribute vec3 aGround; attribute vec3 aKeep;', vary: 'varying vec4 vRoot; varying float vBand;',
   shade: 'diffuseColor.rgb = mix(diffuseColor.rgb, vRoot.rgb*(0.45 + 1.6*diffuseColor.g), 0.6*smoothstep(0.34, 0.02, vRoot.a)); diffuseColor.rgb *= 1. + 0.20*vBand*vRoot.a;' + (wild ? GLOW : ''), // rooted in the color of the ground; slow bands of light run over the tips with the wind
-  begin: `${CARD_UV} ${FACE}
+  begin: `${CARD_UV} ${FACE} float py = position.y${wild ? '*(aRect.z - aRect.w)*4.145' : ''}; // a low plant has a low card: fewer empty pixels to read
+ 
   float yaw = sin(ip.x*37. + ip.z*53.)*0.5; side = mat2(cos(yaw), sin(yaw), -sin(yaw), cos(yaw))*side;
-  transformed = vec3(side.x*position.x*0.5, position.y, side.y*position.x*0.5); ${FOLD} vRoot = vec4(aGround, position.y); vBand = smoothstep(0.1, 0.9, sin(ip.x*0.31 + ip.z*0.19 - uWindT*0.7 + 1.8*sin(ip.z*0.13 - ip.x*0.07 + uWindT*0.11)));
+  transformed = vec3(side.x*position.x*0.5, py, side.y*position.x*0.5); ${FOLD} vRoot = vec4(aGround, py); vBand = smoothstep(0.1, 0.9, sin(ip.x*0.31 + ip.z*0.19 - uWindT*0.7 + 1.8*sin(ip.z*0.13 - ip.x*0.07 + uWindT*0.11)));
   transformed.y *= smoothstep(${GONE}., 40., distance(ip, cameraPosition))*smoothstep(0., ${SOFT}, clamp(aKeep.y/distance(mix(modelMatrix[3].xz, ip.xz, aKeep.z), cameraPosition.xz), aKeep.y/65., ${1 + SOFT}) - aKeep.x); // the last cards of a thinning chunk sink instead of vanishing
-  transformed.xz += blow(ip)*0.09*position.y*position.y; transformed = bend(transformed, ip, position.y, 1.);` });
+  ${wild ? 'float lean = fract(vHue*17.3) - 0.5; transformed.xz += side*lean*0.55*py*py; transformed.y *= 0.80 + 0.45*fract(vHue*41.7);' : ''}
+  transformed.xz += blow(ip)*0.09*py*py; transformed = bend(transformed, ip, py, 1.);` });
 // trees.webp and leaf.webp hold light, not color: red = how sunlit, green below red = bark, blue below red = blossom (tools/blender/trees.py).
 // This ramp paints it: blue-black shade, deep green, green, lime where the sun lands. vColor = hue of the tree; its green = how light it stands.
 const RAMP = /* glsl */`vec3 leafLight(vec3 p, float lift, vec3 hue, float h) {
@@ -97,11 +100,11 @@ const farTreeMat = (bark) => baked(bark ? 'trees-bark' : 'trees', THREE.MeshBasi
     if (stem_ && abs(vStem.x) < 0.45) diffuseColor.rgb = mossy(barkAt(vec2(vStem.y + vHue*7., vStem.x*1.3 + 20. + vHue*9.), barkLod(vStem)), vStem + vHue*5., vStem.y, 0.35)*(0.14 + 0.95*lit_);` : `if (diffuseColor.g < 0.6*diffuseColor.r) { vec2 b = vMapUv*vec2(900., 150.) + 0.8*sin(vMapUv.yx*vec2(700., 900.)); diffuseColor.rgb *= 0.55 + 0.75*abs(sin(b.x + 1.3*sin(b.y))); } // furrows, where the picture holds a flat trunk
     diffuseColor.rgb = leafLight(diffuseColor.rgb, 1., vColor, vHue);` });
 // a crown is a heap of leaf pictures, each opened toward the lens from its middle (color.g = half size / 4 m, 0 on the trunk). One about to touch the lens folds away.
-const OPEN = `if (color.g > 0.) { vec3 eye = cameraPosition - (modelMatrix*instanceMatrix*vec4(position, 1.)).xyz, z = normalize((vec4(eye, 0.)*instanceMatrix).xyz), x = normalize(cross(vec3(0., 1., 0.), z));
-  vec2 k = sign(fract(uv*vec2(4., 2.)) - 0.5)*color.g*4.*smoothstep(0.7, 2.4, length(eye)); transformed += x*k.x - cross(z, x)*k.y; }`;
-export const treeMat = (bark) => baked(bark ? 'leaf-bark' : 'leaf', THREE.MeshBasicMaterial, { light: true, file: 'leaf', bark, head: 'attribute vec4 color;', vary: 'varying float vLit;' + (bark ? ' varying vec3 vStem, vTrunk;' : ''), begin: `${bark ? 'vTrunk = normal*step(color.g, 0.); vStem = transformed;' : ''} vLit = color.g > 0. ? 0.54 + 0.60*color.r + 0.42*smoothstep(0.72, 0.8, color.b) : 1.5*color.r; // one bough in four catches a fleck of sun
-  ${OPEN} transformed.xz += blow(ip + position)*0.05*smoothstep(2., 5., position.y);`,
-  shade: 'diffuseColor.rgb = leafLight(diffuseColor.rgb, vLit, vColor, vHue);' + (bark ? 'if (dot(vTrunk, vTrunk) > 0.5) { float up = vStem.y; vec3 b = barkAt(vec2(up + vHue*9., (atan(vTrunk.z, vTrunk.x)/6.2832 + 0.5)*3.), barkLod(vStem*1.2)); diffuseColor.rgb = mossy(b, vStem, up, 0.4)*(0.16 + 0.75*vLit)*vColor.g; }' : '') });
+const open = (a, b) => `if (color.g > 0.) { vec3 eye = cameraPosition - (modelMatrix*instanceMatrix*vec4(position, 1.)).xyz, z = normalize((vec4(eye, 0.)*instanceMatrix).xyz), x = normalize(cross(vec3(0., 1., 0.), z));
+  vec2 k = sign(fract(uv*vec2(4., 2.)) - 0.5)*color.g*4.*smoothstep(${a}, ${b}, length(eye)); transformed += x*k.x - cross(z, x)*k.y; }`, OPEN = open('0.7', '2.4');
+export const treeMat = (bark) => baked(bark ? 'leaf-bark' : 'leaf', THREE.MeshBasicMaterial, { light: true, file: 'leaf', bark, head: 'attribute vec4 color;', vary: 'varying float vLit;' + (bark ? ' varying vec3 vStem, vTrunk; varying float vIn;' : ''), begin: `${bark ? 'vTrunk = normal*step(color.g, 0.); vStem = transformed; vIn = smoothstep(9.5, 6.5, distance(ip.xz, cameraPosition.xz));' : ''} vLit = color.g > 0. ? 0.54 + 0.60*color.r + 0.42*smoothstep(0.72, 0.8, color.b) : 1.5*color.r; // one bough in four catches a fleck of sun
+  ${bark ? open('1.6', '4.6') : OPEN} transformed.xz += blow(ip + position)*0.05*smoothstep(2., 5., position.y);`,
+  shade: 'diffuseColor.rgb = leafLight(diffuseColor.rgb, vLit, vColor, vHue);' + (bark ? 'if (dot(vTrunk, vTrunk) > 0.05) { float up = vStem.y, ez = 1./gl_FragCoord.w, bough = smoothstep(0.35, 0.7, length(vStem.xz)); if (ez < 14. && smoothstep(-1.2, 1.2, ez - mix(2.2, 5.4 + 7.*vIn, bough) + 12.*(1. - bough)*smoothstep(1.9, 1.3, up)) < fract(52.98*fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00584)))) + 0.004) discard; // inside a crown the boughs at the lens melt away with their leaves, the foot of the trunk stays\n vec3 b = barkAt(vec2(up + vHue*9., (atan(vTrunk.z, vTrunk.x)/6.2832 + 0.5)*3.), barkLod(vStem*1.2)); diffuseColor.rgb = mossy(b, vStem, up, 0.4)*(0.16 + 0.75*vLit)*vColor.g; }' : '') });
 
 const quad = (rects) => { // one card per instance
   const g = new THREE.PlaneGeometry(2, 1).translate(0, 0.5, 0); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
@@ -111,6 +114,7 @@ const cell = (i, x = 0.5, y0 = 0, y1 = 1, rows = 2) => { const u = (i % 4 + 0.5)
 /** The hue of a tree from a tint, and k = how light it stands (1 = in the sun). */
 const hue = (tint, k = 1) => { const c = col(tint); return c.setRGB(Math.min(c.r / c.g, 1.8) * k, k, c.b / c.g * k); };
 
+const TOPS = [0.86, 0.98, 0.89, 0.93, 0.87, 0.97, 0.70, 0.92, 0.87, 0.78, 0.40, 0.90]; // how high the plant reaches in each cell of wild.webp
 const TINT = ['#ffffff', '#eaf4d0', '#d2e6bc', '#fff4e0'];
 /**
  * Plant a bank. where(kind, z, r) -> { x, z, s, cell } or null, called counts[kind] times per chunk ('clump' = a meadow
@@ -127,7 +131,7 @@ export function plantMeadow(scene, { z0, z1, ground, tone, floor = -0.1, counts,
     if (middle && all.length) { const xs = all.flatMap(([, q]) => q.map((w) => w.x)); cx = xs.reduce((p, q) => p + q) / xs.length; }
     const y0 = all.length ? ground(cx, mid) : 0; lod.position.set(cx, y0, mid); // on its own ground, or a chunk far down a hillside would count as far away
     for (const [kind, spots] of all) {
-      const clump = kind === 'clump', tall = kind === 'sunflower' || kind === 'hibiscus', im = new THREE.InstancedMesh(clump ? quad(spots.map((w) => cell(w.cell, 0.485, 0.015, 0.98, wild ? 4 : 2))) : model(kind, tall ? 1.3 : 0.7), clump ? clumpMat(rootShade, wild) : bloomMat(), spots.length);
+      const clump = kind === 'clump', tall = kind === 'sunflower' || kind === 'hibiscus', im = new THREE.InstancedMesh(clump ? quad(spots.map((w) => { const q = cell(w.cell, 0.485, 0.015, wild ? TOPS[w.cell] : 0.98, wild ? 4 : 2); return wild && luck(w, 6) < 0.5 ? [q[1], q[0], q[2], q[3]] : q; })) : model(kind, tall ? 1.3 : 0.7), clump ? clumpMat(rootShade, wild) : bloomMat(), spots.length);
       spots.forEach((w, i) => {
         const o = P.set(w.x - cx, ground(w.x, w.z) - y0 - (clump ? 0.04 : 0.02), w.z - mid);
         im.setMatrixAt(i, M.compose(o, Q.setFromEuler(clump ? E.set(0, 0, 0) : E.set((r() - 0.5) * 0.2, w.turn ?? r() * 6.28, (r() - 0.5) * 0.2)), S.setScalar(w.s))); im.setColorAt(i, col(clump ? TINT[(r() * 4) | 0] : '#ffffff').multiplyScalar(1 + (w.lit || 0)));
@@ -182,18 +186,19 @@ export function beds(kind, x, z, r, dark = 0) {
   if (q < 0.13) return { s: 0.8 + 0.5 * t, cell: 11 };
   const mine = r() < 0.62 ? [0, 1, 2, 3, 5, 1][c] : [0, 1, 2, 3, 5][(r() * 5) | 0];
   if (f > 0) return q < 0.25 + 0.3 * f ? { s: 0.5 + 0.75 * t * t, cell: mine } : { s: 0.45 + 0.45 * t, cell: q < 0.8 ? 6 : 7 };
-  return q < 0.42 ? { s: 0.34 + 0.4 * t * t, cell: mine } : { s: 0.3 + 0.35 * t, cell: q < 0.9 ? 6 : 7 };
+  return q < 0.46 ? { s: 0.34 + 0.45 * t * t, cell: mine } : q < 0.72 ? { s: 0.42 + 0.45 * t, cell: q < 0.60 ? 7 : 4 } : { s: 0.3 + 0.35 * t, cell: 6 };
 }
 
 /** Large soft blooms that pass the lens low in the frame while you walk: spots = [{ x, y, z }], one draw call. A bloom grows as you come near, and never stands higher than a line under the dogs. */
 export function lensBlooms(scene, spots) {
   const g = new THREE.PlaneGeometry(2.4, 5).translate(0, -1.3, 0), im = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, uniforms: { uWindT: wind },
-    vertexShader: `uniform float uWindT; varying vec2 vQ; varying float vK; void main(){ vec3 p = (modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz; vK = fract(sin(dot(p.xz, vec2(12.9, 78.2)))*437.5); vQ = position.xy;
-      p += vec3(0.05*sin(uWindT*1.9 + p.x), 0.78 + 0.42*fract(vK*7.3), 0.04*cos(uWindT*1.5 + p.z)); vec4 c = viewMatrix*vec4(p, 1.); float z = -c.z, half_ = 1./projectionMatrix[1][1], wide = abs(c.x)/max(z, 0.1)*projectionMatrix[0][0];
+    vertexShader: `uniform float uWindT; varying vec2 vQ; varying float vK, vZ; void main(){ vec3 p = (modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz; vK = fract(sin(dot(p.xz, vec2(12.9, 78.2)))*437.5); vQ = position.xy;
+      p += vec3(0.05*sin(uWindT*1.9 + p.x), 0.78 + 0.42*fract(vK*7.3), 0.04*cos(uWindT*1.5 + p.z)); vec4 c = viewMatrix*vec4(p, 1.); float z = -c.z, half_ = 1./projectionMatrix[1][1]; vZ = smoothstep(2.6, 0.9, z); float wide = abs(c.x)/max(z, 0.1)*projectionMatrix[0][0];
       c.y = min(c.y, -z*half_*mix(0.96, 0.40, smoothstep(0.25, 0.90, wide))); // low in the middle, higher toward the corners
       c.xy += position.xy*(0.11 + 0.09*vK)*smoothstep(0.6, 1., z)*smoothstep(3.3, 1.9, z); gl_Position = z > 0.6 && z < 3.3 ? projectionMatrix*c : vec4(0., 0., 2., 1.); }`,
-    fragmentShader: `varying vec2 vQ; varying float vK; void main(){ float n = vK < 0.4 ? 5. : vK < 0.7 ? 8. : 11., r = length(vQ), a = smoothstep(0.42, -0.36, r - 0.62 - 0.17*cos(n*atan(vQ.y, vQ.x) + vK*40.)), stalk = 0.75*exp(-60.*vQ.x*vQ.x)*smoothstep(0., -0.6, vQ.y)*smoothstep(-3.8, -1.5, vQ.y);
-      vec3 c = vK < 0.25 ? vec3(0.95,0.16,0.36) : vK < 0.4 ? vec3(0.18,0.30,0.95) : vK < 0.6 ? vec3(1.,0.62,0.04) : vK < 0.8 ? vec3(0.95,0.95,1.) : vec3(0.92,0.24,0.62); c = mix(c*1.25, c*0.7, smoothstep(0.9, 0.2, r)); c = mix(c, vK < 0.4 ? vec3(1.,0.75,0.35) : vec3(0.95,0.45,0.05), smoothstep(0.36, 0.12, r));
+    fragmentShader: `varying vec2 vQ; varying float vK, vZ; void main(){ float n = vK < 0.4 ? 5. : vK < 0.7 ? 7. : 9., r = length(vQ), an = atan(vQ.y, vQ.x) + vK*40., p1 = sqrt(abs(cos(0.5*n*an))), p2 = sqrt(abs(sin(0.5*n*an))), soft = 0.16 + 0.16*vZ, a = max(smoothstep(soft, -soft, r - 0.52 - 0.34*p1), smoothstep(soft, -soft, r - 0.46 - 0.26*p2)), front = smoothstep(0.16, -0.10, r - 0.50 - 0.34*p1), stalk = 0.75*exp(-60.*vQ.x*vQ.x)*smoothstep(0., -0.6, vQ.y)*smoothstep(-3.8, -1.5, vQ.y);
+      vec3 c = vK < 0.25 ? vec3(0.95,0.16,0.36) : vK < 0.4 ? vec3(0.18,0.30,0.95) : vK < 0.6 ? vec3(1.,0.62,0.04) : vK < 0.8 ? vec3(0.95,0.95,1.) : vec3(0.92,0.24,0.62); c = mix(c*0.62, c*1.18, front*smoothstep(0.12, 0.75, r)*(0.72 + 0.28*p1)); // round petals in two rows, the back row in shade
+       c = mix(c, vK < 0.4 ? vec3(1.,0.75,0.35) : vec3(0.95,0.45,0.05), smoothstep(0.36, 0.12, r));
       float al = max(a, stalk*(1. - a)); if (al < 0.01) discard; gl_FragColor = vec4(mix(vec3(0.10,0.24,0.04), c, a/max(a + stalk*(1. - a), 1e-3)), 0.94*al); }` }), spots.length);
   spots.forEach((p, i) => im.setMatrixAt(i, M.makeTranslation(p.x, p.y, p.z))); im.frustumCulled = false; im.renderOrder = 6; im.layers.set(1); im.name = 'lens blooms'; scene.add(im);
 }

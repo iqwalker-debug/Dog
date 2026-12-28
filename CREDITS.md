@@ -9,6 +9,7 @@
 - `public/models/{river,boathouse}.glb`, `public/bake/{river,boathouse,horizon,bed,sand,net,reef}.webp`: made for this game by the scripts in `tools/blender/river_*.py` and `tools/reef_bake.py` (Blender, no outside models or textures).
 - `public/bake/turf.webp`: made for this game by `tools/blender/plants.py` (Blender, no outside models or textures).
 - `public/bake/wild.webp`: made for this game by `tools/blender/plants.py wild` (Blender for the plants, NumPy for the bark; no outside models or textures).
+- `public/bake/belltown.webp`: made for this game by `tools/blender/belltown.py` (Blender; invented tower and village, no outside models or textures).
 - `public/models/people.glb`, `public/bake/people.webp`: made for this game by `tools/blender/people.py` (Blender, no outside models or textures).
 - `public/bake/vista.webp`: made for this game by `tools/blender/vista.py` (Blender, no outside models or textures).
 - `public/bake/swimhole.webp`: made for this game by `tools/blender/swimhole.py` (Blender and numpy, no outside models or textures; the wall's letters start from the Inter typeface, SIL Open Font License).
