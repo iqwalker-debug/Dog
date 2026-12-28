@@ -8,10 +8,19 @@ import { wind, brush, BRUSH_GLSL, foliageDepth, NATURAL } from './scenery.js';
 const BLOOM_FAR = 11, CHUNK = 9, GONE = 75, BASE = import.meta.env.BASE_URL; // metres
 const M = new THREE.Matrix4(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), Q = new THREE.Quaternion(), col = (h) => new THREE.Color(h);
 
+/** Puts the outer leaves of a crown first in the drawing order: they hide the inner ones, which are then never painted. Same picture. */
+function outerFirst(g) {
+  const p = g.attributes.position, c = g.attributes.color, I = g.index, mid = new THREE.Vector3(), tris = [], leaf = (v) => c.getY(v) > 0; let n = 0;
+  for (let v = 0; v < p.count; v++) if (leaf(v)) { mid.add(P.fromBufferAttribute(p, v)); n++; }
+  mid.divideScalar(n || 1);
+  for (let k = 0; k < I.count; k += 3) { const v = I.getX(k); tris.push([leaf(v) ? P.fromBufferAttribute(p, v).distanceTo(mid) : -1, I.getX(k), I.getX(k + 1), I.getX(k + 2)]); }
+  g.setIndex(tris.sort((a, b) => b[0] - a[0]).flatMap((t) => t.slice(1)));
+}
+
 const models = {}, asked = {};
 /** A shared geometry that is empty until its file arrives; size = its rough reach, for culling until then. */
 function model(name, size, file = 'plants') {
-  asked[file] ??= new GLTFLoader().load(`${BASE}models/${file}.glb`, ({ scene }) => scene.traverse((o) => o.isMesh && models[file + o.name]?.copy(o.geometry)), undefined, (e) => console.warn(file + '.glb', e)) || true;
+  asked[file] ??= new GLTFLoader().load(`${BASE}models/${file}.glb`, ({ scene }) => scene.traverse((o) => { if (!o.isMesh) return; if (file === 'trees') outerFirst(o.geometry); models[file + o.name]?.copy(o.geometry); }), undefined, (e) => console.warn(file + '.glb', e)) || true;
   if (!models[file + name]) { const g = models[file + name] = new THREE.BufferGeometry(); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, size / 2, 0), size); }
   return models[file + name];
 }
@@ -123,6 +132,16 @@ export function plantMeadow(scene, { z0, z1, ground, tone, floor = -0.1, counts,
   }
 }
 
+/** One plant of a meadow that grows as in nature: drifts of one color 5 m wide, a few tall plants in their hearts, open low grass between. Gives { s: size, cell } for plantMeadow, or null for a bare spot. */
+export function beds(kind, x, z, r) {
+  const f = Math.sin(x * 0.42 + z * 0.24 + 1.7) + Math.sin(z * 0.37 - x * 0.31) + 0.45 * Math.sin(x * 1.1 - z * 0.9); // -2.4 open .. 2.4 the heart of a drift
+  const c = [3, 5, 4, 6, 5, 3, 4][Math.abs(Math.floor((x + 2 * Math.sin(z * 0.4)) / 6) * 3 + Math.floor((z + 2 * Math.sin(x * 0.5)) / 6) * 5) % 7];
+  if (kind !== 'clump') return f < (kind === 'leafy' ? -0.6 : 0.2) || (kind === 'daisy' && c % 2) || (kind === 'cosmos' && c % 2 === 0) ? null : { s: 0.75 + r() * 0.5 };
+  if (f < -0.3) return r() < 0.35 ? null : { s: 0.40 + r() * 0.25, cell: (r() * 1.15) | 0 };
+  if (r() < 0.06) return { s: 1.15 + r() * 0.3, cell: f > 0.5 ? 6 : 1 };
+  return r() < (f - 0.05) * 1.6 ? { s: 0.75 + r() * 0.35, cell: c } : { s: 0.65 + r() * 0.4, cell: r() < 0.12 ? 7 : (r() * 2) | 0 };
+}
+
 let shade;
 export const treeShade = () => { // the shadow of cards that open toward the lens
   if (!shade) { shade = foliageDepth(treeMat().map); shade.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color;').replace('#include <begin_vertex>', `#include <begin_vertex>\n${OPEN}`); }; }
@@ -131,7 +150,7 @@ export const treeShade = () => { // the shadow of cards that open toward the len
 /** Boughs of a hand-made tree: list of { p, s: half size in metres, k: light, 0.2 deep shade .. 1.2 full sun, tint }; sprig = loose twigs instead of dense clumps, without a shadow. Three draw calls. */
 export function leafMass(scene, list, sprig = false) {
   for (let c = 0; c < 3; c++) {
-    const mine = list.filter((_, i) => i % 3 === c), g = new THREE.BufferGeometry().setIndex([0, 1, 2, 0, 2, 3]), u = c / 4, v = sprig ? 0.5 : 0, e = 0.004;
+    const mine = list.filter((_, i) => i % 3 === c).sort((a, b) => b.p.z - a.p.z), g = new THREE.BufferGeometry().setIndex([0, 1, 2, 0, 2, 3]), u = c / 4, v = sprig ? 0.5 : 0, e = 0.004;
     g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(12), 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Array(4).fill([0.77, 0.25, 0, 1]).flat(), 4));
     g.setAttribute('uv', new THREE.Float32BufferAttribute([u + e, v + 0.5 - e, u + 0.25 - e, v + 0.5 - e, u + 0.25 - e, v + e, u + e, v + e], 2)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1.42);
     const im = new THREE.InstancedMesh(g, treeMat(), mine.length); mine.forEach(({ p, s, k, tint = '#fff' }, i) => { im.setMatrixAt(i, M.compose(p, Q.identity(), S.setScalar(s))); im.setColorAt(i, hue(tint, k)); });

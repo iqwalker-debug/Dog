@@ -1,0 +1,8 @@
+GPU-process CPU ms per frame, software rendering, start view; port 4977 = 0f4c288 (project branch plus speed pass), port 4965 = this pass; measured in turns
+river http://127.0.0.1:4977 median 988 min 924 | 942 958 992 1106 952 986 1070 924 988 1100
+river http://127.0.0.1:4965 median 966 min 810 | 1032 810 966 934 854 1038 1020 958 1052 854
+creek http://127.0.0.1:4977 median 1228 min 940 | 1066 1264 1150 940 1060 1098 1290 1094 1256 1228 1280 1296
+creek http://127.0.0.1:4965 median 1056 min 976 | 996 1126 1028 976 1198 1056 1052 1052 1072 1212 1046 1072
+creek before the last trim:
+creek http://127.0.0.1:4977 median 1122 min 976 | 1326 1112 1156 1426 1122 1036 1190 1072 1086 976
+creek http://127.0.0.1:4965 median 1136 min 1016 | 1060 1156 1016 1142 1136 1092 1112 1182 1250 1086

@@ -26,7 +26,7 @@ export function groundHeight(x, z) {
   if (x < WALL.x + 0.3) h = lerp(h, 2.05, sm(-z, 17.4, 20.3) * sm(d, 0, 1.4)); // the bank climbs to meet the wall
   const back = -20.35 - z; // behind the wall: a flower slope; behind the lip: nothing but air
   if (back > 0) {
-    const open = sm(x, GAP[0] - 2.6 - back * 0.7, GAP[0] + 0.2) * sm(-x, -GAP[1] - 2 - back * 0.7, -GAP[1] + 0.4);
+    const open = sm(x, GAP[0] - 2.6 - back * 0.7, GAP[0] + 0.2) * sm(-x, -GAP[1] - 2 - back * 0.7 - Math.max(0, back - 12) * 2.2, -GAP[1] + 0.4); // past the last flowers the right side falls away to the sea
     const hill = x < 3 ? Math.max(h, 2.05 + 4.6 * sm(back, 0.5, 13) + wob * 2) : Math.max(h, 1 + 5 * sm(back, -2, 12));
     h = lerp(hill, -0.10 - sm(back, 0.7, 14) * 24, open);
   } else if (x > GAP[0] - 3 && x < GAP[1] + 2) h = Math.max(h, lerp(-1.75, -0.10, sm(-z, 18.6, 20.2)) );
@@ -47,7 +47,7 @@ export function reefWater(water) {
   vec3 w_d(vec2 p){ vec3 t = textureLod(uSlope, p/16., 0.).rgb; return vec3(t.x, (t.yz - 0.5)*4.); }
   ${m.fragmentShader.slice(end)}`;
   swap('for (int i = 0; i < 3; i++) { rel = uDogs[i].xz - p; float along = dot(rel, vd), t = max(along, 0.);', `bool seen = dist > 5. || p.y < -12.; // right under the camera the mirror is about 1% strong: leave it out, except by the wall
-    if (seen) for (int i = 0; i < 3; i++) { rel = uDogs[i].xz - p; float along = dot(rel, vd), t = max(along, 0.); if (along < -1.1 || abs(rel.x*vd.y - rel.y*vd.x) > 1.3) continue;`);
+    if (seen) for (int i = 0; i < 3; i++) { rel = uDogs[i].xz - p; float along = dot(rel, vd), t = max(along, 0.);`);
   swap('vec3 refl = w_mirror(V, 30., sway);', 'vec3 refl = vec3(0.2, 0.5, 0.8); if (seen) refl = w_mirror(V, 30., sway);');
   swap('thick *= wade;', `thick *= 0.10*wade; { // the reef shows all the way; the wall lies in its own reflection, found by following the mirrored ray to it
       float t = (p.y - (${WALL.z.toFixed(1)}))/max(V.z, 0.02), x = p.x - V.x*t, y = V.y*t, wall = step(0., V.z)*smoothstep(${(WALL.x - 1).toFixed(1)}, ${(WALL.x + 0.5).toFixed(1)}, x)*smoothstep(${(WALL.x + WALL.w + 0.8).toFixed(1)}, ${(WALL.x + WALL.w - 1).toFixed(1)}, x)*smoothstep(3.4, 2.1, y);
@@ -79,7 +79,15 @@ const REEF = /* glsl */`uniform sampler2D uMap, uCoral;
         vec3 bed = mix(mix(sand, blue, smoothstep(0.24, 0.40, r.b + (d2 - 0.42)*0.6)), vec3(0.0,0.045,0.24), lip*0.88);
         r.g += (d.r - 0.45)*0.45 + (d2 - 0.42)*0.5; vec3 plate = r.g < 0.6 ? mix(vec3(0.01,0.42,0.40), vec3(0.07,0.42,0.18), max(r.g, 0.)/0.6) : mix(vec3(0.07,0.42,0.18), vec3(0.42,0.33,0.06), smoothstep(0.72, 1.15, r.g)); // aqua to green to gold
         plate *= 0.20 + 1.85*mix(0.45, d.r, smoothstep(70., 12., dist)); plate += vec3(0.40,0.55,0.30)*d.b*0.30; plate = mix(plate, plate*0.45 + vec3(0.0,0.04,0.08), smoothstep(0.62, 0.52, edge)); // light heads, a dark rim
-        return mix(bed, plate, top); }`;
+        return mix(bed, plate, top); }
+      vec3 rockAt(vec3 p, vec3 n, float dist, float under){ // the sides of the pool: worn layers of limestone, painted from the side, so nothing stretches
+        vec2 q = vec2(abs(n.x) > abs(n.z) ? p.z : p.x, p.y); float lod = log2(max(dist*0.35, 1.)), a = textureLod(uCoral, q*vec2(0.21, 0.55), lod).r, b = textureLod(uCoral, q.yx*vec2(1.3, 0.62) + 0.37, lod).r;
+        float wide = textureLod(uCoral, q*vec2(0.045, 0.09) + 0.6, 0.).r, layer = abs(fract(p.y*0.95 + wide*2.6 + a*0.35) - 0.5)*2., crack = smoothstep(0.72, 0.98, layer)*smoothstep(0.25, 0.6, a*0.5 + wide*0.6), lump = 0.30 + 0.55*a + 0.35*b + 0.45*wide; // a dark joint under every ledge, light on its top
+        vec3 dry = mix(vec3(0.30,0.23,0.15), vec3(0.78,0.65,0.44), smoothstep(0.25, 0.75, a*0.4 + b*0.2 + wide*0.4)), wet = mix(vec3(0.02,0.30,0.38), vec3(0.16,0.66,0.62), smoothstep(0.25, 0.75, a*0.6 + b*0.4)); // the water drinks the red
+        vec3 c = mix(dry, mix(wet, vec3(0.0,0.10,0.42), smoothstep(-0.7, -1.9, p.y)*0.7), under); c = mix(c, c*vec3(0.55,0.95,0.45), smoothstep(0.55, 0.8, b)*0.6); // weed in the hollows
+        return c*lump*(1. - 0.65*crack)*(1. + 0.35*smoothstep(0.35, 0.05, layer)); }
+      vec3 turfAt(vec2 p, float dist){ float a = textureLod(uCoral, p*0.23, log2(max(dist*0.3, 1.))).r, b = textureLod(uCoral, p.yx*0.9, log2(max(dist*0.8, 1.))).r; return vec3(0.16,0.27,0.055)*(0.45 + 0.9*a + 0.7*b); } // the hillside beyond the lip
+      float steep(vec3 n){ return smoothstep(0.955, 0.86, normalize(n).y); }`;
 let picture = null, coral = null;
 
 export function buildPool(scene, rnd) {
@@ -94,20 +102,20 @@ export function buildPool(scene, rnd) {
   const maps = { uMap: { value: picture }, uCoral: { value: coral }, uBed: { value: tile('bed', true) }, uSand: { value: tile('sand', true) }, uNet: { value: tile('net') }, uTime: time };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, maps);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float green; varying float vGreen; varying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGreen = green; vW = (modelMatrix*vec4(position, 1.)).xyz;');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float green; varying float vGreen; varying vec3 vW, vN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGreen = green; vW = (modelMatrix*vec4(position, 1.)).xyz; vN = normal;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      uniform sampler2D uBed, uSand, uNet; uniform float uTime; varying float vGreen; varying vec3 vW;
+      uniform sampler2D uBed, uSand, uNet; uniform float uTime; varying float vGreen; varying vec3 vW, vN;
       float bn(vec2 p){ return 0.; }
       ${REEF}`)
       .replace('#include <map_fragment>', `
         float wY = vW.z < -20.9 ? max(vW.y, 0.5) : vW.y, n2 = bn(vW.xz*2.7), dist = distance(vW, cameraPosition), lit = 0.; // beyond the lip it is dry
         vec2 uv = vW.xz/2.4;
-        float deep = smoothstep(-0.10, -0.38, wY + (n2 - 0.5)*0.2), meadow = smoothstep(0.38, 0.56, vGreen + (n2 - 0.5)*0.5); vec3 c = vec3(0.); if (deep > 0.) c = reefAt(vW.xz, dist);
+        float deep = smoothstep(-0.10, -0.38, wY + (n2 - 0.5)*0.2), meadow = smoothstep(0.38, 0.56, vGreen + (n2 - 0.5)*0.5); vec3 c = vec3(0.); bool hill = vW.z < -20.7; float side = steep(vN)*(hill ? smoothstep(0.30, 0.62, bn(vW.xz*0.55 + 4.) + 0.25*steep(vN)) : max(smoothstep(0.10, -0.12, wY), smoothstep(0.86, 0.74, normalize(vN).y))); if (deep > 0. && side < 1.) c = reefAt(vW.xz, dist); if (side > 0.) c = mix(c, rockAt(vW, vN, dist, hill ? 0. : smoothstep(0.0, -0.25, wY)), side); deep = max(deep, side); // bare rock breaks out of the turf on the hill beside the lip
         float lodS = log2(max(dist*sqrt(dist)*0.18, 1.));
         if (deep < 1.) {
-          float stony = smoothstep(-0.02, -0.20, wY + (n2 - 0.5)*0.16); vec3 sand = textureLod(uSand, uv, lodS).rgb; sand *= 0.5 + 0.5*sand.g/0.88; if (dist < 7.) sand *= mix(1., 0.40 + 2.4*textureLod(uBed, uv*2.2, log2(1. + dist*0.8)).g, smoothstep(7., 3., dist)*(1. - meadow)); vec3 shore = sand; /* gravel underfoot */ if (stony > 0.) shore = mix(sand, textureLod(uBed, uv, lodS).rgb, stony);
+          float stony = smoothstep(-0.02, -0.20, wY + (n2 - 0.5)*0.16); vec2 us = mat2(0.80, 0.60, -0.60, 0.80)*uv*0.71 + 0.3; vec3 sand = mix(textureLod(uSand, uv, lodS).rgb, textureLod(uSand, us, lodS).rgb, smoothstep(0.35, 0.65, bn(vW.xz*0.9 + 7.))); sand = mix(vec3(0.86, 0.72, 0.50), sand, 0.45 + 0.35*bn(vW.xz*0.6)); sand *= (0.5 + 0.5*sand.g/0.88)*(0.90 + 0.22*bn(vW.xz*1.7 + 3.)); /* two lays of ripples that fade in and out, over soft dunes */ if (dist < 7.) sand *= mix(1., 0.40 + 2.4*textureLod(uBed, uv*2.2, log2(1. + dist*0.8)).g, smoothstep(7., 3., dist)*(1. - meadow)); vec3 shore = sand; /* gravel underfoot */ if (stony > 0.) shore = mix(sand, textureLod(uBed, uv, lodS).rgb, stony);
           totalEmissiveRadiance += shore*vec3(0.42, 0.30, 0.12)*smoothstep(0.02, 0.2, wY)*(1. - meadow); // warm light bounced off dry sand
-          shore = mix(shore, vec3(0.155, 0.255, 0.050)*(0.55 + 1.1*n2)*(0.6 + sand.g*0.8), meadow);
+          if (meadow > 0.) shore = mix(shore, turfAt(vW.xz, dist)*(0.75 + 0.6*n2), meadow);
           float y = wY + (n2 - 0.6)*0.10; shore *= exp(min(y, 0.)*vec3(2.6, 0.25, 0.35))*mix(0.62, 1., max(smoothstep(0.03, 0.12, y), smoothstep(-0.02, -0.20, y))); // water drinks the red; a dark wet band at the waterline
           c = mix(diffuseColor.rgb*shore, c, deep); }
         { float damp = smoothstep(0.17, 0.05, wY + (n2 - 0.5)*0.10)*smoothstep(-0.06, 0.0, wY)*(1. - meadow); vec3 E = normalize(vW - cameraPosition); float f = damp*(0.08 + 0.55*pow(1. - min(abs(E.y) + (n2 - 0.5)*0.12, 1.), 3.)); // wet sand is a mirror of the sky
@@ -122,13 +130,15 @@ export function buildPool(scene, rnd) {
   const low = new THREE.MeshBasicMaterial(); // the bed below DEEP: the reef picture has its own light and shade, so no lamps and no shadow map; the lit shader fades into it
   low.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, maps);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix*vec4(position, 1.)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; ${REEF}`)
-      .replace('#include <map_fragment>', `diffuseColor.rgb = reefAt(vW.xz, distance(vW, cameraPosition))*${SUNLIT};`);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW, vN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix*vec4(position, 1.)).xyz; vN = normal;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW, vN; ${REEF}`)
+      .replace('#include <map_fragment>', `float dist = distance(vW, cameraPosition), side = steep(vN); vec3 c = vec3(0.);
+        if (vW.z < -20.7) c = mix(turfAt(vW.xz, dist), rockAt(vW, vN, dist, 0.), side); else { if (side < 1.) c = reefAt(vW.xz, dist); if (side > 0.) c = mix(c, rockAt(vW, vN, dist, smoothstep(0.0, -0.25, vW.y)), side); }
+        diffuseColor.rgb = c*${SUNLIT};`);
   };
   const cols = [-62, -50, -40, -32, ...steps(-27, -20, 1), ...steps(-20, -2, 0.45), ...steps(-2, 18, 0.7), ...steps(18, 26, 0.5), 26, 28, 31, 35, 40, 48, 62];
   const from = scene.children.length; tiled(bankMesh(scene, mat, [-58, -50, -44, -39, -35, ...steps(-32, -23, 1), ...steps(-23, -18, 0.35), ...steps(-18, 9, 0.6), ...steps(9, 22, 0.8), 22, 25, 29, 34, 40, 48], () => cols, groundHeight, meadowAt, DEEP), 30); // in tiles: the small ones also show in the mirror water
-  for (const m of scene.children.slice(from)) { m.renderOrder = 1; if (m.name === 'deep') m.material = low; }
+  for (const m of scene.children.slice(from)) { m.renderOrder = 1; if (m.name === 'deep') { m.material = low; m.geometry.computeVertexNormals(); } }
 
   // the painted wall: a picture with its own light, on a rough stone core that shows from the side
   const pale = new THREE.MeshLambertMaterial({ color: '#b9ad98' }), core = [];
@@ -151,8 +161,8 @@ export function buildPool(scene, rnd) {
   });
 
   // woods: dark crowns that frame the pool, bushes under them, tree lines closing every horizon but the valley
-  TALL.push([-13.5, -3.6, 7.5], [-19, -10.5, 10.5], [-21, -5, 9], [-20, -17, 8], [-17, 6, 8.5], [-22, 13, 9], [-14.5, -29, 10], [-23, -27, 11], [-8.5, -35, 8], [12, -25.5, 9], [16.5, -21.5, 9.5], [22, -19, 9], [27, -11, 9.5], [30, 1, 9], [29, 12, 9.5], [22, 22, 9], [8, 23, 8.5], [-6, 24, 9], [-15, 21, 8]);
-  const crowns = TALL.map(([x, z, h]) => ({ p: at(x, z, -0.1), h, turn: (R() - 0.5) * 1.6 }));
+  TALL.push([-13.5, -3.6, 7.5], [-19, -10.5, 10.5], [-21, -5, 9], [-20, -17, 8], [-17, 6, 8.5], [-22, 13, 9], [-14.5, -29, 10], [-23, -27, 11], [-8.5, -35, 8], [12, -25.5, 9], [16.5, -21.5, 9.5], [22, -19, 9], [27, -11, 9.5], [32, -3, 9], [23, 24, 9], [8, 23, 8.5], [-6, 24, 9], [-15, 21, 8]);
+  const crowns = TALL.map(([x, z, h]) => ({ p: at(x, z, -0.1), h, turn: (R() - 0.5) * 1.6, k: 1.6 + R() * 0.4, kind: x > -21 && x < 30 && z > -20 ? [0, 1, 2, 0, 3][(R() * 5) | 0] : undefined })); // k: in full sun; no spruce where the dogs walk, its skirt fills the lens
   for (let k = 0; k < 6; k++) nearTrees(scene, crowns.filter(({ p }) => Math.floor((Math.atan2(p.x - 2, -p.z) / Math.PI + 1) * 3) % 6 === k)); // in wedges round the pool, so those out of view and out of the sun's box are skipped
   const line = (ax, az, bx, bz, runs, o) => { for (let k = 0; k < runs; k++) { const p = (q) => at(lerp(ax, bx, q / runs), lerp(az, bz, q / runs), -0.3); mixedTreeline(scene, p(k), p(k + 1), { cols: GREENS, r: R, ...o }); } };
   line(-56, -42, -16, -42, 2, { n: 14, h: [5, 8], depth: 5 }); line(-46, -39, -16, -40, 2, { n: 14, h: [1.8, 3], depth: 2, bush: true });
@@ -162,6 +172,7 @@ export function buildPool(scene, rnd) {
   line(-40, 33, 42, 33, 3, { n: 14, h: [7, 11], depth: 5 }); line(-32, 28, 38, 28, 3, { n: 14, h: [2, 4], depth: 3, bush: true });
   for (const [ax, az, bx, bz] of [[-3.6, -21.4, -10, -33], [9.8, -21.4, 17, -33]]) for (const k of [0, 1]) line(ax + (bx > 0 ? -k : k) * 1.2, az, bx + (bx > 0 ? -k : k) * 3.2, bz, 3, { n: 5, h: [1.4 + k * 0.4, 2.4 + k], depth: 1, bush: true });
   line(11, -21.6, 22, -33, 3, { n: 6, h: [1.6, 2.8], depth: 1.5, bush: true }); line(-15.6, -19.9, -21, -18.4, 2, { n: 5, h: [1.3, 2], depth: 0.6, bush: true }); // the slope beyond the lip, and the wall's left end
+  scene.traverse((o) => { if (/treeline|bushes/.test(o.name)) { const c = o.instanceColor.array; for (let i = 0; i < c.length; i++) c[i] *= 1.25; } }); // readable shade: the walker stands right under them here
   vista(scene, { coast: true, turn: 0.33, lift: 5.5, glint: 0.5, bow: [0.04, -0.5] });
 
   // flowers
@@ -174,10 +185,10 @@ export function buildPool(scene, rnd) {
     ...Array.from({ length: 60 }, (_, i) => { const a = R() * 6.28, q = Math.sqrt(R()) * 0.8; return { kind: ['clump', 'cosmos', 'clump', 'daisy'][i % 4], s: 0.5 + R() * 0.35, x: ISLES[1][0] + Math.cos(a) * q, z: ISLES[1][1] + Math.sin(a) * q, cell: [0, 3, 5, 4, 6, 7][(R() * 6) | 0] }; })]);
   plant(-12, -7, { clump: 130, daisy: 16, cosmos: 16, leafy: 2 }, (k, _, r) => { const a = r() * 6.28, q = Math.sqrt(r()) * 1.75; return [ISLES[0][0] + Math.cos(a) * q, ISLES[0][1] + Math.sin(a) * q, 0.75]; });
   plant(-36, -20.4, { clump: 680 }, (kind, z, r) => [r() < 0.72 ? -26 + r() * 23 : 9 + r() * 18, z, 1.3], undefined, 0.85);
-  plant(-36, -20.9, { clump: 500 }, (kind, z, r) => { const back = -20.35 - z, k = back * 0.7 * r(); return [r() < 0.35 ? GAP[0] - 0.6 - k : GAP[1] + 0.2 + k * 1.5, z, 1.4]; }, undefined, 0.5, -99); // down the flanks of the opening
+  plant(-36, -20.9, { clump: 760 }, (kind, z, r) => { const back = -20.35 - z, k = back * 0.7 * r(); if (back < 0.4) return null; return [r() < 0.35 ? GAP[0] - 0.6 - k : GAP[1] + 0.2 + k * 1.5 + r() * 4.5, z, 1.4]; }, undefined, 0.5, -99); // down the flanks of the opening
   plant(-20, 20, { clump: 480, daisy: 30, cosmos: 30, hibiscus: 3, sunflower: 5, leafy: 8 }, (kind, z, r) => { const d = 0.5 + r() ** 1.3 * 12, x = right(z) + d; return meadowAt(x, z) < 0.6 ? null : [x, z]; });
   plant(-20.4, -13, { clump: 420, leafy: 10, cosmos: 30, daisy: 30 }, (kind, z, r) => { const x = 9.5 + r() * 12; return inland(x, z) > 0.3 ? [x, z] : null; });
-  plant(15, 27, { clump: 900, daisy: 40, cosmos: 40, hibiscus: 3, sunflower: 4, leafy: 8 }, (kind, z, r) => { const x = -14 + r() * 38; return [x, z]; });
+  plant(15, 27, { clump: 1150, daisy: 40, cosmos: 40, hibiscus: 3, sunflower: 4, leafy: 8 }, (kind, z, r) => { const x = -14 + r() * 38; return [x, z]; });
 
   scene.traverse((o) => o.isDirectionalLight && o.shadow.mapSize.set(1024, 1024)); // half of the shadow lies under water
   const toys = floats(scene);
@@ -223,4 +234,4 @@ function floats(scene) {
 const TALL = []; // trees with a crown: x, z, height
 /** True under a low crown, where leaves would fill the lens. */
 export const crowded = (x, z, k = 0.52) => TALL.some(([a, b, h]) => Math.hypot(x - a, z - b) < h * k);
-export const canGo = (x, z) => !crowded(x, z) && x > -22 && x < 31 && z < 24 && z > (x < GAP[1] + 1 ? -15.6 : -18) && groundHeight(x, z) < 3.2;
+export const canGo = (x, z) => !crowded(x, z) && x > -20 && x < 29 && z < 21 && z > (x < GAP[1] + 1 ? -15.6 : -18) && groundHeight(x, z) < 3.2;

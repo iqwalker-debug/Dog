@@ -78,6 +78,10 @@ const BRIGHT = /* glsl */`${DEPTH} uniform vec2 sunUv; uniform float cut;
 const BLUR = /* glsl */`uniform sampler2D tDiffuse; uniform vec2 dir; varying vec2 vUv;
   void main(){ vec4 s = vec4(0); float W = 0.; for(int k=-6;k<=6;k++){ float w = exp(-float(k*k)/14.); s += texture2D(tDiffuse, vUv+dir*float(k))*w; W += w; } gl_FragColor = s/W; }`;
 
+// summer: the same curve in 7 reads, each between two pixels, so the chip blends the pair
+const BLUR7 = (() => { const w = (k) => Math.exp(-k * k / 14), all = 1 + 2 * [1, 2, 3, 4, 5, 6].reduce((s, k) => s + w(k), 0), f = (n) => n.toFixed(5);
+  return `uniform sampler2D tDiffuse; uniform vec2 dir; varying vec2 vUv; void main(){ gl_FragColor = texture2D(tDiffuse, vUv)*${f(1 / all)}${[1, 3, 5].map((k) => { const W = w(k) + w(k + 1), o = f(k + w(k + 1) / W); return ` + (texture2D(tDiffuse, vUv+dir*${o}) + texture2D(tDiffuse, vUv-dir*${o}))*${f(W / all)}`; }).join('')}; }`; })();
+
 // ---- summer: a crisp midday page. No paint, no mist, no distance blur; clean edges, clean color, a star with lens ghosts. ----
 const SUMMER_VERT = /* glsl */`uniform sampler2D tDepth; uniform vec2 sunUv, resolution; uniform float sunOn, flat_; varying vec2 vUv; varying float vSun;
   void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); // how much of the sun is clear: a ring of depth taps, once per corner
@@ -101,7 +105,7 @@ const SUMMER_FINAL = /* glsl */`
       float gap = max(A.x, B.x) > max(A.y, B.y) ? min(far.x, far.x + min(far.y, 0.)) : min(far.y, far.y + min(far.x, 0.));
       col = mix(col, col*vec3(.50,.46,.66), smoothstep(.10, .35, gap/z)*smoothstep(22., 6., z)*.6*(1. - smoothstep(.0, .10, col.g - max(col.r, col.b)*.95))); } // not on leaves, where lines read as ink specks
     float shade = 0.; if (z < 399.) { float up = P.y - mistY; // cloud shadows cross the land, not the water
-      if (up > .02) shade = smoothstep(.52, .60, noise(P.xz*.035 + time*vec2(.030,.012))*.8 + noise(P.xz*.13 + time*.03)*.2)*smoothstep(.02, .3, up)*mix(1., .3, smoothstep(2.5, 6., up)); }
+      if (up > .02) { float big = noise(P.xz*.035 + time*vec2(.030,.012))*.8; if (big > .32) shade = (big > .60 ? 1. : smoothstep(.52, .60, big + noise(P.xz*.13 + time*.03)*.2))*smoothstep(.02, .3, up)*mix(1., .3, smoothstep(2.5, 6., up)); } } // the small noise only where it can matter
     col *= mix(vec3(1.), vec3(.60,.68,.86), shade);
     if (z < 399.) col = mix(col, vec3(.50,.73,.95), .30*(1. - exp(-max(z - 14., 0.)*.012)) + .26*smoothstep(34., 120., z)); // blue air: each row of trees a step lighter, clearly so from 40 m
     float l = luma(col), leafy = smoothstep(.04, .30, col.g - max(col.r, col.b)), teal = smoothstep(.08, .40, min(col.g, col.b) - col.r);
@@ -142,7 +146,7 @@ export class CinemaPass extends Pass {
     this.uniforms = shared;
     const quad = (fragmentShader, uniforms, vertexShader = VERT) => new FullScreenQuad(new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, depthTest: false, depthWrite: false }));
     this.bright = quad(SUMMER ? SUMMER_BRIGHT : BRIGHT, shared); this.final = quad(SUMMER ? SUMMER_FINAL : FINAL, shared); if (SUMMER) this.flare = quad(SUMMER_FLARE, shared, SUMMER_VERT);
-    this.blurU = { tDiffuse: { value: null }, dir: { value: new THREE.Vector2() } }; this.blur = quad(BLUR, this.blurU);
+    this.blurU = { tDiffuse: { value: null }, dir: { value: new THREE.Vector2() } }; this.blur = quad(SUMMER ? BLUR7 : BLUR, this.blurU);
     this.a = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }); this.b = this.a.clone();
     this.sun = new THREE.Vector3(); this.ao = this.camera = null; this.toSun = SUN.offset;
   }

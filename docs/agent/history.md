@@ -335,3 +335,23 @@ proof: proofs/golden-shape.md
 What: `husky.py` and the new `bernese.py` draw the head from sections (`HEAD`, `JAW_`, `LIP`); without its own `head()`, a build with `HEAD` takes the shared ones in `dogs.py`. The Bernese runs `golden.py` and broadens it; it is a new entry in `breeds.js` without a number key. `SPEC['iris']` scales the iris in the eye; `bare(q)` names head places where no hair may cross a marking. In `furMaterial`, `cool` gives white, grey and black coats blue shade, and `ink` lays blue-violet sheen shapes on black.
 Lessons: warm shade and warm shine turn black fur into grey plates and white fur brown. A lock takes one blurred texel at its root, so near a seam or a marking it gets a wrong color: the bake now moves it to a clean texel. Hair cards write alpha 0.5 as a mark for the ink line, so a page that draws a dog straight to its canvas shows white locks as grey; judge color in a level. Time two builds in swapped order: twelve rounds in a fixed order said +8 %, 34 swapped ones -1 %.
 proof: proofs/r4breeds.md
+
+## Speed pass • 2026-12-28
+What: software-GPU time down 20 to 33% on river, trail, creek and bluff with the same picture. The upscaler stops early on flat areas and is written out without arrays; glow blurs in 7 reads; N8AO's `transparencyAware` is off on every summer level; shadows are drawn every second frame on dry levels too; crowns draw their outer leaves first (`outerFirst()` in `flora.js`); river flowers read the shadow at the card corners.
+Lessons: the upscaler was the largest single cost on the trail, and no one had timed it: profile the passes, not only the meshes. Draw the same frame in both builds (seeded, faked clock) and subtract: it finds a loss the eye skips. A see-through card with alpha 1 used to switch N8AO off behind it.
+proof: proofs/speed-pass.md
+
+## River and creek, fifth pass: calm water, a boathouse, drifts • 2026-12-28
+What: the river is a mirror wherever the eye skims it (`low` in `mirror.js`, from about 7 m out) and shows its reef only near and below; reef plates are twice as large, lighter turquoise. The far bank has two wooded points (`bankR`), a boathouse with a landing (`tools/blender/river_house.py`), boats, a second dock and an uneven wood. `beds()` in `flora.js` grows meadows in drifts of one color with open grass between, used by river and creek. A tall hedge behind the creek's trunks hides the sea.
+Lessons: blend by view angle, not by distance and noise: mixing reef and mirror pixel by pixel is what made the marbling. Skipping the reef where the mirror wins pays for the new bank. Draw the mirror 7 percent wider than the view, or its edge smears while you turn. An empty `BatchedMesh` that shares a material with one that has colors turned the other white from some places only.
+proof: proofs/r4river-5.md
+
+## Swimming hole, play views • 2026-12-28
+What: views away from the start now hold up. Steep ground is limestone painted from the side (`rockAt()`, `steep()` in `src/levels/pool.js`), the hill beside the lip is planted and falls to the sea past its last flowers, sand has two fading lays of ripples, woods are lighter, and no spruce stands where dogs walk.
+Lessons: turn the camera round before you call a level finished. Find what a bad patch is by marching a sight line through `groundHeight()`: the "mound" was slope 30 m behind the planting, so more flowers could not hide it. A spruce skirt fills the lens.
+proof: proofs/swimhole-play.md
+
+## Trail and bluff, fifth pass: trees, a varied line, the rock face • 2026-12-28
+What: `conifers()` in `src/trees.js` grows bent fans of needles from the trunk (three shapes). The trail passes a wood, a flower cutting, a halt and an open bend (`WOOD`, `CUT`, `HALT` in `trail.js`, metres along the line). At the halt, stop and press Space: the dogs sit and the signal clears. `rockFace()` on the bluff has rounded beds, cracks and planted ledges. `vista.py --coast` gives the woods old and young stands, patches of tone and blue air.
+Lessons: tiers of cards that face the lens read as a pagoda; boughs fixed to the trunk at odd heights read as a tree. Crowns that fill the screen cost more than anything else: sort trees nearest first, keep them off the lens, and let shadow cards make their shade. The walk ends at s 154, so a test spot beyond it repeats the last view.
+proof: proofs/r4trail-5.md
