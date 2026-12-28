@@ -68,11 +68,11 @@ export const SKY_GLSL = /* glsl */`
 export function makeSky(scene, { radius = 320, cover = 0.45, sun = [-0.4, 0.8, 0.3], streaks = false } = {}) { // streaks: summer, thin cloud from higher up drawn once more round the lone tower at -115 degrees
   if (SUMMER) {
     const m = new THREE.Mesh(new THREE.SphereGeometry(radius, 48, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { ...skyUniforms, uBack: { value: 1 } },
-      vertexShader: 'varying vec3 vP; uniform float uBack; void main(){ vP = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); if (uBack > 0.) gl_Position.z = gl_Position.w*.99999; }',
+      vertexShader: 'varying vec3 vP; uniform float uBack; void main(){ vP = position; gl_Position = projectionMatrix*vec4(mat3(modelViewMatrix)*position, 1.); /* round the camera, wherever it goes */ if (uBack > 0.) gl_Position.z = gl_Position.w*.99999; }',
       fragmentShader: `varying vec3 vP; ${SKY_GLSL} void main(){ vec2 uv = skyUV(normalize(vP)); vec3 c = texture2D(tSky, uv).rgb;
         ${streaks ? 'float w = smoothstep(.085, .05, abs(uv.x - .185))*smoothstep(.10, .20, uv.y)*smoothstep(.56, .44, uv.y); if (w > 0.) c = max(c, mix(c, texture2D(tSky, uv + vec2(.257, .29)).rgb, w));' : ''} gl_FragColor = vec4(sceneSky(c.b > 0. ? c : vec3(.02,.2,.7)), 1.); }` })); // plain blue until the picture has loaded
     m.onBeforeRender = (r, _, cam) => { skyUniforms.uSkyExp.value = r.toneMappingExposure; m.material.uniforms.uBack.value = +(cam.projectionMatrix.elements[6] === 0); }; // the mirror's slanted clip plane needs the real depth
-    m.renderOrder = 20; /* after everything solid, behind it: only the sky you see is painted */ scene.add(m); return m;
+    m.frustumCulled = false; m.renderOrder = 20; /* after everything solid, behind it: only the sky you see is painted */ scene.add(m); return m;
   }
   const m = new THREE.Mesh(new THREE.SphereGeometry(radius, 48, 24), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,

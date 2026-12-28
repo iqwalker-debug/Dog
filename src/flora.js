@@ -78,7 +78,7 @@ const farTreeMat = () => baked('trees', THREE.MeshBasicMaterial, { light: true, 
 // a crown is a heap of leaf pictures, each opened toward the lens from its middle (color.g = half size / 4 m, 0 on the trunk). One about to touch the lens folds away.
 const OPEN = `if (color.g > 0.) { vec3 eye = cameraPosition - (modelMatrix*instanceMatrix*vec4(position, 1.)).xyz, z = normalize((vec4(eye, 0.)*instanceMatrix).xyz), x = normalize(cross(vec3(0., 1., 0.), z));
   vec2 k = sign(fract(uv*vec2(4., 2.)) - 0.5)*color.g*4.*smoothstep(0.7, 2.4, length(eye)); transformed += x*k.x - cross(z, x)*k.y; }`;
-const treeMat = () => baked('leaf', THREE.MeshBasicMaterial, { light: true, head: 'attribute vec4 color;', vary: 'varying float vLit;', begin: `vLit = color.g > 0. ? 0.50 + 0.62*color.r + 0.30*smoothstep(0.72, 0.8, color.b) : 1.5*color.r; // one bough in four catches a fleck of sun
+export const treeMat = () => baked('leaf', THREE.MeshBasicMaterial, { light: true, head: 'attribute vec4 color;', vary: 'varying float vLit;', begin: `vLit = color.g > 0. ? 0.50 + 0.62*color.r + 0.30*smoothstep(0.72, 0.8, color.b) : 1.5*color.r; // one bough in four catches a fleck of sun
   ${OPEN} transformed.xz += blow(ip + position)*0.05*smoothstep(2., 5., position.y);`,
   shade: 'diffuseColor.rgb = leafLight(diffuseColor.rgb, vLit, vColor, vHue);' });
 
@@ -123,7 +123,7 @@ export function plantMeadow(scene, { z0, z1, ground, tone, floor = -0.1, counts,
 }
 
 let shade;
-const treeShade = () => { // the shadow of cards that open toward the lens
+export const treeShade = () => { // the shadow of cards that open toward the lens
   if (!shade) { shade = foliageDepth(treeMat().map); shade.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color;').replace('#include <begin_vertex>', `#include <begin_vertex>\n${OPEN}`); }; }
   return shade;
 };
