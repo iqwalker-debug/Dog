@@ -38,7 +38,7 @@ export function reefWater(water) {
   const m = water.mesh.material; m.uniforms.uReef = { value: picture }; m.uniforms.uNet = { value: net }; const swap = (a, b) => { if (!m.fragmentShader.includes(a)) console.warn('reefWater', a); m.fragmentShader = m.fragmentShader.replace(a, b); };
   swap('void main(){', `uniform sampler2D uReef, uNet;\n  void main(){`);
   swap('thick *= wade;', 'thick *= 0.16*wade; { float wall = smoothstep(-9., -17., p.y)*smoothstep(1., -3., p.x); fres *= mix(0.20, 0.72, wall); } // the reef shows almost to the lip; only the wall lies in its own reflection');
-  swap('// a soft line at the edge', `{ vec2 rp = p + s*3. + 0.12*vec2(sin(uTime*0.23 + p.y*0.5), sin(uTime*0.31 + p.x*0.4)); float k = ${reefUV('rp')}*2. - 1.; k *= 0.72 + 0.38*sin(uTime*0.5 + p.x*0.6 + p.y*0.8 + n1*6.); k *= 1. + 1.2*smoothstep(4., 14., dist); k = max(k, 0.9*smoothstep(0.55, 0.05, abs(p.y + 20.1 + 0.4*n1))*step(-4., p.x)*step(p.x, 9.)); if (k > 0.06) { float web = max(textureLod(uNet, p*0.62 + s*4., log2(1. + dist*0.12)).r, textureLod(uNet, p.yx*1.5 - s*4., log2(1. + dist*0.3)).r*0.8); foam = max(foam, 0.95*smoothstep(0.30, 0.62, k*0.62 + web*0.75 - 0.18 + 0.20*smoothstep(5., 18., dist))*smoothstep(0.06, 0.25, k)); } }\n    // a soft line at the edge`);
+  swap('// a soft line at the edge', `{ vec2 rp = p + s*3. + 0.12*vec2(sin(uTime*0.23 + p.y*0.5), sin(uTime*0.31 + p.x*0.4)); float k = ${reefUV('rp')}*2. - 1.; k *= 0.72 + 0.38*sin(uTime*0.5 + p.x*0.6 + p.y*0.8 + n1*6.); k *= 1. + 1.2*smoothstep(4., 14., dist); k = max(k, 0.9*smoothstep(0.55, 0.05, abs(p.y + 20.1 + 0.4*n1))*step(-4., p.x)*step(p.x, 9.)); if (k > 0.06) { float web = textureLod(uNet, p*0.62 + s*4., log2(1. + dist*0.12)).r; if (dist < 12.) web = max(web, textureLod(uNet, p.yx*1.5 - s*4., log2(1. + dist*0.3)).r*0.8*smoothstep(12., 9., dist)); foam = max(foam, 0.95*smoothstep(0.30, 0.62, k*0.62 + web*0.75 - 0.18 + 0.20*smoothstep(5., 18., dist))*smoothstep(0.06, 0.25, k)); } }\n    // a soft line at the edge`);
 }
 // the reef picture covers x -24..28, z -21..18
 const reefUV = (p, ch = 'a') => `texture2D(uReef, vec2((${p}.x + 24.)/52., 0.75*(1. - (${p}.y + 21.)/39.))).${ch}`;
@@ -64,8 +64,8 @@ export function buildPool(scene, rnd) {
       .replace('#include <map_fragment>', `
         float wY = vW.z < -20.9 ? max(vW.y, 0.5) : vW.y, n2 = bn(vW.xz*2.7), dist = distance(vW, cameraPosition), lit = 0.; // beyond the lip it is dry
         vec2 uv = vW.xz/2.4, dx = dFdx(uv), dy = dFdy(uv);
-        float deep = smoothstep(-0.22, -0.75, wY + (n2 - 0.5)*0.3), meadow = smoothstep(0.38, 0.56, vGreen + (n2 - 0.5)*0.5); vec3 c = ${reefUV('vW.xz', 'rgb')}; // read outside the branches: cheaper than handing over the slopes
-        c *= 0.80*mix(1., 0.45 + 2.6*texture2D(uBed, uv*0.8).g, smoothstep(16., 5., dist)); // up close, the grain of the river pebbles
+        float deep = smoothstep(-0.18, -0.52, wY + (n2 - 0.5)*0.3), meadow = smoothstep(0.38, 0.56, vGreen + (n2 - 0.5)*0.5); vec3 c = ${reefUV('vW.xz', 'rgb')}; // read outside the branches: cheaper than handing over the slopes
+        c *= 0.80; if (dist < 13.) c *= mix(1., 0.45 + 2.6*textureLod(uBed, uv*0.8, log2(1. + dist*0.35)).g, smoothstep(13., 5., dist)); // up close, the grain of the river pebbles
         if (deep < 1.) {
           float stony = smoothstep(-0.02, -0.20, wY + (n2 - 0.5)*0.16); vec3 sand = textureGrad(uSand, uv, dx, dy).rgb, shore = sand; if (stony > 0.) shore = mix(sand, textureGrad(uBed, uv, dx, dy).rgb, stony);
           totalEmissiveRadiance += shore*vec3(0.42, 0.30, 0.12)*smoothstep(0.02, 0.2, wY)*(1. - meadow); // warm light bounced off dry sand
@@ -74,8 +74,8 @@ export function buildPool(scene, rnd) {
           c = mix(diffuseColor.rgb*shore, c, deep); }
         diffuseColor.rgb = c;`)
       .replace('#include <emissivemap_fragment>', `
-        lit = smoothstep(-0.08, -0.40, wY)*smoothstep(-1.55, -0.4, wY)*smoothstep(34., 8., dist); // the light net
-        if (lit > 0.03) { vec2 q = vW.xz*0.55 + 0.05*n2; totalEmissiveRadiance += vec3(0.72, 1., 0.94)*1.1*lit*min(textureGrad(uNet, q + vec2(0.013, 0.021)*uTime, dx*1.3, dy*1.3).r, textureGrad(uNet, q.yx*1.13 + vec2(-0.017, 0.011)*uTime, dx.yx*1.5, dy.yx*1.5).r); }`);
+        lit = smoothstep(-0.08, -0.40, wY)*smoothstep(-1.15, -0.5, wY)*smoothstep(24., 7., dist); // the light net
+        if (lit > 0.03) { vec2 q = vW.xz*0.55 + 0.05*n2; float lod = log2(1. + dist*0.25); totalEmissiveRadiance += vec3(0.72, 1., 0.94)*1.1*lit*min(textureLod(uNet, q + vec2(0.013, 0.021)*uTime, lod).r, textureLod(uNet, q.yx*1.13 + vec2(-0.017, 0.011)*uTime, lod).r); }`);
     storedNoise(sh, 'bn');
   };
   const cols = [-62, -50, -40, -32, ...steps(-27, -20, 1), ...steps(-20, -2, 0.45), ...steps(-2, 18, 0.7), ...steps(18, 26, 0.5), 26, 28, 31, 35, 40, 48, 62];
