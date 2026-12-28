@@ -1,0 +1,6 @@
+before = d32b3e2, after = 9d022b32adcc40ba97d4d91fdbb35c9a5f6381d5; 640x360, headless Chromium, stat.cjs
+before trail  "calls": 148, "tris": 256644,
+before bluff  "calls": 104, "tris": 421812,
+after trail  "calls": 145, "tris": 250582,
+after bluff  "calls": 95, "tris": 415442,
+vista.webp 796844 bytes
