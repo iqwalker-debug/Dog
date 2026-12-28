@@ -8,10 +8,19 @@ import { wind, brush, BRUSH_GLSL, foliageDepth, NATURAL } from './scenery.js';
 const BLOOM_FAR = 11, CHUNK = 9, GONE = 75, BASE = import.meta.env.BASE_URL; // metres
 const M = new THREE.Matrix4(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), Q = new THREE.Quaternion(), col = (h) => new THREE.Color(h);
 
+/** Puts the outer leaves of a crown first in the drawing order: they hide the inner ones, which are then never painted. Same picture. */
+function outerFirst(g) {
+  const p = g.attributes.position, c = g.attributes.color, I = g.index, mid = new THREE.Vector3(), tris = [], leaf = (v) => c.getY(v) > 0; let n = 0;
+  for (let v = 0; v < p.count; v++) if (leaf(v)) { mid.add(P.fromBufferAttribute(p, v)); n++; }
+  mid.divideScalar(n || 1);
+  for (let k = 0; k < I.count; k += 3) { const v = I.getX(k); tris.push([leaf(v) ? P.fromBufferAttribute(p, v).distanceTo(mid) : -1, I.getX(k), I.getX(k + 1), I.getX(k + 2)]); }
+  g.setIndex(tris.sort((a, b) => b[0] - a[0]).flatMap((t) => t.slice(1)));
+}
+
 const models = {}, asked = {};
 /** A shared geometry that is empty until its file arrives; size = its rough reach, for culling until then. */
 function model(name, size, file = 'plants') {
-  asked[file] ??= new GLTFLoader().load(`${BASE}models/${file}.glb`, ({ scene }) => scene.traverse((o) => o.isMesh && models[file + o.name]?.copy(o.geometry)), undefined, (e) => console.warn(file + '.glb', e)) || true;
+  asked[file] ??= new GLTFLoader().load(`${BASE}models/${file}.glb`, ({ scene }) => scene.traverse((o) => { if (!o.isMesh) return; if (file === 'trees') outerFirst(o.geometry); models[file + o.name]?.copy(o.geometry); }), undefined, (e) => console.warn(file + '.glb', e)) || true;
   if (!models[file + name]) { const g = models[file + name] = new THREE.BufferGeometry(); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, size / 2, 0), size); }
   return models[file + name];
 }
@@ -130,7 +139,7 @@ const treeShade = () => { // the shadow of cards that open toward the lens
 /** Boughs of a hand-made tree: list of { p, s: half size in metres, k: light, 0.2 deep shade .. 1.2 full sun, tint }; sprig = loose twigs instead of dense clumps, without a shadow. Three draw calls. */
 export function leafMass(scene, list, sprig = false) {
   for (let c = 0; c < 3; c++) {
-    const mine = list.filter((_, i) => i % 3 === c), g = new THREE.BufferGeometry().setIndex([0, 1, 2, 0, 2, 3]), u = c / 4, v = sprig ? 0.5 : 0, e = 0.004;
+    const mine = list.filter((_, i) => i % 3 === c).sort((a, b) => b.p.z - a.p.z), g = new THREE.BufferGeometry().setIndex([0, 1, 2, 0, 2, 3]), u = c / 4, v = sprig ? 0.5 : 0, e = 0.004;
     g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(12), 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Array(4).fill([0.77, 0.25, 0, 1]).flat(), 4));
     g.setAttribute('uv', new THREE.Float32BufferAttribute([u + e, v + 0.5 - e, u + 0.25 - e, v + 0.5 - e, u + 0.25 - e, v + e, u + e, v + e], 2)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1.42);
     const im = new THREE.InstancedMesh(g, treeMat(), mine.length); mine.forEach(({ p, s, k, tint = '#fff' }, i) => { im.setMatrixAt(i, M.compose(p, Q.identity(), S.setScalar(s))); im.setColorAt(i, hue(tint, k)); });
