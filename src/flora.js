@@ -191,7 +191,7 @@ export function beds(kind, x, z, r, dark = 0) {
 
 /** Large soft blooms that pass the lens low in the frame while you walk: spots = [{ x, y, z }], one draw call. A bloom grows as you come near, and never stands higher than a line under the dogs. */
 export function lensBlooms(scene, spots) {
-  const g = new THREE.PlaneGeometry(2.4, 5).translate(0, -1.3, 0), im = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, uniforms: { uWindT: wind },
+  const g = new THREE.PlaneGeometry(2.4, 5).translate(0, -1.3, 0), im = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.ConstantAlphaFactor, blendAlpha: 0.68, uniforms: { uWindT: wind }, // it leaves about half an alpha, which tells the drawn line (cinema.js) to stay off: the plants behind must not be traced on a soft bloom
     vertexShader: `uniform float uWindT; varying vec2 vQ; varying float vK, vZ; void main(){ vec3 p = (modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz; vK = fract(sin(dot(p.xz, vec2(12.9, 78.2)))*437.5); vQ = position.xy;
       p += vec3(0.05*sin(uWindT*1.9 + p.x), 0.78 + 0.42*fract(vK*7.3), 0.04*cos(uWindT*1.5 + p.z)); vec4 c = viewMatrix*vec4(p, 1.); float z = -c.z, half_ = 1./projectionMatrix[1][1]; vZ = smoothstep(2.6, 0.9, z); float wide = abs(c.x)/max(z, 0.1)*projectionMatrix[0][0];
       c.y = min(c.y, -z*half_*mix(0.96, 0.40, smoothstep(0.25, 0.90, wide))); // low in the middle, higher toward the corners
