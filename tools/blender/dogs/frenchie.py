@@ -1,6 +1,6 @@
 # French bulldog, 29 cm (1 unit = 45 cm here): wide chest on short, bowed forelegs, a back that rises over the loin and falls to a stub tail, a square head with
 # round low-set eyes, a pushed-in muzzle under a rope of skin, bat ears
-SPEC = dict(coat='short', sn=.035, bulk=.006, tail=(1, .05, .30, 0), tr=(.034, .020), ear='bat', ear_size=(.165, .050, .20), ear_at=(.080, .082, -.025), gear='harness', tris=(9000, 2600), head=1.02, muscle=.62, stop=False,
+SPEC = dict(coat='short', sn=.035, bulk=.006, tail=(1, .05, .30, 0), tr=(.034, .020), ear='bat', ear_size=(.165, .050, .20), ear_at=(.080, .082, -.025), gear='harness', tris=(8650, 2600), head=1.02, muscle=.62, stop=False,
     eye=(.0760, .0200, .0700), eye_r=.0250, eye_yaw=.50, eye_open=(.86, .72, .0), jaw_at=(0, -.070, -.010), tongue=(.016, .052, .66), nose=.124, nose_size=1.02,
     at=dict(g=-.467, wither=(.140, .150), back=(.148, -.080), croup=(.138, -.200), rump=(.030, -.335), keel=(-.200, .150), stern=(-.060, .345), tuck=(-.095, -.140), chest=.186, loin=.132, hips=.140,
         shoulder=(.146, -.050, .285), elbow=(.166, -.200, .165), wrist=(.152, -.380, .200), paw=(.158, 0, .228), hip=(.086, .010, -.225), knee=(.128, -.190, -.140), hock=(.112, -.305, -.300), hpaw=(.112, 0, -.252),
