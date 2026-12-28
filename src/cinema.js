@@ -96,7 +96,8 @@ const SUMMER_FINAL = /* glsl */`
     vec2 px = 1./resolution, w = px*max(resolution.y/1080., 1.);
     vec3 col = smoothEdge(vUv, px); float z = mix(Z(vUv), 400., flat_);
     if (z < 22.) { // drawn line on the near side of a depth step
-      float gap = max(max(Z(vUv+vec2(w.x,0)), Z(vUv-vec2(w.x,0))), max(Z(vUv+vec2(0,w.y)), Z(vUv-vec2(0,w.y)))) - z;
+      vec2 A = vec2(Z(vUv+vec2(w.x,0)), Z(vUv+vec2(0,w.y))) - z, B = vec2(Z(vUv-vec2(w.x,0)), Z(vUv-vec2(0,w.y))) - z, far = max(A, B) - 2.*max(min(A, B), 0.); // a strand has the drop on both sides: no line, or a dog's loose hair turns to ink dots
+      float gap = max(A.x, B.x) > max(A.y, B.y) ? min(far.x, far.x + min(far.y, 0.)) : min(far.y, far.y + min(far.x, 0.));
       col = mix(col, col*vec3(.50,.46,.66), smoothstep(.10, .35, gap/z)*smoothstep(22., 6., z)*.6*(1. - smoothstep(.0, .10, col.g - max(col.r, col.b)*.95))); } // not on leaves, where lines read as ink specks
     float shade = 0.; if (z < 399.) { vec3 P = world(vUv); float up = P.y - mistY; // cloud shadows cross the land, not the water
       if (up > .02) shade = smoothstep(.52, .60, noise(P.xz*.035 + time*vec2(.030,.012))*.8 + noise(P.xz*.13 + time*.03)*.2)*smoothstep(.02, .3, up)*mix(1., .3, smoothstep(2.5, 6., up)); }

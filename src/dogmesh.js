@@ -52,37 +52,41 @@ export function loadBaked(key, ready, fail) {
 const LIGHT = /* glsl */`
   #if NUM_DIR_LIGHTS > 0
   { vec3 sunC = directionalLights[0].color*RECIPROCAL_PI, L = directionalLights[0].direction, up = normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz), V = normalize(vViewPosition), G = normalize(vNormal), D = diffuseColor.rgb;
+    if (vCol.a < 0.9) G = normalize(G + V*max(0., 0.45 - dot(G, V))); // loose hair past the outline is lit like the coat just inside it
     float calm = vCol.g, gl = dot(G, L), u = dot(G, up); // calm: the face, lit by its big shapes only
     float shadow = smoothstep(0.25, 0.6, dot(directLight.color, vec3(1.))/max(dot(directionalLights[0].color, vec3(1.)), 1e-3)); shadow = mix(1., shadow, smoothstep(-0.05, 0.2, gl)); // the side turned away is drawn by its shape, not by its own cast shadow
-    float nl = dot(G, normalize(L + V*0.45)) + (hair.r - 0.5)*coat*mix(TUFT, 0.05, calm) - (1. - hair.b)*0.3 - 0.30, w = max(fwidth(nl)*0.6, mix(0.015, 0.05, calm));
+    float nl = dot(G, normalize(L + V*0.45)) + (hair.r - 0.5)*coat*mix(TUFT, 0.05, calm) - (1. - hair.b)*0.12 - 0.36, w = 0.05 + 0.03*calm;
     float sun = smoothstep(-w, w, nl)*shadow, turn = smoothstep(-0.9, 0.5, dot(G, normalize(up + V*0.6))), pale = smoothstep(0.35, 0.8, dot(D, vec3(0.33)));
-    float pen = (hair.g - 0.5)*coat*(1. - calm*0.5); D *= 1. + pen*mix(0.34, 0.16, pale); D += max(pen, 0.)*ink*vec3(0.035,0.038,0.050);
-    vec3 lit = D*mix(vec3(0.90,0.87,0.88), vec3(1.10,1.06,1.0), smoothstep(-0.1, 0.55, nl));
-    vec3 dim = D*mix(mix(vec3(0.42,0.38,0.60), vec3(0.47,0.55,0.78), pale), vec3(0.70,0.72,0.86), ink)*mix(0.78, 1.08, turn)*mix(vec3(0.66,0.66,0.80), vec3(1.), max(hair.b, coat*ink));
+    float seam = exp(-nl*nl*14.), pen = (hair.g - 0.5)*coat*mix(mix(0.40, 0.70, sun), 1., seam)*(1. - 0.5*calm); D *= // strokes gather where light meets shade and stay readable in full sun; the shade is calm
+      1. + pen*mix(0.62, 0.30, pale)*PEN*(1. + uWet*0.8) + (smoothstep(0.25, 0.85, hair.r) - 0.6)*coat*TONE*mix(mix(0.35, 0.7, sun), 1., seam)*mix(1., 0.5, pale); // each tuft: dark where it comes out from under the next, light at the tip D += max(pen, 0.)*ink*vec3(0.035,0.038,0.050);
+    vec3 lit = D*mix(vec3(0.76,0.70,0.74), vec3(0.99,0.97,0.96), smoothstep(-0.1, 0.55, nl));
+    vec3 dim = D*mix(mix(vec3(0.52,0.46,0.66), vec3(0.50,0.57,0.80), pale), vec3(0.70,0.72,0.86), ink)*mix(0.82, 1.08, turn)*mix(vec3(0.74,0.72,0.86), vec3(1.), max(hair.b, coat*ink));
     dim += (D*0.16 + 0.008)*vec3(0.35,0.62,1.)*smoothstep(-0.1, 0.9, u) + (D*0.20 + 0.006)*vec3(0.62,0.80,0.22)*smoothstep(0.1, 0.9, -u); // colored light from sky and grass
     vec3 col = mix(dim, lit, sun);
-    float edge = smoothstep(-0.12, 0., nl)*(1. - smoothstep(0., 0.02, nl))*shadow; col = mix(col, D*vec3(0.86,0.52,0.50), edge*0.5*coat*(1. - ink)*(1. - pale*0.6)); // warm glow where the light ends
+    float edge = smoothstep(-0.12, 0., nl)*(1. - smoothstep(0., 0.02, nl))*shadow; col = mix(col, D*vec3(0.86,0.52,0.50), edge*0.4*coat*(1. - calm)*(1. - ink)*(1. - pale*0.6)); // warm glow where the light ends
     float band = dot(G, normalize(up*0.70 + L*0.55 + V*0.35)) + (hair.r - 0.5)*0.22; // black coats mirror the sky in one soft sheen that slides with the view
-    col += gloss*(smoothstep(0.55, 0.64, band)*0.55 + smoothstep(0.1, 1., band)*0.6)*mix(0.55, 1., shadow)*coat*(1. + uWet);
+    col += gloss*(smoothstep(0.46, 0.86, band + pen*0.6)*0.40 + smoothstep(0.1, 1., band)*0.30)*(1. + (hair.g - 0.5)*1.6 + (hair.r - 0.5)*0.7)*mix(0.55, 1., shadow)*coat*(1. - calm*0.35)*(1. + uWet) + uWet*coat*vec3(0.10,0.13,0.17)*smoothstep(0.66, 0.78, band); // wet hair shines in streaks
     float fres = 1. - abs(dot(G, V)), side = smoothstep(0.0, 0.5, dot(G, normalize(L - V*dot(L, V)))); // rim
     col += (D*0.75 + rimLight)*vec3(1.15,1.04,0.84)*smoothstep(0.70, 0.80, fres + (hair.r - 0.5)*0.10*coat)*side*mix(0.35, 1., smoothstep(-0.4, 0.2, gl)*shadow);
+    col += (D*0.35 + 0.045)*vec3(0.30,0.60,1.15)*smoothstep(0.55, 0.85, fres + (hair.r - 0.5)*0.10*coat)*smoothstep(-0.5, 0.3, u)*(1. - sun)*(1. - side*shadow); // the sky glows along the edge of the shade side
     reflectedLight.directDiffuse = col*mix(sunC, vec3(dot(sunC, vec3(0.33))), 0.55 + 0.45*ink); reflectedLight.indirectDiffuse = vec3(0.); }
   #endif`;
 function material({ map, hair }, coat, wet, px) {
   const mat = new THREE.MeshLambertMaterial({ map });
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uWet = wet; sh.uniforms.uPx = px; sh.uniforms.uHair = { value: hair };
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; varying vec3 vCol; uniform float uWet;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvCol = color.rgb;${coat !== 'short' ? ' if (uv.y > 0.1) transformed -= normal*uWet*0.016;' : ''}`); // wet wool clings; the painted tiles (eyes, nose, straps) lie in the top tenth of the map
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vCol; uniform float uWet, uPx; uniform sampler2D uHair;\n#define TUFT ${{ short: '0.34', long: '0.55', wool: '0.55' }[coat]}`)
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; varying vec4 vCol; uniform float uWet, uPx;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvCol = color; if (color.a < 0.9) transformed -= normal*(0.5 - color.a)*${coat === 'wool' ? '0.008' : '0.026'}*smoothstep(1.2, 2.6, -(modelViewMatrix*vec4(position, 1.)).z*1.85/projectionMatrix[1][1]/uPx); /* far away, hairs thinner than a pixel lie down (1.85: mm per pixel on a 1080-line page) */${coat !== 'short' ? ' if (uv.y > 0.1) transformed -= normal*uWet*0.016;' : ''}`); // wet wool clings; the painted tiles (eyes, nose, straps) lie in the top tenth of the map
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vCol; uniform float uWet, uPx; uniform sampler2D uHair;\n#define TUFT ${{ short: '0.28', long: '0.40', wool: '0.55' }[coat]}\n#define TONE ${{ short: '0.18', long: '0.30', wool: '0.60' }[coat]}\n#define PEN ${coat === 'wool' ? '0.6' : '1.'}`)
       .replace('#include <map_fragment>', `#include <map_fragment>
         float coat = step(0.1, vMapUv.y), eye = step(vMapUv.y, 0.092)*step(0.815, vMapUv.x), ink = 1. - smoothstep(0.03, 0.12, dot(diffuseColor.rgb, vec3(0.33)));
         vec3 hair = mix(vec3(0.5, 0.5, 1.), texture2D(uHair, vMapUv).rgb, coat); // tufts, pen strokes, occlusion
+        float loose = vCol.a < 0.9 ? 1. - 2.*vCol.a : -1.; if (loose >= 0.) { hair = vec3(0.45 + 0.35*loose, 0.5, 1.); diffuseColor.rgb *= mix(0.84, 1.02, loose); } // hair that stands off the coat: its own color, a little deeper at the root
         vec3 gloss = vec3(0.075,0.082,0.105)*ink, rimLight = mix(vec3(0.06,0.055,0.045), vec3(0.10,0.105,0.12), ink); // ink: how black the coat is here
         diffuseColor.rgb *= 1. - uWet*0.32*coat;`)
       .replace('#include <lights_fragment_end>', LIGHT)
-      .replace('#include <opaque_fragment>', `float ndv = dot(normalize(vNormal), normalize(vViewPosition)), line = 1. - smoothstep(0.4, 1.4, ndv/max(fwidth(ndv), 1e-4)/uPx); // hardly a line: the last pixel darkens a little in its own color
-        outgoingLight = mix(outgoingLight, outgoingLight*vec3(0.66,0.60,0.74), line*0.5*(1. - vCol.g*0.6)); outgoingLight = mix(outgoingLight, texture2D(map, vMapUv).rgb*0.95, eye); // eyes are drawn, not lit
+      .replace('#include <opaque_fragment>', `float ndv = dot(normalize(vNormal), normalize(vViewPosition)), line = ndv < 0. ? 0.12 : 1. - smoothstep(0.4, 1.4, ndv/max(fwidth(ndv), 1e-4)/uPx); // a thin line in the coat's own dark
+        outgoingLight = mix(outgoingLight, outgoingLight*vec3(0.50,0.42,0.50), line*0.6*step(0.9, vCol.a)); outgoingLight = mix(outgoingLight, texture2D(map, vMapUv).rgb*0.95, eye); // eyes are drawn, not lit
         #include <opaque_fragment>`);
   };
   mat.customProgramCacheKey = () => 'dog' + coat;

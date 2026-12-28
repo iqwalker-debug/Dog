@@ -338,7 +338,7 @@ for s in (-1, 1):   # eye: the front of the ball, wider than its opening so the 
         extras.append(o)
     b = np.linspace(0, 2 * math.pi, 24, endpoint=False); up_ = np.clip(np.sin(b), 0, 1); r_ = rim(b)     # the dark edge of the lids, drawn like a pen line: broad above, fine below
     P, Q = grid(np.stack([on_skull(r_ * k_[:, None] * EYE_R, np.full(24, h_), skin_f) for k_, h_ in ((.90 + 0 * b, .0004), (1.03 + .04 * up_, .0036), (1.12 + .10 * up_, .0026))]), True)
-    o = rigid(new_mesh('rim', P * (s, 1, 1), Q), 'head'); uvs(o, box(np.full((len(P), 2), .03), TILE['nose'])); t = tris(o); V = verts(o)
+    o = rigid(new_mesh('rim', P * (s, 1, 1), Q), 'head'); uvs(o, box(np.full((len(P), 2), .04), TILE['eye'])); t = tris(o); V = verts(o)
     if (np.cross(V[t[:, 1]] - V[t[:, 0]], V[t[:, 2]] - V[t[:, 0]]).sum(0) * EYE_DIR * (s, 1, 1)).sum() < 0: o.data.flip_normals()
     extras.append(o)
 rows = []
@@ -485,7 +485,7 @@ if LOCKS:
             h = tree.ray_cast(o_, d_, reach_)
             if h[0] is not None: hit[i] = up - h[3]; idx[i] = h[2]
         return hit, idx
-    h, _ = cast(V0, N0); h = np.where(np.isnan(h), 0.0, np.clip(h, -.01, .045)); E_ = np.vstack([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
+    h, _ = cast(V0, N0); h = np.where(np.isnan(h), 0.0, np.clip(h, -.01, .045)) * (.7 if WOOL else 1); E_ = np.vstack([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
     for _ in range(1):         # settle the outline a little so no triangle spikes
         s_, c_ = np.zeros(len(h)), np.zeros(len(h)); np.add.at(s_, E_[:, 0], h[E_[:, 1]]); np.add.at(s_, E_[:, 1], h[E_[:, 0]]); np.add.at(c_, E_[:, 0], 1); np.add.at(c_, E_[:, 1], 1); h = .55 * h + .45 * s_ / np.maximum(c_, 1)
     h *= sm(eye_rho(V0), 1.4, 2.6) * (.25 + .75 * sm(band_dist(V0), .014, .050)); EP = V0[part_id >= 2]; h *= np.where(part_id == 0, sm(np.array([((EP - p_) ** 2).sum(1).min() for p_ in V0]) ** .5, .030, .065), 1) if SPEC['ear'] == 'flop' else 1                                                        # no lock rises over the eye
@@ -514,20 +514,21 @@ for o in [coat] + extras + gear + collar:
     for f_ in o.data.polygons: f_.use_smooth = True
 set_weights(coat, CW)
 if LOCKS: coat.data.normals_split_custom_set_from_vertices(toB(N1).tolist())
-def vcol(o, C):               # red: soft occlusion, green: 1 on the face, where light and line are gentler, blue: how open the place is (0 belly, inner legs, throat, behind the ear)
-    at = o.data.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); at.data.foreach_set('color', np.concatenate([np.asarray(C, np.float32), np.ones((len(C), 1), np.float32)], 1).ravel()); o.data.color_attributes.active_color = at
+def vcol(o, C):               # red: soft occlusion, green: 1 on the face, where light and line are gentler, blue: how open the place is (0 belly, inner legs, throat, behind the ear), alpha: under 1 on the hair that stands off the coat, .5 at its root, 0 at its tip
+    C = np.asarray(C, np.float32); C = C if C.shape[1] == 4 else np.hstack([C, np.ones((len(C), 1), np.float32)]); at = o.data.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); at.data.foreach_set('color', C.ravel()); o.data.color_attributes.active_color = at
 
-def tufts(n):                 # short bent wisps standing off the coat: the outline of a curly dog is fuzzy
-    A = V1[T]; ar = np.linalg.norm(np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0]), axis=1); tri = rng.choice(len(T), n * 2, p=ar / ar.sum()); r = rng.random((len(tri), 2)); fl = r.sum(1) > 1; r[fl] = 1 - r[fl]
-    B = np.stack([1 - r.sum(1), r[:, 0], r[:, 1]], 1)[..., None]; P, N, w, uv = ((X * B).sum(1) for X in (V1[T[tri]], N1[T[tri]], CW[T[tri]], TU[tri])); N /= np.linalg.norm(N, axis=1, keepdims=True); q = head_local(P); hd = w[:, BONES.index('head')] + w[:, BONES.index('jaw')]
-    fe = feather(P, N, w, part_id[T[tri][:, 0]]); hang = np.array([0, -.55, 0])
-    ok = (band_dist(P) > .035) & ~((hd > .4) & ((q[:, 2] > .07) | (eye_dist(P) < .06))) & (P[:, 1] > g + .05) & ~((part_id[T[tri][:, 0]] >= 2) & ((N[:, 0] * np.sign(P[:, 0]) < .25) | (LONG & (q[:, 1] < EAR[1] - .55 * SPEC['ear_size'][0])))) & ((fe > rng.uniform(.3, .9, len(P))) if LONG else True); Vs, Fs, Ns, Ws, Us = [], [], [], [], []
-    for i in np.nonzero(ok)[0][:n]:
-        d = tangent((w[i:i + 1] @ FM) + (hang if LONG else 0), N[i:i + 1])[0]; X = np.cross(N[i], d); a = rng.normal(0, .25 if LONG else .5); d, X = d * math.cos(a) + X * math.sin(a), X * math.cos(a) - d * math.sin(a); L, wd, up = (rng.uniform(.055, .095), rng.uniform(.012, .018), .42) if LONG else (rng.uniform(.048, .078), rng.uniform(.014, .021), .75); b = len(Vs) * 7; c = (rng.uniform(.05, .25) if LONG else rng.uniform(.25, .6)) * rng.choice([-1, 1])
-        ring = lambda t, k: [P[i] + N[i] * (L * up * (.62 * t - .30 * t * t) - .004) + d * L * t + X * L * c * t * t + (X * math.cos(e) + N[i] * math.sin(e) * .7) * wd * k for e in (math.pi / 2, math.pi * 7 / 6, math.pi * 11 / 6)]
-        Vs.append(ring(0, 1) + ring(.5, .85) + [P[i] + N[i] * L * .34 * up + d * L * 1.05 + X * L * c]); Ns += [N[i]] * 7; Ws += [w[i]] * 7; Us += [uv[i]] * 7
-        for e in range(3): f = (e + 1) % 3; Fs += [(b + e, b + f, b + 3 + f), (b + e, b + 3 + f, b + 3 + e), (b + 3 + e, b + 3 + f, b + 6)]
-    o = new_mesh('tufts', np.array(Vs).reshape(-1, 3), Fs); face_out(o); o.data.normals_split_custom_set_from_vertices(toB(np.array(Ns)).tolist()); uvs(o, np.array(Us)); set_weights(o, np.array(Ws)); return o, np.array(Ns)
+def blades(space):            # hair standing off the coat along its flow: short fine tips that soften the outline, and in the feathers locks, leaf shapes whose tips lean together into points
+    r_ = np.random.default_rng(11); A = V1[T]; ar = np.linalg.norm(np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0]), axis=1); n = int(ar.sum() / 2 / space ** 2); tri = r_.choice(len(T), n, p=ar / ar.sum()); r = r_.random((n, 2)); fl = r.sum(1) > 1; r[fl] = 1 - r[fl]
+    B = np.stack([1 - r.sum(1), r[:, 0], r[:, 1]], 1)[..., None]; P, N, w, uv = ((X * B).sum(1) for X in (V1[T[tri]], N1[T[tri]], CW[T[tri]], TU[tri])); N /= np.linalg.norm(N, axis=1, keepdims=True); q = head_local(P); pid = part_id[T[tri][:, 0]]
+    B_ = lambda *k: w[:, [i for i, b in enumerate(BONES) if b.startswith(k)]].sum(1); hd = B_('head', 'jaw'); low = B_('fl', 'fm', 'hl', 'hm'); fe = feather(P, N, w, pid); lock = (fe > .30) if LONG else np.full(n, WOOL)
+    L = np.where(lock, .050 + .045 * fe, .022) if LONG else np.full(n, .046 if WOOL else .012); L = L * (1 - (.35 if WOOL else .4) * low * ~(lock & LONG)) * (1 - hd * ((.10 if WOOL else .40) + (.45 if WOOL else .30) * sm(q[:, 2], .02, .09))) * (1 - .4 * (pid >= 2)) * r_.uniform(.75, 1.25, n); wd = L * np.where(lock, .24 if WOOL else .105, .11) * r_.uniform(.8, 1.2, n)
+    ok = (r_.random(n) < (.62 if LONG else 1)) & (band_dist(P) > .012) & ~((hd > .4) & ((eye_rho(P) < 2) | (q[:, 2] > NZ - .055))) & (P[:, 1] > g + .035) & ~((pid >= 2) & (N[:, 0] * np.sign(P[:, 0]) < .25)); P, N, w, uv, fe, lock, L, wd = (X[ok] for X in (P, N, w, uv, fe, lock, L, wd)); n = len(P)
+    d = tangent(w @ FM + np.array([0, -.45 if LONG else 0, 0]) * np.clip(fe + .3, 0, 1)[:, None], N); X = np.cross(N, d); a = ((noise(P * 11) - .5) * (1.6 if WOOL else .7) + r_.normal(0, .25 if WOOL else .08, n))[:, None]; d, X = d * np.cos(a) + X * np.sin(a), X * np.cos(a) - d * np.sin(a)   # neighbours turn the same way
+    up = np.where(lock, r_.uniform(.45, .8, n) if WOOL else r_.uniform(.22, .42, n), r_.uniform(.22, .40, n))[:, None]; root = P - N * .003; tip = root + (d + N * up) / np.sqrt(1 + up ** 2) * L[:, None]
+    _, cell = np.unique(np.floor(P / (.034 if WOOL else .038)).astype(int) @ (1, 1009, 1000003), return_inverse=True); mid = np.stack([np.bincount(cell, tip[:, i]) for i in range(3)], 1) / np.bincount(cell)[:, None]; tip = tip + (mid[cell] - tip) * (.55 * lock)[:, None]
+    belly = root * .5 + tip * .5 + N * (.10 * L)[:, None]; wx = X * wd[:, None]; leaf, thin = np.nonzero(lock)[0], np.nonzero(~lock)[0]; Vs = [np.stack([root - wx * .45, root + wx * .45, belly + wx, belly - wx, tip], 1)[leaf].reshape(-1, 3), np.stack([root - wx, root + wx, tip], 1)[thin].reshape(-1, 3)]
+    k = np.arange(len(leaf))[:, None] * 5; F_ = np.concatenate([k + (0, 1, 2), k + (0, 2, 3), k + (3, 2, 4), len(leaf) * 5 + np.arange(len(thin) * 3).reshape(-1, 3)]); rep = lambda X_: np.concatenate([np.repeat(X_[leaf], 5, 0), np.repeat(X_[thin], 3, 0)]); along = np.concatenate([np.tile([.5, .5, .25, .25, 0], len(leaf)), np.tile([.5, .5, 0], len(thin))])
+    o = new_mesh('blades', np.concatenate(Vs), F_); Ns = rep(N); o.data.normals_split_custom_set_from_vertices(toB(Ns).tolist()); uvs(o, rep(uv)); set_weights(o, rep(w)); log('blades', len(leaf), 'locks', len(thin), 'hairs'); return o, Ns, along
 
 # ---------------------------------------------------------------- 5. paint: every texel knows its place in 3D, so strokes run across the seams
 def raster(R):
@@ -559,7 +560,7 @@ def wide(P, N):                              # the big hollows, for the second s
 for o in [coat, nose] + extras + gear + collar:
     Vq = verts(o); q = (Vq - NECK) / HEAD_S; vcol(o, np.stack([shade_in(V0, N0) if o is coat else np.ones(len(Vq)), sm(q[:, 2], -.02, .06) * sm(q[:, 1], -.14, -.08) if o not in gear + collar else np.zeros(len(Vq)), np.where(part_id < 2, wide(V0, N0), 1) if o is coat else np.ones(len(Vq))], 1))
 fluff = []
-if LOCKS and SPEC['wisps']: o, TN = tufts(SPEC['wisps']); vcol(o, np.stack([shade_in(verts(o) + TN * .01, TN), 0 * TN[:, 0], wide(verts(o), TN)], 1)); fluff = [o]
+o, TN, along = blades(.0275 if WOOL else .0225 if LONG else .024); vcol(o, np.stack([shade_in(verts(o) + TN * .01, TN), 0 * TN[:, 0], wide(verts(o), TN), along], 1)); fluff = [o]
 log('coat ready', len(T))
 hexc = lambda h: np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)])
 def lerp(a, b, t): return a + (b - a) * np.asarray(t)[:, None]
@@ -572,8 +573,8 @@ def fill(img, mask, n=10):                    # bleed the islands outwards so mi
         new = ~mask & (c_ > 0); img[new] = s_[new] / c_[new][:, None]; mask |= new
     img[~mask] = img[mask].mean(0); return img
 from PIL import Image
-def save(img, name, q):
-    os.makedirs(OUT + '/bake', exist_ok=True); f = f'{OUT}/bake/{name}.webp'; Image.fromarray((np.clip(img, 0, 1) * 255 + .5).astype(np.uint8)).save(f, quality=q, method=6); log(name, os.path.getsize(f) // 1024, 'KB')
+def save(img, name, q):       # painted at 2048, stored at 1536: a phone holds seven of these at once
+    os.makedirs(OUT + '/bake', exist_ok=True); f = f'{OUT}/bake/{name}.webp'; Image.fromarray((np.clip(img, 0, 1) * 255 + .5).astype(np.uint8)).resize((1536, 1536), Image.LANCZOS).save(f, quality=q, method=6); log(name, os.path.getsize(f) // 1024, 'KB')
 
 def strokes(P, N, Fl):                        # drawn hair at two sizes; > .5 is a lit strand
     if not WOOL: return .55 * hair(P, Fl, 62, .07) + .45 * hair(P, Fl, 135, .035)
@@ -589,7 +590,7 @@ def place(R, px, val, ch=3): img = np.zeros((R * R, ch)); m = np.zeros(R * R, bo
 
 def features(col, P, N, w, pid, dark):        # lip line, mouth, claws, eye rims, toe creases: the same drawing on every dog
     q = head_local(P); hd = (w[:, BONES.index('head')] > .5) & (pid == 0); paw = w[:, [i for i, b in enumerate(BONES) if b[1] == 'p' and b[0] in 'fh']].sum(1) > .5
-    col = lerp(col, dark, np.where(hd, .90 * (1 - sm(eye_rho(P), 1.05, 1.22)), 0))
+    col = lerp(col, dark, np.where(hd, .45 * (1 - sm(eye_rho(P), 1.0, 1.10)), 0))
     lip = hd & (q[:, 2] > .055) & (np.abs(q[:, 0]) < .075); col = lerp(col, dark, np.where(lip, .72 * sm(-N[:, 1], .66, .90) + (0 if WOOL else .5) * sm(-N[:, 1], .25, .5) * (1 - sm(np.abs(q[:, 1] + .060 - .010 * sm(q[:, 2], .12, .22)), .002, .006)), 0)); col = lerp(col, hexc('#7c2f3a'), np.where(lip & (np.abs(q[:, 0]) < .038), sm(-N[:, 1], .8, .95), 0))
     inner = (pid == 1) & (q[:, 2] > .03); col = lerp(col, hexc('#8a3440'), np.where(inner, sm(N[:, 1], .55, .8), 0)); col = lerp(col, dark, np.where(inner, (.4 if WOOL else .8) * sm(N[:, 1], .15, .4) * (1 - sm(N[:, 1], .55, .75)), 0))
     zc = np.where(P[:, 2] > 0, FP[2], HP[2]); f = np.where(P[:, 2] > 0, 1, .92) * SM['paw_r'] * (1 + LF * 2.1); dx = np.abs(P[:, 0]) - np.where(P[:, 2] > 0, FP[0], HP[0])
@@ -618,6 +619,9 @@ if LOCKS:
     v = .56 + .42 * (v - .45) if WOOL else np.where(miss, .52 + .28 * (st - .5), .54 + .52 * (v - .48))   # flat base color: the light draws the fur, along the edge of the shade
 else: rn, v = .5 + 0 * st, .52 + .34 * (st - .5)
 PAINT = {}
+# a coat is never one color: long soft streaks along the hair, a deeper back, paler flanks and under side, a tone of its own for each drawn lock
+trunk_ = 1 - np.clip(hdw + (pid >= 1), 0, 1); streak = hair(P + 7, Fl, 17, .15) - .5; cloud = noise(P * 5.5 + 3) - .5
+v = v + .26 * streak + .08 * cloud + trunk_ * (.10 * sm(-Nb[:, 1], -.1, .7) - .16 * sm(Nb[:, 1], .45, .95)) - (1 - trunk_) * .10 * sm(Nb[:, 1], .3, .9) * (q[:, 2] < .10)
 for name, pt in PAINTS.items():
     vv = np.clip(v + pt.get('muzzle', 0) * (hdw * sm(q[:, 2], .08, .16) + (pid == 1)), 0, 1); tone = lambda k: np.stack([np.interp(vv, [0, .22, .45, .72, 1], ramp_of(k)[:, i]) for i in range(3)], 1); COLS = tone(pt['coat'])
     if 'ears' in pt: COLS = lerp(COLS, COLS * np.array(pt['ears']), .7 * (pid >= 2))      # ears a little deeper than the coat
@@ -659,15 +663,15 @@ def marks_on(P, N, space, length, width, wild, bend, near, seed):   # for each t
     for k in range(near):
         i = I[:, k]; d = P - C_[i]; t = (d * D[i]).sum(1) / L[i] + .45; x_ = (d * S[i]).sum(1) - cv[i] * L[i] * (t - .3) ** 2
         w_ = Wd[i] * np.clip(np.minimum(t * 5 + .25, 1.12 * (1 - t) ** .75), 0, 1); yield np.where((t > 0) & (t < 1) & ((N * NC[i]).sum(1) > .3), w_ - np.abs(x_), -1), t, own[i]
-R = 1024
-px, tri, bc, P, N, w, Fl, pid = surf(R)
-pen, best = np.full(len(P), .5), np.full(len(P), -1.)
-for inside, t, own in marks_on(P, N, .0125, *((.042, .0058, .55, 1.6) if WOOL else (.052, .0050, .16, .35) if LONG else (.040, .0040, .10, .2)), 8, 3):
-    c = sm(inside, 0, .0022); top = (c > 0) & (own > best); pen = np.where(top, .5 + np.where(own < .55, 0, np.where(own < .80, -.5, .5)) * c, pen); best = np.where(top, own, best)
-tuft, best = np.full(len(P), .35), np.full(len(P), -1.)
-for inside, t, own in marks_on(P, N, .030, *((.085, .021, .45, .9) if WOOL else (.115, .020, .18, .3) if LONG else (.085, .015, .12, .2)), 10, 4):
+pen, best = np.full(len(P), .5), np.full(len(P), -1.)          # still the 2048 texels of the paint: hairs two millimetres wide
+for inside, t, own in marks_on(P, N, .0066, *((.046, .0028, .38, 1.9) if WOOL else (.040, .0025, .13, .30) if LONG else (.026, .0021, .10, .2)), 8, 3):
+    c = sm(inside, 0, .0012) * (1 - .55 * t); top = (c > .02) & (own > best); kind = np.interp(own, [0, .18, .20, .55, .57, 1], [0, 0, -.12, -.5, .12, .5]); pen = np.where(top, .5 + kind * c, pen); best = np.where(top, own, best)
+pen = place(R, px, np.repeat(pen[:, None], 3, 1)); log('hairs')
+r = R // 2; px, tri, bc, P, N, w, Fl, pid = surf(r); tuft, best = np.full(len(P), .35), np.full(len(P), -1.)
+for inside, t, own in marks_on(P, N, .022, *((.105, .0190, .50, 1.6) if WOOL else (.090, .0125, .18, .3) if LONG else (.055, .0085, .12, .2)), 10, 4):
     top = (inside > 0) & (own > best); tuft = np.where(top, .15 + .35 * own + .5 * t, tuft); best = np.where(top, own, best)
-img = place(R, px, np.stack([tuft, pen, shade_in(P, N)], 1)); img[:int((1 - FUR_TOP) * R)] = (.5, .5, 1); save(img, f'dog-{BREED}-n', 78)
+img = place(r, px, np.stack([tuft, 0 * tuft, shade_in(P, N)], 1)); img = np.asarray(Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)).resize((R, R), Image.BICUBIC)) / 255.; img[..., 1] = pen[..., 1]
+img[:int((1 - FUR_TOP) * R)] = (.5, .5, 1); save(img, f'dog-{BREED}-n', 74)
 
 # ---------------------------------------------------------------- 6. far version, bones, export
 def joined(name, os_):
