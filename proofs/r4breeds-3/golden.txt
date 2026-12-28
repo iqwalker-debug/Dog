@@ -1,0 +1,6 @@
+same ./bake/dog-golden-n.webp
+same ./bake/dog-redGolden.webp
+same ./bake/dog-tufts.webp
+same ./bake/dog-creamGolden.webp
+same ./bake/dog-golden.webp
+same ./models/dog-golden.glb

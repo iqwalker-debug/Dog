@@ -382,3 +382,8 @@ What: `coat='wool', fur='tufts'` in a breed file now gives curls (`CURLS` in `to
 Lessons: clumps under about 5 cm read as stripes; make them large and few. A card that swings too far to the side turns into a zigzag. Clamp marking masks to a hard edge or black, rust and white blur into each other. Check which folder a port serves before timing: a neighbour's server gave a false 20 percent gain.
 proof: proofs/r4doodles.md
 
+## Black coats and friendlier faces • 2026-12-28
+What: `shine=(mid, high)` in a breed's paint lays blue-grey shapes and long strands into black hair; the sheen in `furMaterial` now also draws a quiet shape in the shade. Bernese and collie have rounder eyes, raised inner brows and a bigger catch light (`SPEC['glint']`). `SPEC['bob']` keeps loose locks off the tail end, so a tip can be one shape.
+Lessons: a second sheen line in the shader cost 2 % on the trail; one line that blends its direction and strength by `sun` cost nothing. An eye opening above about .70 shows stray squares over the eye. Keep the shine grey: navy strands look like plates.
+proof: proofs/r4breeds-3.md
+
