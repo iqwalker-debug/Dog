@@ -9,7 +9,7 @@ import { addDetail, TEX } from '../textures.js';
 const canvas = document.getElementById('game');
 const hud = document.getElementById('hud');
 const help = document.getElementById('help');
-help.textContent = 'W/S walk · A/D drift · Shift brisk · V camera · Space call dogs · L next level · 1 swimming hole';
+help.textContent = 'W/S or drag up to walk · A/D drift · Shift or a long drag brisk · V camera · Space call dogs · R new walk · L next level · 1 swimming hole';
 const R = createPainterlyRenderer(canvas);
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog('#d8e6c8', 25, 95);
@@ -238,6 +238,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyV') thirdPerson = !thirdPerson;
   if (e.code === 'F3') { e.preventDefault(); hud.style.display = hud.style.display === 'block' ? 'none' : 'block'; }
   if (e.code === 'Space') pack.forEach((d) => { d.sniffing = 0; d.dog.sniff(false); });
+  if (e.code === 'KeyR' && !e.repeat) newWalk();
   if (e.code === 'Digit1') location.search = '';
   if (e.code === 'KeyL') location.search = '?level=bluff';
 });
@@ -246,6 +247,67 @@ let drag = null;
 canvas.addEventListener('pointerdown', (e) => (drag = { x: e.clientX, y: e.clientY, dx: 0, dy: 0 }));
 addEventListener('pointermove', (e) => { if (drag) { drag.dx = e.clientX - drag.x; drag.dy = e.clientY - drag.y; } });
 addEventListener('pointerup', () => (drag = null));
+
+// ---------- leash tangle: fast walking fills the meter, slow walking drains it, a full meter stops the pack ----------
+const tune = { limit: 1.7, fill: 0.25, drain: 0.2 }; // m/s, meter per second, meter per second (sliders: ?tune)
+const STOP_TIME = 3;
+const round = { meter: 0, stop: 0, tangles: 0, time: 0, over: false };
+const ui = document.createElement('div');
+ui.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);width:min(280px,60vw);text-align:center;font:600 16px system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000a;pointer-events:none';
+ui.innerHTML = `<div role="status"></div><div style="height:12px;margin-top:6px;border-radius:6px;background:#0007;overflow:hidden"><div style="height:100%;transform-origin:left"></div></div>
+  <div hidden style="margin-top:22vh;padding:18px;border-radius:14px;background:#000a;pointer-events:auto"><p style="margin:0 0 14px;font-size:20px;line-height:1.5"></p>
+  <button type="button" style="min-height:44px;padding:0 20px;border:0;border-radius:22px;background:#f2c218;color:#2a2005;font:inherit;cursor:pointer">Walk again (R)</button></div>`;
+document.body.appendChild(ui);
+const [label, bar, card] = ui.children;
+card.querySelector('button').addEventListener('click', newWalk);
+if (new URLSearchParams(location.search).has('tune')) {
+  const panel = document.createElement('div');
+  panel.style.cssText = 'position:fixed;top:14px;right:14px;padding:10px;border-radius:8px;background:#000a;color:#fff;font:13px system-ui,sans-serif';
+  for (const [key, name, max] of [['limit', 'Speed limit (m/s)', 2.4], ['fill', 'Fill per second', 1], ['drain', 'Drain per second', 1]]) {
+    const row = document.createElement('label'), input = document.createElement('input'), out = document.createElement('output');
+    row.style.display = 'block';
+    Object.assign(input, { type: 'range', min: 0, max, step: 0.05, value: tune[key], name: key });
+    input.addEventListener('input', () => (out.value = tune[key] = +input.value));
+    input.addEventListener('keydown', (e) => e.stopPropagation()); // arrow keys move the slider, not the walker
+    out.value = tune[key];
+    row.append(name, document.createElement('br'), input, ' ', out); panel.append(row);
+  }
+  document.body.appendChild(panel);
+}
+
+function stepRound(dt) {
+  if (round.over) return;
+  if (round.time > 0 || Math.abs(speed) > 0.1) round.time += dt; // the clock starts with the first step
+  const fast = Math.abs(speed) > tune.limit;
+  if (round.stop > 0) round.stop = Math.max(0, round.stop - dt);
+  else {
+    round.meter = THREE.MathUtils.clamp(round.meter + (fast ? tune.fill : -tune.drain) * dt, 0, 1);
+    if (round.meter === 1) { round.meter = 0; round.stop = STOP_TIME; round.tangles++; }
+  }
+  const level = round.stop > 0 ? round.stop / STOP_TIME : round.meter;
+  const text = round.stop > 0 ? `Leashes tangled! Untangling… ${Math.ceil(round.stop)}` : fast ? 'Leashes tangling: slow down' : round.meter > 0 ? 'Leashes loosening' : 'Happy pack';
+  if (label.textContent !== text) label.textContent = text;
+  bar.firstChild.style.transform = `scaleX(${level})`;
+  bar.firstChild.style.background = round.stop > 0 || level > 0.7 ? '#e8503a' : level > 0.35 ? '#f2c218' : '#8fc25a';
+  if (s >= PATH_LEN - 12) {
+    round.over = true;
+    const sec = Math.round(round.time);
+    card.firstChild.textContent = `Trail done in ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')} with ${round.tangles} ${round.tangles === 1 ? 'tangle' : 'tangles'}`;
+    label.hidden = bar.hidden = true; card.hidden = false;
+  }
+}
+
+function newWalk() {
+  Object.assign(round, { meter: 0, stop: 0, tangles: 0, time: 0, over: false });
+  label.hidden = bar.hidden = false; card.hidden = true;
+  s = 6; lateral = 0; speed = 0;
+  pack.forEach((d) => {
+    const p = onPath(s + d.ahead, d.slot, d.dog.group.position);
+    d.vel.set(0, 0, 0); d.heading = Math.PI; d.sniffing = 0;
+    [...d.pts, ...d.prev].forEach((q) => q.copy(p));
+  });
+  camera.position.copy(onPath(s - 4.2)).y += 2.6; // third person eases from here, not from the trail's end
+}
 
 // ---------- loop ----------
 R.setup(scene, camera);
@@ -260,12 +322,15 @@ function tick() {
   let fwd = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
   let side = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
   if (drag) { fwd = THREE.MathUtils.clamp(-drag.dy / 100 + 0.5, -1, 1); side = THREE.MathUtils.clamp(drag.dx / 100, -1, 1); }
-  const top = keys.ShiftLeft || keys.ShiftRight ? 2.4 : 1.4;
-  speed = THREE.MathUtils.lerp(speed, fwd * top, 1 - Math.exp(-dt * 3));
+  const stopped = round.stop > 0 || round.over;
+  if (stopped) fwd = side = 0;
+  const top = keys.ShiftLeft || keys.ShiftRight || (drag && drag.dy < -120) ? 2.4 : 1.4; // a long drag up is brisk too
+  speed = THREE.MathUtils.lerp(speed, fwd * top, 1 - Math.exp(-dt * (stopped ? 10 : 3)));
   // dogs that are sniffing hold you back a little
   const holding = pack.filter((d) => d.sniffing > 0).length;
   s = THREE.MathUtils.clamp(s + speed * dt * (1 - holding * 0.12), 0, PATH_LEN - 12);
   lateral = THREE.MathUtils.clamp(lateral + side * dt * 1.2, -1.1, 1.1);
+  stepRound(dt);
   onPath(s, lateral, wp);
   path.getTangentAt(s / PATH_LEN, tan);
   const yaw = Math.atan2(tan.x, tan.z);
@@ -274,11 +339,11 @@ function tick() {
 
   // NPC walkers ahead, looping
   npcs.forEach((n) => {
-    n.s += n.v * dt; if (n.s > s + 60) n.s = s + 14 + rnd() * 6;
+    n.s = Math.min(n.s + n.v * dt, PATH_LEN); if (n.s > s + 60) n.s = s + 14 + rnd() * 6;
     if (n.s < s + 8) n.s = s + 8;
     onPath(n.s, n.lat, n.p.group.position);
     path.getTangentAt(n.s / PATH_LEN, tmpT); n.p.group.rotation.y = Math.atan2(tmpT.x, tmpT.z);
-    n.p.update(dt, n.v);
+    n.p.update(dt, n.s < PATH_LEN ? n.v : 0); // stop at the trail's end
   });
 
   // camera: POV holding leashes, or 3rd-person behind
@@ -309,12 +374,12 @@ function tick() {
     if (d.sniffing > 0) d.sniffing -= dt;
     dog.sniff(d.sniffing > 0);
 
-    // target slot ahead on the path, with a little weave
-    const lat = d.slot + Math.sin(t * 0.4 + d.wander) * 0.35 + (d.sniffing > 0 ? Math.sign(d.slot) * 0.6 : 0);
+    // target slot ahead on the path, with a little weave; as the leashes tangle the dogs crowd in and cross
+    const lat = d.slot * (1 - round.meter * 0.5) + Math.sin(t * 0.4 + d.wander) * (0.35 + round.meter * 0.6) + (d.sniffing > 0 ? Math.sign(d.slot) * 0.6 : 0);
     onPath(s + d.ahead + Math.sin(t * 0.3 + i) * 0.4, lat, tgt);
     const want = tgt.sub(p).setY(0);
     const dist = want.length();
-    const maxV = d.sniffing > 0 ? 0 : Math.max(0.2, Math.abs(speed) * 1.15 + dist * 0.8);
+    const maxV = d.sniffing > 0 || round.stop > 0 ? 0 : Math.max(0.2, Math.abs(speed) * 1.15 + dist * 0.8);
     d.vel.lerp(want.normalize().multiplyScalar(Math.min(maxV, dist * 2.2)), 1 - Math.exp(-dt * 3));
     // personal space
     pack.forEach((o) => { if (o !== d) { const away = p.clone().sub(o.dog.group.position).setY(0); const l = away.length(); if (l < 0.7) d.vel.addScaledVector(away.normalize(), (0.7 - l) * 3 * dt * 20); } });
@@ -343,4 +408,4 @@ function tick() {
   requestAnimationFrame(tick);
 }
 tick();
-window.__game = { scene, camera, R, pack, walker, setThirdPerson: (v) => (thirdPerson = v), walk: (v) => (keys.KeyW = v) };
+window.__game = { round, tune, scene, camera, R, pack, walker, setThirdPerson: (v) => (thirdPerson = v), walk: (v) => (keys.KeyW = v) };

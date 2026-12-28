@@ -1,0 +1,2 @@
+normal froze after 115.4 s of walking: Cannot read properties of undefined (reading 'x')
+brisk froze after 74.8 s of walking: Cannot read properties of undefined (reading 'x')
