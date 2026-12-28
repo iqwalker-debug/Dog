@@ -30,7 +30,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 BREED, OUT = sys.argv[1], sys.argv[2]
-SPEC = dict(head=.92, muscle=1, bulk=None, eye=(.0590, .0400, .0560), eye_r=.0240, eye_yaw=.46, eye_open=(.78, .58, .05), lids=(.0046, .0034), ear_at=(.080, .078, -.030), jaw_at=(0, -.050, -.020), tongue=(.024, .100), face_k=(1, 1, 1, 1, 1, 1), stop=True, nose=None, nose_size=.88, fringe=1, wisps=110, lift=None, tr=(.04, .03))
+SPEC = dict(head=.92, muscle=1, bulk=None, eye=(.0590, .0400, .0560), eye_r=.0202, eye_yaw=.46, eye_open=(.70, .50, .08), lids=(.0042, .0032), ear_at=(.080, .078, -.030), jaw_at=(0, -.050, -.020), tongue=(.026, .086, .78), face_k=(1, 1, 1, 1, 1, 1), stop=True, nose=None, nose_size=.88, fringe=1, wisps=110, lift=None, tr=(.04, .03))
 BROWN, BLUE = ('#2b130a', '#74421f'), ('#3f7fae', '#a9dcf5')      # eyes: deep, glow
 def extra(): return []        # a breed file may add shapes, replace head() or jaws(), cut grooves, and paint markings
 def grooves(): return []
@@ -124,6 +124,15 @@ def limbs():
         for dx, dz, r_ in ((-.0315, .016, .0150), (-.0118, .034, .0160), (.0118, .034, .0160), (.0315, .016, .0150)):
             dx, dz, r_ = dx * k * (1 + f * 6), dz * k, r_ * k + f * .7
             s += [C(b_, (x_ + dx * .75, up(.052), z + dz - .024), (x_ + dx, up(.040), z + dz + .008), r_ * .95, r_, .006), C(b_, (x_ + dx, up(.040), z + dz + .008), (x_ + dx * 1.04, up(.016), z + dz + .026), r_, r_ * .78, .004)]   # back of the toe, knuckle, tip
+    return s
+def lock(b, a, d, r=.034, k=.030): return C(b, a, tuple(np.add(a, np.multiply(d, .75 + .6 * abs(math.sin(a[1] * 47 + a[2] * 31 + a[0] * 90))))), r, .011, k)      # a hanging tuft, thick at its root; no two are as long
+def fringe_locks(bib=1, belly=1, trousers=1, fore=1):     # rows of tufts, for a long coat; the numbers scale their length
+    hx = SM['hip'][0]; ex = SM['elbow'][0]; s = []
+    for y_, z_, xs in () if not bib else ((.060, .560, (.025, .080)), (-.030, .552, (.000, .055, .100)), (-.115, .535, (.028, .080)), (-.200, .470, (.000, .050))):       # bib, laid like tiles
+        s += [lock('body' if y_ < 0 else 'neck', (x_, y_, z_ - 1.6 * x_ * x_ / .1 - .034), (.004, -.070 * bib, .006), .040) for x_ in xs]
+    if belly: s += [lock('body', (x_, -.236 + .10 * max(0, .02 - z_), z_), (.002, -.052 * belly, -.074 * belly), .040) for x_, z_ in ((.03, .24), (.045, .16), (.02, .09), (.045, .02), (.02, -.05), (.04, -.12))]
+    if trousers: s += [lock('hu', (hx + dx_, y_, z_), (.004, -.095 * trousers, -.034 * trousers), .040) for dx_, y_, z_ in ((-.015, .00, -.440), (.030, -.04, -.430), (-.010, -.09, -.450), (.030, -.14, -.430), (.000, -.20, -.415))]
+    if fore: s += [lock('fl', (ex, y_, z_), (.002, -.066 * fore, -.028 * fore), .026, .022) for y_, z_ in ((-.225, .195), (-.295, .195), (-.365, .205), (-.430, .225))]
     return s
 def tail_bones():
     r0, r1 = SPEC['tr']; n = TAIL['n']; return [C(f'tail{i}', tail_pts[i], tail_pts[i + 1], r0 + (r1 - r0) * i / n, r0 + (r1 - r0) * (i + 1) / n, .05 if i == 0 else .006) for i in range(n)]
@@ -310,7 +319,7 @@ for s in (-1, 1):   # a folded flap: out from the skull, over, and down along th
         X_ = u_.reshape(nR, nC); X_[0] = np.minimum(X_[1], X_[2]) - .034
         for i in range(1, nR): X_[i] = np.maximum(X_[i], X_[i - 1] - (.10 + .9 * out_) * (yy[i - 1] - yy[i])) if i > 1 else X_[i]
         for _ in range(4): X_[2:-1] = (X_[1:-2] + 2 * X_[2:-1] + X_[3:]) / 4; X_[1:, 1:-1] = (X_[1:, :-2] + 2 * X_[1:, 1:-1] + X_[1:, 2:]) / 4
-        X_ += th * .7 + np.interp(tt, [0, .10, .25, 1], [-.004, .008, .010, .006])[:, None] - (.007 * v_ ** 2 * np.interp(tt, [0, .3, .8, 1], [2.2, 1, .2, 0])[:, None])     # full in the middle, both edges lie against the head
+        X_ += th * .7 + np.interp(tt, [0, .10, .25, 1], [-.004, .005, .006, .004])[:, None] - (.007 * v_ ** 2 * np.interp(tt, [0, .3, .8, 1], [2.2, 1, .2, 0])[:, None])     # full in the middle, both edges lie against the head
         for i in range(nR):
             ring = []
             for a in np.linspace(0, 2 * math.pi, 10, endpoint=False):
@@ -328,7 +337,7 @@ for s in (-1, 1):   # eye: the front of the ball, wider than its opening so the 
         if (np.cross(V[t[:, 1]] - V[t[:, 0]], V[t[:, 2]] - V[t[:, 0]]).sum(0) * EYE_DIR * (s, 1, 1)).sum() < 0: o.data.flip_normals()
         extras.append(o)
     b = np.linspace(0, 2 * math.pi, 24, endpoint=False); up_ = np.clip(np.sin(b), 0, 1); r_ = rim(b)     # the dark edge of the lids, drawn like a pen line: broad above, fine below
-    P, Q = grid(np.stack([on_skull(r_ * k_[:, None] * EYE_R, np.full(24, h_), skin_f) for k_, h_ in ((.92 + 0 * b, .0002), (1.03 + .04 * up_, .0022), (1.08 + .10 * up_, .0012))]), True)
+    P, Q = grid(np.stack([on_skull(r_ * k_[:, None] * EYE_R, np.full(24, h_), skin_f) for k_, h_ in ((.90 + 0 * b, .0004), (1.03 + .04 * up_, .0036), (1.12 + .10 * up_, .0026))]), True)
     o = rigid(new_mesh('rim', P * (s, 1, 1), Q), 'head'); uvs(o, box(np.full((len(P), 2), .03), TILE['nose'])); t = tris(o); V = verts(o)
     if (np.cross(V[t[:, 1]] - V[t[:, 0]], V[t[:, 2]] - V[t[:, 0]]).sum(0) * EYE_DIR * (s, 1, 1)).sum() < 0: o.data.flip_normals()
     extras.append(o)

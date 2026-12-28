@@ -1,6 +1,6 @@
 # Goldendoodle, 57 cm: the frame of a golden under loose curls; a round topknot, long hanging ears, a beard
-SPEC = dict(coat='wool', sn=.150, nose=.216, tail=(4, .10, .60, .22), tr=(.036, .050), ear='flop', ear_size=(.215, .062, .0120, .10), ear_at=(.092, .078, -.030), gear='harness', tris=(8600, 2600), head=.95, face_k=(1.06, 1.02, 1.10, 1.06, 1.05, .95), stop=False,
-    at=dict(g=-.655, tuck=(-.100, -.175), loin=.126, hips=.138, chest=.150, neck_r=(.110, .082)))
+SPEC = dict(coat='wool', sn=.150, nose=.216, tail=(4, .10, .60, .22), tr=(.036, .050), ear='flop', ear_size=(.215, .062, .0120, .10), ear_at=(.092, .078, -.030), gear='harness', tris=(8200, 2600), head=.95, face_k=(1.06, 1.02, 1.10, 1.06, 1.05, .95), stop=False,
+    at=dict(g=-.655, bone=1.12, paw_r=1.12, tuck=(-.100, -.175), loin=.126, hips=.138, chest=.150, neck_r=(.110, .082)))
 
 def extra(): return [
     E('head', H(0, .092, -.030), (.108, .070, .108), 0, .05), E('head', H(.082, .010, -.030), (.040, .080, .070), 0, .05),                  # topknot and the hair over the cheeks

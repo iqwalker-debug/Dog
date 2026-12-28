@@ -449,7 +449,7 @@ export function createDog(opts = {}) {
         const force = -60 * e.ang - 6 * e.vel - THREE.MathUtils.clamp(ay, -60, 60) * 0.02 + rig.rotation.z * e.s * 8;
         e.vel += force * dt; e.ang = THREE.MathUtils.clamp(e.ang + e.vel * dt, -0.8, 0.8);
         e.pivot.rotation.z = e.s * e.ang * (flop ? 1.4 : 0.4);
-        e.pivot.rotation.x = flop ? e.ang * 0.4 + (inWater ? -0.3 : 0) : 0;
+        e.pivot.rotation.x = flop ? e.ang * 0.4 + (inWater ? (baked ? -0.08 : -0.3) : 0) : 0;
       });
 
       furs.forEach((f) => f.userData.fur.setWet(wet));
