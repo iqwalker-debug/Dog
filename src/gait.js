@@ -38,7 +38,6 @@ export function createGait({ legs, rig, group, B, S, segLen, pawR }) {
   const L1 = segLen, L2 = segLen + pawR;               // rig units (hip->knee, knee->sole)
   const reach = (L1 + L2) * 0.97;                       // keep a little bend in the leg
   const CROUCH = SUMMER && B.model ? 0.05 : 0.13;       // body sits this fraction of leg length lower so planted paws stay in reach
-  const span = Math.abs(legs[0].hip.position.z - legs[2].hip.position.z) * S; // fore-hind distance (world)
   const state = legs.map(() => ({ planted: null, swing: null }));
   const lastPos = new THREE.Vector3(), tmp = new THREE.Vector3(), home = new THREE.Vector3(), to = new THREE.Vector3(), inv = new THREE.Matrix4();
   const cur = { ...GAITS[0], off: [...GAITS[0].off] };
@@ -97,7 +96,7 @@ export function createGait({ legs, rig, group, B, S, segLen, pawR }) {
       const dPhase = moving ? moved / stride : 0; phase = frac(phase + dPhase);
 
       // body: pitch + height from fore/hind ground, and the rise and fall of the gait
-      const sy = Math.sin(yaw), cy = Math.cos(yaw), hs = span * 0.5;
+      const span = Math.abs(legs[0].hip.position.z - legs[2].hip.position.z) * S, sy = Math.sin(yaw), cy = Math.cos(yaw), hs = span * 0.5; // span: from fore to hind paws; a model that has just loaded may move them
       const gF = ground(pos.x + sy * hs, pos.z + cy * hs), gH = ground(pos.x - sy * hs, pos.z - cy * hs), gC = ground(pos.x, pos.z);
       const wave = (n, at) => Math.cos(TAU * n * (phase - at)) * go, gallop = cur.flex / GAITS[2].flex, mid = duty / 2; // mid: the first hind paw is halfway through its stance
       const rise = -cur.heave * lerp(wave(2, mid), wave(2, 0.17), gallop), tip = lerp(cur.pitch * wave(2, mid + 0.15), cur.pitch * wave(1, 0.62), gallop);
