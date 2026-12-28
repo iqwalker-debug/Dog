@@ -1,0 +1,42 @@
+bluff mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+creek_look_golden mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+creek_look_paint mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+river_look_golden mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+river_look_paint mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+swimhole mean diff 0.0005 max 11 share of pixels off by over 8: 1e-05
+trail mean diff 0.2356 max 140 share of pixels off by over 8: 0.00898
+GATE
+--- after the last river change:
+river_look_golden mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+river_look_paint mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+--- three repeats of trail and swimming hole (4977 = before, 4965 = after)
+trail 4977_1 4977_2 share off by over 8: 0.0
+trail 4977_1 4977_3 share off by over 8: 0.0
+trail 4977_1 4965_1 share off by over 8: 0.00827
+trail 4977_1 4965_2 share off by over 8: 0.0011
+trail 4977_1 4965_3 share off by over 8: 0.00827
+trail 4977_2 4977_3 share off by over 8: 0.0
+trail 4977_2 4965_1 share off by over 8: 0.00827
+trail 4977_2 4965_2 share off by over 8: 0.0011
+trail 4977_2 4965_3 share off by over 8: 0.00827
+trail 4977_3 4965_1 share off by over 8: 0.00827
+trail 4977_3 4965_2 share off by over 8: 0.0011
+trail 4977_3 4965_3 share off by over 8: 0.00827
+trail 4965_1 4965_2 share off by over 8: 0.00898
+trail 4965_1 4965_3 share off by over 8: 0.0
+trail 4965_2 4965_3 share off by over 8: 0.00898
+swimhole 4977_1 4977_2 share off by over 8: 0.0
+swimhole 4977_1 4977_3 share off by over 8: 3e-05
+swimhole 4977_1 4965_1 share off by over 8: 3e-05
+swimhole 4977_1 4965_2 share off by over 8: 0.0
+swimhole 4977_1 4965_3 share off by over 8: 2e-05
+swimhole 4977_2 4977_3 share off by over 8: 3e-05
+swimhole 4977_2 4965_1 share off by over 8: 3e-05
+swimhole 4977_2 4965_2 share off by over 8: 0.0
+swimhole 4977_2 4965_3 share off by over 8: 2e-05
+swimhole 4977_3 4965_1 share off by over 8: 0.0
+swimhole 4977_3 4965_2 share off by over 8: 3e-05
+swimhole 4977_3 4965_3 share off by over 8: 0.0
+swimhole 4965_1 4965_2 share off by over 8: 3e-05
+swimhole 4965_1 4965_3 share off by over 8: 0.0
+swimhole 4965_2 4965_3 share off by over 8: 2e-05

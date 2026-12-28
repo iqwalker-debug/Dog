@@ -322,6 +322,8 @@ export function createDog(opts = {}) {
     setPose(p) { poseMode = p; },
     /** height function (x, z) -> y so paws land on rocks and slopes */
     setGround(fn) { groundFn = fn; },
+    /** a point the dog keeps its eyes on, or null */
+    watch(p) { if (skin) skin.watch = p; },
     get pose() { return pose; },
     /** called with the paw's world position each time a moving paw lands */
     set onStep(fn) { planted.onStep = fn; },

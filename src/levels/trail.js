@@ -188,7 +188,7 @@ function haltGreen() {
 function halt() {
   const spots = [], a = new THREE.Vector3(), b = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), M = new THREE.Matrix4(), c = WORN;
   const { p, turn, y } = haltAt(), at = (x, h, z) => new THREE.Vector3(x, h, z).applyAxisAngle(Y, turn).add(p), put = (name, q, o) => spots.push([name, q.x, q.y, q.z, { c, big: true, ...o }]);
-  put('shelter', at(0, y, 0), { turn }); const board = at(-0.25, 0, -3.5); board.y = groundH(board.x, board.z); put('name', board, { turn: turn - 0.12 });
+  put('shelter', at(0, y, 0), { turn }); const board = at(0.75, 0, -3.5); /* toward the hill: the bench shows from the track */ board.y = groundH(board.x, board.z); put('name', board, { turn: turn - 0.12 }); halt.seat = { at: at(0.50, y, -0.20), turn: turn - Math.PI / 2 }; // between the book and the flask
   for (let s = HALT[0] - 5; s < HALT[1] + 6; s += 1.7) { // the fence follows the ground: every panel is slanted, its post upright
     a.copy(onPath(s, 2.35)); b.copy(onPath(s + 1.7, 2.35)).sub(a).divideScalar(1.7); if (s + 1.7 >= HALT[1] + 6) b.y -= 0.42; /* the last rails have come down */ X.crossVectors(Y, b).normalize(); const m = M.makeBasis(X, Y, b).setPosition(a).clone(), dice = Array.from({ length: 5 }, rnd); // five throws a panel
     put(`fence${+(dice[0] < 0.3)}`, a, { c: WORN.clone().multiplyScalar(0.85 + 0.25 * dice[1]), live: (set) => set(m) });
@@ -359,9 +359,32 @@ scene.add(walker.group);
 const npcs = [
   { p: makePerson({ shirt: '#9fb58a', bottoms: '#3f5f8f', hair: '#1c1714', long: true, summer: { model: 'hat', size: 0.98 } }), s: 16, lat: 0.2, v: 1.05 },
   { p: makePerson({ shirt: '#3f5e86', bottoms: '#2d3346', hair: '#c9a46a', summer: { model: 'pack', size: 1.05 } }), s: 34, lat: 0.5, v: 1.15 },
-  { p: makePerson({ shirt: '#f0eee6', bottoms: '#33415a', hair: '#e6d4ae', long: true, summer: { model: 'bob', tint: '#b9d6e8' } }), s: 36, lat: -0.3, v: 1.15 },
+  { p: makePerson({ shirt: '#f0eee6', bottoms: '#33415a', hair: '#e6d4ae', long: true, summer: { model: 'bun', size: 0.97 } }), s: 36, lat: -0.3, v: 1.15 },
 ];
 npcs.forEach((n) => scene.add(n.p.group));
+if (SUMMER) { npcs[1].dir = -1; npcs[1].s = 40; npcs[2].seat = true; }
+/** Keeps a point (a dog, a piece of leash) r metres clear of everyone in summer; at most `most` metres in one go. */
+function clear(p, r, most = 9) {
+  if (SUMMER) for (const n of npcs) { const g = n.p.group.position, x = p.x - g.x, z = p.z - g.z, l = Math.hypot(x, z); if (l < r && l > 1e-3) { const k = Math.min(r - l, most) / l; p.x += x * k; p.z += z * k; } }
+}
+/** Summer people live with the pack: they step aside when it comes, turn to the dogs, wave, and go on; one sits at the halt. */
+function meet(n, dt) {
+  const g = n.p.group, gap = n.s - s, V3 = THREE.Vector3; n.dir ??= 1; n.off ??= n.lat; n.met ??= 0; n.look ??= new V3();
+  const dog = pack.reduce((a, d) => (d.dog.group.position.distanceToSquared(g.position) < a.dog.group.position.distanceToSquared(g.position) ? d : a)).dog.group.position, far = dog.distanceTo(g.position);
+  const look = far < 13 ? n.look.lerp(tmpT.copy(dog).setY(dog.y + 0.45), 1 - Math.exp(-dt * 6)) : null;
+  if (n.seat) {
+    n.s = HALT[0] + 8; if (gap < -14) { n.seat = false; n.s = Math.min(s + 48, PATH_LEN - 1); n.dir = -1; } else { g.position.copy(halt.seat.at); g.rotation.y = halt.seat.turn; n.met = far < 9 ? n.met + dt : 0; n.p.update(dt, 0, false, { sit: 0.475, look, wave: n.met > 0.4 && n.met < 3.6 }); return; }
+  }
+  const close = gap < 14 && gap > -2.5, wait = close && n.met < 8; n.met = close ? n.met + dt : Math.abs(gap) > 14 ? 0 : n.met;
+  if (gap < -9 || gap > 62) { n.s = Math.min(s + 46 + rnd() * 8, PATH_LEN - 1); n.dir = -n.dir; n.met = 0; } // out of sight: another meeting further on
+  else if (gap > 46 || n.s > PATH_LEN - 1) n.dir = -1;
+  const lat = close || (n.met && gap > -9) ? (n.lat < 0.3 ? -1 : 1) * (within(HALT, n.s) > 0 ? 1.9 : 2.4) : n.lat, move = lat - n.off; n.off += THREE.MathUtils.clamp(move, -1.1 * dt, 1.1 * dt);
+  const v = wait ? Math.min(n.v, Math.abs(move) * 1.2) : n.v; n.s += n.dir * v * dt;
+  onPath(n.s, n.off, g.position); path.getTangentAt(THREE.MathUtils.clamp(n.s / PATH_LEN, 0, 1), tmpT);
+  const still = wait && Math.abs(move) < 0.25, want = still ? Math.atan2(dog.x - g.position.x, dog.z - g.position.z) : Math.atan2(tmpT.x * n.dir, tmpT.z * n.dir) + (Math.abs(move) > 0.1 ? 0.5 * Math.sign(-move) * n.dir : 0);
+  const left = Math.atan2(Math.sin(want - g.rotation.y), Math.cos(want - g.rotation.y)); g.rotation.y += n.on ? THREE.MathUtils.clamp(left, -2.6 * dt, 2.6 * dt) : left; n.on = true;
+  n.p.update(dt, v, false, { look, wave: still && n.met > 1.6 && n.met < 5 });
+}
 
 // ---------- the pack (painting 14 order) ----------
 const pack = [
@@ -400,6 +423,7 @@ function stepLeash(L, hand, collar, dt) {
       const wA = k === 0 ? 0 : 0.5, wB = k + 1 === pts.length - 1 ? 0 : 0.5;
       a.addScaledVector(d, diff * wA); b.addScaledVector(d, -diff * wB);
     }
+    if (it % 6 === 5) for (let k = 1; k < pts.length - 1; k++) clear(pts[k], 0.36);
   }
   if (SUMMER && !L.laid) { L.laid = true; pts.forEach((p, k) => prev[k].copy(p.lerpVectors(hand, collar, k / LINKS))); } // starts slack in the hand, not whipped up from the ground
   L.mesh.geometry.dispose();
@@ -451,10 +475,11 @@ function tick() {
   path.getTangentAt(s / PATH_LEN, tan);
   const yaw = Math.atan2(tan.x, tan.z);
   walker.group.position.copy(wp); walker.group.rotation.y = yaw;
-  walker.update(dt, Math.abs(speed), true);
+  walker.update(dt, Math.abs(speed), true, SUMMER ? { look: tgt.copy(pack[1].dog.group.position) } : undefined);
 
   // NPC walkers ahead, looping
-  npcs.forEach((n) => {
+  if (SUMMER) npcs.forEach((n) => meet(n, dt));
+  else npcs.forEach((n) => {
     n.s = Math.min(n.s + n.v * dt, PATH_LEN); if (n.s > s + 60) n.s = s + 14 + rnd() * 6;
     if (n.s < s + 8) n.s = s + 8;
     onPath(n.s, n.lat, n.p.group.position);
@@ -500,7 +525,8 @@ function tick() {
     dog.sniff(d.sniffing > 0);
 
     // target slot ahead on the path, with a little weave
-    const lat = d.slot + Math.sin(t * 0.4 + d.wander) * 0.35 + (d.sniffing > 0 ? Math.sign(d.slot) * 0.6 : 0);
+    let lat = d.slot + Math.sin(t * 0.4 + d.wander) * 0.35 + (d.sniffing > 0 ? Math.sign(d.slot) * 0.6 : 0);
+    if (SUMMER) for (const n of npcs) if (!n.seat && n.off * lat > 0 && Math.abs(n.s - s - d.ahead) < 6) lat = Math.sign(lat) * Math.min(Math.abs(lat), Math.max(0, Math.abs(n.off) - 1.3)); // pass on the near side of a person
     onPath(s + d.ahead + Math.sin(t * 0.3 + i) * 0.4, lat, tgt);
     const want = tgt.sub(p).setY(0);
     const dist = want.length();
@@ -512,6 +538,7 @@ function tick() {
     // leash keeps them within reach
     const fromHand = p.clone().sub(hand).setY(0), reach = LEASH_LEN * 0.9;
     if (fromHand.length() > reach) { fromHand.setLength(reach); p.x = hand.x + fromHand.x; p.z = hand.z + fromHand.z; } // never up: a taut leash must not lift the dog
+    clear(p, 0.95, 2.5 * dt);
 
     const v = Math.hypot(d.vel.x, d.vel.z);
     if (v > 0.15) {

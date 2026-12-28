@@ -1,6 +1,6 @@
 # French bulldog, 29 cm (1 unit = 45 cm here): wide chest on short, bowed forelegs, a back that rises over the loin and falls to a stub tail, a square drawn head with
 # round low-set eyes, a short wide muzzle, folds drawn as a few lines, bat ears
-SPEC = dict(coat='short', fur='tufts', cards=(0, 260, 0, 0), sn=.035, bulk=.006, tail=(1, .05, .30, 0), tr=(.034, .020), ear='bat', ear_size=(.150, .052, .20), ear_at=(.082, .082, -.034), gear='harness', tris=(8380, 2600), head=1.22, muscle=.62, stop=False,
+SPEC = dict(whisk=.8, whisker='#4a3a36', fuzz=120, coat='short', fur='tufts', cards=(0, 560, 0, 0), sn=.035, bulk=.006, tail=(1, .05, .30, 0), tr=(.034, .020), ear='bat', ear_size=(.150, .052, .20), ear_at=(.082, .082, -.034), gear='harness', tris=(8380, 2600), head=1.22, muscle=.62, stop=False,
     eye=(.0800, .0130, .0620), eye_r=.0290, eye_out=-.03, eye_round=1, eye_yaw=.44, eye_open=(.74, .80, -.08), lids=(0, 0), smile=(.80, 1), yoke=(.045, .255, -.58), pad=-.125, corner=.055, jaw_at=(0, -.070, -.010), tongue=(.012, .050, .62), nose=.118, nose_size=1.06,
     at=dict(g=-.467, wither=(.140, .150), back=(.148, -.080), croup=(.138, -.200), rump=(.030, -.335), keel=(-.226, .155), stern=(-.060, .345), tuck=(-.095, -.140), chest=.208, loin=.140, hips=.146,
         shoulder=(.158, -.050, .285), elbow=(.180, -.200, .165), wrist=(.166, -.380, .200), paw=(.172, 0, .228), hip=(.086, .010, -.225), knee=(.128, -.190, -.140), hock=(.112, -.305, -.300), hpaw=(.112, 0, -.252),
@@ -15,14 +15,14 @@ def head(): return [loft('head', HEAD), E('head', H(.066, .054, .050), (.032, .0
 def extra(): return [C('neck', (0, .060, .200), (0, .190, .340), .162, .146, .08), E('body', (0, -.080, .250), (.180, .148, .124), .1, .07), E('body', (0, -.030, .020), (.160, .160, .200), 0, .08), E('hu', (SM['hip'][0] + .020, -.080, -.220), (.066, .120, .080), 0, .06)]
 
 PAINTS = {'frenchie': dict(coat='#a5703f #c48d58 #dcac77 #eec798 #f9e0ba', ears=(.95, .90, .86), dark='#251713', lid='#dcb080', gear='#2f63c9', eyes=(('#1f0f0a', '#4a2513', '#8f5528'),) * 2)}
-MASK, PINK, FOLD = '#43312f #574140 #6b5250 #806561 #967a74', '#c98582 #d6948f #e2a49c #ebb4aa #f3c6ba', '#7d4c2b #8a5733 #97633c #a47047 #b17d53'
+MASK, PINK, ROLL, FOLD = '#43312f #574140 #6b5250 #806561 #967a74', '#c98582 #d6948f #e2a49c #ebb4aa #f3c6ba', '#c08a57 #d8a570 #eabd88 #f6d5a9 #fdeacb', '#8e5c36 #9f6b42 #b07b4f #c08b5e #d09c6e'
 
 def marks(name, c):       # a soft mask round the nose, rosy ears, white chest, and the folds: a few pen lines
     q, ax = c.q, np.abs(c.q[:, 0]); y, z = q[:, 1], q[:, 2]; j = (c.rn - .5) * .016; on = c.hd * (~c.ear)
     def line(*p, w=.0042):    # through points of the face seen from the front, thick in the middle and fading at both ends
         A = np.array(p, float); near = np.full(len(ax), 9.); at = np.zeros(len(ax)); v = np.stack([ax, y], 1)
         for i in range(len(A) - 1): d = A[i + 1] - A[i]; h = np.clip((v - A[i]) @ d / (d @ d), 0, 1); e_ = np.linalg.norm(v - A[i] - h[:, None] * d, axis=1); at = np.where(e_ < near, (i + h) / (len(A) - 1), at); near = np.minimum(near, e_)
-        wd_ = w * np.sin(np.pi * (.5 + .5 * at)) ** .7 + .0003; return on * (z > .035) * (1 - sm(near, wd_ * .5, wd_ * 1.1))
+        wd_ = w * np.sin(np.pi * (.5 + .5 * at)) ** .7 + .0003; return on * (z > .035) * (1 - sm(near, wd_ * .1, wd_))
     mask = on * c.soft(z - .080 - .55 * np.maximum(0, y + .004) + j, .004) * c.soft(.096 - ax + j, .004) * c.soft(.026 - y + j, .004)
-    folds = np.maximum.reduce([line((0, .034), (.028, .028), (.052, .008), (.064, -.018)), line((0, .078), (.022, .074), (.044, .060), w=.0036), line((0, .096), (.020, .094), (.040, .086), w=.0030)])
-    return [(MASK, .92 * mask), (FOLD, .85 * folds), (PINK, c.ear * .8 * c.soft(c.G[:, 2] - .45, .06)), ('#c9bab4 #ded0c8 #efe5da #f9f2e8 #fffcf4', c.chest * c.soft(.085 - np.abs(c.P[:, 0]) + c.jig, .008))]
+    lay = lambda dy, w: np.maximum(line((0, .034 + dy), (.028, .028 + dy), (.050, .010 + dy), w=w), line((0, .080 + dy), (.024, .076 + dy), (.046, .062 + dy), w=w)); folds, crest = lay(0, .0130), lay(.013, .0110)      # two folds of skin: a soft hollow, and the roll above it in the light
+    return [(MASK, .92 * mask), (FOLD, .55 * folds), (ROLL, .45 * crest * (1 - folds)), (PINK, c.ear * .8 * c.soft(c.G[:, 2] - .45, .06)), ('#c9bab4 #ded0c8 #efe5da #f9f2e8 #fffcf4', c.chest * c.soft(.085 - np.abs(c.P[:, 0]) + c.jig, .008))]
