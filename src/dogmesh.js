@@ -93,14 +93,14 @@ const FUR = /* glsl */`
     col += (D*1.25 + 0.05)*vec3(1.20,0.98,0.66)*smoothstep(0.55, 0.92, edge)*side*behind*fur*mix(0.35, 1., along)*(1. - 0.85*(isCard - isLock)); // sun through the hair at the outline
     col += (D*0.30 + 0.035)*vec3(0.34,0.62,1.10)*smoothstep(0.60, 0.92, edge)*(1. - side)*smoothstep(-0.5, 0.3, u)*fur;
     float across = dot(T, normalize(L + V)); col += (D*0.6 + mix(0.14, 0.03, ink))*mix(vec3(1.,0.94,0.82), vec3(0.60,0.72,1.12), cool)*pow(max(1. - across*across, 0.), mix(14., 40., soaked))*smoothstep(0.1, 0.7, dot(G, L))*shadow*isLock*mix(0.10, 0.6, soaked);
-    float ring = dot(G, normalize(up + V*0.45)) - 0.80 + (own*0.10 + grp*0.12 + tone*0.03 + (along - 0.4)*0.16)*isLock;
+    float ring = dot(G, normalize(up + V*0.45)) - 0.80 + (own*0.10 + grp*0.12 + tone*0.03 + (along - 0.4)*0.16)*isLock + CURL*tone*0.16*(1. - isLock); // CURL: 1 on the painted curls of a doodle
     col += (D*1.3 + mix(0.34, 0.20, ink))*mix(vec3(1.,0.93,0.76), vec3(0.66,0.74,1.10), cool)*fur*(1. - calm)*(isCard > 0.5 ? 0.35*isLock : 0.25)*smoothstep(0.085, 0.035, abs(ring))*mix(0.22, 1., sun); // sheen: one band round the body, broken by the locks, like the ring of light on drawn hair
     col += (0.10 + D*0.3)*vec3(0.9,0.95,1.)*pow(max(dot(G, normalize(L + V)), 0.), 24.)*soaked*fur*shadow; // wet hair shines
     if (fur < 0.5) { vec3 F = normalize(vNormal), M = reflect(-V, F); float wetLook = gloss*(0.10 + 0.90*pow(1. - max(dot(F, V), 0.), 3.)); // nose: sky in the leather, and the sun as one spot
       col += wetLook*vec3(0.42,0.66,1.)*smoothstep(-0.1, 0.7, dot(M, up)) + gloss*vec3(0.9)*smoothstep(0.955, 0.985, dot(M, L)); }
     reflectedLight.directDiffuse = col*mix(sunC, vec3(dot(sunC, vec3(0.33))), 0.60); reflectedLight.indirectDiffuse = vec3(0.); }
   #endif`;
-function furMaterial({ map, hair, tufts }, wet, go) {
+function furMaterial({ map, hair, tufts }, coat, wet, go) {
   const mat = new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide });
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uWet = wet; sh.uniforms.uTime = wind; sh.uniforms.uGo = go; sh.uniforms.uHair = { value: hair }; sh.uniforms.uTuft = { value: tufts };
@@ -113,7 +113,7 @@ function furMaterial({ map, hair, tufts }, wet, go) {
     sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
         if (uv.y < 0.1 && uv.x < 0.81 && (uv.x > 0.63 || uv.y < 0.044 || (uv.x > 0.415 && uv.x < 0.455))) { vec4 q = projectionMatrix*(mvPosition + vec4(0., 0., 0.045, 0.)); gl_Position.z = q.z/q.w*gl_Position.w; } // straps win over the hair that lies on them
         if (color.a < 0.9 && uv1.y < 0.5 && modelViewMatrix[3].z < -4.) gl_Position = vec4(0., 0., 2., 1.); // the fine short hairs are thinner than a pixel from here on`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vCol; varying vec3 vTuft; uniform sampler2D uHair, uTuft;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vCol; varying vec3 vTuft; uniform sampler2D uHair, uTuft;\n#define CURL ' + (coat === 'wool' ? '1.' : '0.'))
       .replace('#include <map_fragment>', `#include <map_fragment>
         float isCard = step(vCol.a, 0.9), isLock = isCard*step(0.5, vTuft.y), fur = step(0.1, vMapUv.y), eye = step(vMapUv.y, 0.092)*step(0.815, vMapUv.x), gloss = step(vMapUv.y, 0.096)*step(vMapUv.x, 0.13)*step(0.048, vMapUv.y), along = 0., tone = 0., own = 0., grp = 0., soaked = vTuft.z; vec3 T = vec3(0.);
         vec2 dx = dFdx(vTuft.xy), dy = dFdy(vTuft.xy); vec3 px = dFdx(vViewPosition), py = dFdy(vViewPosition);
@@ -130,7 +130,7 @@ function furMaterial({ map, hair, tufts }, wet, go) {
         #include <opaque_fragment>
         if (isCard > 0.5) gl_FragColor.a = 0.5; // tells the final picture to draw no ink line round hair`);
   };
-  mat.customProgramCacheKey = () => 'dogfur';
+  mat.customProgramCacheKey = () => 'dogfur' + coat;
   return mat;
 }
 function material({ map, hair }, coat, wet, px) {
@@ -184,7 +184,7 @@ export function wear(skin, { rig, group, joints, inv, legs, flop, gear, coat, S,
     const m = b.name.startsWith('tail') ? new THREE.Matrix4().extractRotation(inv[b.name]).invert() : new THREE.Matrix4(); // only the tail is bent in the pose the model was made in
     return m.setPosition(b.at).invert();
   });
-  const mesh = new THREE.SkinnedMesh(geo, skin.tufts ? furMaterial(skin, wet, go) : material(skin, coat, wet, px)); mesh.name = 'dog'; mesh.castShadow = mesh.receiveShadow = true;
+  const mesh = new THREE.SkinnedMesh(geo, skin.tufts ? furMaterial(skin, coat, wet, go) : material(skin, coat, wet, px)); mesh.name = 'dog'; mesh.castShadow = mesh.receiveShadow = true;
   mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, -0.1, 0.1), 1.3);
   rig.add(mesh); mesh.updateWorldMatrix(true, false); mesh.bind(new THREE.Skeleton(bones.map((b) => J[b.name]), inverses), new THREE.Matrix4());
   const range = (r) => geo.setDrawRange(r[0], r[1]);

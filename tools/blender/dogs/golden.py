@@ -1,7 +1,7 @@
 # Golden retriever. Breed standard, dog of 58 cm (0.89 units) at the withers: length to height 12:11, chest to the elbow (45 % of the height), skull as long
 # as the muzzle, head 23 cm, eyes 2.5 cm wide and 7 cm apart, ears set at eye level and just long enough to cover the eye, tail to the hock.
 SPEC = dict(coat='long', sn=.130, tail=(5, .10, -.50, .03), tr=(.040, .026), ear='flop', ear_size=(.136, .060, .0150, .04), ear_at=(.112, .040, -.036), ear_shape=(.40, .82, .98, .88, .70, .50, .28), ear_fold=(-.034, -.002, .008, .014), ear_edge=.008, stop=False, ear_tuft=0, lift=.008, wisps=60, gear='both', fur='tufts', cards=(260, 480, 54, 80), tris=(9000, 2600),
-    head=1.36, nose=.185, nose_size=1.10, corner=.060, eye=(.0525, .0360, .0600), eye_r=.0262, eye_out=-.03, eye_round=.6, ear_tip=.010, eye_yaw=.46, eye_open=(.82, .66, -.17), lids=(0, 0), tongue=(.027, .060, .64),
+    head=1.36, nose=.185, nose_size=1.10, corner=.060, eye=(.0525, .0360, .0600), eye_r=.0262, eye_out=-.03, eye_round=.9, ear_tip=.010, eye_yaw=.46, eye_open=(.60, .70, -.20), lids=(0, 0), tongue=(.027, .060, .64),
     at=dict(bone=1.13, paw_r=1.42, keel=(-.215, .235), tuck=(-.128, -.125), chest=.150, loin=.146, hips=.160, wither=(.218, .225), back=(.200, .000), croup=(.196, -.232), rump=(.070, -.377), stern=(-.045, .478), neck=(0, .306, .538), neck_r=(.120, .100), tail=(0, .135, -.357),
         shoulder=(.112, -.030, .420), elbow=(.102, -.190, .252), wrist=(.108, -.540, .298), paw=(.110, 0, .330), hip=(.080, .055, -.267), knee=(.122, -.175, -.174), hock=(.106, -.405, -.367), hpaw=(.106, 0, -.314)))
 
@@ -10,8 +10,8 @@ HEAD = [(-.150, .058, -.060, .062, .000, 2, 2), (-.120, .078, -.085, .096, -.004
     (.028, .082, -.092, .114, -.027, 2.8, 2.6), (.046, .074, -.083, .096, -.026, 2.6, 2.7), (.060, .058, -.075, .078, -.025, 2.3, 2.9), (.074, .037, -.069, .064, -.025, 2.1, 3.1), (.090, .029, -.066, .057, -.024, 2.0, 3.3), (.120, .024, -.064, .052, -.024, 2.0, 3.4),
     (.152, .020, -.064, .053, -.025, 2.1, 3.4), (.172, .012, -.061, .046, -.026, 2.4, 3.0), (.184, .000, -.054, .037, -.027, 2.2, 2.6), (.190, -.012, -.043, .021, -.028, 2, 2)]
 JAW_ = [(-.030, -.046, -.074, .034, -.060, 2.2, 2), (.040, -.044, -.080, .041, -.058, 2.5, 2.2), (.090, -.044, -.077, .034, -.058, 2.6, 2.3), (.130, -.045, -.073, .028, -.057, 2.6, 2.3), (.150, -.047, -.068, .020, -.057, 2.3, 2.2), (.157, -.053, -.062, .010, -.058, 2, 2)]
-LIP = ((.184, -.048), (.172, -.056), (.140, -.0585), (.105, -.0580), (.086, -.0555), (.072, -.0510))      # depth and height of the line of the mouth, from under the nose to the smile below the eye
-def head(): return [loft('head', HEAD), E('head', H(.042, .068, .045), (.026, .013, .014), .35, .028), E('head', H(.088, -.040, .004), (.040, .040, .050), 0, .045)]      # and the brow over the eye, and the cheek
+LIP = ((.184, -.048), (.172, -.056), (.140, -.0585), (.105, -.0585), (.086, -.0570), (.072, -.0540))      # depth and height of the line of the mouth, from under the nose to the smile below the eye
+def head(): return [loft('head', HEAD), E('head', H(.044, .066, .042), (.027, .011, .012), .35, .040), E('head', H(.088, -.040, .004), (.040, .040, .050), 0, .045)]      # and the brow over the eye, and the cheek
 def grooves(): return [('c', None, np.array(H(0, .0965, -.030)), np.array(H(0, .062, .068)), (.0075, .0100), .022)]      # the furrow of the forehead
 def comb(P, w):           # up from the nose, over the brow, back over the skull, down the cheek and the back of the head
     q = head_local(P); hd = np.clip(w[:, [i for i, b in enumerate(BONES) if b.startswith(('head', 'jaw'))]].sum(1), 0, 1)[:, None]; x, y, z = q.T
@@ -19,9 +19,6 @@ def comb(P, w):           # up from the nose, over the brow, back over the skull
     return (w @ FM) * (1 - hd) + hd * np.stack([.35 * np.sign(x) * up, .75 * up - 1.1 * side - .8 * down, -1 + .35 * side], 1)
 def jaws(): return [loft('jaw', JAW_, .01)]
 def mouth(): return [(0, LIP[0][1], .1895)] + [(float(side_of(HEAD, y, z)), y, z) for z, y in LIP]
-def nose_parts():         # a wide leather, flat in front, let into the end of the muzzle
-    n = NS; z = NZ; return ([E('head', H(0, .004, z - .004), np.array((.0290, .0130, .0180)) * n, 0, .007), E('head', H(.0150 * n, -.002, z - .002), np.array((.0145, .0150, .0170)) * n, 0, .006), E('head', H(0, -.012 * n, z - .002), np.array((.0125, .0140, .0150)) * n, 0, .007)],
-        [('e', None, np.array(H(0, 0, z + .0125 + .2)), np.array((.4, .4, .2)) * HEAD_S, 0, .006), ('c', None, np.array(H(.0110 * n, .0030, z + .0150)), np.array(H(.0225 * n, -.0040 * n, z + .0090)), (.0052 * n, .0028 * n), .003), ('c', None, np.array(H(0, .004, z + .0165)), np.array(H(0, -.032 * n, z + .0130)), (.0016, .0016), .003)])
 
 def locks():              # the coat drawn as a few large locks: they carry the outline and catch the light
     s = []; ex, _, ez = SM['elbow']; hx, _, hz = SM['hip']; lo, up_ = np.array([0, .020, .350]), NECK; ax = (up_ - lo) / np.linalg.norm(up_ - lo); fr = np.array([0, -ax[2], ax[1]]); n = 0
@@ -51,11 +48,11 @@ def extra():              # what the long coat adds to the body: a ruff from che
     s.append(C('tail4', tail_pts[5] + dn * .020, tail_pts[5] + d * .095 + dn * .012, .040, .008, .03))
     return s
 
-PALE = dict(golden='#cfa669 #e4c189 #efd6a8 #f7e6c5 #fcf1da', redGolden='#bf9052 #d8ae70 #e6c48c #f1d8ab #f9e8c8', creamGolden='#c6a473 #dfbe8e #eed7ac #f6e6c6 #fcf1da')
+PALE = dict(golden='#cfa669 #e4c189 #efd6a8 #f7e6c5 #fcf1da', redGolden='#bf9052 #d8ae70 #e6c48c #f1d8ab #f9e8c8', creamGolden='#c9b69c #e2d5c0 #f3eadb #fcf7ec #fffdf7')
 PAINTS = {
-    'golden': dict(coat='#9a6730 #bb8542 #d5a25c #e8be82 #f5d7a8', muzzle=.10, ears=(.87, .78, .68), eyes=(('#3a1c0e', '#7c431c', '#d38f42'),) * 2, dark='#2a1610', lid='#bf8f50', gear='#b7e34a'),
-    'redGolden': dict(coat='#8a5626 #a97036 #c48d4c #d9aa6b #ebc68f', muzzle=.05, ears=(.87, .78, .68), eyes=(('#3a1c0e', '#7c431c', '#d38f42'),) * 2, dark='#2a120c', lid='#b98145', gear='#26272b'),
-    'creamGolden': dict(coat='#b98a52 #d3a967 #e6c38a #f1d7a8 #fae9c8', muzzle=.10, ears=(.87, .78, .68), eyes=(('#3a1c0e', '#7c431c', '#d38f42'),) * 2, dark='#2e1c16', lid='#dcb478', gear='#d8364a'),
+    'golden': dict(coat='#9a6730 #bb8542 #d5a25c #e8be82 #f5d7a8', muzzle=.10, ears=(.87, .78, .68), eyes=(('#3a1c0e', '#7c431c', '#d38f42'),) * 2, dark='#2a1610', lid='#dcaa6c', gear='#b7e34a'),
+    'redGolden': dict(coat='#8a5626 #a97036 #c48d4c #d9aa6b #ebc68f', muzzle=.05, ears=(.87, .78, .68), eyes=(('#3a1c0e', '#7c431c', '#d38f42'),) * 2, dark='#2a120c', lid='#c98f50', gear='#26272b'),
+    'creamGolden': dict(coat='#b39c7e #d0bc9f #e8dac3 #f6eddd #fefaf0', muzzle=.10, ears=(.93, .87, .79), eyes=(('#3a1c0e', '#7c431c', '#d38f42'),) * 2, dark='#2e1c16', lid='#e6d8be', gear='#d8364a'),
 }
 
 def marks(name, c):       # paler feathers, belly, cheeks and muzzle; the face is told by where it is, not by its bones, so no edge shows

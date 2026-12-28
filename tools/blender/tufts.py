@@ -43,10 +43,10 @@ def outline(lock, s):
             out[c, :, j] = np.clip(sign * (b + over + .015), 0, 1)
     return out
 
-def plant(P, N, F, L, wide, hang, keep, project, count, lock, rows, group=1.0, seed=5):
+def plant(P, N, F, L, wide, hang, keep, project, count, lock, rows, group=1.0, seed=5, wave=0):
     """P, N, F: candidate roots, smooth normals, unit hair direction (many more than needed, in random order). L: length there. wide: width / length.
     hang 0..1: how freely the hair leaves the body. keep(points): may a card pass there. project(points): nearest point and normal of the skin.
-    rows: (place along the hair, height over the skin / length). Returns root indices, vertices, triangles, atlas coordinates, place along the hair, tone of the group per card."""
+    wave: how far a curly lock swings to each side / length. rows: (place along the hair, height over the skin / length). Returns root indices, vertices, triangles, atlas coordinates, place along the hair, tone of the group per card."""
     def thin(k):                 # darts: no two roots nearer than a share of their length
         grid, out, D = {}, [], k * L; key = np.floor(P / D.max()).astype(int)
         for i in range(len(P)):
@@ -65,11 +65,11 @@ def plant(P, N, F, L, wide, hang, keep, project, count, lock, rows, group=1.0, s
         if not C or (((P[C] - P[i]) ** 2).sum(1) > (L[i] * group) ** 2).all(): C.append(i)
     C = np.array(C); d = P[:, None] - P[C][None]; a = (d * F[C][None]).sum(2); near = ((d ** 2).sum(2) - .75 * a * a + 1e3 * ((N[:, None] * N[C][None]).sum(2) < .3)).argmin(1); tip = P[C] + F[C] * L[C][:, None] * 1.3; tone = r.random(len(C))[near]
     aim = tip[near] - P; aim -= N * (aim * N).sum(1, keepdims=True); aim /= np.maximum(np.linalg.norm(aim, axis=1, keepdims=True), 1e-6); ok = (aim * F).sum(1) > .3; F = np.where(ok[:, None], F * .25 + aim * .75, F); F /= np.linalg.norm(F, axis=1, keepdims=True); far = np.linalg.norm(tip[near] - P, axis=1); L = np.where(ok, np.clip(far, .65 * L, 1.35 * L), L)      # they end in one place
-    roll = r.normal(0, .07, n); up = r.random(n) < (.06 if lock else .10); roll[up] += r.choice([-1, 1], up.sum()) * r.uniform(.4, 1.0, up.sum())      # some stand on edge, so the outline shows them too
+    roll = r.normal(0, .07, n); up = r.random(n) < (.30 if wave else .06 if lock else .10); roll[up] += r.choice([-1, 1], up.sum()) * r.uniform(.4, 1.0, up.sum())      # some stand on edge, so the outline shows them too
     turn = r.normal(0, .035, n)[:, None]; S = np.cross(N, F); F = F * np.cos(turn) + S * np.sin(turn); S = np.cross(N, F); W = S * np.cos(roll)[:, None] + N * np.sin(roll)[:, None]
-    lift = r.uniform(.7, 1.4, n)[:, None]; bend = ((r.normal(0, .06, len(C))[near]) * lock)[:, None]; l = L[:, None]; h = hang[:, None]; w = W * (wide * L * .5)[:, None]; mid = []
+    lift = r.uniform(.7, 1.4, n)[:, None]; bend = ((r.normal(0, .06, len(C))[near]) * lock)[:, None] if not wave else (wave * r.choice([-1, 1], n) * r.uniform(.7, 1.3, n))[:, None]; l = L[:, None]; h = hang[:, None]; w = W * (wide * L * .5)[:, None]; mid = []
     for t, b in rows:            # each lock is one S curve; it leaves the skin more toward its tip
-        free = P + F * l * t + S * l * bend * np.sin(max(t, 0) * 5.); q, m = project(free); k = h * max(t, 0); out = N * (1 - k) + m * k; mid.append(q * (1 - k) + free * k + out * b * l * lift * (.45 + h * 1.2))
+        free = P + F * l * t + S * l * bend * np.sin(max(t, 0) * (5.6 if wave else 5.)); q, m = project(free); k = h * max(t, 0); out = N * (1 - k) + m * k; mid.append(q * (1 - k) + free * k + out * b * l * lift * (.45 + h * 1.2))
     ok = np.all([keep(x) for x in mid[1:]], 0); m_ = len(rows); V = np.stack([v for x in mid for v in (x - w, x + w)], 1)[ok]; I = I[ok]; tone = tone[ok]; up = up[ok]; n = len(I)
     m = project(V.reshape(-1, 3))[1].reshape(V.shape); same = ((m * N[ok][:, None]).sum(2) > .15).all(1); ok[ok] = same; V, I, tone, up = V[same], I[same], tone[same], up[same]; n = len(I)      # a card that would come out on the other side of a leg is left out
     q, m = project(V.reshape(-1, 3)); need = np.repeat([b * .45 for t, b in rows], 2) * L[ok][:, None] + .0012 * np.repeat(np.arange(m_) > 0, 2); V = V + (m * np.clip(need.ravel() - ((V.reshape(-1, 3) - q) * m).sum(1), 0, .05)[:, None]).reshape(V.shape)      # no corner sinks into the round body

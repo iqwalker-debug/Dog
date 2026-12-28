@@ -1,0 +1,8 @@
+[   90s] locks 46 and 227 475 76 triangles 4692
+[  216s] locks repainted 18 of 805
+[  256s] triangles {'body': 19062, 'bodyFar': 2600, 'gear': 1856, 'gearFar': 419, 'collar': 616, 'collarFar': 160} 1131 KB
+[   28s] curls 748
+[   39s] locks 59 and 274 68 24 55 triangles 5760
+[   71s] curls painted
+[  138s] locks repainted 25 of 480
+[  160s] triangles {'body': 21076, 'bodyFar': 2599, 'gear': 1856, 'gearFar': 420} 1131 KB
