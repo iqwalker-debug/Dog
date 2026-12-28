@@ -787,7 +787,7 @@ elif SHORT and TUFTS:        # short hair: three tones laid over the muscles. Ea
         c = sm(inside, 0, .0012) * sm(t, 0, .25); top = (c > .05) & (own > best); broad = np.where(top, broad * (1 - c) + c * np.interp(F + .16 * (own - .5), [.30, .36, .66, .72], [-1, 0, 0, 1]), broad); best = np.where(top, own, best); rn = np.where(top, own, rn)
     fine = 0 * v
     for inside, t, own, F in hairs(22, .0110, .085, .0015): fine = np.maximum(fine, sm(inside, 0, .0009) * sm(t, 0, .2) * (1 - sm(t, .75, 1)) * sm(F, .55, .85) * (own > .35) * (.5 + .5 * own))
-    st = np.clip(.5 + (.20 - .10 * hdw) * broad + .25 * fine, 0, 1); log('short hair painted')
+    st = np.clip(.5 + (.20 - .17 * hdw) * broad + (.25 - .17 * hdw) * fine, 0, 1); log('short hair painted')
 elif TUFTS:                  # painted fur: strokes that follow the form. Broad ones share a tone with their neighbours, so they gather into patches; fine hairs lie on top
     broad, best, rn = 0 * v, np.full(len(P), -1.), .5 + 0 * v; patch = noise(P * 9 + 5)
     for inside, t, own in marks_on(P, N, .017, .105, .0080, .10, .30, 8, 21):
