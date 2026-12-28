@@ -428,7 +428,7 @@ export function runLevel(cfg) {
       d.wetten(dt * 0.6);
       if (Math.abs(spd) > 0.3 && Math.random() < dt * 4) ripple(p.x, p.z, 0.6);
     }
-    d.update(dt, spd, swim, gy, waterY ?? 0);
+    d.watch(ballState === 'flying' || ballState === 'down' ? ball.position : null); d.update(dt, spd, swim, gy, waterY ?? 0);
     if (swim && Math.random() < dt * (1 + Math.abs(spd))) ripple(p.x, p.z, 0.7);
     return swim;
   }

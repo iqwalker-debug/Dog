@@ -411,3 +411,8 @@ What: `turf()` in `tools/blender/plants.py` bakes a meadow from straight above (
 To use it on trail, bluff or swimming hole: call `turfed(sh)` in the ground material, take `turfLod(xz)` outside any branch, mix `turf(...)` where grass grows, and set the card `tone` near the picture's green.
 Lessons: tufts look separate when the ground is smooth and darker than they are; a ground of the same light and grain joins them, and costs far less than more cards. Bare earth must fade with distance, or the tile shows as regular brown flecks. Thinning by chunk distance makes a wide bank fill up in ten frames as you run into it.
 proof: proofs/r4river-7.md
+
+## Dogs close up: gaze, whiskers, fur edges • 2026-12-28
+What: every baked dog now looks at something (`choose()` and the gaze lines in `src/dogmesh.js`): a thrown ball (`dog.watch(point)`), the camera within 6 m, another dog within 4 m, or a glance ahead. The iris slides in the shader (`uGaze`), its light stays with the eye, and the head follows part of the way. New breed keys in `tools/blender/dogs.py`: `whisk` (whisker length), `whisker` (their color) and `fuzz` (number of short fur cards along cheeks, chin and ears); all are off by default. Collie and aussie have folded triangle ears, the bernese has smaller brows and a hair-edged border at the jaw, the lab has light lips.
+Lessons: on short coats fuzz on the skull reads as speckles; keep it on cheeks, jaw and lower ear rims. A blurred mask between head and neck smears color over the jaw. Before timing, compare a served file with git by md5: a taken port silently served another agent's build.
+proof: proofs/r4breeds-5.md
