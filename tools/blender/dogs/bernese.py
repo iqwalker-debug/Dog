@@ -1,6 +1,6 @@
 # Bernese mountain dog: the golden's long-haired body (golden.py), made heavier, with a broad drawn head and a coat in three colors
 GOLD = {}; exec(compile(open(os.path.join(os.path.dirname(FILE), 'golden.py')).read(), 'golden.py', 'exec'), globals(), GOLD)
-SPEC = dict(GOLD['SPEC'], cards=(280, 440, 60, 80), head=1.38, nose=.152, nose_size=1.16, bob=.30, glint=1.45, eye_round=.95, gap=.021, tip=.18, clean=True, ear_size=(.128, .062, .0150, .04), ear_at=(.112, .050, -.036), eye=(.0530, .0345, .0600), eye_r=.0236, eye_open=(.66, .74, -.20), iris=.90, tongue=(.027, .060, .60), gear='collar',
+SPEC = dict(GOLD['SPEC'], cards=(280, 440, 60, 80), head=1.38, nose=.152, nose_size=1.16, bob=.30, glint=1.45, whisk=1, fuzz=420, eye_round=.95, gap=.021, tip=.18, clean=True, ear_size=(.128, .062, .0150, .04), ear_at=(.112, .050, -.036), eye=(.0530, .0345, .0600), eye_r=.0236, eye_open=(.66, .74, -.20), iris=.90, tongue=(.027, .060, .60), gear='collar',
     at=dict(GOLD['SPEC']['at'], bone=1.32, paw_r=1.58, chest=.162, loin=.154, hips=.168, neck_r=(.128, .108)))
 
 def wider(z): return float(np.interp(z, [-.15, -.05, .05, .08, .19], [1.03, 1.06, 1.06, 1.24, 1.34]))
@@ -21,9 +21,9 @@ PAINTS = {'bernese': dict(coat=INK, dark='#120e14', shine=('#2b2f3a', '#626b7e')
 def bare(q): return (q[:, 2] > -.015) & (q[:, 1] > .035)
 def extra(): d = tail_pts[5] - tail_pts[4]; return GOLD['extra']() + [C('tail4', tail_pts[4] + d * .5, tail_pts[5] + d * .5, .062, .052, .04), C('tail4', tail_pts[5] + d * .4, tail_pts[5] + d * 1.5, .050, .009, .05)]      # a full, soft end of the tail
 def marks(name, c):       # black above; rust on cheeks, over the eyes, on the legs and beside the chest; white blaze, muzzle, shirt front, toes and tip of the tail
-    x, y, z = c.q.T; x = np.abs(x); j = c.jig * .22; P = c.P; on = c.hd * (~c.ear); oval = lambda at, r: c.soft(1 - np.sqrt((((np.stack([x, y, z], 1) - at) / r) ** 2).sum(1)) + j * 14, .10)
+    x, y, z = c.q.T; x = np.abs(x); j = c.jig * .22; P = c.P; on = c.soft(c.hd - .5 + c.jig * 3, .05) * (~c.ear); oval = lambda at, r: c.soft(1 - np.sqrt((((np.stack([x, y, z], 1) - at) / r) ** 2).sum(1)) + j * 14, .10)
     blaze = on * c.soft(np.interp(z, [-.014, .02, .05, .070, .081, .090, .108], [.0005, .007, .011, .019, .034, .056, .090]) - x + j * .5, .003) * c.soft(z + .012 + j, .006); lip = on * c.soft(z - .086 + .026 * sm(-y, .010, .055) + j * .6, .003) * c.soft(-.004 - y, .004)
-    chin = on * c.soft(-.060 - y + j, .004) * c.soft(z - .02 + j, .003); cheek = on * c.soft(.004 - y + j + .10 * np.minimum(0, .035 - x) * (z > .05), .005) * c.soft(z + .055 + j, .006); u, v = (x - .042) * .87 - (y - .072) * .50, (x - .042) * .50 + (y - .072) * .87; brow = on * c.soft(1 - np.hypot(u / .0165, (v + 9 * u * u) / .0068) + j * 26, .22) * c.soft(z)      # a brush stroke that falls outward
+    chin = on * c.soft(-.060 - y + j, .004) * c.soft(z - .02 + j, .003); cheek = on * c.soft(.004 - y + j + .10 * np.minimum(0, .035 - x) * (z > .05), .005) * c.soft(z + .055 + j, .006); u, v = (x - .042) * .87 - (y - .072) * .50, (x - .042) * .50 + (y - .072) * .87; brow = on * c.soft(1 - np.hypot(u / .0125, (v + 9 * u * u) / .0074) + j * 80, .35) * c.soft(z)      # a brush stroke that falls outward
     px = np.abs(P[:, 0]); front = c.trunk * c.soft(c.N[:, 2] - .12 + c.jig, .06) * c.soft(P[:, 2] - .36, .02)
     shirt = front * c.soft(np.interp(P[:, 1], [-.26, -.18, -.02, .12, .24], [.030, .075, .088, .060, .045]) - px + c.jig * .5, .006) * c.soft(.33 - P[:, 1]); side = front * c.soft(np.interp(P[:, 1], [-.20, -.10, .02, .08], [.06, .128, .124, .05]) - px + c.jig * .5, .006) * c.soft(.06 - P[:, 1])
     rho = eye_rho(c.P); over = on * sm(rho, 1.12, 1.30) * (1 - sm(rho, 1.45, 2.1)) * (.45 + .55 * sm(eye_xy(c.P)[1], -.4, .5)); lid = ('#39415a #434c66 #4d5773 #5a6582 #6a7693', .75 * over)

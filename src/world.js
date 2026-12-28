@@ -97,7 +97,7 @@ export function makeForest(scene, rnd, max = 5000) {
  * gold shallows -> jade -> deep teal and fades out at the shore, as in the paintings.
  * area {x0,x1,z0,z1} = where the bed is sampled; outside it the edge value repeats.
  */
-export function makeWater(scene, { w, d, cx = 0, cz = 0, y = 0, color = '#138a80', clear = 0.38, opacity = 0.5, ground = null, area = null, deep = '#0b4f58', maxDepth = 2.2, trees = '#5f8a34', toSun = SUN.offset, mirror = false, reef = null }) {
+export function makeWater(scene, { w, d, cx = 0, cz = 0, y = 0, color = '#138a80', clear = 0.38, opacity = 0.5, ground = null, area = null, deep = '#0b4f58', maxDepth = 2.2, trees = '#5f8a34', toSun = SUN.offset, mirror = false, reef = null, wake = false }) {
   const N = 256, A = area || { x0: cx - w / 2, x1: cx + w / 2, z0: cz - d / 2, z1: cz + d / 2 };
   const data = new Uint8Array(N * N * 4).fill(128);
   if (ground) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
@@ -112,7 +112,7 @@ export function makeWater(scene, { w, d, cx = 0, cz = 0, y = 0, color = '#138a80
     if (dt > 0) { v.set(p.x - q.x, p.z - q.z).divideScalar(dt); if (v.length() > 12) v.set(0, 0); uniforms.uWake.value[i].lerp(v, 1 - Math.exp(-dt * 5)); }
     q.copy(p);
   });
-  if (mirror) return mirrorWater(scene, { w, d, cx, cz, y, ground, uniforms, follow, reef });
+  if (mirror) return mirrorWater(scene, { w, d, cx, cz, y, ground, uniforms, follow, reef, wake });
   const mat = new THREE.MeshStandardMaterial({ color, transparent: true, opacity, roughness: 0.12, depthWrite: false });
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
@@ -309,7 +309,7 @@ export function runLevel(cfg) {
   }
 
   const ctx = { scene, rnd, groundH, waterY, THREE, scatter: (...a) => scatter(scene, ...a), grass: (...a) => makeGrass(scene, ...a), terrain: (o) => terrain(scene, o), forest: makeForest(scene, rnd), makeRiverbedMaterial };
-  const water = waterY !== null && cfg.water !== false ? makeWater(scene, { y: waterY, toSun, mirror: SUMMER && !st, ground: st ? null : cfg.bedH || groundH, area: { x0: cfg.bounds.x0 - 20, x1: cfg.bounds.x1 + 20, z0: cfg.bounds.z0 - 30, z1: cfg.bounds.z1 + 20 }, ...(cfg.waterOpts || { w: 400, d: 400 }) }) : null;
+  const water = waterY !== null && cfg.water !== false ? makeWater(scene, { y: waterY, toSun, mirror: SUMMER && !st, wake: SUMMER && !st, ground: st ? null : cfg.bedH || groundH, area: { x0: cfg.bounds.x0 - 20, x1: cfg.bounds.x1 + 20, z0: cfg.bounds.z0 - 30, z1: cfg.bounds.z1 + 20 }, ...(cfg.waterOpts || { w: 400, d: 400 }) }) : null;
   const animated = cfg.build(ctx) || [];
 
   const air = SUMMER && !st ? makeAir(scene) : null;
@@ -428,7 +428,7 @@ export function runLevel(cfg) {
       d.wetten(dt * 0.6);
       if (Math.abs(spd) > 0.3 && Math.random() < dt * 4) ripple(p.x, p.z, 0.6);
     }
-    d.update(dt, spd, swim, gy, waterY ?? 0);
+    d.watch(ballState === 'flying' || ballState === 'down' ? ball.position : null); d.update(dt, spd, swim, gy, waterY ?? 0);
     if (swim && Math.random() < dt * (1 + Math.abs(spd))) ripple(p.x, p.z, 0.7);
     return swim;
   }

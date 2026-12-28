@@ -86,9 +86,11 @@ const FRAG = /* glsl */`
       float lit = d.b + (sunny_ - 0.5)*0.75; coral = mix(coral*0.42 + vec3(0.0,0.03,0.10), coral*1.50 + vec3(0.07,0.09,0.03), smoothstep(0.12, 0.95, lit))*(0.76 + 0.48*mix(0.42, d.r, smoothstep(60., 10., dist))); } // heads with a sunny and a blue side
       if (dep < 0.42 && dist < 16.) { float net_ = textureLod(uCoral, q*0.31 + 0.02*sin(uTime*0.5 + q.yx*1.7) + vec2(0.006,0.010)*uTime, log2(max(dist*0.5, 1.)) + 1.).g; net_ = smoothstep(0.45, 0.95, net_)*smoothstep(0.42, 0.10, dep)*smoothstep(16., 8., dist); coral += vec3(0.20,0.30,0.16)*net_; floor_ += vec3(0.08,0.34,0.30)*net_; } // the net of light the ripples throw on shallow ground
       float lay = max(top*mix(0.80, 1., open), open); body = mix(body, mix(floor_, coral, top), max(top, open)); body = mix(body, vec3(0.03,0.50,0.60), 0.80*low); thick = max(thick, 0.97*lay*mix(0.62, 1., smoothstep(0.06, 0.30, dep))); // far off the reef melts into one blue-green
-      float rim = smoothstep(0.10, 0., abs(edge - 0.43))*smoothstep(0.32, 0.42, d2)*open, lap = smoothstep(0.34, 0.03, shore)*smoothstep(0.30, 0.55, n1), pr = max(r.b*0.95, max(rim*0.45, lap*0.84)); // where foam may lie: the breakers, the rims of the plates, the wash along the bank
-      if (pr > 0.05) d.g = max(d.g*mix(0.55, 0.80, smoothstep(4., 11., dist)), textureLod(uCoral, q*vec2(0.83,0.62) + d2*0.10, log2(max(dist*0.9, 1.))).g*mix(0.80, 0.62, smoothstep(4., 11., dist)) + d.r*0.42); // fine threads between the coarse ones, torn by the noise
-      net = pr > 0.05 ? smoothstep(0., mix(0.12, 0.30, smoothstep(8., 30., dist)), pr*(1. + 0.10*sin(uTime*0.55 + p.y*0.21) + 0.06*sin(uTime*1.3 + p.y*0.9)) + 0.95*d.g - 1.27)*mix(0.70, 1., smoothstep(5., 22., dist))*(1. - low) : 0.; // a net of threads, thickest on the crest
+      float away = smoothstep(4., 13., dist), rim = smoothstep(0.10, 0., abs(edge - 0.43))*smoothstep(0.32, 0.42, d2)*open*away, lap = smoothstep(0.34, 0.03, shore)*smoothstep(0.30, 0.55, n1), pr = max(r.b*0.95, max(rim*0.45, lap*0.84)); // where foam may lie: the breakers, the rims of the plates, the wash along the bank
+      if (pr > 0.05) { // near the lens no rims and little lace: a line that closes on itself there reads as a small ring; thin curved lines that follow the shallow edge, broken by soft gaps; clear water between
+        float e = pr*(1. + 0.10*sin(uTime*0.55 + p.y*0.21) + 0.06*sin(uTime*1.3 + p.y*0.9)) + ((d2 - 0.42)*0.50 + (n4 - 0.5)*0.16 + (d.r - 0.45)*0.20)*mix(0.30, 1., away), wd = 0.030 + 0.0022*dist;
+        float gaps = smoothstep(0.44, 0.62, 0.55*n1 + 0.30*n4 + 0.35*d.g), far = smoothstep(26., 60., dist);
+        net = max(smoothstep(wd, 0.2*wd, abs(e - 0.66)), max(0.55*smoothstep(wd, 0., abs(e - 0.46)), 0.4*smoothstep(wd, 0., abs(e - 0.86))))*gaps*mix(0.60, 0.85, far)*(1. - low); }
       fres *= mix(0.40, mix(0.50*smoothstep(0.50, 0.66, n4*0.60 + d.r*0.50) + 0.12, 1., max(smoothstep(9., 40., dist), 0.75*calm*smoothstep(0.25, 0.55, dep))), bright); fres = max(fres, 0.24*calm*smoothstep(0.25, 0.55, dep));
       float solid = (1. - smoothstep(0.03, 0.17, refl.b - max(refl.r, refl.g)))*(1. - bright); fres = max(fres, solid*(0.34 + 0.40*smoothstep(0.40, 0.62, n4*0.60 + d.r*0.50))*smoothstep(0.02, 0.10, dep)); } // boat, trees, flowers and dogs show their own color, cut by ripples; clouds and towers stand on the water; the reef shows through the dark of the picture
     { float az = atan(V.x, V.z) - atan(-uToSun.x, -uToSun.z); az -= 6.2832*floor(az/6.2832 + 0.5); // sun glitter: a grid in angle and distance, so a glint is as wide near as far; a few cells in the column under the sun are lit, each on its own beat
@@ -135,8 +137,51 @@ function waves() {
   return Object.assign(new THREE.DataTexture(d, N, N, THREE.RGBAFormat, THREE.UnsignedByteType, THREE.UVMapping, THREE.RepeatWrapping, THREE.RepeatWrapping, THREE.LinearFilter, THREE.LinearMipmapLinearFilter), { generateMipmaps: true, needsUpdate: true });
 }
 
+/** The V a swimming dog leaves: it widens, curves where the dog turned and fades. A ribbon laid through the places each dog passed (24 per dog, one every 0.2 s), one draw call for up to 4 dogs, on any water at height y.
+ *  Returns update(places, time): places = Vector3 per dog, once a frame; it gives back how strongly each dog trails, 0..1. */
+export function wakeTrail(scene, y, ground = () => -9) {
+  const N = 24, X = 5, LIFE = 4.6, at = new Float32Array(4 * N * X * 3), info = new Float32Array(4 * N * X * 4), idx = [], g = new THREE.BufferGeometry();
+  for (let d = 0; d < 4; d++) for (let j = 0; j < N - 1; j++) for (let k = 0; k < X - 1; k++) { const a = (d * N + j) * X + k, b = a + X; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  g.setIndex(idx).setAttribute('position', new THREE.BufferAttribute(at, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('aWake', new THREE.BufferAttribute(info, 4).setUsage(THREE.DynamicDrawUsage)); // side in metres, age, strength, metres along
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    vertexShader: 'attribute vec4 aWake; varying vec4 vK; varying vec2 vP; void main(){ vK = aWake; vP = position.xz; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); }',
+    fragmentShader: `varying vec4 vK; varying vec2 vP;
+      float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+      float n(vec2 p){ vec2 i = floor(p), f = fract(p); f *= f*(3. - 2.*f); return mix(mix(h(i), h(i + vec2(1,0)), f.x), mix(h(i + vec2(0,1)), h(i + 1.), f.x), f.y); }
+      void main(){
+        float age = vK.y, fade = vK.z*smoothstep(${LIFE.toFixed(1)}, 1.2, age); if (fade < 0.01) discard;
+        float arm = 0.20 + 0.52*pow(age + 0.01, 0.85), side = abs(vK.x), a = n(vP*2.3), b = n(vP*7.1 + 9.), d = side - arm + (a - 0.5)*(0.06 + 0.10*age); // d = metres outside the arm
+        float wd = 0.022 + 0.018*age, torn = smoothstep(0.36 + 0.07*age, 0.54 + 0.07*age, 0.55*b + 0.45*a); // thin lines, more gaps the older they are
+        float foam = max(smoothstep(wd, 0.3*wd, abs(d)), 0.6*smoothstep(0.8*wd, 0.2*wd, abs(d + 0.13 + 0.09*age))*step(0.45, a))*torn; // the crest of the arm and a thinner line inside it
+        foam = max(foam, smoothstep(0.24, 0.05, side)*smoothstep(1.1, 0.2, age)*smoothstep(0.42, 0.62, 0.6*b + 0.4*n(vP*15.))*0.8); // churned water right behind the dog
+        float wave = sin(d*15./(1. + 0.35*age) + 0.8)*exp(-d*d*(7./(1. + age))) + 0.55*sin(vK.w*4.2 + side*side*2.2)*smoothstep(0.1, -0.35, d)*smoothstep(0.3, 1.2, age); // soft ripples: along the arms, and arcs between them
+        wave *= smoothstep(1., 0.3, d/(0.15*arm + 0.25)); // nothing left at the edge of the ribbon
+        float light = max(wave, 0.)*0.30, dark = max(-wave, 0.)*0.34, k = max(light, dark);
+        vec3 c = light > dark ? vec3(0.62,0.92,1.) : vec3(0.0,0.13,0.30); foam *= 0.92*min(1., fade*1.3); k *= fade*(1. - foam);
+        gl_FragColor = vec4(mix(c, vec3(0.92,0.98,1.), foam/max(foam + k, 1e-3)), foam + k); }` }));
+  m.frustumCulled = false; m.renderOrder = 3; m.layers.set(UNSEEN); m.name = 'wake'; scene.add(m);
+  const dogs = Array.from({ length: 4 }, () => ({ past: [], x: 0, z: 0, fx: 0, fz: 1, v: 0, way: 0, t: -9 })); const power = [0, 0, 0, 0]; let last = 0;
+  return (places, time) => {
+    const dt = time - last; if (dt <= 0) return power; last = time; let live = false;
+    dogs.forEach((o, i) => {
+      const q = places[i], dx = q.x - o.x, dz = q.z - o.z, go = Math.hypot(dx, dz); o.x = q.x; o.z = q.z;
+      if (go > 12 * dt + 0.3) { o.past.length = 0; o.v = 0; } // put down elsewhere: no trail across the river
+      else { o.v += (go / dt - o.v) * Math.min(1, dt * 5); o.way += go; if (go > 0.15 * dt) { const k = Math.min(1, dt * 7); o.fx += (dx / go - o.fx) * k; o.fz += (dz / go - o.fz) * k; const l = Math.hypot(o.fx, o.fz) || 1; o.fx /= l; o.fz /= l; } }
+      const now = { x: q.x + o.fx * 0.3, z: q.z + o.fz * 0.3, fx: o.fx, fz: o.fz, way: o.way, t: time, k: ground(q.x, q.z) < y - 0.10 ? THREE.MathUtils.smoothstep(o.v, 0.3, 1.3) : 0 };
+      power[i] = now.k;
+      if (time - o.t > 0.2) { o.t = time; o.past.unshift(now); if (o.past.length > N - 1) o.past.pop(); }
+      for (let j = 0; j < N; j++) {
+        const s = j ? o.past[Math.min(j, o.past.length) - 1] || now : now, age = Math.min(time - s.t, LIFE), reach = (0.20 + 0.52 * Math.pow(age + 0.01, 0.85)) * 1.15 + 0.25; live ||= s.k > 0.01 && age < LIFE;
+        for (let k = 0; k < X; k++) { const u = (k / (X - 1) * 2 - 1) * reach, c = (i * N + j) * X + k; at[c * 3] = s.x + s.fz * u; at[c * 3 + 1] = y + 0.012; at[c * 3 + 2] = s.z - s.fx * u; info.set([u, age, s.k, s.way], c * 4); }
+      }
+    });
+    if (m.visible = live) g.attributes.position.needsUpdate = g.attributes.aWake.needsUpdate = true;
+    return power;
+  };
+}
+
 /** Water plane plus its mirror. reef = uniforms of the coral picture (reefMap() in props.js) and of the boat. Call render() each frame before the main pass. */
-export function mirrorWater(scene, { w, d, cx, cz, y, ground, uniforms, follow, reef = null }) {
+export function mirrorWater(scene, { w, d, cx, cz, y, ground, uniforms, follow, reef = null, wake = false }) {
   const mirror = new Reflector(new THREE.PlaneGeometry(1, 1), { textureWidth: 960, textureHeight: 540, clipBias: 0.001, multisample: 0 });
   mirror.rotation.x = -Math.PI / 2; mirror.position.y = y; mirror.updateMatrixWorld(); // never added to the scene: rendered by hand
   if (reef) Object.assign(uniforms, reef, { uWaves: { value: waves() } });
@@ -148,9 +193,11 @@ export function mirrorWater(scene, { w, d, cx, cz, y, ground, uniforms, follow, 
   }));
   m.position.set(cx, y, cz); m.renderOrder = 2; m.layers.set(UNSEEN); scene.add(m);
 
-  let next = 0, openT = 1, odd = false;
+  const trail = wake && wakeTrail(scene, y, ground);
+  let next = 0, openT = 1, odd = false, swims = [];
   const now = () => uniforms.uTime.value;
   const ring = (x, z, k = 1) => {
+    if (swims.some((s, i) => s > 0.2 && Math.hypot(uniforms.uDogs.value[i].x - x, uniforms.uDogs.value[i].z - z) < 1)) return; // a dog that swims leaves its trail, not rings
     if (ground(x, z) > y - 0.05 || rings.some((r) => r.w && now() - r.z < 0.7 && Math.hypot(r.x - x, r.y - z) < 1.5)) return;
     rings[next++ % RINGS].set(x, z, now(), k);
   };
@@ -172,9 +219,10 @@ export function mirrorWater(scene, { w, d, cx, cz, y, ground, uniforms, follow, 
   function render(renderer, camera, dt) {
     scene.userData.mirror ??= () => mirror.onBeforeRender(renderer, scene, camera); // for measure.js
     if ((openT -= dt) < 0) { // now and then a fish or a falling seed rings the open water ahead
-      openT = 1.2 + Math.random() * 2; camera.getWorldDirection(look); const r = 5 + Math.random() * 14, a = Math.atan2(look.x, look.z) + (Math.random() - 0.5) * 0.9;
+      openT = 1.2 + Math.random() * 2; camera.getWorldDirection(look); const r = (trail ? 9 : 5) + Math.random() * 14, a = Math.atan2(look.x, look.z) + (Math.random() - 0.5) * 0.9;
       ring(camera.position.x + Math.sin(a) * r, camera.position.z + Math.cos(a) * r, 0.9);
     }
+    if (trail) { swims = trail(uniforms.uDogs.value, now()); for (const q of uniforms.uWake.value) q.set(0, 0); } // the trail draws the wake: no straight arms
     for (const q of uniforms.uDogs.value) if (q.x < 1e3 && now() % 2.4 < 0.1) ring(q.x, q.z, 0.8); // standing dogs too
     camera.layers.enable(UNSEEN);
     renderer.shadowMap.autoUpdate = false; // shadows and mirror take turns, so no frame pays for both

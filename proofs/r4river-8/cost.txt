@@ -1,0 +1,13 @@
+GPU-process CPU ms per frame, before (4977) and after (4965) in turn; software rendering
+creek, start view (commit fe7ea37, creek unchanged since):
+creek http://localhost:4977 median 1068 min 974 | 1192 1272 1042 1082 1042 974 1112 1276 1048 1106 976 1086 1060 1068 1062 1022
+creek http://localhost:4965 median 1064 min 890 | 1102 1110 918 1140 890 1024 1206 1134 998 1118 1012 1064 1032 974 1024 1160
+river, start view, first version (fe7ea37), too dear, so plants were cut:
+river http://localhost:4977 median 1044 min 900 | 980 1014 1066 1060 1044 950 962 992 900 970 1008 1234 1242 1146 1172 1194
+river http://localhost:4965 median 1094 min 990 | 1016 1026 1220 1126 1170 1094 1080 1066 1050 990 1142 1206 1200 1066 1060 1100
+river, start view, final (5112599):
+river http://localhost:4977 median 1074 min 976 | 1084 1130 1276 1076 1030 1002 1074 1174 1042 1064 1038 1056 1110 1268 976 1050
+river http://localhost:4965 median 1102 min 962 | 1124 1156 1076 1188 962 1102 1016 998 1036 988 1278 1130 1088 1118 1184 1026
+river, swimming with the wake visible, final:
+river http://localhost:4977 median 808 min 728 | 758 756 848 728 812 884 778 820 830 770 778 808
+river http://localhost:4965 median 814 min 714 | 750 966 714 834 832 752 744 814 842 848 778 774

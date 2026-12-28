@@ -1,4 +1,4 @@
-"""Summer plants (?look=summer), modelled and baked by script: python plants.py [bloom] [meadow] [glb]
+"""Summer plants (?look=summer), modelled and baked by script: python plants.py [bloom] [meadow] [turf] [wild] [glb]
 Every plant is a grid ribbon (petal, leaf, blade) with vertex colors, lit in Cycles. bloom/meadow write
 public/bake/*.webp, glb writes the low-triangle meshes that wear those pictures to public/models/plants.glb."""
 import sys, os, math, tempfile
@@ -193,6 +193,120 @@ def meadow():
         cells.append(shot(clump(**a), stage(power=4., sky=('#a8c8ff', .8), glow=.3), 512, 1.0, (0, 1, -.22), (0, 0, .475)))
     save(cells, 4, 'meadow')
 
+# ---------- the ground between the plants, from straight above: one tile, 2.4 m wide ----------
+def stone(): # a flat lumpy pebble
+    m = Mesh(); u, v = np.meshgrid(np.linspace(0, TAU, 15), np.linspace(0, math.pi / 2, 6)); r = 1 + .12 * np.sin(u * 2 + 1) + .08 * np.sin(u * 3); P = np.stack([np.cos(u) * np.cos(v) * r, np.sin(u) * np.cos(v) * r * .75, np.sin(v) * .5], -1); m.grid(np.eye(4), P, (1, 1, 1)); return m
+def turf():
+    T = 2.4; m = Mesh(); W = [(R.integers(-4, 5, 2), U(0, TAU), U(.5, 1)) for _ in range(14)]
+    thick = lambda x, y: sum(a * math.sin(TAU * (k[0] * x + k[1] * y) / T + p) for k, p, a in W) / 2.1 + .22 # about -2 (bare earth) .. 2 (deep grass), and it tiles
+    def wrap(x, y, reach): # the same plant again past the far edge
+        return [(x + i * T, y + j * T) for i in (-1, 0, 1) for j in (-1, 0, 1) if abs(x + i * T) < T / 2 + reach and abs(y + j * T) < T / 2 + reach]
+    def many(shape, n, size, tint, keep, lift=(0, 0), up=.8, reach=.1):
+        pos, rot, sz, tn = [], [], [], []
+        while len(set(sz)) < n:
+            x, y = U(-T / 2, T / 2, 2); q = thick(x, y)
+            if not keep(q): continue
+            k = U(*size); c = tint(q); z = U(*lift); f = (turn(2, U(0, TAU)) @ turn(0, U(-.35, .35) * (1 - up) * 5))[:3, :3]
+            for a, b in wrap(x, y, reach): pos.append((a, b, z)); rot.append(f); sz.append(k); tn.append(c)
+        v = np.concatenate(shape.v); m.scatter(v, np.concatenate(shape.f), np.concatenate(shape.c), np.array(pos), np.array(rot), np.array(sz), np.array(tn))
+    pick = lambda *h: hexc(h[R.integers(len(h))]) * U(.8, 1.2)
+    g = np.linspace(-1.4, 1.4, 180); X, Y = np.meshgrid(g, g, indexing='ij'); q = np.vectorize(thick)(X, Y); grain = R.normal(0, 1, X.shape)
+    m.grid(np.eye(4), np.stack([X, Y, .008 * grain - .02], -1), mix(hexc('#7a5636'), hexc('#1c3a16'), step(-.9, -.1, q)) * (1 + .22 * grain)[..., None])
+    many(stone(), 230, (.008, .034), lambda q: pick('#cbb894', '#a8967c', '#e2d3b2', '#8d8478'), lambda q: q < -.35, (-.012, 0))
+    dry = Mesh(); dry.ribbon(np.eye(4), .13, .0045, bladeW, 5, 1, 1.45, .15, 0, col=(1, 1, 1)); many(dry, 420, (.6, 1.5), lambda q: pick('#d8bd7a', '#b99a5a', '#8d7440'), lambda q: q < .5, (.0, .02), .9, .2)
+    three = Mesh() # clover: three round leaflets with a pale band
+    for k in range(3): three.ribbon(turn(2, k * TAU / 3), 1., .95, lambda t: np.sin(np.pi * (.08 + .9 * t) ** .8) ** .6 + 1e-3, 6, 4, 1.35, .25, .12, col=lambda T_, X_: mix(mix(hexc('#4d8f34'), hexc('#7cc24a'), T_), hexc('#cfe8a4'), .6 * step(.12, .02, np.abs(T_ - .5 + .18 * np.abs(X_)))))
+    many(three, 1500, (.010, .020), lambda q: np.ones(3) * U(.75, 1.2), lambda q: -.75 < q < .15 and U(0, 1) < .9, (.02, .06), .85)
+    for n, size, a, lift, tint, keep in ((5200, (.7, 1.2), .7, (0, .01), ('#3f8428', '#2f6f24', '#5a9a30'), lambda q: q > -.75 + U(0, .5)), (6200, (.7, 1.35), .5, (.01, .04), ('#79b83a', '#5fa22e', '#8fcc44', '#6cae34'), lambda q: q > -.6 + U(0, .7)), (2600, (.8, 1.5), .35, (.03, .06), ('#a9da52', '#c3e56c', '#8fcf3c', '#d9e07a'), lambda q: q > -.3 + U(0, 1.))): # dark blades under, green, then sunlit ones on top
+        b = Mesh(); b.ribbon(np.eye(4), .12, .0095, bladeW, 6, 1, a, 1.15, .12, col=lambda T_, X_: (.42 + .75 * T_)[..., None] * np.ones(3)); many(b, n, size, lambda q: pick(*tint), keep, lift, .8, .2)
+    for k, n, r in (('daisy', 22, .017), ('coreopsis', 10, .015), ('cornflower', 7, .015)):
+        H = head(k)
+        for i in range(n):
+            x, y = U(-T / 2, T / 2, 2); f = turn(0, U(-.4, .4)) @ turn(2, U(0, 6)) @ scale(r * U(.8, 1.2))
+            if -.5 < thick(x, y) < 1.2: [m.put(H, move(a, b, .09) @ f) for a, b in wrap(x, y, .03)]
+    im = shot(m, stage(sun=(-.5, .35, .8), power=3.6, sky=('#a8c8ff', .8), glow=.25), 1536, T, (0, 0, -1), (0, 0, 0)); put(np.asarray(Image.fromarray((im[..., :3] * 255).astype('u1')).resize((1024, 1024), Image.LANCZOS)) / 255., 'turf', 82)
+
+# ---------- the wild meadow of river and creek: many heights and sizes in one card; last row = bark ----------
+def dot(c0, c1, n=5, w=.95): m = Mesh(); [m.ribbon(turn(2, i * TAU / n) @ move(0, .1, 0), .9, w, wide, 4, 4, 1.25, .3, .1, col=rays(c0, c1, 4, .85)) for i in range(n)]; florets(m, .16, .1, 7, lambda q: mix(hexc('#ffd040'), hexc('#ffd040'), q), .16); return m
+def wildcard(g, h, blade=(.012, .024), greens=('#8fcf3c', '#a8dc4a', '#6fb436', '#d4ec7c', '#5aa038'), root='#1d5a26', bend=(.3, 1.2), stems=(), tuft=(), ferns=None, low=None):
+    m = Mesh(); env = lambda x: 1 - .5 * (abs(x) / .46) ** 2.4
+    for i in range(g):
+        x = np.clip(R.normal(0, .21), -.43, .43); L = h * U(.35, 1.15) * env(x); c1 = hexc(greens[R.integers(len(greens))]) * U(.8, 1.15); c0 = hexc(root)
+        m.ribbon(move(x, U(-.14, .14), .10 * (x / .42) ** 2) @ turn(2, -math.copysign(math.pi / 2, x) * U(.2, 1.2) + U(-.8, .8) + (math.pi if U(0, 1) < .3 else 0)), L, U(*blade), bladeW, 8, 2, U(.02, .25), U(*bend), .5, col=lambda T, X_: mix(c0, c1, T ** .7) * (1 + .22 * X_[..., None]))
+    for kind, n, r, lo, hi in stems: # r, lo, hi = head size and height of the stem, each drawn anew for every flower
+        H = HEADS.get(kind) or HEADS.setdefault(kind, {'dot': lambda: dot('#d8dcf0', '#ffffff'), 'flax': lambda: dot('#4a62e0', '#9cc0ff'), 'pinkdot': lambda: dot('#d84a98', '#ffb4dc'), 'orange': lambda: dot('#e85a10', '#ffb050', 6)}.get(kind, lambda: head(kind) if kind not in ('spike', 'plume', 'ball', 'umbel', 'salvia') else None)())
+        for i in range(n):
+            x = np.clip(R.normal(0, .22), -.40, .40); L = U(lo, hi) * (1 - .35 * (abs(x) / .42) ** 2); q = r * U(.6, 1.35); lean = U(-.16, .16) + x * .25; p = np.array([[x, 0, 0], [x + lean * .2, -.02, L * .55], [x + lean * .7, -.05, L]]) + [0, U(-.14, .10), 0]
+            m.tube(p, [.005, .004, .0026], 4, hexc('#5a9a34') * U(.7, 1.1)); e = p[-1]
+            if H: m.put(H, move(*e) @ aim((U(-.7, .7), U(-1.3, -.2), U(.4, 1.1))) @ turn(2, U(0, 6)) @ scale(q))
+            elif kind in ('spike', 'salvia'):
+                b = BELL[2] if kind == 'salvia' else BELL[i % 2]
+                for j in range(38): a = j * 2.4; k = j / 38; m.put(b, move(*(e + [math.cos(a) * q * (1.1 - k), math.sin(a) * q * (1.1 - k), (k - .85) * .26])) @ aim((math.cos(a), math.sin(a), .5)) @ scale(.019 * (1.2 - .7 * k)))
+            elif kind == 'plume': # feathery seed heads that hang to one side
+                s = 1 if U(0, 1) < .5 else -1; c = hexc(('#f3dfa2', '#e6c684', '#fff0c4')[i % 3])
+                for j in range(70): k = j / 70; m.ribbon(move(*(e + [s * .07 * k * k, 0, (k - .75) * .26])) @ turn(1, s * U(.2, 1.2)) @ turn(2, U(0, 6)), .05 * (1.15 - k * .8), .006, leafW, 2, 1, .4, .8, col=c * U(.8, 1.15))
+            elif kind == 'ball': # clover, thrift
+                for j in range(46): a = j * 2.4; k = j / 46; d = np.array([math.cos(a) * math.sqrt(1 - k * k), math.sin(a) * math.sqrt(1 - k * k), k * 1.2 - .25]); m.ribbon(move(*e) @ aim(d), q, q * .34, leafW, 3, 1, .1, .3, col=mix(hexc('#b83a90'), hexc('#ffc2e4'), k * U(.7, 1.1)))
+            else: # umbel: a flat plate of tiny white flowers on rays
+                for j in range(34): k = math.sqrt(j / 34); a = j * 2.4; t = e + [math.cos(a) * k * q, math.sin(a) * k * q, .03 - .02 * k * k]; m.tube([e - [0, 0, .05], t], [.0018, .0012], 3, hexc('#7aa84a')); m.put(HEADS['dot'], move(*t) @ turn(2, a) @ scale(.0115))
+    for kind, n, L in tuft:
+        P = {'fern': frond, 'broad': lambda: flat_leaf(.94, .5, veined('#1f7a30', '#7fd048', '#d8f59a', 9), n=60, k=24), 'sprig': lambda: sprig(18, .12)}[kind]()
+        for i in range(n): m.put(P, move(U(-.14, .14), U(-.1, .1), 0) @ turn(2, U(-2.2, 2.2) + (0 if i % 3 else math.pi)) @ turn(0, U(.25, 1.2)) @ scale(L * U(.7, 1.1)))
+    if ferns: fern(m, *ferns)
+    if low: # the wood floor: mushrooms among fallen leaves
+        for i in range(90):
+            x = np.clip(R.normal(0, .17), -.36, .36); y = U(-.16, .16) * (1 - abs(x) / .5); c = hexc(('#c8842c', '#a8542a', '#e0b04a', '#8a5a34', '#d86a28')[i % 5]) * U(.7, 1.1); m.put(flat_leaf(.10, .55, lambda T, X_: mix(c, c * .55, step(.12, .0, np.abs(X_))), n=8, k=6), move(x, y, U(.0, .05)) @ turn(2, U(0, 6)) @ turn(0, U(-.5, .7)) @ scale(U(.6, 1.2)))
+        for x, y, L, r in ((-.22, -.10, .15, .062), (-.15, -.15, .09, .040), (-.27, -.14, .07, .032), (.12, -.12, .19, .075), (.21, -.15, .11, .05), (.05, -.17, .07, .034)):
+            a = np.linspace(0, TAU, 25); q = np.linspace(0, 1, 9); cap = np.stack([np.outer(np.sin(q * 1.75), np.cos(a)), np.outer(np.sin(q * 1.75), np.sin(a)), np.outer(np.cos(q * 1.75) * .72, one(a))], -1) * r
+            m.tube([(x, y, 0), (x + .008, y, L * .6), (x, y, L)], [r * .30, r * .22, r * .2], 10, lambda T, X_: mix(hexc('#b89a78'), hexc('#fff2dc'), T / 2)); m.grid(move(x, y, L - r * .1) @ turn(1, U(-.2, .2)), cap, mix(hexc('#ffcf8a'), hexc('#c4562a'), np.repeat(step(0, .8, q)[:, None], 25, 1)))
+            for j in range(9): k = U(.2, .85); b = U(math.pi * 1.05, math.pi * 1.95); m.tube([(x + math.sin(k * 1.75) * math.cos(b) * r * 1.0, y + math.sin(k * 1.75) * math.sin(b) * r, L - r * .1 + math.cos(k * 1.75) * .72 * r), (x + math.sin(k * 1.75) * math.cos(b) * r * 1.06, y + math.sin(k * 1.75) * math.sin(b) * r * 1.06, L - r * .1 + math.cos(k * 1.75) * .75 * r)], [r * .11, r * .08], 6, hexc('#fff4dc'))
+    return m
+def fern(m, n, size, x0=0, half=.42): # a crown of fronds that rise, arch and hang; plain long leaflets read at card size, pinnules did not
+    for i in sorted(range(n), key=lambda i: -abs(i - (n - 1) / 2)):
+        w = (i / max(1, n - 1) - .5) * 2 + U(-.12, .12); L = size * U(.80, 1.) * (1 - .12 * abs(w)); t = np.linspace(0, 1, 27); an = w * (.35 + 1.15 * t ** 1.3) + w * .15; dy = -.35 * np.cos(i * 2.4)
+        P = np.stack([x0 + np.cumsum(np.sin(an)) * L / 27, U(-.03, .03) + dy * L * t ** 1.5, np.cumsum(np.cos(an)) * L / 27], -1); P[:, 0] = x0 + (P[:, 0] - x0) * min(1, half / (abs(P[-1, 0] - x0) + 1e-6)); tone = U(.72, 1.12)
+        m.tube(P, .006 * (1.1 - t), 4, hexc('#8fae3a') * tone); D = np.gradient(P, axis=0); D /= np.linalg.norm(D, axis=1, keepdims=True); face = np.array([.25 * w, -1., .45]); face /= np.linalg.norm(face)
+        for k in range(3, 27):
+            q = k / 26; l = L * .30 * np.sin(np.pi * min(1, .12 + q * .9)) ** .8 * (1 - .35 * q) + .006; c = mix(hexc('#1f6f2c'), hexc('#a4dc4c'), q * .8 + .1) * tone
+            for s in (-1, 1):
+                side = np.cross(D[k], face) * s; side /= np.linalg.norm(side); d = side * .86 + D[k] * .5; d /= np.linalg.norm(d); nn = np.cross(d, np.cross(face, d)); nn /= np.linalg.norm(nn); M = np.eye(4); M[:3, 0] = np.cross(nn, d); M[:3, 1] = -nn; M[:3, 2] = d; M[:3, 3] = P[k]
+                m.ribbon(M, l, L * .052, lambda u: leafW(u) * (.80 + .20 * np.abs(np.cos(u * 15))), 14, 2, .05, .35, .35, col=lambda T, X_, c=c, s=s: mix(c * .7, c * 1.12, step(-.2, .3, X_ * s)))
+HEADS = {}
+def bark(w=2048, h=512): # along the trunk x round it: plates between furrows. Row 0 is a furrow, so strips laid side by side may slide along each other
+    y, x = np.mgrid[0:h, 0:w].astype('f'); wave = lambda s, k: sum(R.uniform(.4, 1) * np.sin(TAU * (R.integers(-k, k + 1) * x / w + R.integers(-s, s + 1) * y / h) + R.uniform(0, TAU)) for _ in range(12)) / 3.2
+    Y = y + 17 * wave(1, 9) * np.sin(np.pi * y / h); X_ = x + 14 * wave(3, 8); f1 = np.full((h, w), 9e9); f2 = f1.copy(); tone = np.zeros((h, w)); rows = 9
+    for j in range(rows + 1):
+        n = 15
+        for i in range(n):
+            px, py = (i + .5 * (j % 2) + R.uniform(-.3, .3)) * w / n, (j + (R.uniform(-.25, .25) if 0 < j < rows else 0)) * h / rows; dx = (X_ - px + w / 2) % w - w / 2; dy = Y - py; d = np.sqrt((dx / 4.6) ** 2 + dy ** 2); t = R.uniform(-1, 1); near = d < f1; f2 = np.where(near, f1, np.minimum(f2, d)); f1 = np.where(near, d, f1); tone = np.where(near, t, tone)
+    gap = np.minimum(f2 - f1, np.minimum(y, h - y) * .9); H = step(0, 15, gap) + .10 * wave(9, 40) * step(4, 16, gap) + .05 * wave(30, 60); gy = np.gradient(H, axis=0) * 6; gx = np.gradient(H, axis=1) * 6
+    L = .52 + .30 * tone * .5 + 1.25 * gy * .55 + .5 * gx + .06 * wave(14, 90); L = np.round(np.clip(L, 0, 1) * 5) / 5 * .55 + np.clip(L, 0, 1) * .45 # flat painted steps under a little shading
+    c = mix(mix(hexc('#4a3640'), hexc('#a07a58'), step(.1, .6, L)), hexc('#ecd0a0'), step(.62, 1., L)); return np.dstack([np.clip(mix(hexc('#1c121c'), c, step(1.5, 9, gap)), 0, 1) ** (1 / 2.2), np.ones((h, w))]).astype('f')
+def wild():
+    only = [int(i) for i in os.environ.get('CELLS', '').split(',') if i] # CELLS=8,10 bakes those again and keeps the rest
+    BELL.clear()
+    for c in (('#4a3ad0', '#9a86ff'), ('#e0408a', '#ffa0cc'), ('#e85018', '#ffb868')): m = Mesh(); ringof(m, 5, .0, 1., .9, wide, rays(*c, 4, .8), a=.8, bend=.5); BELL.append(m)
+    HEADS['dot'] = dot('#d8dcf0', '#ffffff'); broad = (.016, .034); shade = ('#3f8a3a', '#57a040', '#2f7038', '#7cbc4c')
+    cells = [wildcard(**a) for a in (
+        dict(g=210, h=.55, blade=broad, stems=(('dot', 30, .013, .25, .80), ('coreopsis', 5, .050, .40, .78), ('cosmos', 3, .068, .60, .92), ('flax', 12, .022, .30, .7), ('pinkdot', 5, .022, .3, .7))),
+        dict(g=200, h=.55, blade=broad, stems=(('flax', 46, .026, .28, .88), ('cornflower', 5, .046, .45, .85), ('spike', 2, .026, .75, .92), ('daisy', 3, .040, .3, .6), ('dot', 12, .012, .3, .8))),
+        dict(g=200, h=.52, blade=broad, stems=(('cosmos', 6, .062, .40, .93), ('ball', 11, .034, .28, .72), ('dot', 14, .013, .3, .7), ('plume', 2, 0, .75, .9), ('flax', 6, .022, .3, .6))),
+        dict(g=210, h=.55, blade=broad, stems=(('coreopsis', 6, .070, .42, .90), ('coreopsis', 9, .030, .25, .65), ('flax', 8, .024, .3, .7), ('dot', 14, .013, .3, .8), ('orange', 4, .034, .4, .75))),
+        dict(g=190, h=.66, stems=(('plume', 13, 0, .55, .90), ('dot', 9, .012, .3, .6))),
+        dict(g=170, h=.50, stems=(('umbel', 7, .085, .45, .92), ('dot', 46, .012, .25, .78), ('daisy', 3, .036, .3, .6))),
+        dict(g=300, h=.62, blade=(.014, .036), bend=(.5, 1.5)),
+        dict(g=290, h=.84, bend=(.3, 1.1)),
+        dict(g=60, h=.36, greens=shade, root='#123a28', ferns=(9, .82), stems=(('dot', 8, .012, .2, .5),)),
+        dict(g=240, h=.86, blade=(.009, .017), greens=shade, root='#123a28', bend=(.9, 2.0), stems=(('spike', 3, .02, .5, .75), ('dot', 10, .013, .3, .7))),
+        dict(g=70, h=.24, greens=shade, root='#123a28', tuft=(('broad', 5, .17),), ferns=(5, .40, .20, .20), low=1),
+        dict(g=190, h=.56, blade=broad, stems=(('orange', 9, .042, .35, .92), ('coreopsis', 2, .062, .6, .88), ('cornflower', 4, .040, .4, .8), ('ball', 5, .03, .3, .6), ('dot', 18, .013, .3, .8), ('spike', 1, .024, .75, .9))))]
+    px = 512; A = np.asarray(Image.open(os.path.join(ROOT, 'bake', 'wild.webp')).convert('RGBA')) / np.float32(255) if only else np.zeros((4 * px, 4 * px, 4), 'f')
+    for i, m in enumerate(cells):
+        if only and i not in only: continue
+        A[i // 4 * px:(i // 4 + 1) * px, i % 4 * px:(i % 4 + 1) * px] = bleed(shot(m, stage(power=4., sky=('#a8c8ff', .8), glow=.34), px, 1.0, (0, 1, -.22), (0, 0, .475))); print('cell', i, flush=True)
+    if not only: A[3 * px:] = bark()
+    put(A, 'wild', 80)
+
 # ---------- low-triangle meshes ----------
 def cell(k): # cell coordinates (0..1, v up) to the atlas
     x, y, n = SLOT[k]; return lambda u, v: np.stack([(x + np.clip(u, .01, .99) * n) / 8, 1 - (y + n - np.clip(v, .01, .99) * n) / 4], -1)
@@ -231,4 +345,4 @@ def glb():
     os.makedirs(os.path.join(ROOT, 'models'), exist_ok=True); p = os.path.join(ROOT, 'models', 'plants.glb'); bpy.ops.export_scene.gltf(filepath=p, export_format='GLB', use_selection=True, export_materials='NONE', export_vertex_color='ACTIVE', export_yup=True); print('plants.glb', os.path.getsize(p) // 1024, 'KB')
 
 if __name__ == '__main__':
-    for k in sys.argv[1:] or ['bloom', 'meadow', 'glb']: globals()[k]()
+    for k in sys.argv[1:] or ['bloom', 'meadow', 'turf', 'wild', 'glb']: globals()[k]()

@@ -1,0 +1,7 @@
+Software-GPU ms per frame, phone frame, trail; 4973 = base b5eb6a8, 4963 = this branch; shared machine.
+trail http://127.0.0.1:4973 938 948 938 918 932
+trail http://127.0.0.1:4963 971 873 948 907 918
+trail http://127.0.0.1:4963 926 858 914 954 925
+trail http://127.0.0.1:4973 899 826 861 884 977
+mean 912.1 -> 919.4 (+0.8%), median 925.0 -> 921.5 (-0.4%), 10 runs each
+Trail: 189 calls, 394,098 triangles. hat 10,253, pack 9,233, bob 9,127, bun 7,058 triangles. people.webp 767 KB (1792 px), people.glb 1,437 KB

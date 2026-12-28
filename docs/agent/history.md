@@ -400,3 +400,35 @@ proof: proofs/r4short.md
 What: the three doodles share a rounder eye with a raised inner corner and a higher fringe; the bernedoodle also has slanted brow strokes and light lids. The husky's eyes slant a little less and its inner brow is higher.
 Lessons: on a black face a dark upper lid reads as a frown; paint it lighter than the coat. After a change in `dogs.py`, bake every breed once into a scratch folder and compare, or old bakes hide the change.
 proof: proofs/r4breeds-4.md
+
+## Short hair painted in three tones: lab and frenchie • 2026-12-28
+What: the `SHORT` branch of the paint in `tools/blender/dogs.py` now lays small hairs in three tones. `form()` ranks how light each place is (what bulges is light, what is hollow is dark), and each hair takes the tone at its root, so a tone ends in hairs and not in a line. Long thin strands lie on the light places. `SLEEK` in `furMaterial` no longer enlarges the sheen of short coats; it only fades it on the face. The frenchie has two soft folds (hollow and lit roll). Bernese, collie and aussie were baked again for the newer iris.
+Lessons: a large sheen with a clean edge on smooth black reads as vinyl; put the light into the paint and let the hairs break the sheen. On a black face keep the stroke contrast very low, or the edge of the light looks like a scar. A pen line on a forehead reads as string; a fold needs a soft hollow and a lit roll.
+proof: proofs/r4short-2.md
+
+## River and creek: grass that closes over the ground • 2026-12-28
+What: `turf()` in `tools/blender/plants.py` bakes a meadow from straight above (`public/bake/turf.webp`, 2.4 m wide, tiles): three layers of blades, clover, small flowers, dry stalks, earth with stones. `turfed(shader)` in `src/flora.js` gives any ground shader `turf(xz, noise, distance, lod)`; `bedMaterial` (river) and `PATH` (creek) use it. `beds()` leaves no bare spots: low grass and daisies between the drifts. `plantMeadow({ own: true })` thins each card by its own distance, so the bank is thick round the dog and thin far off, where the picture carries it. River foam is now thin broken lines that follow the shallow edge (`net` in `mirror.js`), and the ground rises under the wood behind the start.
+To use it on trail, bluff or swimming hole: call `turfed(sh)` in the ground material, take `turfLod(xz)` outside any branch, mix `turf(...)` where grass grows, and set the card `tone` near the picture's green.
+Lessons: tufts look separate when the ground is smooth and darker than they are; a ground of the same light and grain joins them, and costs far less than more cards. Bare earth must fade with distance, or the tile shows as regular brown flecks. Thinning by chunk distance makes a wide bank fill up in ten frames as you run into it.
+proof: proofs/r4river-7.md
+
+## Dogs close up: gaze, whiskers, fur edges • 2026-12-28
+What: every baked dog now looks at something (`choose()` and the gaze lines in `src/dogmesh.js`): a thrown ball (`dog.watch(point)`), the camera within 6 m, another dog within 4 m, or a glance ahead. The iris slides in the shader (`uGaze`), its light stays with the eye, and the head follows part of the way. New breed keys in `tools/blender/dogs.py`: `whisk` (whisker length), `whisker` (their color) and `fuzz` (number of short fur cards along cheeks, chin and ears); all are off by default. Collie and aussie have folded triangle ears, the bernese has smaller brows and a hair-edged border at the jaw, the lab has light lips.
+Lessons: on short coats fuzz on the skull reads as speckles; keep it on cheeks, jaw and lower ear rims. A blurred mask between head and neck smears color over the jaw. Before timing, compare a served file with git by md5: a taken port silently served another agent's build.
+proof: proofs/r4breeds-5.md
+
+## Summer people, third pass: drawn faces, flowing hair, meetings • 2026-12-28
+What: `face_paint` has large calm eyes and the head is lit as one round form (`CALM`). `flow()` and `hair()` in `tools/blender/people.py` build hair from tapering locks; each carries its own paint (`lock_paint`) and wind phase (vertex alpha), and blue marks skin for a rosy shade. Folds on blouse and tee are placed by hand (`placed`). The body is slimmer and the head 12% larger. In play (`meet` in `trail.js`, summer only) walkers step aside, look at the dogs, wave and go on; the hiker comes towards you; one adult sits at the halt. `update(dt, speed, hold, { look, wave, sit })` in `src/people.js`.
+Lessons: arms modelled close to the body fuse with the shirt and pull a wing when they lift; model them well out. Clear hair from the arm where it hangs in the game, not where it is modelled. Wind that changes smoothly round the head gives a mass of hair; random wind gives twigs. A blue tint on yellow cloth turns green.
+proof: proofs/people-3.md
+
+## Summer people, fourth pass: room, a beard, a fourth adult • 2026-12-28
+What: `clear()` in `trail.js` keeps dogs 0.95 m and leashes 0.36 m from everyone, dogs pass on the near side of a person, and walkers step 2.4 m aside (1.9 m at the halt) from 14 m off. The hiker has a longer face (`unstretch`) and a beard. New model `bun` (silver hair in a bun, striped top) sits at the halt, so the player's body (`bob`) is the only one of its kind; the halt's sign stands to the hill side (`SIGN`). Hair blades taper from the middle and carry no ink line at the ends. Cloth with `flap` now fills outward on the wind.
+Lessons: twigs came from the ink line round thin tips, not only from their width. Let cloth sway outward only, or the body shows through. Trousers must be slimmer than the top under its hem. Measure closeness over a whole walk; a picture of two teleported figures misleads.
+proof: proofs/people-4.md
+
+## River and creek: a wild meadow, a wood floor, a curved wake • 2026-12-28
+What: `wild()` in `tools/blender/plants.py` bakes 12 plant cards of mixed height and kind plus a strip of drawn bark into `public/bake/wild.webp` (`CELLS=8,10` bakes single cards again). `beds()` in `src/flora.js` spreads them in loose drifts and, under the trees, as ferns, shade grass and mushrooms. Each plant has its own light, and the tips glow against the sun. `lensBlooms()` lets soft blooms pass low in front of the lens. `barked(shader)` gives any trunk the drawn bark with moss; the creek oak also has ivy and roots. The creek ground has leaf litter under the trees and warm patches where the light beams land. A bell tower marks the way down the creek.
+Wake: `wakeTrail(scene, y, ground)` in `src/mirror.js` lays a ribbon through the places a dog passed, so the V widens, curves with the turn and fades. River and creek have it. For the swimming hole, pass `wake: true` to `makeWater`.
+Lessons: a card with one striking flower group shows as a repeat at once; use many small heads and few large ones. Leaflets need an outline that reads at 200 pixels, or a fern turns into a net. Fade ripples out before the edge of their ribbon, or the edge shows as a straight line. A ring under a swimming dog breaks the V: a dog that trails makes no rings.
+proof: proofs/r4river-8.md
