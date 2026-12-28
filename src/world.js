@@ -96,7 +96,7 @@ export function makeForest(scene, rnd, max = 5000) {
  * gold shallows -> jade -> deep teal and fades out at the shore, as in the paintings.
  * area {x0,x1,z0,z1} = where the bed is sampled; outside it the edge value repeats.
  */
-export function makeWater(scene, { w, d, cx = 0, cz = 0, y = 0, color = '#138a80', clear = 0.38, opacity = 0.5, ground = null, area = null, deep = '#0b4f58', maxDepth = 2.2, trees = '#5f8a34', toSun = SUN.offset, mirror = false }) {
+export function makeWater(scene, { w, d, cx = 0, cz = 0, y = 0, color = '#138a80', clear = 0.38, opacity = 0.5, ground = null, area = null, deep = '#0b4f58', maxDepth = 2.2, trees = '#5f8a34', toSun = SUN.offset, mirror = false, reef = null }) {
   const N = 256, A = area || { x0: cx - w / 2, x1: cx + w / 2, z0: cz - d / 2, z1: cz + d / 2 };
   const data = new Uint8Array(N * N * 4).fill(128);
   if (ground) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
@@ -111,7 +111,7 @@ export function makeWater(scene, { w, d, cx = 0, cz = 0, y = 0, color = '#138a80
     if (dt > 0) { v.set(p.x - q.x, p.z - q.z).divideScalar(dt); if (v.length() > 12) v.set(0, 0); uniforms.uWake.value[i].lerp(v, 1 - Math.exp(-dt * 5)); }
     q.copy(p);
   });
-  if (mirror) return mirrorWater(scene, { w, d, cx, cz, y, ground, uniforms, follow });
+  if (mirror) return mirrorWater(scene, { w, d, cx, cz, y, ground, uniforms, follow, reef });
   const mat = new THREE.MeshStandardMaterial({ color, transparent: true, opacity, roughness: 0.12, depthWrite: false });
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
@@ -198,6 +198,7 @@ function makeBone() { // one shared mesh: a shaft and four knobs
  * Run a level. cfg:
  *  name, helpExtra, fog [color, near, far], groundH(x,z), waterY (null = no water),
  *  bounds {x0,x1,z0,z1}, start {x,z,heading}, player breed, buddies [breed...],
+ *  lift (metres the upright-phone camera stands higher, to look down on the water),
  *  feel (true = sounds, specks, hit pause and run zoom from feel.js),
  *  petals(x, z) (true where a running paw kicks up petals instead of dust; needs feel),
  *  build(ctx) -> builds scenery (ctx: scene, rnd, groundH, ...), treatSpot(rnd) -> {x,z}
@@ -531,7 +532,7 @@ export function runLevel(cfg) {
       // chase camera, low like the paintings
       const base = Math.max(p.y, waterY ?? -1e9);
       const up = upright(), back = 4.6 + up * 1.4;
-      camPos.set(p.x - Math.sin(heading) * back, base + 1.5 + up * 0.7, p.z - Math.cos(heading) * back);
+      camPos.set(p.x - Math.sin(heading) * back, base + 1.5 + up * (0.7 + (cfg.lift || 0)), p.z - Math.cos(heading) * back);
       if (groundH(camPos.x, camPos.z) + 0.6 > camPos.y) camPos.y = groundH(camPos.x, camPos.z) + 0.6;
       camLook.set(p.x + Math.sin(heading) * 8, base + (SUMMER ? 0.95 : 0.3), p.z + Math.cos(heading) * 8); // summer looks up a little, into the clouds
       camera.position.lerp(camPos, t > dt ? 1 - Math.exp(-dt * 4) : 1); // start behind the dog, not gliding in from the origin
