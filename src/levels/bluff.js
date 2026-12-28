@@ -57,7 +57,7 @@ function groundH(x, z) {
 const turf = (x, z) => Math.sin(x * 0.9 + 1.3 * Math.sin(z * 0.7)) * Math.sin(z * 1.1 + 1.7 * Math.sin(x * 0.5)) - 2 * (1 - S(Math.hypot(x - SW.x, z - SW.z), 2.2, 3.4));
 // limestone: blue-grey shade broken by cream leaf-dapple, with small dark pits
 const FEET = { x: -46, z: -24, w: 92, d: 48, W: 1024, H: 512 }; // summer: where plants stand on bare ground, seen from above; the ground turns to dark soil and moss there
-FEET.map = new THREE.DataTexture(new Uint8Array(FEET.W * FEET.H), FEET.W, FEET.H, THREE.RedFormat); FEET.map.minFilter = FEET.map.magFilter = THREE.LinearFilter; FEET.map.needsUpdate = true;
+if (SUMMER) { FEET.map = new THREE.DataTexture(new Uint8Array(FEET.W * FEET.H), FEET.W, FEET.H, THREE.RedFormat); FEET.map.minFilter = FEET.map.magFilter = THREE.LinearFilter; FEET.map.needsUpdate = true; }
 FEET.add = (x, z, r) => { // one plant's foot, r metres wide to each side
   const k = FEET.W / FEET.w, u = (x - FEET.x) * k, v = (z - FEET.z) * k, R = r * k, P = FEET.map.image.data;
   for (let j = Math.max(1, Math.ceil(v - R)); j <= Math.min(FEET.H - 2, v + R); j++) for (let i = Math.max(1, Math.ceil(u - R)); i <= Math.min(FEET.W - 2, u + R); i++) { const q = j * FEET.W + i; P[q] = Math.max(P[q], 255 * (1 - S(Math.hypot(i - u, j - v) / R, 0.25, 1))); }
