@@ -229,3 +229,9 @@ proof: proofs/level-speed.md
 What: the summer grade darkens leaves and middle tones and leaves the sky azure (`src/cinema.js`). The trail path is two ruts with a grassy crown. The bluff has turf in the hollows of its slabs: `turf()` in `bluff.js` and the same formula in its shader. Buddies keep 1.2 m from other dogs.
 Lessons: `p.copy(hand).add(d).setY(p.y)` keeps the hand's height, because `p` is already overwritten; it lifted leashed dogs and stretched their legs. A look problem on a dog can be a position bug: print heights before you touch the model.
 proof: proofs/summer-round-3.md
+
+## Dog coats: drawn hair, soft locks, sky light • 2026-12-28
+What: `dog-BUILD-n.webp` is no longer a normal map: red holds tufts that break the light border, green holds pen strokes that follow the hair, blue holds soft shade. `LIGHT` in `src/dogmesh.js` keeps broad planes calm, gathers strokes where light meets shade, gives the shade side a lilac tint and a sky-blue rim, and draws the sheen of black coats out of hairs. `blades()` in `tools/blender/dogs.py` sets hair off the outline: pointed locks in the feathers and wool, short hairs elsewhere (vertex alpha: 1 coat, 0.5 root, 0 tip). From far away the hairs lie down. The drawn line in `src/cinema.js` skips strands that have a drop on both sides.
+Rebuild: `python tools/blender/dogs.py all public` (six builds, two to four minutes each). The hair picture is 1536 wide at quality 74; do not go down to 1024, where strokes two millimetres wide blur.
+Lessons: hair thinner than a pixel turns into dots, and a depth outline then inks each dot; lay it down with distance. Bend the normal of loose hair toward the viewer, or the fringe goes black. Contrast over the whole coat reads as dirt; put it at the light border.
+proof: proofs/r4dogs.md

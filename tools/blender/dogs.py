@@ -1,9 +1,9 @@
 """Models, paints and exports the baked summer dogs (src/dogmesh.js draws them).
 
-  python tools/blender/dogs.py BUILD public      (needs the bpy module; two to four minutes a build)
+  python tools/blender/dogs.py all public        (needs the bpy module; two to four minutes a build; or name one BUILD)
 
 BUILD is a file in tools/blender/dogs/: one file per build, one entry in its PAINTS per breed that wears it.
-Writes public/models/dog-BUILD.glb, public/bake/dog-BREED.webp (one paint per breed) and public/bake/dog-BUILD-n.webp.
+Writes public/models/dog-BUILD.glb, public/bake/dog-BREED.webp (one paint per breed) and public/bake/dog-BUILD-n.webp (hair: tufts, pen strokes, soft shade).
 
 To add or change a breed (touch only the breed's own file and its own block in src/breeds.js):
   1. tools/blender/dogs/BUILD.py. SPEC: coat 'short', 'long' (feathers and tufts) or 'wool' (curls); W width; g sole height below the
@@ -30,6 +30,9 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 BREED, OUT = sys.argv[1], sys.argv[2]
+if BREED == 'all':       # each build in its own process, one after another
+    import subprocess
+    sys.exit(max(subprocess.run([sys.executable, __file__, f[:-3], OUT]).returncode for f in sorted(os.listdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'dogs'))) if f.endswith('.py')))
 SPEC = dict(head=.92, muscle=1, bulk=None, eye=(.0590, .0400, .0560), eye_r=.0202, eye_yaw=.46, eye_open=(.70, .50, .08), lids=(.0042, .0032), ear_at=(.080, .078, -.030), jaw_at=(0, -.050, -.020), tongue=(.026, .086, .78), face_k=(1, 1, 1, 1, 1, 1), stop=True, nose=None, nose_size=.88, fringe=1, wisps=110, lift=None, tr=(.04, .03))
 BROWN, BLUE = ('#2b130a', '#74421f'), ('#3f7fae', '#a9dcf5')      # eyes: deep, glow
 def extra(): return []        # a breed file may add shapes, replace head() or jaws(), cut grooves, and paint markings
