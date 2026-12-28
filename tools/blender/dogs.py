@@ -755,8 +755,9 @@ def marks_on(P, N, space, length, width, wild, bend, near, seed):   # for each t
     hang = np.where(sel(wc, 'body', 'neck', 'hu', 'fu') > .5, 1, 0)[:, None] * (0, -.35, 0); D = tangent(comb(C_, wc) + hang * (0 if TUFTS else 1), NC); a = r_.normal(0, wild, n)[:, None]; S = np.cross(NC, D); D, S = D * np.cos(a) + S * np.sin(a), S * np.cos(a) - D * np.sin(a)
     qc = head_local(C_); head_ = sel(wc, 'head', 'jaw'); size = 1 - head_ * (.35 + .25 * sm(qc[:, 2], .02, .12)); L, Wd = length * size * r_.uniform(.7, 1.3, n), width * size * r_.uniform(.7, 1.25, n); cv = bend * r_.uniform(-1, 1, n); own = r_.random(n)
     tree = KDTree(n); [tree.insert(c, i) for i, c in enumerate(C_.tolist())]; tree.balance(); I = np.array([[h[1] for h in tree.find_n(c, near)] for c in P.tolist()])
+    marks_on.at = C_, NC, head_
     for k in range(near):
-        i = I[:, k]; d = P - C_[i]; t = (d * D[i]).sum(1) / L[i] + .45; x_ = (d * S[i]).sum(1) - cv[i] * L[i] * (t - .3) ** 2
+        i = marks_on.i = I[:, k]; d = P - C_[i]; t = (d * D[i]).sum(1) / L[i] + .45; x_ = (d * S[i]).sum(1) - cv[i] * L[i] * (t - .3) ** 2
         w_ = Wd[i] * np.clip(np.minimum(t * 5 + .25, 1.12 * (1 - t) ** .75), 0, 1); yield np.where((t > 0) & (t < 1) & ((N * NC[i]).sum(1) > .3), w_ - np.abs(x_), -1), t, own[i]
 R = 2048
 px, tri, bc, P, N, w, Fl, pid = surf(R); st = strokes(P, N, Fl); q = head_local(P); hdw = w[:, BONES.index('head')]; Nb = mixv(N0, tri, bc); Nb /= np.linalg.norm(Nb, axis=1, keepdims=True); log('texels', len(px))
@@ -770,21 +771,37 @@ PAINT = {}
 if CURLS:                    # painted curls: a dark gap, the body of the curl in one tone, a light shape along one side of its crest, and two or three strands that follow it
     ch, ct, cx, rn = curl_at(mixv(V0, tri, bc), Nb); face = hdw * sm(q[:, 2], .03, .09); gap = 1 - sm(ch, .28, .60); crest = (1 - sm(np.abs(cx + .28 - .25 * ct), .34 - .22 * ct, .44 - .22 * ct)) * sm(ct, .08, .24) * (1 - sm(ct, .74, .90)); line = 1 - sm(np.abs(cx - .38), .02, .07)
     broad = (1 - .45 * face) * (np.interp(rn, [0, .30, .36, .68, .74, 1], [-.35, -.35, 0, 0, .35, .35]) + .85 * crest - 1.7 * gap); fine = -.40 * line * (1 - gap) * (1 - .4 * face); st = np.clip(.5 + .24 * broad + .20 * fine, 0, 1); log('curls painted')
+elif SHORT and TUFTS:        # short hair: three tones laid over the muscles. Each small hair takes the tone of the place it grows from, so a tone ends in hairs, not in a line; on the light places lie long thin strands
+    def form(C, M, head_):   # how light a place is, 0..1 by rank: what bulges is light, what is hollow is dark
+        a = np.cross(M, np.where(np.abs(M[:, :1]) > .7, [[0, 1., 0]], [[1., 0, 0]])); a /= np.linalg.norm(a, axis=1, keepdims=True); b = np.cross(M, a); h = np.where(head_ > .5, .030, .050)[:, None]
+        r_ = np.clip(sum(skin_f(C + s * h * d) for d in (a, b) for s in (-1, 1)) / 4 / h[:, 0], np.where(head_ > .5, -.01, -.08), .16) * 5 + 1.1 * noise(C * (6, 9, 4) + 3) + .20 * M[:, 1]; out = np.empty(len(C))
+        for on in (head_ > .5, head_ <= .5): out[on] = r_[on].argsort().argsort() / on.sum()
+        return out
+    def hairs(seed, *size):  # for each layer of hairs: how far inside, how far along, a number of its own, the light of its root
+        F = None
+        for inside, t, own in marks_on(P, N, *size, .12, .30, 8, seed):
+            if F is None: F = form(*marks_on.at)
+            yield inside, t, own, F[marks_on.i]
+    broad, best, rn = 0 * v, np.full(len(P), -1.), .5 + 0 * v
+    for inside, t, own, F in hairs(21, .0085, .050, .0044):
+        c = sm(inside, 0, .0012) * sm(t, 0, .25); top = (c > .05) & (own > best); broad = np.where(top, broad * (1 - c) + c * np.interp(F + .16 * (own - .5), [.30, .36, .66, .72], [-1, 0, 0, 1]), broad); best = np.where(top, own, best); rn = np.where(top, own, rn)
+    fine = 0 * v
+    for inside, t, own, F in hairs(22, .0110, .085, .0015): fine = np.maximum(fine, sm(inside, 0, .0009) * sm(t, 0, .2) * (1 - sm(t, .75, 1)) * sm(F, .55, .85) * (own > .35) * (.5 + .5 * own))
+    st = np.clip(.5 + (.20 - .10 * hdw) * broad + .25 * fine, 0, 1); log('short hair painted')
 elif TUFTS:                  # painted fur: strokes that follow the form. Broad ones share a tone with their neighbours, so they gather into patches; fine hairs lie on top
     broad, best, rn = 0 * v, np.full(len(P), -1.), .5 + 0 * v; patch = noise(P * 9 + 5)
-    for inside, t, own in marks_on(P, N, *((.028, .125, .0165) if SHORT else (.017, .105, .0080)), .10, .30, 8, 21):
+    for inside, t, own in marks_on(P, N, .017, .105, .0080, .10, .30, 8, 21):
         c = sm(inside, 0, .0016) * sm(t, .0, .30); top = (c > .05) & (own > best); broad = np.where(top, broad * (1 - c) + c * np.interp(own * .55 + patch * .45, [.30, .40, .46, .56, .62, .72], [-1, -1, 0, 0, 1, 1]), broad); best = np.where(top, own, best); rn = np.where(top, own, rn)
     fine, best = 0 * v, np.full(len(P), -1.)
-    for inside, t, own in marks_on(P, N, *((.0080, .030, .0016) if SHORT else (.0072, .044, .0021)), .12, .30, 8, 22):
+    for inside, t, own in marks_on(P, N, .0072, .044, .0021, .12, .30, 8, 22):
         c = sm(inside, 0, .0010) * sm(t, 0, .2); top = (c > .05) & (own > best); fine = np.where(top, c * np.interp(own, [0, .22, .24, .60, .62, 1], [-1, -1, 0, 0, 1, 1]), fine); best = np.where(top, own, best)
-    if SHORT: fine = fine * .4       # a smooth coat: large quiet tones, hardly a hair
-    st = .5 + (.16 if SHORT else .24) * broad + .26 * fine; log('fur strokes')
+    st = .5 + .24 * broad + .26 * fine; log('fur strokes')
 if TUFTS:
     k_ = np.nonzero((pid == 0) & (np.abs(q - (0, -.03, -.04)).max(1) < .16))[0]; et = T[(part_id[T] >= 2).all(1)]; bt = BVHTree.FromPolygons([tuple(p) for p in V1.tolist()], [tuple(t) for t in et.tolist()]); under = 0 * v
     under[k_] = [1 - sm(h[3], .003, .020) if h[3] is not None else 0 for h in (bt.find_nearest(tuple(p), .03) for p in P[k_].tolist())]
 # a coat is never one color: long soft streaks along the hair, a deeper back, paler flanks and under side, a tone of its own for each drawn lock
 trunk_ = 1 - np.clip(hdw + (pid >= 1), 0, 1); streak = hair(P + 7, Fl, 17, .15) - .5; cloud = noise(P * 5.5 + 3) - .5
-v = v + (.08 * streak + .185 * broad + .10 * fine if CURLS else .08 * streak + .055 * broad + .115 * fine if SHORT and TUFTS else .20 * streak + (.075 + .030 * hdw) * broad + .115 * fine if TUFTS else .26 * streak) + .08 * cloud + trunk_ * (.10 * sm(-Nb[:, 1], -.1, .7) - .16 * sm(Nb[:, 1], .45, .95)) - (1 - trunk_) * .10 * sm(Nb[:, 1], .3, .9) * (q[:, 2] < .10)
+v = v + (.08 * streak + .185 * broad + .10 * fine if CURLS else .06 * streak + (.20 - .13 * hdw) * broad + (.26 - .14 * hdw) * fine if SHORT and TUFTS else .20 * streak + (.075 + .030 * hdw) * broad + .115 * fine if TUFTS else .26 * streak) + .08 * cloud + trunk_ * (.10 * sm(-Nb[:, 1], -.1, .7) - .16 * sm(Nb[:, 1], .45, .95)) - (1 - trunk_) * .10 * sm(Nb[:, 1], .3, .9) * (q[:, 2] < .10)
 for name, pt in PAINTS.items():
     vv = np.clip(v + pt.get('muzzle', 0) * (hdw * sm(q[:, 2], .08, .16) + (pid == 1)), 0, 1); tone = lambda k: np.stack([np.interp(vv, [0, .22, .45, .72, 1], ramp_of(k)[:, i]) for i in range(3)], 1); COLS = tone(pt['coat'])
     if 'ears' in pt: COLS = lerp(COLS, COLS * np.array(pt['ears']), (1 if TUFTS else .7) * (pid >= 2))      # ears a little deeper than the coat
