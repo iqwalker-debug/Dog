@@ -305,3 +305,8 @@ proof: proofs/r4trail-3.md
 What: the summer sky dome is drawn round the camera (`makeSky`), so clouds stay for the whole trail. Bluff: `rockFace()` is one modelled face with strata, every tree card is footed on the ground, meadows reach the walk limits, and a wooded spur closes the left. Trail: slopes curve away instead of ending in a cut, and `conifers()` in `src/trees.js` gives four shapes.
 Lessons: a start view hides most faults; put the dog at every limit and look back. A row of cards between two points floats on curved ground: foot each card. `mistY` also limits the cloud shadow and draws a hard line at that height; keep it below the ground. The far picture is sharp only ahead, so close its sides with trees and dark ground, not bare slope.
 proof: proofs/r4trail-4.md
+
+## Trail and bluff, fifth pass: trees, a varied line, the rock face • 2026-12-28
+What: `conifers()` in `src/trees.js` grows bent fans of needles from the trunk (three shapes). The trail passes a wood, a flower cutting, a halt and an open bend (`WOOD`, `CUT`, `HALT` in `trail.js`, metres along the line). At the halt, stop and press Space: the dogs sit and the signal clears. `rockFace()` on the bluff has rounded beds, cracks and planted ledges. `vista.py --coast` gives the woods old and young stands, patches of tone and blue air.
+Lessons: tiers of cards that face the lens read as a pagoda; boughs fixed to the trunk at odd heights read as a tree. Crowns that fill the screen cost more than anything else: sort trees nearest first, keep them off the lens, and let shadow cards make their shade. The walk ends at s 154, so a test spot beyond it repeats the last view.
+proof: proofs/r4trail-5.md
