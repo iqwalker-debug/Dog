@@ -395,3 +395,8 @@ proof: proofs/touch-buttons.md
 What: `coat='short', fur='tufts'` in a breed file gives a smooth painted coat (`SHORT` in `tools/blender/dogs.py`): broad calm strokes and only short outline hairs, no locks. In the shader, `SLEEK` makes the sheen on a short coat larger and its edges cleaner. Both dogs have drawn heads (`HEAD`), and `marks()` paints light planes on the lab and mask, pink ears and fold lines on the frenchie. New breed keys: `smile`, `yoke` and `pad` (place of the harness). The golden's iris shows amber in its lower half.
 Lessons: a harness part that is measured against the whole dog climbs onto a large head; measure it against neck and body (`BODY_ONLY`). On a black coat, light brown eyes glare: use a deep brown. Sheen edges broken by fine strokes look scratched on short hair.
 proof: proofs/r4short.md
+
+## Bernedoodle and husky faces • 2026-12-28
+What: the three doodles share a rounder eye with a raised inner corner and a higher fringe; the bernedoodle also has slanted brow strokes and light lids. The husky's eyes slant a little less and its inner brow is higher.
+Lessons: on a black face a dark upper lid reads as a frown; paint it lighter than the coat. After a change in `dogs.py`, bake every breed once into a scratch folder and compare, or old bakes hide the change.
+proof: proofs/r4breeds-4.md

@@ -1,0 +1,18 @@
+sha256 (first 16): committed in merge 831401b | re-bake with the merged dogs.py | re-bake of the doodle with ea9a806
+bake/dog-bernedoodle.webp 6c9614c556ee6139 704cb3df4d6b4f23 610c476a63caedbe DIFFERS from committed, DIFFERS from ea9a806
+bake/dog-creamGolden.webp 8628a7bbbdafedd9 8628a7bbbdafedd9 - same
+bake/dog-doodle-n.webp 2ce2abfa85f70065 2ce2abfa85f70065 2ce2abfa85f70065 same
+bake/dog-doodle.webp f92f736f4260edd2 4b59a5dd6d047f22 4b59a5dd6d047f22 DIFFERS from committed, same as ea9a806
+bake/dog-frenchie-n.webp 818c02ef384f6572 818c02ef384f6572 - same
+bake/dog-frenchie.webp cbc86ec46231e0f0 cbc86ec46231e0f0 - same
+bake/dog-golden-n.webp f49fc096034492d9 f49fc096034492d9 - same
+bake/dog-golden.webp f097397da4ec75e4 f097397da4ec75e4 - same
+bake/dog-lab-n.webp ec162173ea1d67b6 ec162173ea1d67b6 - same
+bake/dog-lab.webp 41983e80bcca0555 41983e80bcca0555 - same
+bake/dog-redGolden.webp 5cd495a08f6c1c69 5cd495a08f6c1c69 - same
+bake/dog-tufts.webp 04b2dbc5e72ed415 04b2dbc5e72ed415 04b2dbc5e72ed415 same
+bake/dog-whiteDoodle.webp 45ad43cd015f85e5 57e63d00e42b0afc 57e63d00e42b0afc DIFFERS from committed, same as ea9a806
+models/dog-doodle.glb e1c6bffb219d94cc 154b4ff01aa0944a 154b4ff01aa0944a DIFFERS from committed, same as ea9a806
+models/dog-frenchie.glb 3e7fcdae633265f0 3e7fcdae633265f0 - same
+models/dog-golden.glb 9b77ee1fab39e244 9b77ee1fab39e244 - same
+models/dog-lab.glb 237314dfdd2c3061 237314dfdd2c3061 - same
