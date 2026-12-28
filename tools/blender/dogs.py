@@ -588,7 +588,7 @@ def features(col, P, N, w, pid, dark):        # lip line, mouth, claws, eye rims
     q = head_local(P); hd = (w[:, BONES.index('head')] > .5) & (pid == 0); paw = w[:, [i for i, b in enumerate(BONES) if b[1] == 'p' and b[0] in 'fh']].sum(1) > .5
     col = lerp(col, dark, np.where(hd, .90 * (1 - sm(eye_rho(P), 1.05, 1.22)), 0))
     lip = hd & (q[:, 2] > .055) & (np.abs(q[:, 0]) < .075); col = lerp(col, dark, np.where(lip, .72 * sm(-N[:, 1], .66, .90) + (0 if WOOL else .5) * sm(-N[:, 1], .25, .5) * (1 - sm(np.abs(q[:, 1] + .060 - .010 * sm(q[:, 2], .12, .22)), .002, .006)), 0)); col = lerp(col, hexc('#7c2f3a'), np.where(lip & (np.abs(q[:, 0]) < .038), sm(-N[:, 1], .8, .95), 0))
-    inner = (pid == 1) & (q[:, 2] > .03); col = lerp(col, hexc('#8a3440'), np.where(inner, sm(N[:, 1], .55, .8), 0)); col = lerp(col, dark, np.where(inner, .8 * sm(N[:, 1], .15, .4) * (1 - sm(N[:, 1], .55, .75)), 0))
+    inner = (pid == 1) & (q[:, 2] > .03); col = lerp(col, hexc('#8a3440'), np.where(inner, sm(N[:, 1], .55, .8), 0)); col = lerp(col, dark, np.where(inner, (.4 if WOOL else .8) * sm(N[:, 1], .15, .4) * (1 - sm(N[:, 1], .55, .75)), 0))
     zc = np.where(P[:, 2] > 0, FP[2], HP[2]); f = np.where(P[:, 2] > 0, 1, .92) * SM['paw_r'] * (1 + LF * 2.1); dx = np.abs(P[:, 0]) - np.where(P[:, 2] > 0, FP[0], HP[0])
     crease = np.min([np.abs(dx - c * f) for c in (-.0235, 0, .0235)], 0); fwd = P[:, 2] - zc
     col = lerp(col, dark, np.where(paw & (fwd > .020) & (P[:, 1] < g + .056), (.35 if WOOL else .7) * (1 - sm(crease, .001, .0055)), 0))
