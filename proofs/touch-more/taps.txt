@@ -1,0 +1,4 @@
+Playwright "iPhone 13", tap(), ?scale=0.5. Level | buttons at the start | after More | after Less | keys sent by Run or Brisk
+river | Throw,Run,More | 4K off,sound,Throw,Run,Sit,Shake,Dog,Less,Speed | Throw,Run,More | +ShiftLeft errors []
+trail | Call,Brisk,More | 4K off,Call,Brisk,View,Less,Speed | Call,Brisk,More | +ShiftLeft errors []
+swimhole | Splash,Run,More | 4K off,Splash,Run,Sit,Shake,Dog,Less,Speed | Splash,Run,More | +ShiftLeft errors []
