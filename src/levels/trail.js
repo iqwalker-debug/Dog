@@ -161,7 +161,7 @@ function summerWood() {
   vista(scene, { turn: -0.4 }); // the lake lies where the path first points
   const mid = (z) => { let b = samples[0]; for (const p of samples) if (Math.abs(p.z - z) < Math.abs(b.z - z)) b = p; return b.x; };
   plantMeadow(scene, {
-    z0: -150, z1: 12, ground: (x, z) => groundH(x, z), tone: (x, z) => groundTone(x, z), floor: -9, r: rnd, counts: { clump: 480, daisy: 44, cosmos: 44, hibiscus: 3, sunflower: 3, leafy: 10 },
+    z0: -150, z1: 12, ground: (x, z) => groundH(x, z), tone: (x, z) => groundTone(x, z), floor: -40, r: rnd, counts: { clump: 480, daisy: 44, cosmos: 44, hibiscus: 3, sunflower: 3, leafy: 10 },
     where: (kind, z, r) => {
       const d = 1.75 + r() ** 1.6 * (kind === 'clump' ? 9 : 4.6), x = mid(z) + (r() < 0.5 ? -d : d), clear = pathDist(x, z);
       if (clear < 1.6 || ((kind === 'sunflower' || kind === 'hibiscus') && clear < 2.6)) return null;
