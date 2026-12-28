@@ -214,3 +214,8 @@ What: `tools/sky_bake.c` was rewritten. It paints the sky in layers: blue, cirru
 Check: `tools/sky_bake.sh 900 900 out.jpg -28 20 42 -4` previews the hero tower in a minute; the full bake takes five.
 Lessons: detail everywhere reads as noise; keep most of a cloud calm and put the small lobes only where the sun hits. Paint in true degrees, because `skyUV` stretches the low sky. Check who owns a port before you trust a capture.
 proof: proofs/sky-panorama.md
+
+## The painted valley behind the trail and the bluff • 2026-12-28
+What: `tools/blender/vista.py` builds a hill-country valley whole (lake with limestone islands, river, fields, white road, villages, sails, three blue ridges), traces it from one hilltop and cuts it by distance into three rings in one picture. `src/vista.js` hangs the rings round the camera; each follows it a little less the nearer it is, so they slide against each other and no edge can come into view. The trail now runs down a hillside that is open on the left; the bluff's creek bed is a shelf over the valley, and the far tree lines and hills are gone.
+Lessons: a valley shows only if the ground in front falls away; open the terrain first, then paint. Spend the pixels where the player looks (20 to the degree ahead, 5 behind). Light the picture from the side even when the game's sun stands ahead: every crown and roof needs a light and a dark side. Noise that follows the angle alone draws streaks down a slope; use metres. The full bake takes 25 minutes on 4 shared cores and 4 GB; `--fast` takes 2 minutes.
+proof: proofs/vista.md

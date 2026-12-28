@@ -15,6 +15,7 @@ watercolor after the paintings in `reference/` stay behind flags. Picture qualit
   `?look=paint` are the older looks
 - `src/upscale.js` - draws small and sharpens up to the canvas; `painterly.js` changes the drawn size to hold 60 fps
 - `src/flora.js`, `src/air.js`, `src/mirror.js` - summer flowers and grass, petals and butterflies, water mirror
+- `src/vista.js` - the painted valley round the trail and the bluff: 3 rings from `tools/blender/vista.py`
 - `src/scenery.js` - sky, leaf-card foliage, grass and wind shared by every level
 - `src/dog.js` - a dog: body, face, poses, swim/shake; built from `sculpt.js` (SDF shapes ->
   MarchingCubes), `fur.js` (shell fur), `gait.js` (planted paws, 2-bone IK), `breeds.js` (11 breeds)
