@@ -386,8 +386,8 @@ export function createDog(opts = {}) {
         sitB = THREE.MathUtils.lerp(sitB, pose === 'sit' ? 1 : 0, k);
         lieB = THREE.MathUtils.lerp(lieB, pose === 'lie' ? 1 : 0, k);
         const lieDrop = (B.legH - (baked ? 0.235 : 0.22) * S);
-        rig.position.y += -(baked ? 0.48 : 0.3) * B.legH * sitB - lieDrop * lieB;
-        rig.rotation.x += -(baked ? 0.68 : 0.42) * sitB;
+        rig.position.y += -(baked ? 0.45 : 0.3) * B.legH * sitB - lieDrop * lieB;
+        rig.rotation.x += -(baked ? 0.58 : 0.42) * sitB;
         if (baked && lieB > 0.01) { // lie along the slope, chest and hips both on the ground
           const h = (d) => ground(group.position.x + Math.sin(group.rotation.y) * d, group.position.z + Math.cos(group.rotation.y) * d), d = 0.4 * S, back = h(-d), front = h(d);
           rig.rotation.x += (Math.atan2(back - front, 2 * d) - 0.2) * lieB; // hips lower than the chest

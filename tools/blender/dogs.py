@@ -132,7 +132,7 @@ def fringe_locks(bib=1, belly=1, trousers=1, fore=1):     # rows of tufts, for a
         s += [lock('body' if y_ < 0 else 'neck', (x_, y_, z_ - 1.6 * x_ * x_ / .1 - .034), (.004, -.070 * bib, .006), .040) for x_ in xs]
     if belly: s += [lock('body', (x_, -.236 + .10 * max(0, .02 - z_), z_), (.002, -.052 * belly, -.074 * belly), .040) for x_, z_ in ((.03, .24), (.045, .16), (.02, .09), (.045, .02), (.02, -.05), (.04, -.12))]
     if trousers: s += [lock('hu', (hx + dx_, y_, z_), (.004, -.095 * trousers, -.034 * trousers), .040) for dx_, y_, z_ in ((-.015, .00, -.440), (.030, -.04, -.430), (-.010, -.09, -.450), (.030, -.14, -.430), (.000, -.20, -.415))]
-    if fore: s += [lock('fl', (ex, y_, z_), (.002, -.066 * fore, -.028 * fore), .026, .022) for y_, z_ in ((-.225, .195), (-.295, .195), (-.365, .205), (-.430, .225))]
+    if fore: s += [lock('fl', (ex, y_, z_), (.002, -.050 * fore, -.012 * fore), .021, .020) for y_, z_ in ((-.225, .212), (-.285, .218), (-.345, .230))]
     return s
 def tail_bones():
     r0, r1 = SPEC['tr']; n = TAIL['n']; return [C(f'tail{i}', tail_pts[i], tail_pts[i + 1], r0 + (r1 - r0) * i / n, r0 + (r1 - r0) * (i + 1) / n, .05 if i == 0 else .006) for i in range(n)]
@@ -303,7 +303,7 @@ for s in (-1, 1):   # a folded flap: out from the skull, over, and down along th
     if SPEC['ear'] in ('erect', 'bat', 'tipped'):   # a standing shell, open to the front; 'tipped' folds its upper half over
         lean = th
         for t in np.linspace(0, 1, 15):
-            w = wd * ((1 - t ** 1.7) if SPEC['ear'] != 'bat' else (1 - t ** 4.5)) ** .8 * (1.0 + .25 * math.sin(math.pi * t)) + .003; tip_ = SPEC['ear'] == 'tipped'; fold = float(sm(np.array(t), .45, .80)) * .5 * tip_; u_ = np.linspace(0, t, 24); bow = 2.5 * sm(u_, .42, .78) * tip_      # half-tipped: the upper part bows forward and hangs
+            w = wd * (1 - t ** {'bat': 4.5, 'tipped': 1.25}.get(SPEC['ear'], 1.7)) ** .8 * (1.0 + .25 * math.sin(math.pi * t)) + .003; tip_ = SPEC['ear'] == 'tipped'; fold = float(sm(np.array(t), .45, .80)) * .5 * tip_; u_ = np.linspace(0, t, 24); bow = 2.5 * sm(u_, .42, .78) * tip_      # half-tipped: the upper part bows forward and hangs
             cx, cy, cz = lean * L * t * (1 - .3 * fold), L * t * np.cos(bow).mean() - .030, L * t * np.sin(bow).mean() - .012 * t; ring = []
             for a in np.linspace(0, 2 * math.pi, 14, endpoint=False):
                 X, Z_ = math.cos(a) * w, math.sin(a) * .008 - .55 * w * (1 - (math.cos(a)) ** 2) * (1 - .8 * fold); Z_ += .25 * w
@@ -313,13 +313,13 @@ for s in (-1, 1):   # a folded flap: out from the skull, over, and down along th
     if SPEC['ear'] == 'flop':   # leather: rises a little from its root, folds, and is laid over cheek and neck like cloth
         nR, nC = 16, 9; tt = np.linspace(0, 1, nR); v_ = np.linspace(-1, 1, nC); f_ = np.stack([np.zeros(nR), tt], 1)
         wide_ = wd * np.convolve(np.pad(np.interp(tt, [0, .14, .34, .55, .78, .93, 1], [.58, .84, 1, .99, .84, .60, .30]), 1, mode='edge'), [.25, .5, .25], 'valid'); midz = EAR[2] + np.interp(tt, [0, .3, 1], [0, .008, .016 if not WOOL else .004])
-        yy = EAR[1] + np.interp(tt, [0, .07, 1], [-.006, .007, .007 - L]); Y_ = np.repeat(yy[:, None], nC, 1) - .016 * tt[:, None] * (v_ < 0) * np.abs(v_) - .026 * v_ ** 2 * (1 - np.clip(tt * 3.5, 0, 1))[:, None]; Z_ = midz[:, None] + wide_[:, None] * v_
+        yy = EAR[1] + np.interp(tt, [0, .07, 1], [-.006, .007, .007 - L]); Y_ = np.repeat(yy[:, None], nC, 1) - .016 * tt[:, None] * (v_ < 0) * np.abs(v_) - .026 * v_ ** 2 * (1 - np.clip(tt * 3.5, 0, 1))[:, None] + .030 * v_ ** 2 * (np.clip(tt - .75, 0, 1) * 4)[:, None] ** 2; Z_ = midz[:, None] + wide_[:, None] * v_
         q_ = np.stack([np.full(nR * nC, .34), Y_.ravel(), Z_.ravel()], 1); u_ = q_[:, 0].copy()
         for _ in range(60): u_ = u_ - np.clip(skin_f(NECK + HEAD_S * np.stack([u_, q_[:, 1], q_[:, 2]], 1)) / HEAD_S, -.02, .02) * .9; u_ = np.clip(u_, 0, .34)
         X_ = u_.reshape(nR, nC); X_[0] = np.minimum(X_[1], X_[2]) - .034
         for i in range(1, nR): X_[i] = np.maximum(X_[i], X_[i - 1] - (.10 + .9 * out_) * (yy[i - 1] - yy[i])) if i > 1 else X_[i]
         for _ in range(4): X_[2:-1] = (X_[1:-2] + 2 * X_[2:-1] + X_[3:]) / 4; X_[1:, 1:-1] = (X_[1:, :-2] + 2 * X_[1:, 1:-1] + X_[1:, 2:]) / 4
-        X_ += th * .7 + np.interp(tt, [0, .10, .25, 1], [-.004, .005, .006, .004])[:, None] - (.007 * v_ ** 2 * np.interp(tt, [0, .3, .8, 1], [2.2, 1, .2, 0])[:, None])     # full in the middle, both edges lie against the head
+        X_ += th * .7 + np.interp(tt, [0, .10, .25, 1], [-.008, .000, .005, .004])[:, None] - (.007 * v_ ** 2 * np.interp(tt, [0, .3, .8, 1], [2.2, 1, .2, 0])[:, None])     # full in the middle, both edges lie against the head
         for i in range(nR):
             ring = []
             for a in np.linspace(0, 2 * math.pi, 10, endpoint=False):
@@ -489,6 +489,7 @@ if LOCKS:
     for _ in range(1):         # settle the outline a little so no triangle spikes
         s_, c_ = np.zeros(len(h)), np.zeros(len(h)); np.add.at(s_, E_[:, 0], h[E_[:, 1]]); np.add.at(s_, E_[:, 1], h[E_[:, 0]]); np.add.at(c_, E_[:, 0], 1); np.add.at(c_, E_[:, 1], 1); h = .55 * h + .45 * s_ / np.maximum(c_, 1)
     h *= sm(eye_rho(V0), 1.4, 2.6) * (.25 + .75 * sm(band_dist(V0), .014, .050)); EP = V0[part_id >= 2]; h *= np.where(part_id == 0, sm(np.array([((EP - p_) ** 2).sum(1).min() for p_ in V0]) ** .5, .030, .065), 1) if SPEC['ear'] == 'flop' else 1                                                        # no lock rises over the eye
+    if WOOL: h = h * np.where(part_id == 0, 1.6 - .9 * sm(head_local(V0)[:, 2], .02, .08) * (V0[:, 2] > NECK[2]), 1)      # soft clumps make the outline of a curly dog
     V1 = V0 + N0 * h[:, None]
 else: V1 = V0
 BELTS = gear[:2] if HARNESS and LOCKS else []
@@ -555,7 +556,7 @@ def wide(P, N):                              # the big hollows, for the second s
 for o in [coat, nose] + extras + gear + collar:
     Vq = verts(o); q = (Vq - NECK) / HEAD_S; vcol(o, np.stack([shade_in(V0, N0) if o is coat else np.ones(len(Vq)), sm(q[:, 2], -.02, .06) * sm(q[:, 1], -.14, -.08) if o not in gear + collar else np.zeros(len(Vq)), np.where(part_id < 2, wide(V0, N0), 1) if o is coat else np.ones(len(Vq))], 1))
 fluff = []
-if LOCKS: o, TN = tufts(90 if WOOL else SPEC['wisps']); vcol(o, np.stack([shade_in(verts(o) + TN * .01, TN), 0 * TN[:, 0], wide(verts(o), TN)], 1)); fluff = [o]
+if LOCKS and SPEC['wisps']: o, TN = tufts(SPEC['wisps']); vcol(o, np.stack([shade_in(verts(o) + TN * .01, TN), 0 * TN[:, 0], wide(verts(o), TN)], 1)); fluff = [o]
 log('coat ready', len(T))
 hexc = lambda h: np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)])
 def lerp(a, b, t): return a + (b - a) * np.asarray(t)[:, None]
@@ -586,7 +587,7 @@ def place(R, px, val, ch=3): img = np.zeros((R * R, ch)); m = np.zeros(R * R, bo
 def features(col, P, N, w, pid, dark):        # lip line, mouth, claws, eye rims, toe creases: the same drawing on every dog
     q = head_local(P); hd = (w[:, BONES.index('head')] > .5) & (pid == 0); paw = w[:, [i for i, b in enumerate(BONES) if b[1] == 'p' and b[0] in 'fh']].sum(1) > .5
     col = lerp(col, dark, np.where(hd, .90 * (1 - sm(eye_rho(P), 1.05, 1.22)), 0))
-    lip = hd & (q[:, 2] > .055) & (np.abs(q[:, 0]) < .075); col = lerp(col, dark, np.where(lip, .72 * sm(-N[:, 1], .66, .90) + .5 * sm(-N[:, 1], .25, .5) * (1 - sm(np.abs(q[:, 1] + .060 - .010 * sm(q[:, 2], .12, .22)), .002, .006)), 0)); col = lerp(col, hexc('#7c2f3a'), np.where(lip & (np.abs(q[:, 0]) < .038), sm(-N[:, 1], .8, .95), 0))
+    lip = hd & (q[:, 2] > .055) & (np.abs(q[:, 0]) < .075); col = lerp(col, dark, np.where(lip, .72 * sm(-N[:, 1], .66, .90) + (0 if WOOL else .5) * sm(-N[:, 1], .25, .5) * (1 - sm(np.abs(q[:, 1] + .060 - .010 * sm(q[:, 2], .12, .22)), .002, .006)), 0)); col = lerp(col, hexc('#7c2f3a'), np.where(lip & (np.abs(q[:, 0]) < .038), sm(-N[:, 1], .8, .95), 0))
     inner = (pid == 1) & (q[:, 2] > .03); col = lerp(col, hexc('#8a3440'), np.where(inner, sm(N[:, 1], .55, .8), 0)); col = lerp(col, dark, np.where(inner, .8 * sm(N[:, 1], .15, .4) * (1 - sm(N[:, 1], .55, .75)), 0))
     zc = np.where(P[:, 2] > 0, FP[2], HP[2]); f = np.where(P[:, 2] > 0, 1, .92) * SM['paw_r'] * (1 + LF * 2.1); dx = np.abs(P[:, 0]) - np.where(P[:, 2] > 0, FP[0], HP[0])
     crease = np.min([np.abs(dx - c * f) for c in (-.0235, 0, .0235)], 0); fwd = P[:, 2] - zc

@@ -2,13 +2,13 @@
 # as the muzzle, head 23 cm, eyes 2.5 cm wide and 7 cm apart, ears set at eye level and just long enough to cover the eye, tail to the hock.
 SPEC = dict(coat='long', sn=.156, tail=(5, .10, -.55, -.12), tr=(.036, .022), ear='flop', ear_size=(.165, .058, .0075, .10), ear_at=(.092, .078, -.034), lift=.008, wisps=60, gear='both', tris=(8300, 2600), head=1.0, nose_size=.88,
     face_k=(1.12, 1.05, 1.13, 1.10, 1.06, 1.06), eye=(.0610, .0400, .0560), eye_r=.0202, eye_open=(.70, .50, .08), lids=(.0042, .0032), tongue=(.026, .086, .78),
-    at=dict(bone=1.40, paw_r=1.24, keel=(-.215, .235), tuck=(-.128, -.175), chest=.166, loin=.136, hips=.150, neck_r=(.138, .100)))
+    at=dict(bone=1.40, paw_r=1.32, keel=(-.215, .235), tuck=(-.128, -.175), chest=.166, loin=.136, hips=.150, neck_r=(.138, .100)))
 
 def extra():              # what the long coat adds to the body: ruff and bib, belly fringe, trousers, feathers behind the forelegs, the flag of the tail; each ends in soft hanging locks
     ex, _, ez = SM['elbow']; hx, hy, hz = SM['hip']; s = [
         C('neck', (0, .150, .290), (0, .300, .500), .156, .126, .10), E('neck', (0, .150, .470), (.158, .190, .124), .55, .08), E('body', (0, -.070, .470), (.118, .170, .092), .20, .07), E('body', (0, -.200, .400), (.070, .090, .080), .2, .06),
         E('body', (0, -.185, .140), (.088, .078, .210), .08, .07), E('body', (0, -.150, -.060), (.076, .078, .180), -.12, .07),
-        E('hu', (hx + .014, -.085, -.402), (.068, .180, .086), -.12, .05), E('hu', (hx + .026, -.250, -.352), (.040, .090, .058), .45, .04), E('fl', (ex - .002, -.320, .226), (.024, .145, .050), .06, .025), E('hm', (HO[0], g + .185, HO[2] - .014), (.024, .068, .032), .05, .018)]
+        E('hu', (hx + .014, -.085, -.402), (.068, .180, .086), -.12, .05), E('hu', (hx + .026, -.250, -.352), (.040, .090, .058), .45, .04), E('fl', (ex - .002, -.290, .238), (.022, .115, .036), .06, .025), E('hm', (HO[0], g + .185, HO[2] - .014), (.024, .068, .032), .05, .018)]
     s += fringe_locks()
     for i, h in enumerate((.034, .066, .086, .082, .052)):
         d = tail_pts[i + 1] - tail_pts[i]; d = d / np.linalg.norm(d); dn = np.array([0, d[2], -d[1]]); s += [C(f'tail{i}', tail_pts[i] + dn * h * .75, tail_pts[i + 1] + dn * h, .025, .025, .03), C(f'tail{i}', tail_pts[i] + dn * h * .3, tail_pts[i + 1] + dn * h * .4, .034, .034, .03)]

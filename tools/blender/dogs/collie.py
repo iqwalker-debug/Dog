@@ -1,13 +1,13 @@
 # Border collie mix and blue merle aussie: one lean, feathered body, two paints
 # Border collie mix and blue merle aussie, 52 cm: one lean, feathered body, two paints
-SPEC = dict(coat='long', sn=.168, tail=(5, .10, -.55, -.12), tr=(.034, .022), ear='tipped', ear_size=(.150, .046, .20), ear_at=(.068, .086, -.036), fringe=.8, wisps=70, gear='', tris=(8600, 2600), head=.98,
+SPEC = dict(coat='long', sn=.168, tail=(5, .10, -.55, -.12), tr=(.034, .022), ear='tipped', ear_size=(.150, .046, .20), ear_at=(.068, .086, -.036), fringe=.8, wisps=0, gear='', tris=(8600, 2600), head=.98,
     face_k=(.96, 1, .84, .92, .94, .82), at=dict(g=-.681, bone=1.16, paw_r=1.10, tuck=(-.080, -.175), loin=.112, hips=.130, chest=.142, neck_r=(.112, .080)))
 
 def extra():
     ex, _, ez = SM['elbow']; hx = SM['hip'][0]; s = [
         C('neck', (0, .150, .300), (0, .300, .500), .138, .106, .10), E('neck', (0, .140, .480), (.132, .195, .112), .55, .08), E('body', (0, -.080, .470), (.092, .165, .080), .20, .07),   # mane and bib
         E('body', (0, -.170, .130), (.060, .075, .200), .10, .07), E('body', (0, -.115, -.050), (.050, .070, .170), -.18, .07),
-        E('hu', (hx + .010, -.100, -.408), (.056, .180, .072), -.12, .05), E('fl', (ex - .002, -.330, .236), (.017, .140, .040), .06, .025), E('head', H(.074, -.040, -.040), (.034, .062, .040), 0, .04)] + fringe_locks(.9, .8, 1, .9)
+        E('hu', (hx + .010, -.100, -.408), (.056, .180, .072), -.12, .05), E('fl', (ex - .002, -.300, .244), (.017, .115, .032), .06, .025), E('head', H(.074, -.040, -.040), (.034, .062, .040), 0, .04)] + fringe_locks(.9, .8, 1, .9)
     for i, h in enumerate((.026, .050, .062, .056, .034)):
         d = tail_pts[i + 1] - tail_pts[i]; d = d / np.linalg.norm(d); dn = np.array([0, d[2], -d[1]]); s += [C(f'tail{i}', tail_pts[i] + dn * h * .75, tail_pts[i + 1] + dn * h, .026, .026, .03), C(f'tail{i}', tail_pts[i] + dn * h * .3, tail_pts[i + 1] + dn * h * .4, .032, .032, .03)]
     return s + [C('tail4', tail_pts[5] + dn * .022, tail_pts[5] + d * .085 + dn * .012, .032, .006, .03)]
@@ -28,7 +28,7 @@ def marks(name, c):
     bib = trunk * soft(P[:, 2] - .42 + jig * 1.4 - .55 * np.maximum(0, P[:, 1] - .18), .02) * soft(.40 - P[:, 1])
     fore = c.legs(.24 if aus else .33) * (P[:, 2] > .1)
     tip = c.tail * soft(c.tip + .45 * sel(c.w, 'tail3') - .3 + jig * 3, .08)
-    white = ('white', np.maximum.reduce([c.muzzle(.115), c.pid == 1, c.blaze(.017, .20), collar, bib, fore, c.legs(.17), tip]))
+    white = ('white', np.maximum.reduce([c.muzzle(.115), c.pid == 1, c.blaze(.017, .20), c.hd * soft(.014 + .040 * sm(q[:, 2], .055, .125) + jig * .4 - np.abs(q[:, 0]), .005) * sm(q[:, 2], .04, .07), collar, bib, fore, c.legs(.17), tip]))
     if not aus: return [white]
     Q = P + np.stack([noise(P * 8 + k) - .5 for k in (3, 17, 41)], 1) * .17 + jig[:, None] * .5   # bend space, so no patch is round
     near = np.max([r - np.linalg.norm(Q - (x_, y_, z_), axis=1) for x_, y_, z_, r in PATCHES], 0)
