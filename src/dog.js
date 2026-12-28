@@ -387,7 +387,7 @@ export function createDog(opts = {}) {
         lieB = THREE.MathUtils.lerp(lieB, pose === 'lie' ? 1 : 0, k);
         const lieDrop = (B.legH - (baked ? 0.235 : 0.22) * S);
         rig.position.y += -(baked ? 0.48 : 0.3) * B.legH * sitB - lieDrop * lieB;
-        rig.rotation.x += -(baked ? 0.68 : 0.42) * sitB;
+        rig.rotation.x += -(baked ? 0.58 : 0.42) * sitB;
         if (baked && lieB > 0.01) { // lie along the slope, chest and hips both on the ground
           const h = (d) => ground(group.position.x + Math.sin(group.rotation.y) * d, group.position.z + Math.cos(group.rotation.y) * d), d = 0.4 * S, back = h(-d), front = h(d);
           rig.rotation.x += (Math.atan2(back - front, 2 * d) - 0.2) * lieB; // hips lower than the chest
@@ -410,7 +410,7 @@ export function createDog(opts = {}) {
         wagAmp *= 1 - 0.6 * lieB;
       }
       sniffB = THREE.MathUtils.lerp(sniffB, sniffing && !inWater ? 1 : 0, 1 - Math.exp(-dt * 5));
-      neck.rotation.x = (baked ? 0.5 : 0.75) * sniffB; neckBase.rotation.x = 1.1 * sniffB + (baked ? 0.42 * sitB + 0.15 * lieB : 0);
+      neck.rotation.x = (baked ? 0.5 : 0.75) * sniffB; neckBase.rotation.x = 1.1 * sniffB + (baked ? 0.2 * sitB + 0.15 * lieB : 0);
       if (sniffB > 0.5) { mouthOpen = 0.02; nose.scale.setScalar(1 + Math.sin(t * 30) * 0.06); }
 
       // tail wag travels down the chain
@@ -438,7 +438,7 @@ export function createDog(opts = {}) {
       const shut = Math.max(blinkT < 0 ? 1 : 0, baked ? 0 : bliss, baked || inWater ? 0 : SUMMER ? 0.08 : 0.12, shakeT > 0 ? 0.9 : 0);
       if (baked) eyes.forEach((e) => e.lid.scale.setScalar(THREE.MathUtils.lerp(e.lid.scale.x, shut > 0.5 ? 1 : 0.01, 1 - Math.exp(-dt * 40)))); // modelled lids are shut or inside the head
       else eyes.forEach((e) => (e.lid.rotation.x = THREE.MathUtils.lerp(e.lid.rotation.x, -1.2 + shut * 2.15, 1 - Math.exp(-dt * 25))));
-      head.rotation.x = inWater ? 0.15 + Math.sin(t * 2.6 + 0.5) * 0.04 : 0.05 + (baked ? 0 : Math.sin(gait * 2) * 0.04 * run); // the skinned dogs nod with their steps, in dogmesh.js
+      head.rotation.x = inWater ? 0.15 + Math.sin(t * 2.6 + 0.5) * 0.04 : 0.05 + (baked ? 0.2 * sitB : Math.sin(gait * 2) * 0.04 * run); // the skinned dogs nod with their steps, in dogmesh.js
       splashT = Math.max(0, splashT - dt);
 
       // ear springs
