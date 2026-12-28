@@ -1,0 +1,5 @@
+79616 public/bake/dog-creamGolden.webp
+46576 public/bake/dog-golden-n.webp
+88300 public/bake/dog-golden.webp
+75296 public/bake/dog-redGolden.webp
+696128 public/models/dog-golden.glb

@@ -283,3 +283,9 @@ Lessons: hair thinner than a pixel turns into dots, and a depth outline then ink
 Golden, red golden and cream golden (one build) have a coat of cards instead (`fur='tufts', cards=(locks, flat locks)` in `tools/blender/dogs/golden.py`): `tools/blender/tufts.py` draws the picture `dog-tufts.webp` and plants about 1,100 tapered locks along the hair flow, on whatever shape the build has, so a new head only needs `python tools/blender/dogs.py golden public`. The cards are part of the one skinned mesh and carry the smooth normals of the body. `furMaterial` in `src/dogmesh.js` gives them one shade edge, a sheen band, back light, and sway with wind and running; the tips move most. The far mesh has no cards.
 Card lessons: lift every corner of a card out of the skin or most of it sinks; thin separate strokes on a calm back read as scratches, wide flat locks do not; hair must stop short of a collar.
 proof: proofs/r4dogs.md
+
+## Golden, drawn like the people of the film • 2026-12-28
+What: `tools/blender/dogs/golden.py` has its own `head()` (broad round skull, full cheeks, short square muzzle), `jaws()` and `locks()`: about 60 large locks laid on the skin by `flow()` in `dogs.py` for ruff, belly, breeches, feathers and plume. Almond eyes with a thin amber ring; the body is 8 % shorter. `flat=True` leaves out strokes and hairs, so another coat can go on top.
+Sway channel, for the coat: vertex alpha of the skin runs from 1 (still) to .91 (free tip of a lock, lower ear). In the vertex shader: `float sway = color.a < 0.9 ? 0. : (1. - color.a)/0.09;`. Under .9 stays loose hair (.5 root, 0 tip). No shader reads the sway yet.
+Lessons: a ray that starts too far out finds the wrong leg, so give `flow()` a short `far`. One triangle without area gave NaN texels, which turned the empty part of the map black and tripled its size.
+proof: proofs/golden-shape.md
