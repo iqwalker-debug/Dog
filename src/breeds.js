@@ -101,6 +101,16 @@ export const BREEDS = {
     },
     gear: null,
   },
+  bernese: {
+    model: 'bernese', name: 'Bernese Mountain Dog', size: 1.06, legH: 0.68, width: 1.08, snout: 0.16, ears: 'flop', tail: 'feather',
+    coat: '#26262b', sheen: '#38425a', second: '#f8f4ec', furLen: 0.08, curl: 0.15, shells: 20,
+    mark: (p, part) => {
+      if (part === 'body') return THREE.MathUtils.smoothstep(p.z, 0.32, 0.5) * under(p, 0.1);
+      if (part === 'head') return p.z > 0.12 || (Math.abs(p.x) < 0.02 && p.y > 0) ? 1 : 0;
+      return part === 'paw' || part === 'tailTip' ? 1 : 0;
+    },
+    gear: { type: 'collar', color: '#d8443c' },
+  },
 };
 
-export const BREED_ORDER = ['golden', 'doodle', 'husky', 'lab', 'frenchie', 'redGolden', 'bernedoodle', 'creamGolden', 'whiteDoodle', 'collie', 'aussie'];
+export const BREED_ORDER = ['golden', 'doodle', 'husky', 'lab', 'frenchie', 'redGolden', 'bernedoodle', 'creamGolden', 'whiteDoodle', 'collie', 'aussie', 'bernese'];
