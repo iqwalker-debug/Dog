@@ -1,6 +1,6 @@
 # Proof report: pee checkpoints, poop and stamina
 
-Commit: 5ef395d00330d2309a6c2523514305bc3d7e3014
+Commit: 293765e18fe8679ce433b79225b3098987e93b79
 Date: 2026-12-28
 Checked by: agent, https://claude.ai/code/session_01RTjLHbUtPFmWeyUwsy8WGV
 
