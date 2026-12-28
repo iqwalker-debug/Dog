@@ -273,7 +273,7 @@ if (SHOWROOM) {
 // ---------- Loop ----------
 R.setup(scene, camera);
 if (SUMMER && R.painterly.ao) { R.painterly.ao.configuration.color.set('#1c2560'); R.painterly.ao.configuration.transparencyAware = false; } // the bed under the water is flat: no second drawing of the water to keep creases off it
-const air = SUMMER ? makeAir(scene) : null;
+const air = SUMMER ? makeAir(scene, true) : null;
 const clock = new THREE.Clock();
 let heading = Math.PI, speed = 0, rippleTimer = 0, t = 0, leap = null; // leap: in the air, { y, v }
 if (SUMMER) R.painterly.uniforms.pool.value = -0.02; // no drawn lines round what is under water
