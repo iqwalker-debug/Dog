@@ -305,3 +305,8 @@ proof: proofs/r4trail-3.md
 What: software-GPU time down 20 to 33% on river, trail, creek and bluff with the same picture. The upscaler stops early on flat areas and is written out without arrays; glow blurs in 7 reads; N8AO's `transparencyAware` is off on every summer level; shadows are drawn every second frame on dry levels too; crowns draw their outer leaves first (`outerFirst()` in `flora.js`); river flowers read the shadow at the card corners.
 Lessons: the upscaler was the largest single cost on the trail, and no one had timed it: profile the passes, not only the meshes. Draw the same frame in both builds (seeded, faked clock) and subtract: it finds a loss the eye skips. A see-through card with alpha 1 used to switch N8AO off behind it.
 proof: proofs/speed-pass.md
+
+## Swimming hole, play views • 2026-12-28
+What: views away from the start now hold up. Steep ground is limestone painted from the side (`rockAt()`, `steep()` in `src/levels/pool.js`), the hill beside the lip is planted and falls to the sea past its last flowers, sand has two fading lays of ripples, woods are lighter, and no spruce stands where dogs walk.
+Lessons: turn the camera round before you call a level finished. Find what a bad patch is by marching a sight line through `groundHeight()`: the "mound" was slope 30 m behind the planting, so more flowers could not hide it. A spruce skirt fills the lens.
+proof: proofs/swimhole-play.md
