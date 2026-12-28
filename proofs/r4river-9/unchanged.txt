@@ -1,0 +1,25 @@
+# share of pixels that differ from 850c8fe, fixed clock and random numbers
+# 40cebbf
+bluff mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+creek_look_golden mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+creek_look_paint mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+river_look_golden mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+river_look_paint mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+swimhole mean diff 0.3229 max 138 share of pixels off by over 8: 0.02216
+trail mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+swimhole, run 2:
+swimhole mean diff 0.0222 max 138 share of pixels off by over 8: 0.00083
+swimhole, run 3:
+swimhole mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+# f65b30c
+bluff mean diff 0.1145 max 142 share of pixels off by over 8: 0.00361
+creek_look_golden mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+creek_look_paint mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+river_look_golden mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+river_look_paint mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+trail mean diff 0.337 max 146 share of pixels off by over 8: 0.01382
+# f65b30c, trail and bluff twice more
+bluff mean diff 0.1934 max 151 share of pixels off by over 8: 0.00688
+trail mean diff 0.0277 max 87 share of pixels off by over 8: 0.00083
+bluff mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+trail mean diff 0.0 max 0 share of pixels off by over 8: 0.0

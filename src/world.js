@@ -312,7 +312,7 @@ export function runLevel(cfg) {
   const water = waterY !== null && cfg.water !== false ? makeWater(scene, { y: waterY, toSun, mirror: SUMMER && !st, wake: SUMMER && !st, ground: st ? null : cfg.bedH || groundH, area: { x0: cfg.bounds.x0 - 20, x1: cfg.bounds.x1 + 20, z0: cfg.bounds.z0 - 30, z1: cfg.bounds.z1 + 20 }, ...(cfg.waterOpts || { w: 400, d: 400 }) }) : null;
   const animated = cfg.build(ctx) || [];
 
-  const air = SUMMER && !st ? makeAir(scene) : null;
+  const air = SUMMER && !st ? makeAir(scene, cfg.clearAir) : null;
 
   // ---- dogs ----
   let dog = createDog(cfg.player || 'golden'); dog.setGround(groundH);

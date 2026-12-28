@@ -9,13 +9,13 @@ const under = (p, y0 = -0.08, soft = 0.08) => THREE.MathUtils.smoothstep(-p.y, -
 
 export const BREEDS = {
   golden: {
-    model: 'golden', name: 'Golden Retriever', size: 1.0, legH: 0.68, width: 1.0, snout: 0.17, ears: 'flop', tail: 'feather',
+    model: 'golden', name: 'Golden Retriever', honey: true, size: 1.0, legH: 0.68, width: 1.0, snout: 0.17, ears: 'flop', tail: 'feather',
     coat: '#dca866', second: '#f3dcae', furLen: 0.07, curl: 0.15, shells: 20,
     mark: (p, part) => (part === 'body' ? under(p, -0.12) * 0.8 : part === 'head' ? 0.15 : 0.3),
     gear: { type: 'collar', color: '#b7e34a' },
   },
   redGolden: {
-    model: 'golden', name: 'Red Golden', size: 1.02, legH: 0.68, width: 1.0, snout: 0.18, ears: 'flop', tail: 'feather',
+    model: 'golden', name: 'Red Golden', honey: true, size: 1.02, legH: 0.68, width: 1.0, snout: 0.18, ears: 'flop', tail: 'feather',
     coat: '#cc7c4c', second: '#ecbd8e', furLen: 0.08, curl: 0.2, shells: 20,
     mark: (p, part) => (part === 'body' ? under(p, -0.1) * 0.7 : part === 'tail' || part === 'tailTip' ? 0.45 : 0.2),
     gear: { type: 'harness', color: '#26272b' },
@@ -27,7 +27,7 @@ export const BREEDS = {
     gear: { type: 'harness', color: '#d8364a' },
   },
   doodle: {
-    model: 'doodle', name: 'Red Goldendoodle', size: 0.95, legH: 0.66, width: 1.0, snout: 0.14, ears: 'flop', tail: 'pom',
+    model: 'doodle', name: 'Red Goldendoodle', honey: true, size: 0.95, legH: 0.66, width: 1.0, snout: 0.14, ears: 'flop', tail: 'pom',
     coat: '#c67f50', second: '#e5b184', furLen: 0.11, curl: 0.9, shells: 22,
     mark: (p, part) => (part === 'head' && p.z > 0.08 ? 0.6 : 0.2), // paler muzzle
     gear: { type: 'harness', color: '#2f63c9' },
@@ -69,7 +69,7 @@ export const BREEDS = {
     gear: { type: 'harness', color: '#5d6b4a' },
   },
   frenchie: {
-    model: 'frenchie', name: 'French Bulldog', size: 0.7, legH: 0.34, depth: 1.0, width: 1.25, snout: 0.035, ears: 'bat', tail: 'stub',
+    model: 'frenchie', name: 'French Bulldog', honey: true, size: 0.7, legH: 0.34, depth: 1.0, width: 1.25, snout: 0.035, ears: 'bat', tail: 'stub',
     coat: '#e2b17a', second: '#352c2a', furLen: 0.024, curl: 0, shells: 11,
     mark: (p, part) => (part === 'head' ? THREE.MathUtils.smoothstep(p.z - Math.max(0, p.y) * 1.2, 0.07, 0.1) : 0), // black mask on muzzle
     gear: { type: 'harness', color: '#2f63c9' },

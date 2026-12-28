@@ -657,18 +657,18 @@ def cards(n_locks, n_strokes, n_tail, n_face):  # hair length and freedom per pl
     V, UV_, along, idx = map(np.concatenate, (V, UV_, along, idx)); F = np.concatenate(F); o = new_mesh('cards', V, F); Ns = N[idx]; o.data.normals_split_custom_set_from_vertices(toB(Ns).tolist()); uvs(o, uv[idx]); second(o, UV_); W_ = w[idx].copy(); n_ = len(sets[0][1]); W_[:n_] = CW[T[[bt.find_nearest(tuple(x))[2] for x in V[:n_].tolist()]]].mean(1); set_weights(o, W_);       # the tail bends along its locks
     globals().update(CARDS=(idx, uv, P, [len(x[1]) for x in sets]), CARD_N=[x[-1] for x in sets])
     log('locks', len(sets[0][0]), 'and', *(len(x[0]) for x in sets[1:]), 'triangles', len(F)); return o, Ns, along, np.concatenate(grp)
-def whiskers():              # thin ribbons that stand out from the upper lip, two over each eye, two on the chin; they show only close to the camera
-    r_ = np.random.default_rng(3); bt = BVHTree.FromPolygons([tuple(v) for v in V1.tolist()], [tuple(t) for t in T.tolist()]); V, F, A_, W_, root = [], [], [], [], []; k = NZ / .172
+def whiskers():              # thin ribbons that stand out from the upper lip, two over each eye, two on the chin; they show only close to the camera. Their color holds the way to their own side, so the shader can keep them a pixel wide
+    r_ = np.random.default_rng(3); bt = BVHTree.FromPolygons([tuple(v) for v in V1.tolist()], [tuple(t) for t in T.tolist()]); V, F, A_, W_, S_, root = [], [], [], [], [], []; k = NZ / .172
     rows_ = [(.10, y, z * k, (.90, .02 - 3 * (-.020 - y), -.55 + 9 * (z - .11)), l) for y, z, l in ((-.018, .128, .105), (-.018, .112, .120), (-.027, .136, .095), (-.027, .121, .120), (-.027, .106, .125), (-.036, .141, .080), (-.036, .127, .105), (-.036, .113, .110))]
     rows_ += [(EYE[0] + .004, .095, EYE[2] - .010, (.55, .80, .30), .055), (EYE[0] + .016, .090, EYE[2] - .014, (.80, .62, .15), .050), (.030, -.120, .110 * k, (.45, -.85, .20), .040), (.022, -.120, .122 * k, (.25, -.80, .50), .034)]
     for s in (-1, 1):
         for x, y, z, d, l in rows_:
             p, n, i, _ = bt.find_nearest(tuple(H(s * x, y, z))); p = np.array(p); d = np.array(d) * (s, 1, 1) + r_.normal(0, .06, 3); d /= np.linalg.norm(d); l = l * SPEC['whisk'] * r_.uniform(.88, 1.12); side = np.cross(d, (s * .45, .1, .9)); side /= np.linalg.norm(side); b_ = .0008 if y > .05 else .00125; at = len(V); root.append(p)
-            for t in (0, .3, .55, .78, 1): c = p - d * .004 + d * l * t + np.array([0, -.16 if y > -.1 else .02, -.10]) * l * t * t; V += [c - side * b_ * (1 - .65 * t), c + side * b_ * (1 - .65 * t)]; A_ += [.5 * (1 - t)] * 2; W_ += [CW[T[i]].mean(0)] * 2
+            for t in (0, .3, .55, .78, 1): c = p - d * .004 + d * l * t + np.array([0, -.16 if y > -.1 else .02, -.10]) * l * t * t; V += [c - side * b_ * (1 - .65 * t), c + side * b_ * (1 - .65 * t)]; A_ += [.5 * (1 - t)] * 2; S_ += [-side, side]; W_ += [CW[T[i]].mean(0)] * 2
             F += [(at + 2 * j + a, at + 2 * j + b, at + 2 * j + c) for j in range(4) for a, b, c in ((0, 1, 3), (0, 3, 2))]
     import tufts; I = tufts.atlas()[:500, :, 0]; I = sum(np.roll(I, (a, b), (0, 1)) for a in (-3, 0, 3) for b in (-3, 0, 3)); y_, x_ = np.unravel_index(I.argmax(), I.shape)      # one full spot inside a drawn hair
     V = np.array(V); o = new_mesh('whiskers', V, F); n_ = np.tile([0, .7, .7], (len(V), 1)) + np.sign(V[:, :1]) * (.3, 0, 0); n_ /= np.linalg.norm(n_, axis=1, keepdims=True); o.data.normals_split_custom_set_from_vertices(toB(n_).tolist()); a, b, c, d = TILE['whisk']; uvs(o, np.tile([(a + c) / 2, (b + d) / 2], (len(V), 1))); second(o, np.tile([(x_ + .5) / 1024, 1 - (y_ + .5) / 1024], (len(V), 1))); set_weights(o, np.array(W_))
-    vcol(o, np.stack([np.ones(len(V)), np.full(len(V), .5), np.ones(len(V)), A_], 1)); log('whiskers', len(root)); return o, np.array(root)
+    vcol(o, np.hstack([.5 + .5 * np.array(S_), np.array(A_)[:, None]])); log('whiskers', len(root)); return o, np.array(root)
 def second(o, UV=None):       # the second coordinates: where on the tuft picture; nought on everything that is not a card
     l = o.data.uv_layers.get('Tuft') or o.data.uv_layers.new(name='Tuft'); vi = np.empty(len(o.data.loops), int); o.data.loops.foreach_get('vertex_index', vi); l.data.foreach_set('uv', (np.zeros((len(vi), 2)) if UV is None else np.asarray(UV, float)[vi]).ravel())
 
@@ -819,7 +819,7 @@ if TUFTS:
     under[k_] = [1 - sm(h[3], .003, .020) if h[3] is not None else 0 for h in (bt.find_nearest(tuple(p), .03) for p in P[k_].tolist())]
 # a coat is never one color: long soft streaks along the hair, a deeper back, paler flanks and under side, a tone of its own for each drawn lock
 trunk_ = 1 - np.clip(hdw + (pid >= 1), 0, 1); streak = hair(P + 7, Fl, 17, .15) - .5; cloud = noise(P * 5.5 + 3) - .5
-v = v + (.08 * streak + .185 * broad + .10 * fine if CURLS else .06 * streak + (.20 - .13 * hdw) * broad + (.26 - .14 * hdw) * fine if SHORT and TUFTS else .20 * streak + (.075 + .030 * hdw) * broad + .115 * fine if TUFTS else .26 * streak) + .08 * cloud + trunk_ * (.10 * sm(-Nb[:, 1], -.1, .7) - .16 * sm(Nb[:, 1], .45, .95)) - (1 - trunk_) * .10 * sm(Nb[:, 1], .3, .9) * (q[:, 2] < .10)
+v = v + (.08 * streak + .105 * broad + .07 * fine if CURLS else .06 * streak + (.20 - .13 * hdw) * broad + (.26 - .14 * hdw) * fine if SHORT and TUFTS else .20 * streak + (.075 + .030 * hdw) * broad + .115 * fine if TUFTS else .26 * streak) + .08 * cloud + trunk_ * (.10 * sm(-Nb[:, 1], -.1, .7) - (.03 if TUFTS and not SHORT else .16) * sm(Nb[:, 1], .45, .95)) - (1 - trunk_) * .10 * sm(Nb[:, 1], .3, .9) * (q[:, 2] < .10)
 for name, pt in PAINTS.items():
     vv = np.clip(v + pt.get('muzzle', 0) * (hdw * sm(q[:, 2], .08, .16) + (pid == 1)), 0, 1); tone = lambda k: np.stack([np.interp(vv, [0, .22, .45, .72, 1], ramp_of(k)[:, i]) for i in range(3)], 1); COLS = tone(pt['coat'])
     if 'shine' in pt:        # black hair is never one black: broad blue-grey shapes, and long soft strands of sky that gather in groups, in the shade too
