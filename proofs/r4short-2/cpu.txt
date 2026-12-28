@@ -1,0 +1,6 @@
+base (4973) is aa90f20, new (4963) is the commit in the report; ms per frame, 10 runs each
+trail http://127.0.0.1:4973 1028 930 985 885 894
+trail http://127.0.0.1:4963 1067 928 947 847 928
+trail http://127.0.0.1:4963 962 887 868 814 846
+trail http://127.0.0.1:4973 1058 918 842 828 854
+mean: base 922.2, new 909.4; median: base 906.0, new 907.5

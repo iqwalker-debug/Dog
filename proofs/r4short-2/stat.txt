@@ -1,0 +1,255 @@
+trail
+{
+ "calls": 190,
+ "tris": 374685.5,
+ "top": [
+  [ "main dog/SkinnedMesh/MeshLambertMaterial", 4, 83456
+  ],
+  [ "main /Mesh/MeshLambertMaterial", 48, 69224
+  ],
+  [ "main sleeper/Mesh/MeshLambertMaterialx48", 5, 46080
+  ],
+  [ "main person/SkinnedMesh/MeshLambertMaterial", 3, 16804
+  ],
+  [ "main oak/Mesh/MeshBasicMaterialx4", 2, 14544
+  ],
+  [ "main /Mesh/MeshLambertMaterialx170", 1, 13600
+  ],
+  [ "main /Mesh/MeshLambertMaterialx71", 1, 12212
+  ],
+  [ "main /Mesh/MeshLambertMaterialx56", 1, 9632
+  ],
+  [ "main /Mesh/MeshLambertMaterialx900", 1, 9000
+  ],
+  [ "main wide/Mesh/MeshBasicMaterialx4", 1, 8800
+  ],
+  [ "shadow person/SkinnedMesh/MeshDepthMaterial", 1.5, 8402
+  ],
+  [ "shadow /Mesh/MeshDepthMaterialx170", 0.5, 6800
+  ],
+  [ "shadow dog/SkinnedMesh/MeshDepthMaterial", 2, 5908.5
+  ],
+  [ "main pecan/Mesh/MeshBasicMaterialx3", 1, 5838
+  ],
+  [ "main person/SkinnedMesh/MeshBasicMaterial", 1, 5657
+  ],
+  [ "main conifer/Mesh/MeshBasicMaterialx9", 1, 4014
+  ],
+  [ "main pecan/Mesh/MeshBasicMaterialx1", 2, 3892
+  ],
+  [ "main sleeper/Mesh/MeshLambertMaterialx19", 1, 3648
+  ],
+  [ "shadow oak/Mesh/MeshDepthMaterialx4", 0.5, 3636
+  ],
+  [ "main oak/Mesh/MeshBasicMaterialx2", 1, 3636
+  ],
+  [ "main /Mesh/ShaderMaterial", 7, 3240
+  ],
+  [ "main vista/Mesh/MeshBasicMaterial", 6, 2592
+  ]
+ ]
+}
+bluff
+{
+ "calls": 151.5,
+ "tris": 374571,
+ "top": [
+  [ "main dog/SkinnedMesh/MeshLambertMaterial", 4, 80802
+  ],
+  [ "main /Mesh/MeshLambertMaterial", 26, 66750
+  ],
+  [ "main /Mesh/MeshLambertMaterialx1500", 1, 36000
+  ],
+  [ "main bluff/Mesh/MeshLambertMaterial", 1, 26068
+  ],
+  [ "shadow /Mesh/MeshDepthMaterial", 10, 25707.5
+  ],
+  [ "main pecan/Mesh/MeshBasicMaterialx8", 1, 15568
+  ],
+  [ "main oak/Mesh/MeshBasicMaterialx6", 1, 10908
+  ],
+  [ "main /Mesh/MeshLambertMaterialx58", 1, 9976
+  ],
+  [ "main /Mesh/MeshLambertMaterialx49", 1, 8428
+  ],
+  [ "shadow pecan/Mesh/MeshDepthMaterialx8", 0.5, 7784
+  ],
+  [ "main airy/Mesh/MeshBasicMaterialx3", 1, 7338
+  ],
+  [ "main wide/Mesh/MeshBasicMaterialx3", 1, 6600
+  ],
+  [ "shadow dog/SkinnedMesh/MeshDepthMaterial", 2, 5698.5
+  ],
+  [ "main /Mesh/MeshLambertMaterialx32", 1, 5504
+  ],
+  [ "main /Mesh/MeshLambertMaterialx8", 4, 5504
+  ],
+  [ "shadow oak/Mesh/MeshDepthMaterialx6", 0.5, 5454
+  ],
+  [ "main /Mesh/MeshLambertMaterialx5", 1, 4840
+  ],
+  [ "main /Mesh/MeshLambertMaterialx27", 1, 4644
+  ],
+  [ "main swing/Mesh/MeshLambertMaterial", 3, 4384
+  ],
+  [ "shadow airy/Mesh/MeshDepthMaterialx3", 0.5, 3669
+  ],
+  [ "shadow wide/Mesh/MeshDepthMaterialx3", 0.5, 3300
+  ],
+  [ "main /Mesh/ShaderMaterial", 7, 3240
+  ]
+ ]
+}
+creek
+{
+ "calls": 184.5,
+ "tris": 376074,
+ "top": [
+  [ "main /Mesh/MeshLambertMaterial", 30, 94860
+  ],
+  [ "main dog/SkinnedMesh/MeshLambertMaterial", 1.5, 30135
+  ],
+  [ "main pecan/Mesh/MeshBasicMaterialx9", 1.5, 26271
+  ],
+  [ "main airy/Mesh/MeshBasicMaterialx6", 1.5, 22014
+  ],
+  [ "main oak/Mesh/MeshBasicMaterialx7", 1.5, 19089
+  ],
+  [ "main /Mesh/MeshLambertMaterialx58", 1.5, 18270
+  ],
+  [ "main /Mesh/MeshLambertMaterialx57", 1.5, 17955
+  ],
+  [ "main wide/Mesh/MeshBasicMaterialx5", 1.5, 16500
+  ],
+  [ "main /Mesh/MeshLambertMaterialx140", 1, 11200
+  ],
+  [ "main /Mesh/MeshLambertMaterialx260", 1, 9360
+  ],
+  [ "shadow pecan/Mesh/MeshDepthMaterialx9", 0.5, 8757
+  ],
+  [ "shadow airy/Mesh/MeshDepthMaterialx6", 0.5, 7338
+  ],
+  [ "main /Mesh/MeshStandardMaterial", 11, 6600
+  ],
+  [ "shadow oak/Mesh/MeshDepthMaterialx7", 0.5, 6363
+  ],
+  [ "shadow /Mesh/MeshDepthMaterialx58", 0.5, 6090
+  ],
+  [ "shadow /Mesh/MeshDepthMaterialx57", 0.5, 5985
+  ],
+  [ "shadow /Mesh/MeshDepthMaterialx140", 0.5, 5600
+  ],
+  [ "shadow wide/Mesh/MeshDepthMaterialx5", 0.5, 5500
+  ],
+  [ "main /Mesh/MeshLambertMaterialx2", 2.5, 4840
+  ],
+  [ "shadow /Mesh/MeshDepthMaterial", 3.5, 4776
+  ],
+  [ "shadow /Mesh/MeshDepthMaterialx260", 0.5, 4680
+  ],
+  [ "shadow dog/SkinnedMesh/MeshDepthMaterial", 1.5, 4398
+  ]
+ ]
+}
+river
+{
+ "calls": 124,
+ "tris": 357459,
+ "top": [
+  [ "main props/Mesh/MeshLambertMaterial", 3, 61986
+  ],
+  [ "main seedgrass/Mesh/MeshBasicMaterialx175", 1, 58625
+  ],
+  [ "main oak/Mesh/MeshBasicMaterialx13", 1.5, 35451
+  ],
+  [ "main dog/SkinnedMesh/MeshLambertMaterial", 1.5, 31297
+  ],
+  [ "main seedgrass/Mesh/MeshBasicMaterialx83", 1, 28635
+  ],
+  [ "main airy/Mesh/MeshBasicMaterialx6", 1.5, 22014
+  ],
+  [ "main pebbles/Mesh/MeshLambertMaterial", 1, 18807
+  ],
+  [ "shadow oak/Mesh/MeshDepthMaterialx13", 0.5, 11817
+  ],
+  [ "shadow props/Mesh/MeshDepthMaterial", 1, 8390
+  ],
+  [ "main ground/Mesh/MeshLambertMaterial", 1, 7488
+  ],
+  [ "shadow airy/Mesh/MeshDepthMaterialx6", 0.5, 7338
+  ],
+  [ "main /Mesh/MeshStandardMaterial", 12, 7200
+  ],
+  [ "main wide/Mesh/MeshBasicMaterialx2", 1.5, 6600
+  ],
+  [ "main /Mesh/MeshLambertMaterialx37", 1, 6364
+  ],
+  [ "main /Mesh/MeshLambertMaterialx28", 1, 4816
+  ],
+  [ "main roots/Mesh/MeshLambertMaterial", 1, 4536
+  ],
+  [ "main /Mesh/ShaderMaterial", 6, 4326
+  ],
+  [ "shadow dog/SkinnedMesh/MeshDepthMaterial", 1.5, 4319
+  ],
+  [ "main spruce/Mesh/MeshBasicMaterialx7", 1.5, 2982
+  ],
+  [ "main pecan/Mesh/MeshBasicMaterialx1", 1.5, 2919
+  ],
+  [ "main /Mesh/MeshLambertMaterialx2", 1.5, 2904
+  ],
+  [ "main deep/Mesh/MeshBasicMaterial", 1, 2582
+  ]
+ ]
+}
+swimhole
+{
+ "calls": 151,
+ "tris": 190538,
+ "top": [
+  [ "main /Mesh/MeshLambertMaterial", 18, 17733
+  ],
+  [ "main props/Mesh/MeshLambertMaterial", 1, 13548
+  ],
+  [ "main dog/SkinnedMesh/MeshLambertMaterial", 1.5, 12858.5
+  ],
+  [ "main /Mesh/MeshLambertMaterialx7", 3, 12390
+  ],
+  [ "main pebbles/Mesh/MeshLambertMaterial", 1, 11476
+  ],
+  [ "main oak/Mesh/MeshBasicMaterialx4", 1.5, 10908
+  ],
+  [ "main /Mesh/MeshLambertMaterialx62", 1, 10664
+  ],
+  [ "main /Mesh/MeshLambertMaterialx60", 1, 10320
+  ],
+  [ "shadow props/Mesh/MeshDepthMaterial", 0.5, 10023
+  ],
+  [ "main airy/Mesh/MeshBasicMaterialx2", 1.5, 7338
+  ],
+  [ "main deep/Mesh/MeshBasicMaterial", 1, 5928
+  ],
+  [ "main pecan/Mesh/MeshBasicMaterialx1", 3, 5838
+  ],
+  [ "main oak/Mesh/MeshBasicMaterialx1", 3, 5454
+  ],
+  [ "shadow /Mesh/MeshDepthMaterialx7", 1.5, 4872
+  ],
+  [ "shadow dog/SkinnedMesh/MeshDepthMaterial", 1.5, 4399.5
+  ],
+  [ "main /Mesh/ShaderMaterial", 6, 4326
+  ],
+  [ "main vista/Mesh/MeshBasicMaterial", 9, 3888
+  ],
+  [ "main airy/Mesh/MeshBasicMaterialx1", 1.5, 3669
+  ],
+  [ "shadow oak/Mesh/MeshDepthMaterialx4", 0.5, 3636
+  ],
+  [ "main wide/Mesh/MeshBasicMaterialx1", 1.5, 3300
+  ],
+  [ "shadow oak/Mesh/MeshDepthMaterialx1", 1.5, 2727
+  ],
+  [ "shadow airy/Mesh/MeshDepthMaterialx1", 1, 2446
+  ]
+ ]
+}
