@@ -156,7 +156,7 @@ Lessons: GL points are square, which reads as confetti at 4K; a round alpha-test
 proof: proofs/feel-river.md
 
 ## Leash tangle on the trail • 2026-12-27
-What: brisk walking (over 1.7 m/s) fills a tangle meter in 4 s, slow walking drains it in 5 s, and a full meter stops the pack for 3 s. The dogs weave wider as it fills. The round ends with time and tangle count; R or the button starts a new walk. Also fixed: the walkers ahead ran past the end of the path and froze the game before a walk could finish.
+What: brisk walking (over 1.7 m/s) fills a tangle meter in 4 s, slow walking drains it in 5 s, and a full meter stops the pack for 3 s. The dogs crowd together and cross as it fills. The round ends with time and tangle count; R or the button starts a new walk. Also fixed: the walkers ahead ran past the end of the path and froze the game before a walk could finish.
 Flags: `?tune` shows sliders for speed limit, fill rate and drain rate. A drag longer than 120 px upward walks briskly.
 Lessons: play a whole round in the test; the freeze only shows near the end. Compare scripted play styles when tuning: always brisk must be slower than managing the meter, or there is no risk. Playwright's `waitForFunction` polls on animation frames, so it hangs when the test freezes them; pass `polling`.
 proof: proofs/leash-tangle.md

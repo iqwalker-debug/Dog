@@ -1,6 +1,6 @@
 # Proof report: leash tangle risk on the trail
 
-Commit: 5c7c8c162164e659d60b5583e717537b3a257cd2
+Commit: d0c04d3e66075153c4894d7ee05607e1e37636de
 Date: 2026-12-27
 Checked by: Claude, https://claude.ai/code/session_01RTjLHe4s74AWyaaG83wsdp
 
@@ -9,7 +9,7 @@ Checked by: Claude, https://claude.ai/code/session_01RTjLHe4s74AWyaaG83wsdp
 |---|-------|--------|----------|-------|
 | 1 | `npm run build` passes | PASS | proofs/leash-tangle/build.log | |
 | 2 | Frame-stepped: brisk walking fills the meter, slow walking drains it | PASS | proofs/leash-tangle/check.txt | run with proofs/leash-tangle/check.cjs |
-| 3 | The same check fails with the fill rate at 0 | PASS | proofs/leash-tangle/check-fill-0.txt | 8 checks fail, exit code 1; run one commit earlier, before a help-text change |
+| 3 | The same check fails with the fill rate at 0 | PASS | proofs/leash-tangle/check-fill-0.txt | 8 checks fail, exit code 1; run at 598048f, before the help-text and dog-crowding changes |
 | 4 | A full meter stops the pack for 3 seconds, then the walk goes on | PASS | proofs/leash-tangle/check.txt, proofs/leash-tangle/hd-tangled.jpg | |
 | 5 | The round ends with its time and tangle count, and can start again | PASS | proofs/leash-tangle/check.txt, proofs/leash-tangle/hd-end.jpg | |
 | 6 | Rushing is slower than managing the meter | PASS | proofs/leash-tangle/check.txt | scripted players: always slow 122.5 s, always brisk 128.1 s with 17 tangles, managed 93.6 s with none |
@@ -29,4 +29,5 @@ Compared with painting 14: proofs/leash-tangle/beside-painting-14.jpg. Three big
 ## Mocks and stand-ins
 - Headless Chromium with software rendering. The clock and frame callback are replaced so time moves in fixed steps; drawing is off in the logic checks.
 - Scripted players in claim 6, not people.
-- The playtest page (proofs/leash-tangle/playtest-page.txt) runs the old trail with the freeze fix from claim 8 added.
+- The playtest page (first version checked in proofs/leash-tangle/playtest-page.txt) runs the old trail with the freeze fix from claim 8 added. Later versions combine this branch with PR 25 in a scratch build.
+- The pictures and script-cost.txt were made before the dogs crowded in; that change is one line of arithmetic.
