@@ -66,7 +66,7 @@ function summerGround(scene) {
   const near = [...steps(-6.4, -1.5, 0.55), ...steps(-1.5, 1.6, 0.35), ...steps(1.65, 6.6, 0.6), ...steps(6.6, 11.5, 0.8), 11.5, 13, 15, 18, 21, 24]; // columns, metres out from the left waterline
   bankMesh(scene, mat, [-111, ...steps(-108, -48, 5), ...steps(-48, 20, 1.5), ...steps(20, 33, 0.65), ...steps(33, 45, 2), 45, 52, 70],
     (z) => { const l = bankL(z), r = bankR(z); return [-60, l - 26, l - 16, l - 11, l - 8, ...near.map((d) => l + d), ...[-6, -1, -0.5, -0.3, -0.1, 0.1, 0.3, 0.5].map((d) => r + d), 70]; }, bedH,
-    (x, z, y) => { if (y < 0) return 0; if (x > 0) return 1; const d = inland(x, z); return d < -1.5 ? 0.9 : turf(d, z); });
+    (x, z, y) => { if (y < 0) return 0; if (x > 0) return 1; const d = inland(x, z); return d < -1.5 ? 0.9 : turf(d, z); }, -0.9);
   horizon(scene, 5, -25);
   placeProps(scene, (add) => {
     const C = (...c) => new THREE.Color(c[(R() * c.length) | 0]), warm = new THREE.Color(1.45, 1.35, 1.2), turn = () => R() * 6.28, at = (name, x, z, dy, o) => add(name, x, bedH(x, z) + dy, z, o);
@@ -81,7 +81,7 @@ function summerGround(scene) {
     for (let i = 0; i < 90; i++) { const z = 29 - R() ** 1.3 * 70, s = 0.18 + R() * R() * 0.5, d = -0.35 - R() * 0.7; if (Math.abs(z - DOCK.z) > 1.2) at('rock' + (i % 5), bankL(z) - d, z, -s * 0.05, { turn: turn(), tilt: (R() - 0.5) * 0.4, s: [s * 1.3, s * 0.8, s * 1.1], c: warm, big: i % 3 > 0 }); } // a worn ledge where the grass meets the water
     for (let i = 0; i < 40; i++) { const z = 28 - R() * 60, x = bankL(z) + 1.6 + R() * R() * 9, s = 0.12 + R() * 0.26; if (Math.hypot(x + 9, z - 24) > 1.6) at('rock' + (i % 5), x, z, 0, { turn: turn(), s, c: C('#ffffff', '#c9d6cf', '#b9c2c8') }); } // on the bed
     [[24.35, -0.15, 0.42], [24.8, 0.3, 0.2], [25.15, -0.3, 0.3], [25.5, 0.12, 0.4], [25.85, -0.45, 0.24], [26.2, -0.1, 0.34], [26.5, 0.35, 0.18], [24.6, -0.65, 0.22], [25.35, 0.5, 0.15], [25.95, 0.35, 0.16]].forEach(([z, d, s], i) => at('rock' + (i % 5), bankL(z) + d, z, s * 0.05, { turn: i * 2.1, tilt: 0.2, s: [s * 1.2, s * 0.8, s], c: warm, big: s > 0.25 })); // the bank at the lower left of the start view
-    for (let i = 0; i < 75; i++) { const z = 30 - R() ** 1.5 * 80, s = 0.6 + R() * 0.8; at('pebbles', bankL(z) + 0.35 - R() * 0.9, z, 0.01, { turn: turn(), s, c: C('#cfc4b0', '#f0dcb4', '#d0a884', '#ece4d2') }); }
+    for (let i = 0; i < 75; i++) { const z = 30 - R() ** 1.5 * 80, s = 0.6 + R() * 0.8; const x = bankL(z) + 0.35 - R() * 0.9, o = { turn: turn(), s, c: C('#cfc4b0', '#f0dcb4', '#d0a884', '#ece4d2') }; if (z > -20) at('pebbles', x, z, 0.01, o); } // too small to see further out
   });
   return (t, dt) => { time.value = t; for (const o of [BOAT, DOCK]) if (o.set) rock(o, t, dt); };
 }

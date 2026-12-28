@@ -7,6 +7,7 @@ import { SUMMER } from '../cinema.js';
 import { leafMass, mixedTreeline, nearTrees, plantMeadow } from '../flora.js';
 import { drift, storedNoise, summerBed, tiled } from './anime.js';
 import { vista } from '../vista.js';
+import { wetShine } from '../textures.js';
 
 const rnd = seeded(71), { smoothstep, lerp, clamp } = THREE.MathUtils;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -60,7 +61,7 @@ function slabGeo(seed) {
     if (j === rings.length - 1) idx.push(a, pos.length / 3 - 1, b); else idx.push(a, a + N, b, b, a + N, b + N);
   }
   let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
-  g = g.toNonIndexed(); g.computeVertexNormals();
+  if (SUMMER) g.computeVertexNormals(); g = g.toNonIndexed(); if (!SUMMER) g.computeVertexNormals(); // summer: smooth, so a wet top mirrors the sky in one piece
   // cream sunlit top, ochre sides, dark cracks; each facet is one dab of paint
   for (let i = 0; i < g.attributes.position.count; i += 3) {
     const y = [0, 1, 2].reduce((a, k) => a + g.attributes.position.getY(i + k) / 3, 0), c = new THREE.Color(y > -0.08 ? '#fff6e0' : Math.abs(y + 0.56) < 0.05 ? '#94866c' : y < -0.6 ? '#bfa987' : '#e0cfae').multiplyScalar(0.86 + r() * 0.2);
@@ -85,7 +86,7 @@ function limb(pts, r0, r1, seg = 28) {
 const PATH = `
   if (vWPos.y > 0.05) { vec2 q = vWPos.xz; float n1 = nn(q*0.9), n2 = nn(q*4.3), n3 = nn(q*19.), dry = smoothstep(0.12, 0.40, vWPos.y + (n2 - 0.5)*0.2);
     float side = q.x - (7.*sin(q.y*0.045) + 2.*sin(q.y*0.13) - 11. + 1.5*sin(q.y*0.08)), w = abs(side) + (n1 - 0.5)*0.55 + (n2 - 0.5)*0.42 + (n3 - 0.5)*0.12;
-    vec3 soil = mix(vec3(0.035,0.100,0.014), vec3(0.190,0.330,0.045), n3*0.55 + n2*0.45)*(0.65 + 0.7*n1);
+    vec3 soil = mix(vec3(0.050,0.140,0.016), vec3(0.260,0.430,0.055), n3*0.40 + n2*0.25 + 0.35*nn(q*vec2(61.,37.)))*(0.70 + 0.65*n1);
     float crown = 1.; vec3 earth = vec3(0.); if (w < 0.9) { earth = mix(vec3(0.40,0.27,0.15), vec3(0.86,0.67,0.43), n1*0.45 + n2*0.35 + n3*0.2); earth *= 1. - 0.30*smoothstep(0.22, 0.05, abs(abs(side) - 0.45)); // two worn lines
     vec2 c = floor(q*5.), f = fract(q*5.) - 0.5; float h = nh(c), d = length(f + 0.5*(vec2(nh(c + 3.), nh(c + 7.)) - 0.5) + 0.12*(n3 - 0.5)) - 0.05 - 0.20*h*h, near = smoothstep(16., 7., distance(vWPos, cameraPosition));
     if (h > 0.7) earth = mix(earth*mix(1. - 0.5*near, 1., smoothstep(0., 0.10, d)), vec3(0.72,0.62,0.48)*(0.6 + 0.7*n3), near*smoothstep(0.02, -0.03, d)); // stones, each in its own dark ring
@@ -107,10 +108,23 @@ const limestone = () => {
         float crk = abs(fract(lp.x*0.33 + lp.y*0.21 + n1*0.9 + n2*0.12) - 0.5); diffuseColor.rgb *= 1. - 0.7*top*smoothstep(0.022, 0.006, crk);
         diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.05,0.11,0.02), vec3(0.22,0.32,0.06), n3), 0.85*smoothstep(0.60, 0.68, n1*0.6 + n2*0.4)*smoothstep(0.1, 0.25, vDW.y)*(0.35 + 0.65*top));`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb*vec3(0.20, 0.18, 0.13);'); // warm bounce light in the shade
+    wetShine(sh, { splash: 0.45 });
     storedNoise(sh, 's_n');
   };
   return m;
 };
+// sunlight falling through leaves: soft planes that run down the sun's line from a crown (x, y, z) and turn round it to face the camera; one draw call
+function shafts(scene, from) {
+  const pos = [], uv = [], idx = [];
+  from.forEach(([x, y, z, w], i) => { for (const [a, b] of [[-w, 0], [w, 0], [-w, 1], [w, 1]]) { pos.push(x, y, z); uv.push(a, b + i * 2); } const n = i * 4; idx.push(n, n + 1, n + 2, n + 2, n + 1, n + 3); });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uTime: { value: 0 } },
+    vertexShader: `varying vec2 vQ; varying float vI, vFar; const vec3 D = vec3(-0.203,-0.545,0.814); void main(){ vI = floor(uv.y*0.5); vQ = vec2(sign(uv.x), uv.y - vI*2.);
+      vec3 p = position + D*vQ.y*(position.y + 0.3)/0.545, c = cameraPosition - p; p += normalize(cross(D, c))*uv.x*(1. + 0.5*vQ.y); vFar = distance(p, cameraPosition); gl_Position = projectionMatrix*viewMatrix*vec4(p, 1.); }`,
+    fragmentShader: `varying vec2 vQ; varying float vI, vFar; uniform float uTime; void main(){ float x = vQ.x, e = 1. - x*x, rays = 0.55 + 0.45*sin(x*7. + vI*2.3 + 0.25*uTime)*sin(x*3.1 - vI + 0.17*uTime);
+      gl_FragColor = vec4(vec3(1.,0.90,0.62)*0.24*e*e*rays*smoothstep(0., 0.25, vQ.y)*smoothstep(1., 0.45, vQ.y)*smoothstep(2., 6., vFar)*smoothstep(70., 30., vFar), 1.); }` }));
+  m.frustumCulled = false; m.renderOrder = 5; m.layers.set(1); scene.add(m); return m; // layer 1: not in the mirror
+}
 const WOODS = ['#ffffff', '#b4c4a0', '#8ea58c', '#a4b890', '#ffe08a', '#c2d2b0']; // dark and light trees side by side, a gold one now and then
 
 const S0 = { x: pathX(28) + 3, z: 28, heading: Math.PI * (SUMMER ? 0.99 : 0.93) };
@@ -156,7 +170,7 @@ runLevel({
     const bark = new THREE.Mesh(mergeGeometries([limb(main, 0.75, 0.07, 48), limb(up, 0.75, 0.15), ...twigs.map((t) => limb(t, 0.15, 0.03, 12))]),
       addDetail(matte({ ...(SUMMER ? { color: '#b09a86', emissive: '#15141c' } : { color: '#f0cda4', emissive: '#3a2a1c' }), vertexColors: true }), TEX.boulder, { scale: SUMMER ? 1.6 : 0.9, strength: 1 }));
     bark.castShadow = bark.receiveShadow = true; scene.add(bark);
-    const twig = []; // sunlit sprigs of every near tree
+    let beams; const twig = []; // sunlit sprigs of every near tree
     if (SUMMER) { // dense dark boughs, small sunlit sprigs round their rim
       const K = seeded(41), mass = [], heap = (c, r, n) => { const sunny = K() < 0.5 ? 1 : 0.35; for (let i = 0; i < n; i++) { // an uneven heap round c: n dark boughs inside, sunlit sprigs all over and past its rim
         const dir = () => { const a = K() * 6.28, y = K() * 2 - 1, q = Math.sqrt(1 - y * y); return V(Math.cos(a) * q, y * 0.62, Math.sin(a) * q).multiplyScalar(1 + 0.28 * Math.sin(a * 3 + c.x * 5)); };
@@ -184,6 +198,7 @@ runLevel({
     if (SUMMER) {
       for (const [x, z, h] of [[-15, -24, 6.5], [24, 6, 7]]) tall.push({ p: V(x, base(x, z) - 0.1, z), h, turn: 0, k: 1.3, tint: '#ff9a28' }); // two trees already gold
       nearTrees(scene, tall);
+      beams = shafts(scene, [[-7, 7, 20, 0.7], [-4.6, 7.6, 19, 0.5], [-2.6, 6.6, 21, 0.8], [0.4, 6.6, 20, 0.6], [-10, 9, 21, 0.9], ...tall.filter((_, i) => i % 2).map(({ p, h }) => [p.x - Math.sign(p.x - cx(p.z)) * 2.4, p.y + h * 0.75, p.z + 1, 0.9])]);
       leafMass(scene, twig, true);
     } else for (let i = 0; i < 210; i++) {
       const z = -52 + R() * 94, x = cx(z) + (R() < 0.5 ? -1 : 1) * (9 + R() * 16), s = 0.6 + R() * 0.9;
@@ -243,7 +258,7 @@ runLevel({
       const sn = Math.sin(S0.heading), cs = Math.cos(S0.heading), cam = (deep, right, kind, s, turn) => ({ kind, s, turn, x: S0.x - 4.6 * sn + sn * deep - cs * right, z: S0.z - 4.6 * cs + cs * deep + sn * right }); // metres from the start camera
       const bankX = (side, reach) => (z, r) => cx(z) + side * (4.8 + r() ** 1.2 * reach);
       const left = (z, r) => { const q = r(); return z > 41 ? cx(z) - 20 + q * 34 : q < 0.47 ? lerp(pathX(z) + 0.8, cx(z) - 4.6, r()) : q < 0.7 ? pathX(z) - 0.8 - r() ** 1.5 * 4 : q < 0.84 ? -43 + r() * 18 : cx(z) - 4.8 - r() ** 1.2 * 17; }; // thick turf between path and water, thinner up the bank
-      plant(-52, 47, 0.85, { clump: 960 }, left); plant(-52, 38, 0.95, { clump: 420 }, (z, r) => (r() < 0.3 ? 25 + r() * 18 : cx(z) + 4.8 + r() ** 1.2 * 17)); plant(-52, 38, 0.95, count, bankX(1, 6));
+      plant(-52, 47, 0.85, { clump: 960 }, left); plant(-52, 38, 0.95, { clump: 640 }, (z, r) => (r() < 0.2 ? 25 + r() * 18 : cx(z) + 4.8 + r() ** 1.4 * 17)); plant(-52, 38, 0.95, count, bankX(1, 6));
       plant(-52, 38, 0.95, count, bankX(-1, 17), [cam(3.0, -2.1, 'hibiscus', 0.9), cam(3.6, -2.7, 'hibiscus', 1), cam(4.6, -3.4, 'sunflower', 0.9, 0.5), cam(2.9, 2.0, 'hibiscus', 0.8), cam(3.7, 2.5, 'daisy', 1.2), cam(3.2, 1.6, 'cosmos', 0.9), cam(3.4, -1.7, 'cosmos', 1), cam(3.9, -1.15, 'hibiscus', 0.6), cam(4.3, 1.35, 'sunflower', 0.62, 0.4), cam(4.5, -1.6, 'sunflower', 0.7, 0.9), cam(3.6, 1.0, 'hibiscus', 0.55), ...Array.from({ length: 26 }, (_, i) => cam(3 + R() * 2, (i % 2 ? 1 : -1) * (0.3 + R() * 1.5), i % 2 ? 'daisy' : 'cosmos', 0.8 + R() * 0.5))]);
       plantMeadow(scene, { z0: -52, z1: 38, ground: base, tone: () => soil, floor: 0.12, rootShade: true, full: 17, r: R, counts: { clump: 46 }, where: (kind, z, r) => ({ x: pathX(z) + (r() - 0.5) * 0.3, z, s: 0.14 + r() * 0.12, cell: (r() * 3) | 0 }) }); // short grass on the crown of the path
     } else {
@@ -263,7 +278,7 @@ runLevel({
     }
 
     // pale ripple rings where the water meets the stepping slabs
-    if (SUMMER) return [(t) => { bedMesh.material.userData.uniforms.uTime.value = t; }]; // the mirror water draws its own shore
+    if (SUMMER) return [(t) => { bedMesh.material.userData.uniforms.uTime.value = beams.material.uniforms.uTime.value = t; }]; // the mirror water draws its own shore
     const wet = slabs.filter((s) => base(s.x, s.z) < -0.2);
     const foam = scatter(new THREE.RingGeometry(0.5, 0.525, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#eef8f4', transparent: true, opacity: 0.35, depthWrite: false }), wet.length,
       (i) => { const s = wet[i], k = 1.02 + R() * 0.12; return { p: V(s.x, 0.02, s.z), s: V(s.w * k, 1, s.d * k), rot: new THREE.Euler(0, s.rot, 0) }; }, { receive: false });
