@@ -1,19 +1,13 @@
-SPEC = dict(coat='long', W=1., g=-.59, sn=.17, fl=.08, tail=(5, .10, .90, .50), tr=(.062, .084), ear='erect', ear_size=(.158, .058, .10), fringe=.7, lift=.017, nose=.236, socket=.030, gear='collar', tris=(14500, 3500))
+# Siberian husky, 56 cm: light and leggy, a wedge of a head with slanted eyes, thick ears set close and high, a full ruff, the tail a brush over the back
+SPEC = dict(coat='long', sn=.156, tail=(5, .10, .90, .50), tr=(.040, .046), ear='erect', ear_size=(.150, .050, .10), ear_at=(.056, .088, -.042), fringe=.7, wisps=0, lift=.012, gear='collar', tris=(8600, 2600), head=.95,
+    face_k=(1.02, 1, .98, 1.02, 1.12, .88), eye_open=(.62, .46, .20), eye=(.0560, .0400, .0560), at=dict(g=-.633, bone=1.20, paw_r=1.14, chest=.156, tuck=(-.090, -.175), loin=.116, hips=.134, neck_r=(.120, .088)))
 
-def extra(): return [
-    E('head', H(0.088, -0.034, -0.048), (0.072, 0.090, 0.052), 0, 0.05),                      # cheek ruff
-    E('head', H(0.084, 0.108, -0.046), (0.062, 0.058, 0.046), 0, 0.04),                       # the ears grow out of the skull
-    E('neck', (0, 0.240, 0.500), (0.178, 0.205, 0.145), 0.6, 0.08),                           # the thick collar of fur
-    C('tail4', tail_pts[-1], tail_pts[-1] + (tail_pts[-1] - tail_pts[-2]) * 1.4 - (0, .03, 0), 0.074, 0.010, 0.03)]   # the plume ends in a point
-
-def head(): return [                                                                          # broad flat skull, wedge muzzle
-    E('head', H(0, 0.045, -0.024), (0.130, 0.111, 0.138), 0, 0.05), E('head', H(0, -0.030, -0.045), (0.106, 0.098, 0.105), 0, 0.06),
-    C('head', H(0, -0.004, 0.05), H(0, -0.015, 0.194), 0.086, 0.050, 0.045),
-    E('head', H(0.028, -0.038, 0.130), (0.038, 0.040, 0.070), 0, 0.022),
-    E('head', H(0.066, -0.018, 0.030), (0.052, 0.062, 0.076), 0, 0.045),
-    E('head', H(0.046, 0.042, 0.052), (0.070, 0.062, 0.064), 0, 0.03)]                         # a wide brow for the eyes to lie in
-
-def jaws(): return [C('jaw', H(0, -0.074, 0.02), H(0, -0.076, 0.160), 0.049, 0.032, 0.03), E('jaw', H(0, -0.084, 0.0), (0.066, 0.040, 0.062), 0, 0.04)]
+def extra():
+    s = [C('neck', (0, .150, .300), (0, .310, .500), .140, .116, .10), E('neck', (0, .150, .455), (.140, .190, .115), .55, .08), E('body', (0, -.070, .450), (.096, .140, .084), .20, .07),   # the ruff
+        E('body', (0, -.135, .140), (.080, .075, .200), .08, .07), E('body', (0, -.095, -.050), (.060, .070, .180), -.18, .07), E('hu', (SM['hip'][0] + .010, -.080, -.400), (.056, .160, .066), -.12, .05),
+        E('head', H(.078, -.030, -.040), (.044, .070, .046), 0, .04), E('head', H(.054, .092, -.044), (.036, .040, .030), 0, .03)] + fringe_locks(.7, 0, .7, 0)     # cheek ruff; the ears grow out of the skull
+    for i, r in enumerate((.044, .062, .070, .064, .046)): s.append(E(f'tail{i}', (tail_pts[i] + tail_pts[i + 1]) / 2, (r, r, .072), 0, .035))
+    return s + [C('tail4', tail_pts[-1], tail_pts[-1] + (tail_pts[-1] - tail_pts[-2]) * .9, .044, .008, .03)]
 
 SLATE = '#363943 #3e414c #474b57 #525664 #606574'
 PAINTS = {'husky': dict(coat=SLATE, dark='#0c0b0e', lid='#2c2d35', gear='#2aa6a0', eyes=(BLUE, BLUE))}

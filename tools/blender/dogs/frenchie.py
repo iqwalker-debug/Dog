@@ -1,19 +1,19 @@
-SPEC = dict(coat='short', W=1.25, g=-.43, sn=.035, fl=.0144, tail=(1, .05, .30, 0), tr=(.046, .034), ear='bat', ear_size=(.185, .066, .20), gear='harness', tris=(12500, 3200), face=.7,
-    back=-.17, head=1.35, elbow=-.175, knee=-.165, hock=.145, muscle=.62, bulk=.024, eye=(.076, .035, .100), eye_r=.036, socket=.052, nose=.158, nose_size=1.45)
+# French bulldog, 29 cm (1 unit = 45 cm here): wide chest on short, bowed forelegs, a back that rises over the loin and falls to a stub tail, a square head with
+# round low-set eyes, a pushed-in muzzle under a rope of skin, bat ears
+SPEC = dict(coat='short', sn=.035, bulk=.006, tail=(1, .05, .30, 0), tr=(.034, .020), ear='bat', ear_size=(.165, .050, .20), ear_at=(.080, .082, -.025), gear='harness', tris=(8380, 2600), head=1.10, muscle=.62, stop=False,
+    eye=(.0760, .0200, .0700), eye_r=.0250, eye_yaw=.50, eye_open=(.86, .72, .0), jaw_at=(0, -.070, -.010), tongue=(.016, .052, .66), nose=.124, nose_size=1.02,
+    at=dict(g=-.467, wither=(.140, .150), back=(.148, -.080), croup=(.138, -.200), rump=(.030, -.335), keel=(-.226, .155), stern=(-.060, .345), tuck=(-.095, -.140), chest=.208, loin=.136, hips=.140,
+        shoulder=(.158, -.050, .285), elbow=(.180, -.200, .165), wrist=(.166, -.380, .200), paw=(.172, 0, .228), hip=(.086, .010, -.225), knee=(.128, -.190, -.140), hock=(.112, -.305, -.300), hpaw=(.112, 0, -.252),
+        neck=(0, .225, .395), neck_r=(.164, .142), tail=(0, .080, -.305), bone=1.36, paw_r=1.12))
 
-def extra(): return [     # a barrel on short legs: wide deep chest, a round back that falls to the stub tail, almost no neck
-    E('body', (0, 0.025, 0.28), (0.265, 0.262, 0.26), 0.05, 0.08), C('body', (0, 0.180, 0.32), (0, 0.165, -0.24), 0.150, 0.130, 0.10),
-    E('body', (0, 0.065, -0.10), (0.210, 0.190, 0.30), -0.10, 0.10), E('body', (0, 0.075, -0.42), (0.190, 0.165, 0.180), 0, 0.09),
-    E('body', (0.175, -0.02, 0.36), (0.100, 0.185, 0.125), 0.2, 0.07), E('neck', (0, 0.23, 0.47), (0.205, 0.205, 0.190), 0.4, 0.10),
-    C('fu', (0.175, -0.08, 0.37), (0.165, -0.19, 0.315), 0.076, 0.062, 0.05), C('hu', (0.145, -0.02, -0.40), (0.165, -0.17, -0.34), 0.115, 0.074, 0.06)]
-def head(): return [      # square skull with the ears at its corners; short wide muzzle, hanging lips, one fold over the nose and one on the brow
-    E('head', H(0, 0.020, -0.030), (0.245, 0.200, 0.215), 0, 0.05), C('head', H(0, 0.092, -0.020), H(0.090, 0.088, -0.020), 0.092, 0.088, 0.05), E('head', H(0.098, -0.030, 0.010), (0.115, 0.135, 0.130), 0, 0.06),
-    C('head', H(0, -0.030, 0.060), H(0.046, -0.038, 0.084), 0.100, 0.092, 0.05), E('head', H(0.064, -0.068, 0.086), (0.080, 0.086, 0.086), 0, 0.03),
-    C('head', H(0, 0.034, 0.132), H(0.056, 0.004, 0.130), 0.023, 0.022, 0.018), C('head', H(0.056, 0.004, 0.130), H(0.118, -0.052, 0.078), 0.022, 0.020, 0.022),
-    C('head', H(0, 0.092, 0.108), H(0.046, 0.104, 0.092), 0.018, 0.012, 0.030)]
-def jaws():
-    J['tongue'] = J['tongue'] + HEAD_S * np.array([0, .022, .062])      # the muzzle is so short that the tongue must start at the lip to be seen
-    return [C('jaw', H(0, -0.128, 0.010), H(0, -0.131, 0.098), 0.064, 0.060, 0.03), E('jaw', H(0.045, -0.128, 0.060), (0.072, 0.052, 0.088), 0, 0.04)]
+def extra(): return [C('neck', (0, .060, .200), (0, .190, .340), .160, .140, .08), E('body', (0, -.080, .250), (.176, .145, .120), .1, .07), E('body', (0, -.030, .020), (.158, .160, .200), 0, .08)]
+def head(): return [
+    E('head', H(0, .030, -.030), (.136, .080, .104), 0, .04), C('head', H(0, .070, -.020), H(.066, .068, -.022), .040, .038, .04), E('head', H(.086, -.040, .000), (.062, .068, .076), .1, .045),     # flat skull with the ears at its corners, full cheeks
+    E('head', H(.060, .052, .058), (.036, .018, .028), -.1, .025), E('head', H(0, -.002, .088), (.044, .040, .044), 0, .02),                                     # brow, bed of the nose
+    E('head', H(.034, -.050, .088), (.042, .040, .046), 0, .020), C('head', H(.050, -.062, .080), H(.082, -.092, .038), .032, .026, .02),                    # cushions and hanging chops
+    C('head', H(0, .040, .112), H(.040, .022, .110), .0130, .0125, .009), C('head', H(.040, .022, .110), H(.080, -.030, .084), .0125, .0100, .009),             # the rope over the nose
+    C('head', H(.010, .082, .066), H(.042, .066, .078), .0095, .0085, .008), E('head', H(0, -.050, -.040), (.100, .080, .080), 0, .05)]
+def jaws(): return [C('jaw', H(.034, -.098, .000), H(.028, -.094, .100), .028, .024, .02), C('jaw', H(0, -.100, .010), H(0, -.092, .108), .030, .024, .02)]
 
 PAINTS = {'frenchie': dict(coat='#c98f58 #d99f66 #e6b27a #efc490 #f7d6a8', dark='#1f1719', lid='#c49a74', gear='#2f63c9')}
 MASK, PINK = '#352b2e #3d3235 #463a3c #504345 #5b4d4e', '#c98582 #d6948f #e2a49c #ebb4aa #f3c6ba'

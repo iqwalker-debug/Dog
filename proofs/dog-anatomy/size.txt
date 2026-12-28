@@ -1,0 +1,31 @@
+before 7304322 bytes
+230534 public/bake/dog-aussie.webp
+183494 public/bake/dog-bernedoodle.webp
+321116 public/bake/dog-collie-n.webp
+213542 public/bake/dog-collie.webp
+189210 public/bake/dog-creamGolden.webp
+328070 public/bake/dog-doodle-n.webp
+129756 public/bake/dog-doodle.webp
+254476 public/bake/dog-frenchie-n.webp
+140084 public/bake/dog-frenchie.webp
+337448 public/bake/dog-golden-n.webp
+198566 public/bake/dog-golden.webp
+307242 public/bake/dog-husky-n.webp
+205066 public/bake/dog-husky.webp
+245882 public/bake/dog-lab-n.webp
+54750 public/bake/dog-lab.webp
+198208 public/bake/dog-redGolden.webp
+92004 public/bake/dog-whiteDoodle.webp
+578248 public/models/dog-collie.glb
+590032 public/models/dog-doodle.glb
+614672 public/models/dog-frenchie.glb
+665124 public/models/dog-golden.glb
+581864 public/models/dog-husky.glb
+627476 public/models/dog-lab.glb
+after 7286864 bytes
+golden [ 221s] triangles {'body': 13671, 'bodyFar': 2599, 'gear': 1856, 'gearFar': 420, 'collar': 616, 'collarFar': 159} 649 KB
+lab [ 173s] triangles {'body': 14066, 'bodyFar': 2600, 'gear': 1856, 'gearFar': 420} 612 KB
+husky [ 204s] triangles {'body': 13786, 'bodyFar': 2600, 'collar': 616, 'collarFar': 160} 568 KB
+frenchie [ 91s] triangles {'body': 13956, 'bodyFar': 2600, 'gear': 1856, 'gearFar': 420} 600 KB
+collie [ 208s] triangles {'body': 13782, 'bodyFar': 2600} 564 KB
+doodle [ 198s] triangles {'body': 13388, 'bodyFar': 2600, 'gear': 1856, 'gearFar': 420} 576 KB

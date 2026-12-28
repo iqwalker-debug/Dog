@@ -1,7 +1,16 @@
-SPEC = dict(coat='wool', W=1., g=-.61, sn=.14, fl=.11, tail=(4, .10, .60, .22), tr=(.052, .062), ear='flop', ear_size=(.215, .068, .019, .092), eye_r=.0295, socket=.039, gear='harness', tris=(14500, 3600))
+# Goldendoodle, 57 cm: the frame of a golden under loose curls; a round topknot, long hanging ears, a beard
+SPEC = dict(coat='wool', wisps=0, sn=.150, nose=.216, tail=(4, .10, .60, .22), tr=(.036, .050), ear='flop', ear_size=(.200, .062, .0120, .10), ear_at=(.092, .078, -.030), gear='harness', tris=(8200, 2600), head=.95, face_k=(1.06, 1.02, .98, 1.02, 1.05, .95), stop=False,
+    at=dict(g=-.655, bone=1.12, paw_r=1.12, tuck=(-.100, -.175), loin=.126, hips=.138, chest=.150, neck_r=(.110, .082)))
+
+def extra(): return [
+    E('head', H(0, .092, -.030), (.108, .070, .108), 0, .05), E('head', H(.082, .010, -.030), (.040, .080, .070), 0, .05),                  # topknot and the hair over the cheeks
+    E('head', H(.030, -.034, .120), (.028, .032, .050), 0, .03),                       # moustache
+    C('neck', (0, .150, .300), (0, .300, .490), .132, .108, .10), E('body', (0, -.060, .440), (.096, .140, .080), .20, .07), E('hu', (SM['hip'][0] + .010, -.090, -.380), (.060, .150, .066), -.12, .05),
+    E(f"tail{TAIL['n'] - 1}", tail_pts[-1], (.056, .056, .066), 0, .04)]
+def jaws(): return jaw_shapes() + [E('jaw', H(0, -.080, .100), (.034, .026, .062), 0, .03)]
 
 PAINTS = {
-    'doodle': dict(coat='#ac6a42 #be7b4c #cd8a57 #d79764 #e3ab79', muzzle=.15, ears=(.90, .82, .76), dark='#2a1410', lid='#b8703f', gear='#2f63c9'),
+    'doodle': dict(coat='#b07a58 #c58e68 #d5a27a #e2b58f #eecaa8', muzzle=.15, ears=(.90, .82, .76), dark='#2a1410', lid='#b8703f', gear='#2f63c9'),
     'whiteDoodle': dict(coat='white', muzzle=.10, ears=(1.0, .965, .91), dark='#2b2226', lid='#e6dfe0'),
     'bernedoodle': dict(coat='black', dark='#0a090b', lid='#1d1a1d', gear='#5d6b4a'),
 }
