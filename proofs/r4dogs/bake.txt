@@ -1,2 +1,7 @@
-[   98s] locks 72 and 380 109 88 triangles 3676
-[  237s] triangles {'body': 18220, 'bodyFar': 2600, 'gear': 1856, 'gearFar': 419, 'collar': 616, 'collarFar': 159} 1066 KB
+[   77s] locks 48 and 218 476 81 triangles 4680
+[  172s] dog-golden 186 KB
+[  173s] dog-redGolden 182 KB
+[  173s] dog-creamGolden 149 KB
+[  201s] dog-golden-n 233 KB
+[  201s] dog-tufts 73 KB
+[  202s] triangles {'body': 19074, 'bodyFar': 2600, 'gear': 1856, 'gearFar': 419, 'collar': 616, 'collarFar': 160} 1134 KB

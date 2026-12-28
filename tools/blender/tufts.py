@@ -23,14 +23,11 @@ def atlas(size=1024, over=2):
             for k in range(n):
                 u = (k + .5) / n * 2 - 1; x0 = u * .36 + r.normal(0, .03); y0, y1 = r.uniform(.04, .30), r.uniform(.62, .97); strand(x0 + (lean + r.normal(0, .03)) * t ** 1.5 + r.normal(0, .03) * np.sin(np.pi * t), y0 + (y1 - y0) * t, .0190 * np.sin(np.pi * np.clip(t, .04, 1) ** .7) + .002, 128 + r.choice([-70, -45, 60]))
         else:
-            loose = c == 7; tips = np.sort(r.uniform(-.20, .20, 3)) if loose else np.array([-.07, .02, .05]) * r.uniform(.6, 1.4) + r.uniform(-.05, .05); s = r.choice([-1, 1]); sway = lambda y: s * .05 * np.sin(2.6 * y); n = 13
-            for k in r.permutation(n):      # the mass: broad strands that share three tips
-                u = (k + .5) / n * 2 - 1; tip = tips[min(2, int((u + 1) * 1.5))]; y0, y1 = .03 + .10 * abs(u), .96 - (.20 if loose else .30) * abs(u) - r.uniform(0, .05 if loose else .015); x = u * .26 * (1 + .22 * np.sin(np.pi * t)) * (1 - t ** 2.2) + (tip * .75 + u * .03) * t ** 2.2; y = y0 + (y1 - y0) * t
-                strand(x + sway(y), y, .050 * np.minimum(1, t * 6 + .3) * (1 - t ** 2.4) + .0016, 128 + 26 * u * s + r.normal(0, 9))
-            for k in range(4 if loose else 3):              # a few drawn lines inside
-                u = r.uniform(-.75, .75); tip = tips[min(2, int((u + 1) * 1.5))]; q0, q1 = r.uniform(.10, .30), r.uniform(.6, .92); q = q0 + (q1 - q0) * t; x = u * .26 * (1 + .22 * np.sin(np.pi * q)) * (1 - q ** 2.2) + (tip * .75 + u * .03) * q ** 2.2; y = .06 + .86 * q; strand(x + sway(y), y, .0130 * np.sin(np.pi * t) + .001, 128 + r.choice([-62, -46, 50]), False)
-            for k in range(4 * loose):      # loose hairs, only in the last picture
-                u = r.choice([-1, 1]) * r.uniform(.6, 1); y0, y1 = r.uniform(.30, .5), r.uniform(.80, .99); x = u * (.20 + .12 * t - .16 * t ** 3) + tips[1] * .4 * t; y = y0 + (y1 - y0) * t; strand(x + sway(y), y, .0090 * np.sin(np.pi * np.clip(t, .05, 1) ** .8) + .0014, 128 + r.choice([-40, 30]))
+            loose = c == 7; tips = np.array([-.10, .0, .09]) * r.uniform(.7, 1.3) * (1.5 if loose else 1); s = r.choice([-1, 1]); n = 52      # many tapered strands: they start at different heights, so the root melts into the coat, and gather in three tips
+            for k in np.argsort(r.random(n) - 1.2 * (np.arange(n) < 12)):
+                u = r.uniform(-1, 1) if k >= 12 else (k + .5) / 6 - 1; tip = tips[min(2, int((u + 1) * 1.5))]; y0 = .02 + (.26 * r.random() if k >= 12 else .10 * abs(u) + .05 * r.random()); y1 = .97 - (.34 if loose else .26) * abs(u) ** 1.3 - r.uniform(0, .10)
+                y = y0 + (y1 - y0) * t; x = u * .27 * (1 + .15 * np.sin(np.pi * t)) * (1 - t ** 2) + (tip + u * .045) * t ** 2 + s * .06 * np.sin(5.2 * y) * y; w = (.040 if k < 12 else r.uniform(.006, .015)) * np.sin(np.pi * np.clip(t * .97 + .02, 0, 1) ** .62) ** .8 + .001
+                strand(x, y, w, 128 + (r.normal(0, 6) if k < 12 else r.choice([-78, -52, 0, 40, 66])))
         g = Image.composite(g, g.filter(ImageFilter.GaussianBlur(W // 16)), a); x0, y1 = (c % 4) * W, (c // 4 + 1) * H; A.paste(a, (x0, y1 - H)); G.paste(g, (x0, y1 - H))
     A, G = (np.asarray(i.resize((size, size), Image.LANCZOS), float) / 255 for i in (A, G)); return np.stack([A, G, A * 0], -1)
 
@@ -68,9 +65,9 @@ def plant(P, N, F, L, wide, hang, keep, project, count, lock, rows, group=1.0, s
         if not C or (((P[C] - P[i]) ** 2).sum(1) > (L[i] * group) ** 2).all(): C.append(i)
     C = np.array(C); d = P[:, None] - P[C][None]; a = (d * F[C][None]).sum(2); near = ((d ** 2).sum(2) - .75 * a * a + 1e3 * ((N[:, None] * N[C][None]).sum(2) < .3)).argmin(1); tip = P[C] + F[C] * L[C][:, None] * 1.3; tone = r.random(len(C))[near]
     aim = tip[near] - P; aim -= N * (aim * N).sum(1, keepdims=True); aim /= np.maximum(np.linalg.norm(aim, axis=1, keepdims=True), 1e-6); ok = (aim * F).sum(1) > .3; F = np.where(ok[:, None], F * .25 + aim * .75, F); F /= np.linalg.norm(F, axis=1, keepdims=True); far = np.linalg.norm(tip[near] - P, axis=1); L = np.where(ok, np.clip(far, .65 * L, 1.35 * L), L)      # they end in one place
-    roll = r.normal(0, .07, n); up = r.random(n) < (.13 if lock else .04); roll[up] += r.choice([-1, 1], up.sum()) * r.uniform(.4, 1.0, up.sum())      # some stand on edge, so the outline shows them too
+    roll = r.normal(0, .07, n); up = r.random(n) < (.06 if lock else .10); roll[up] += r.choice([-1, 1], up.sum()) * r.uniform(.4, 1.0, up.sum())      # some stand on edge, so the outline shows them too
     turn = r.normal(0, .035, n)[:, None]; S = np.cross(N, F); F = F * np.cos(turn) + S * np.sin(turn); S = np.cross(N, F); W = S * np.cos(roll)[:, None] + N * np.sin(roll)[:, None]
-    lift = r.uniform(.7, 1.4, n)[:, None]; bend = ((r.normal(0, .07, len(C))[near]) * lock)[:, None]; l = L[:, None]; h = hang[:, None]; w = W * (wide * L * .5)[:, None]; mid = []
+    lift = r.uniform(.7, 1.4, n)[:, None]; bend = ((r.normal(0, .06, len(C))[near]) * lock)[:, None]; l = L[:, None]; h = hang[:, None]; w = W * (wide * L * .5)[:, None]; mid = []
     for t, b in rows:            # each lock is one S curve; it leaves the skin more toward its tip
         free = P + F * l * t + S * l * bend * np.sin(max(t, 0) * 5.); q, m = project(free); k = h * max(t, 0); out = N * (1 - k) + m * k; mid.append(q * (1 - k) + free * k + out * b * l * lift * (.45 + h * 1.2))
     ok = np.all([keep(x) for x in mid[1:]], 0); m_ = len(rows); V = np.stack([v for x in mid for v in (x - w, x + w)], 1)[ok]; I = I[ok]; tone = tone[ok]; up = up[ok]; n = len(I)
