@@ -239,3 +239,8 @@ proof: proofs/creek-round-4.md
 What: the summer level is now `src/levels/pool.js`: flower banks on three sides, the lettered wall as weathered stone with vines, and beside it a low lip where the water runs over and the painted valley opens (`vista()` with `lift`). `tools/blender/swimhole.py` makes one picture: wall on top, reef below, its alpha marking where foam gathers. Two swim rings and a ball drift off when a dog bumps them; dogs climb the flower rock. The camera steps closer before a crown fills the lens. Golden and paint keep the old scenery in `swimhole.js`.
 Lessons: a far view needs a gap in the near edge, not a taller hill. Ground is most of the frame in a pool: read pictures outside branches with `texture2D`, keep anisotropy at 2 and skip the light net in deep water; that took a third off its cost. A ground mesh over 20,000 indices is left out of the mirror, so banks looked like floating trees; `tiled()` puts it back. Never let a shader treat ground beyond a waterfall as under water: test the place, not only the height.
 proof: proofs/swimhole-round-4.md
+
+## Speed button • 2026-12-28
+What: `src/measure.js` times the whole picture, then the picture without one part at a time (dogs, plants, water, sky, ground, grade, shadows, mirror), on the player's own device.
+Lessons: time the whole picture again next to each part; one timing at the start drifts. Press it after the dogs have loaded.
+proof: proofs/speed-button.md
