@@ -1,0 +1,1 @@
+[{"speed":1.05,"steps":13,"maxSlide_mm":0,"lowestBall_mm":30,"hand":[-0.23,0.79,0]},{"speed":1.4,"steps":15,"maxSlide_mm":0,"lowestBall_mm":30,"hand":[-0.26,0.82,0.18]},{"speed":2.4,"steps":19,"maxSlide_mm":0,"lowestBall_mm":30,"hand":[-0.19,0.79,-0.15]}]
