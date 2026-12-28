@@ -200,7 +200,7 @@ runLevel({
     if (SUMMER) for (const [x0, x1, z, y] of [[cx(48) - 17, cx(48) + 17, 48, 0.5], [-46, -22, -57, -4], [9, 46, -57, -4]]) mixedTreeline(scene, V(x0, y, z), V(x1, y, z), { n: 16, h: [6, 9], depth: 5, cols: WOODS, r: R });
     if (SUMMER) for (const s of [-1, 1]) for (const z of [-52, -20, 12]) mixedTreeline(scene, V(cx(z) + s * 20, base(cx(z) + s * 20, z), z), V(cx(z + 32) + s * 20, base(cx(z + 32) + s * 20, z + 32), z + 32), { n: 14, h: [1.8, 3.4], depth: 6, cols: WOODS, bush: true, r: R });
     if (!SUMMER) for (const z of [48, -60]) forest.treeline(V(cx(z) - 13, 0, z), V(cx(z) + 13, 0, z), { n: 12, h: [5, 8], depth: 5, cols: z > 0 ? ['#a9b844', '#7f9c40'] : ['#8fae58', '#6f9a68'] });
-    if (SUMMER) vista(scene, { turn: -0.1, lift: 6 });
+    if (SUMMER) vista(scene, { coast: true, turn: 0.45, lift: 6, glint: 0.4 });
     // wooded hills all round: sunny green near, blue with distance
     const near = C('#8fae52'), mid = C('#4a8088'), blue = C('#2f62a0');
     if (!SUMMER) for (let r = 62; r < 152; r += 8) for (let a = R() * 0.1; a < 6.28; a += (5.5 + R() * 3) / r) {

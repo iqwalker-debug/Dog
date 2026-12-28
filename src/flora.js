@@ -93,11 +93,11 @@ export function plantMeadow(scene, { z0, z1, ground, tone, floor = -0.1, counts,
       for (let i = 0; i < counts[kind]; i++) { const w = where(kind, z + r() * CHUNK, r); if (w && ground(w.x, w.z) > floor) { spots.push(w); cx = Math.max(cx, w.x); } } // cx: the waterside edge, where the distance is measured
       if (spots.length) all.push([kind, spots]);
     }
-    lod.position.set(cx, 0, mid);
+    const y0 = all.length ? ground(cx, mid) : 0; lod.position.set(cx, y0, mid); // on its own ground, or a chunk far down a hillside would count as far away
     for (const [kind, spots] of all) {
       const clump = kind === 'clump', tall = kind === 'sunflower' || kind === 'hibiscus', im = new THREE.InstancedMesh(clump ? quad(spots.map((w) => cell(w.cell, 0.485, 0.015, 0.98))) : model(kind, tall ? 1.3 : 0.7), clump ? clumpMat(rootShade) : bloomMat(), spots.length);
       spots.forEach((w, i) => {
-        const o = P.set(w.x - cx, ground(w.x, w.z) - (clump ? 0.04 : 0.02), w.z - mid);
+        const o = P.set(w.x - cx, ground(w.x, w.z) - y0 - (clump ? 0.04 : 0.02), w.z - mid);
         im.setMatrixAt(i, M.compose(o, Q.setFromEuler(clump ? E.set(0, 0, 0) : E.set((r() - 0.5) * 0.2, w.turn ?? r() * 6.28, (r() - 0.5) * 0.2)), S.setScalar(w.s))); im.setColorAt(i, col(clump ? TINT[(r() * 4) | 0] : '#ffffff'));
       });
       if (clump) im.geometry.setAttribute('aGround', new THREE.InstancedBufferAttribute(new Float32Array(spots.flatMap((w) => tone(w.x, w.z).toArray())), 3));

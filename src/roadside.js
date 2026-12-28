@@ -2,11 +2,12 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { matte } from './textures.js';
+import { brush } from './scenery.js';
 import { selfLit } from './levels/anime.js';
 
 let file;
 const load = () => (file ??= new GLTFLoader().loadAsync(import.meta.env.BASE_URL + 'models/roadside.glb').then(({ scene }) => { const m = {}; scene.traverse((o) => { if (o.isMesh) m[o.name] = o.geometry; }); return m; }));
-const paint = matte({ vertexColors: true, flatShading: true });
+const paint = matte({ vertexColors: true }); // flat faces come from the file's normals: the flatShading switch gives NaN on far slivers, which the glow spreads into a white box
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), V = new THREE.Vector3(), C = new THREE.Color();
 
 /** Set copies of one thing: spots = [{ p, turn, tilt, s, tone }], `chunk` to a draw call. The sign returns lamps(t, walker), which blink within 9 m of it. */
@@ -24,19 +25,18 @@ export function roadside(scene, name, spots, chunk = spots.length) {
   return (t, who) => { const near = spots.some(({ p }) => p.distanceTo(who) < 9); lamps.forEach((l, i) => l.color.set(near && (t * 1.6 + i * 0.5) % 1 < 0.5 ? '#ff5a3c' : '#7a1410')); };
 }
 
-/** A playground swing at p. Its seats ride the wind; push(dogs, dt) lets a dog that runs into one set it going. */
+/** A playground swing at p. Its seats ride the wind, and a dog that runs into one sets it going. Returns the per-frame tick. */
 export function swing(scene, p, turn = 0) {
-  const g = new THREE.Group(), seats = []; g.position.copy(p); g.rotation.y = turn; scene.add(g); let t = 0;
+  const g = new THREE.Group(), seats = []; g.position.copy(p); g.rotation.y = turn; scene.add(g);
   load().then((m) => {
     const add = (geo, x, y) => { const o = new THREE.Mesh(geo, paint); o.position.set(x, y, 0); o.castShadow = o.receiveShadow = true; o.name = 'swing'; g.add(o); return o; };
     add(m.swing, 0, 0); for (const x of [-0.8, 0.8]) seats.push({ o: add(m.seat, x, 2.55), a: 0.12, v: 0 });
   }, (e) => console.warn('roadside.glb', e));
-  return (dogs, dt) => {
-    t += dt;
+  return (t, dt) => {
     seats.forEach((q, i) => {
       q.v += (-9.8 / 1.98 * Math.sin(q.a) - q.v * 0.22 + 0.10 * Math.sin(t * 2.2 + i * 1.7)) * dt;
-      for (const d of dogs) { // a dog's back stands about as high as the seat
-        g.worldToLocal(V.copy(d.group.position)); const z = Math.sin(-q.a) * 1.98, dz = z - V.z;
+      for (const d of brush.value) { // the dogs' places; a dog's back stands about as high as the seat
+        g.worldToLocal(V.set(d.x, p.y, d.y)); const z = Math.sin(-q.a) * 1.98, dz = z - V.z;
         if (Math.abs(V.x - q.o.position.x) < 0.55 && Math.abs(dz) < 0.45) q.v -= Math.sign(dz || 1) * (0.45 - Math.abs(dz)) * 22 * dt;
       }
       q.v = THREE.MathUtils.clamp(q.v, -2.6, 2.6); q.a = THREE.MathUtils.clamp(q.a + q.v * dt, -1, 1); q.o.rotation.x = q.a;
@@ -50,13 +50,13 @@ export const bed = { W: 3.8, L: 7.6, material(rnd) {
   const cols = (...a) => a.map((c) => new THREE.Color(c).toArray()), pick = (a) => a[(rnd() * a.length) | 0];
   const cell = (i, j, n) => { const v = Math.sin(i * 127.1 + ((j % n) + n) % n * 311.7 + n) * 43758.5453; return v - Math.floor(v); };
   const noise = (x, y, n) => { const i = Math.floor(x), j = Math.floor(y), a = S(x - i, 0, 1), b = S(y - j, 0, 1), m = (p, q, k) => p + (q - p) * k; return m(m(cell(i, j, n), cell(i + 1, j, n), a), m(cell(i, j + 1, n), cell(i + 1, j + 1, n), a), b); }; // repeats after n cells along the line
-  const [sand, dark, light] = cols('#b39c7c', '#6f5c48', '#e2d2b0'), stone = cols('#efe6d2', '#d8c8a8', '#bfae94', '#a89a8c', '#8d857e', '#e8d3b0', '#c9a988', '#97a0a6'), blade = cols('#3f7f2c', '#5f9c30', '#86bb40', '#2f6426', '#a5cc52'), petal = cols('#ffffff', '#f7d23a', '#6f86f0', '#f08ab8');
+  const [sand, dark, light] = cols('#b39c7c', '#6f5c48', '#e2d2b0'), stone = cols('#f2ead8', '#e2d4b8', '#cdbb9d', '#a99a86', '#857a6e', '#e8d3b0', '#c9a988'), blade = cols('#5b8f34', '#6fa53a', '#8dbb48', '#4a7f30', '#9fc552'), petal = cols('#ffffff', '#f7d23a', '#6f86f0', '#f08ab8');
   const weeds = new Float32Array(w * h); // where grass has taken the line back
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const x = (i / w - 0.5) * W, y = j / h, k = j * w + i, n1 = noise(i / w * 6, y * 12, 12), n2 = noise(i / w * 24, y * 48, 48), n3 = noise(i / w * 150, y * 300, 300), t = n1 * 0.5 + n2 * 0.3 + n3 * 0.2;
-    weeds[k] = S(n1 * 0.65 + n2 * 0.35 + 0.30 * S(Math.abs(x), 0.75, 1.25), 0.56, 0.66); H[k] = n2 * 0.01 + n3 * 0.004;
+    weeds[k] = S(n1 * 0.65 + n2 * 0.35 + 0.30 * S(Math.abs(x), 0.75, 1.25), 0.60, 0.70); H[k] = n2 * 0.01 + n3 * 0.004;
     for (let c = 0; c < 3; c++) C3[k * 3 + c] = t < 0.5 ? dark[c] + (sand[c] - dark[c]) * t * 2 : sand[c] + (light[c] - sand[c]) * (t - 0.5) * 1.6;
-    if (Math.abs(x) > 1.16 + n1 * 0.4 + n2 * 0.18) A[k] = 0;
+    if (Math.abs(x) > 1.02 + n1 * 0.4 + n2 * 0.22) A[k] = 0;
   }
   for (let q = 0; q < 9000; q++) { // stones, small ones first
     const x = (rnd() - 0.5) * 2.7, R = (0.010 + (q / 9000) ** 5 * 0.034 + rnd() ** 3 * 0.012) * px, X = (x / W + 0.5) * w, Y = rnd() * h; if (rnd() < weeds[(Y | 0) * w + (X | 0)] * 0.85 || rnd() < S(Math.abs(x), 1, 1.35)) continue;
@@ -67,10 +67,10 @@ export const bed = { W: 3.8, L: 7.6, material(rnd) {
       if (r < 1) { H[k] = 0.012 + Math.sqrt(1 - Math.max(r, 0)) * R / px * 0.75; for (let m = 0; m < 3; m++) C3[k * 3 + m] = c[m] * v0 * (1.04 - 0.30 * r - 0.10 * v); } else for (let m = 0; m < 3; m++) C3[k * 3 + m] *= 0.62; // the dark gap round each stone
     }
   }
-  for (let q = 0; q < 15000; q++) { // blades: thick where the weeds are, and creeping in from both sides
-    const edge = q % 3 === 0, side = rnd() < 0.5 ? -1 : 1, x = edge ? side * (1.62 - rnd() ** 2 * 0.62) : (rnd() - 0.5) * 2.7, X = (x / W + 0.5) * w, Y = rnd() * h; if (!edge && rnd() > weeds[(Y | 0) * w + (X | 0)]) continue;
-    const len = (0.05 + rnd() * (edge ? 0.16 : 0.09)) * px, a = edge ? (side > 0 ? Math.PI : 0) + (rnd() - 0.5) * 2.2 : rnd() * 6.28, c = pick(blade), v0 = 0.45 + rnd() * 0.6;
-    for (let t = 0; t < len; t += 0.7) { const f = t / len, half = (1 - f) * 1.7; for (let b = -half; b <= half; b++) { const i = Math.round(X + Math.cos(a) * t - Math.sin(a) * b), j = (Math.round(Y + Math.sin(a) * t + Math.cos(a) * b) % h + h) % h; if (i < 0 || i >= w) continue; const k = j * w + i; A[k] = 255; H[k] = 0.03 + f * 0.02; for (let m = 0; m < 3; m++) C3[k * 3 + m] = c[m] * v0 * (0.5 + 0.8 * f); } }
+  for (let q = 0; q < 9000; q++) { // blades: thick where the weeds are, and creeping in from both sides
+    const edge = q % 5 === 0, side = rnd() < 0.5 ? -1 : 1, x = edge ? side * (1.42 - rnd() ** 2 * 0.5) : (rnd() - 0.5) * 2.7, X = (x / W + 0.5) * w, Y = rnd() * h; if (!edge && rnd() > weeds[(Y | 0) * w + (X | 0)]) continue;
+    const len = (0.05 + rnd() * (edge ? 0.12 : 0.10)) * px, a = edge ? (side > 0 ? Math.PI : 0) + (rnd() - 0.5) * 2.2 : rnd() * 6.28, c = pick(blade), v0 = 0.62 + rnd() * 0.36;
+    for (let t = 0; t < len; t += 0.7) { const f = t / len, half = (1 - f) * 1.1; for (let b = -half; b <= half; b++) { const i = Math.round(X + Math.cos(a) * t - Math.sin(a) * b), j = (Math.round(Y + Math.sin(a) * t + Math.cos(a) * b) % h + h) % h; if (i < 0 || i >= w) continue; const k = j * w + i; A[k] = 255; H[k] = 0.03 + f * 0.02; for (let m = 0; m < 3; m++) C3[k * 3 + m] = c[m] * v0 * (0.5 + 0.8 * f); } }
   }
   for (let q = 0; q < 420; q++) { // small flowers seen from above
     const X = ((rnd() - 0.5) * 2.6 / W + 0.5) * w, Y = rnd() * h, R = 2.2 + rnd() * 2.6, c = pick(petal); if (weeds[(Y | 0) * w + (X | 0)] < 0.4) continue;

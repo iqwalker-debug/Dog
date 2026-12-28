@@ -10,7 +10,7 @@ const across = [0]; // azimuth -> place in the picture: 20 pixels to the degree 
 for (let i = 0; i < 720; i++) across.push(across[i] + 5 + 15 * (1 - S(Math.abs(i / 2 - 179.75), 62, 105)));
 // lowest and highest angle, first and last pixel row of each ring (vista.py); u = place across the picture at -180 + 5i degrees
 const VALLEY = { file: 'vista', H: 1024, rows: [[-13.5, 5, 0, 372], [-17, 4.5, 372, 716], [-38, 1, 716, 1012]], u: (i) => across[i * 10] / across[720] };
-const COAST = { file: 'coast', H: 1536, rows: [[-14, 5, 0, 456], [-27, 3.5, 456, 1006], [-38, -1, 1006, 1526]], u: (i) => { const d = i * 5 - 180; return (d < -75 ? (d + 180) / 105 * 398 : d <= 75 ? 398 + (d + 75) * 22 : 3698 + (d - 75) / 105 * 398) / 4096; } };
+const COAST = { file: 'coast', H: 1536, rows: [[-22, 5, 0, 594], [-32, 3.5, 594, 1094], [-42, -3, 1094, 1524]], u: (i) => { const d = i * 5 - 180; return (d < -75 ? (d + 180) / 105 * 548 : d <= 75 ? 548 + (d + 75) * 20 : 3548 + (d - 75) / 105 * 548) / 4096; } };
 
 const BOW = `if (gl_Position.w > 0.) { float q = gl_Position.x/gl_Position.w; gl_Position.y -= .085*min(q*q, 2.)*gl_Position.w; }`; // the horizon curves down to both sides of the frame, as through a wide lens
 /** The open sea: no picture, so it stays sharp at any size. glint = azimuth of the sun's path on it. */
@@ -26,13 +26,13 @@ function sea(radius, glint) {
         float swell = sn(p*1.3 + uSkyT*.01), wind = sn(vec2(az*9., log(T + .01)*7.) + 9.), near = smoothstep(.0, .22, T);
         vec3 c = mix(vec3(.045,.36,.80), vec3(.006,.115,.42), smoothstep(.0, .10, T)); c = mix(c, vec3(.004,.085,.27), smoothstep(.10, .34, T));
         c *= .74 + .52*swell; c = mix(c, vec3(.05,.42,.72), .35*smoothstep(.55, .85, wind)*(1. - near*.6)); // currents and gusts
-        float chop = sn(vec2(az*220., 34./(T + .12)*3.) + uSkyT*vec2(.5, .8)); c *= .84 + .34*chop;
+        vec2 w = vec2(az*70., T*260./(1. + T*3.)); float chop = sn(w + 4.*swell + uSkyT*vec2(.3, .5))*.6 + sn(w*vec2(2.7, 2.3) - uSkyT*.4)*.4; c *= .72 + .56*chop; // short dark and light strokes
         c = mix(c, vec3(.50,.82,1.), .85*exp(-T*170.)); // a bright line where it meets the sky
-        float way = exp(-off*off*18.)*(.35 + .65*smoothstep(.0, .05, T)), scatter = .10 + .10*wind; vec2 f, i; float s = 0.;
-        i = cellOf(vec2(az*260., (T + .35*T*T)*620.), f); float k = h2(i), tw = .5 + .5*sin(uSkyT*(1.5 + 3.*k) + k*60.);
-        s += step(1. - .62*way - scatter*.35, h2(i + 7.))*tw*smoothstep(.5, .1, length(f*vec2(1., 1.6)));
+        float way = exp(-off*off*18.)*(.35 + .65*smoothstep(.0, .05, T))*smoothstep(.36, .12, T), scatter = .10 + .10*wind; vec2 f, i; float s = 0.;
+        i = cellOf(vec2(az*170., (T + .3*T*T)*430.), f); float k = h2(i), tw = .5 + .5*sin(uSkyT*(1.5 + 3.*k) + k*60.);
+        s += step(1. - .62*way*smoothstep(.35, .8, chop) - scatter*.10, h2(i + 7.))*tw*smoothstep(.5, .1, length(f*vec2(1., 1.6)));
         i = cellOf(vec2(az*110. + 3., (T + .2*T*T)*230.), f); k = h2(i + 31.); tw = .5 + .5*sin(uSkyT*(1. + 2.*k) + k*50.);
-        s += 1.3*step(1. - .30*way - scatter*.22, h2(i + 17.))*tw*smoothstep(.34, .06, length((f + .3*(k - .5))*vec2(1., 2.)));
+        s += 1.3*step(1. - .30*way - scatter*.12, h2(i + 17.))*tw*smoothstep(.34, .06, length((f + .3*(k - .5))*vec2(1., 2.)));
         i = cellOf(vec2(az*15. + .5, T*30.), f); k = h2(i + 3.); f += .5*(vec2(k, h2(i + 5.)) - .5); f = abs(f)*vec2(1., .5); tw = max(sin(uSkyT*.7 + k*40.), 0.);
         s += step(.80, k)*tw*max(exp(-length(f)*90.)*2., .012/(f.x*f.y*900. + .012)*smoothstep(.12, .0, max(f.x, f.y))); // now and then a star
         c = mix(c, vec3(1.,.99,.94), clamp(s, 0., 1.)); c += vec3(.10,.22,.26)*way*smoothstep(.0, .02, T);

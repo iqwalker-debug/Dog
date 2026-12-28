@@ -50,12 +50,12 @@ for k, x in (('lampA', -0.33), ('lampB', 0.33)): l = Thing(k); l.add(tube(0.105,
 # ---------- sleeper, 2.1 m, top at z = 0 ----------
 def oldwood(co, n):
     g = noise.noise(Vector((co.x * 2.2, co.y * 38, co.z * 30))) * 0.5 + 0.5; w = noise.noise(co * 5) * 0.5 + 0.5; return (WOOD * (0.62 + 0.6 * g) + (hexc('c9bfb2') - WOOD) * 0.35 * w) * (1 if n.z > 0.5 else 0.5)
-p = Thing('sleeper'); p.add(lambda b: (bmesh.ops.create_grid(b, x_segments=9, y_segments=5, size=0.5), bmesh.ops.scale(b, vec=(2.1, 0.215, 1), verts=b.verts), [setattr(v.co, 'z', 0.006 * noise.noise(Vector((v.co.x * 3, v.co.y * 30, 0))) - (0.02 if abs(v.co.y) > 0.1 else 0)) for v in b.verts]), T((0, 0, 0)), oldwood)
-for sg in (-1, 1): p.add(box(2.1, 0.012, 0.13, 6), T((0, sg * 0.104, -0.082)), oldwood)
+p = Thing('sleeper'); p.add(lambda b: (bmesh.ops.create_grid(b, x_segments=5, y_segments=4, size=0.5), bmesh.ops.scale(b, vec=(2.1, 0.215, 1), verts=b.verts), [setattr(v.co, 'z', 0.006 * noise.noise(Vector((v.co.x * 3, v.co.y * 30, 0))) - (0.02 if abs(v.co.y) > 0.1 else 0)) for v in b.verts]), T((0, 0, 0)), oldwood)
+for sg in (-1, 1): p.add(box(2.1, 0.012, 0.13, 2), T((0, sg * 0.104, -0.082)), oldwood)
 for sg in (-1, 1): p.add(box(0.012, 0.2, 0.13), T((sg * 1.046, 0, -0.08)), lambda co, n: hexc('cdb592') * (0.75 + 0.4 * noise.noise(co * 30)))
 for x in (-0.6, 0.6):
     p.add(box(0.30, 0.17, 0.018), T((x, 0, 0.008)), worn(RUST * 0.8, 2))
-    for dx in (-0.09, 0.09): p.add(tube(0.024, 0.05, 6), T((x + dx, 0.03 if dx > 0 else -0.03, 0.03)), flat(RUST * 0.6))
+    for dx in (-0.09, 0.09): p.add(box(0.042, 0.042, 0.05), T((x + dx, 0.03 if dx > 0 else -0.03, 0.03)), flat(RUST * 0.6))
 p.done()
 # ---------- swing: a frame of blue pipe with yellow clamps, two seats on chains ----------
 f = Thing('swing'); H, L = 2.55, 3.4

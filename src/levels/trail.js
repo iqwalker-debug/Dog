@@ -55,9 +55,9 @@ function pathDist(x, z) {
   for (const p of samples) { const d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < best) best = d; }
   return Math.sqrt(best);
 }
-const baseH = (x, z) => z * (SUMMER ? 0.14 : -0.035) + // summer: down along a hillside, the hill on the left, the sea ahead and to the right
+const baseH = (x, z) => z * (SUMMER ? 0.2 : -0.035) + // summer: down along a hillside, the hill on the left, the sea ahead and to the right
   0.5 * Math.sin(x * 0.07) * Math.cos(z * 0.05) + 0.2 * Math.sin(x * 0.21 + z * 0.17);
-const bank = (x, z, d) => (SUMMER && x > pathX(z) ? -22 * THREE.MathUtils.smoothstep(d, 2.6, 34) : THREE.MathUtils.smoothstep(d, 2.5, 14) * 1.8);
+const bank = (x, z, d) => THREE.MathUtils.smoothstep(d, 2.5, 14) * 1.8 * (!SUMMER || x < pathX(z)) - (SUMMER ? (x > pathX(z) ? 24 * THREE.MathUtils.smoothstep(d, 2.4, 32) : 17 * THREE.MathUtils.smoothstep(d, 8, 40)) : 0); // summer: a shoulder on the left, then both sides fall away
 const groundH = (x, z, d = pathDist(x, z)) => baseH(x, z) + bank(x, z, d) + Math.sin(x * 1.3 + z * 0.9) * 0.04;
 
 const [dirt, dirtLight, litter, moss, under] = (SUMMER ? ['#cdb794', '#e8dabb', '#a8a062', '#7f9a42', '#547a36'] : ['#b89f92', '#dac4b0', '#b0896c', '#93a04c', '#6f8a3c']).map((c) => new THREE.Color(c));
@@ -104,26 +104,31 @@ const cols = (...a) => a.map((c) => new THREE.Color(c)), midLeaf = cols('#93b45a
 function summerWood() {
   oldRailway();
   const at = (s, d) => onPath(s, d), line = { r: rnd, cols: GREENS }, tall = [], N = 24;
-  tall.push({ p: at(17, -6.2), h: 8.6, turn: 0.4 }); // the dark crown that frames the start
-  for (let s = 27, i = 0; s < PATH_LEN; s += 11 + rnd() * 5, i++) for (const side of [-1, 1]) if (side < 0 || (i % 3 === 2 && s > 50)) tall.push({ p: at(s, side * (8 + rnd() * 5)), h: 5.5 + rnd() * 3, turn: (rnd() - 0.5) * 1.6 });
+  for (let s = 13, i = 0; s < PATH_LEN; s += 38, i++) tall.push({ p: at(s, i % 2 ? 7.4 : -4.9), h: 8, turn: 0.4 + i, k: 0.62 }, { p: at(s + 3, i % 2 ? 10 : -8), h: 7, turn: i, k: 0.7 }); // every so often a dark crown leans into one side of the frame
+  for (let s = 27, i = 0; s < PATH_LEN; s += 11 + rnd() * 5, i++) for (const side of [-1, 1]) if (side < 0 ? i % 4 === 3 && s > 80 : i % 5 === 3) tall.push({ k: 1, p: at(s, side * (8 + rnd() * 5)), h: 5.5 + rnd() * 3, turn: (rnd() - 0.5) * 1.6 });
   nearTrees(scene, tall);
   for (let s = 0; s < PATH_LEN - 1; s += N) { // woods up the hill on the left; on the right only low growth, so the sea shows over it
     const row = (d, o) => mixedTreeline(scene, at(s, d), at(Math.min(s + N, PATH_LEN), d), { ...line, ...o });
-    row(-6.5, { n: 5, h: [0.9, 1.9], depth: 5, bush: true }); row(-12, { n: 8, h: [1.6, 3.4], depth: 4, bush: true }); row(-19, { n: 12, h: [5, 9], depth: 6 });
+    row(-6.5, { n: 5, h: [0.9, 1.9], depth: 5, bush: true }); row(-12, { n: 8, h: [1.6, 3.4], depth: 4, bush: true }); row(-20, s % 72 ? { n: 8, h: [2, 4], depth: 6, bush: true } : { n: 12, h: [5, 9], depth: 6 });
     row(5.6, { n: 5, h: [0.8, 1.5], depth: 3, bush: true }); row(13, { n: 6, h: [1.6, 3.2], depth: 7, bush: true }); row(27, { n: 9, h: [2, 5], depth: 12, bush: true });
   }
   vista(scene, { coast: true, turn: -0.3, glint: -0.02, far: [7000, 1000, 260] }); // the headland lies where the line first points
   const mid = (z) => { let b = samples[0]; for (const p of samples) if (Math.abs(p.z - z) < Math.abs(b.z - z)) b = p; return b.x; };
+  const beds = []; // where a dog walk slows down: big blooms close to the rails, one side at a time
+  for (let s = 8.6, side = 1; s < PATH_LEN; s += 8 + rnd() * 5, side = -side) for (let k = 0; k < 36; k++) {
+    const p = at(s + (rnd() - 0.5) * 3.4, (k % 3 ? side : -side) * (1.2 + rnd() ** 1.7 * 1.3)), kind = k < 2 ? 'hibiscus' : k < 4 ? 'sunflower' : k < 6 ? 'leafy' : k % 2 ? 'cosmos' : 'daisy';
+    if (k < 4 && pathDist(p.x, p.z) < 1.9) continue; beds.push({ kind, x: p.x, z: p.z, s: k < 4 ? 0.85 + rnd() * 0.3 : 0.75 + rnd() * 0.6 });
+  }
   const thick = (x, z) => Math.sin(x * 0.9 + 1.7 * Math.sin(z * 0.5)) * Math.sin(z * 0.8 + 1.3 * Math.sin(x * 0.7)); // -1..1: dark gaps to crowds of flowers
   plantMeadow(scene, {
-    z0: -150, z1: 12, ground: (x, z) => groundH(x, z), tone: (x, z) => groundTone(x, z), floor: -60, r: rnd, counts: { clump: 640, daisy: 70, cosmos: 62, hibiscus: 3, sunflower: 4, leafy: 16 },
+    z0: -150, z1: 12, ground: (x, z) => groundH(x, z), tone: (x, z) => groundTone(x, z), floor: -60, rootShade: true, r: rnd, counts: { clump: 900, daisy: 80, cosmos: 74, hibiscus: 3, sunflower: 4, leafy: 16 }, extra: beds,
     where: (kind, z, r) => {
       if (kind === 'clump' && r() < 0.12) { const x = mid(z) + (r() - 0.5) * 0.95; return thick(x * 3, z * 1.6) < 0 ? null : { x, z, s: 0.14 + r() * 0.16, cell: drift(x, z, r) }; } // tufts between the rails
       if (kind !== 'clump' && r() < 0.16) return kind === 'daisy' || kind === 'cosmos' ? { x: mid(z) + (r() - 0.5) * 0.9, z, s: 0.22 + r() * 0.16 } : null;
-      const d = 1.12 + r() ** 1.6 * (kind === 'clump' ? 9 : 4.6), x = mid(z) + (r() < 0.5 ? -d : d), clear = pathDist(x, z), k = thick(x, z), big = r() ** 3;
-      if (clear < 1.1 || ((kind === 'sunflower' || kind === 'hibiscus') && clear < 2.2)) return null;
+      const d = 1.0 + (kind === 'clump' ? (r() < 0.22 ? r() * 0.7 : r() ** 1.4 * 10) : 0.15 + r() ** 1.8 * 4.6), x = mid(z) + (r() < 0.5 ? -d : d), clear = pathDist(x, z), k = thick(x, z), big = r() ** 3;
+      if (clear < (kind === 'clump' ? 0.98 : 1.1) || ((kind === 'sunflower' || kind === 'hibiscus') && clear < 2.2)) return null;
       if (kind !== 'clump') return k < -0.1 ? null : { x, z, s: 0.42 + big * 0.75 };
-      const c = drift(x, z, r); return k < -0.35 && c > 2 ? null : { x, z, s: (0.34 + 0.35 * r() + big * 0.65) * (clear < 1.6 ? 0.6 : 1) * (k < -0.35 ? 0.7 : 1), cell: k < 0.05 && r() < 0.7 ? c % 3 : c }; // grass in the gaps, flowers in crowds, a few tall stands
+      const c = drift(x, z, r); return k < -0.35 && c > 2 ? null : { x, z, s: (0.34 + 0.35 * r() + big * 0.65) * (clear < 1.5 ? 0.5 : 1) * (k < -0.35 ? 0.7 : 1), cell: k < 0.05 && r() < 0.7 ? c % 3 : c }; // grass in the gaps, flowers in crowds, a few tall stands
     },
   });
 }
@@ -142,11 +147,12 @@ function oldRailway() {
   const stones = new THREE.Mesh(strip(Array.from({ length: 13 }, (_, i) => { const lat = (i / 12 - 0.5) * bed.W; return [lat, -0.045 + 0.05 * THREE.MathUtils.smoothstep(Math.abs(lat), 0.9, 1.4)]; }), (i) => i / 12), bed.material(rnd)); stones.receiveShadow = true; scene.add(stones);
   const G = 0.6, prof = [[-0.062, 0.01], [-0.05, 0.026], [-0.011, 0.04], [-0.011, 0.105], [-0.034, 0.115], [-0.034, 0.142], [-0.022, 0.15], [0.022, 0.15], [0.034, 0.142], [0.034, 0.115], [0.011, 0.105], [0.011, 0.04], [0.05, 0.026], [0.062, 0.01]]; // a rail cut through
   for (const side of [-1, 1]) {
-    const g = strip(prof.map(([x, h]) => [side * G + x, h]), () => 0), P = g.attributes.position, col = [], [rust, brown, steel] = cols('#a5673f', '#6b4330', '#dfe9f2'), c = new THREE.Color();
+    let g = strip(prof.map(([x, h]) => [side * G + x, h]), () => 0); const P = g.attributes.position, col = [], [rust, brown, steel] = cols('#a5673f', '#6b4330', '#dfe9f2'), c = new THREE.Color();
     for (let i = 0; i < P.count; i++) { const k = i % prof.length; c.copy(k === 6 || k === 7 ? steel : k === 5 || k === 8 ? rust : brown).multiplyScalar(0.85 + 0.3 * Math.abs(Math.sin(i * 12.9898))); col.push(c.r, c.g, c.b); }
-    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); const m = new THREE.Mesh(g, matte({ vertexColors: true, flatShading: true })); m.castShadow = m.receiveShadow = true; scene.add(m); tiled(m, 30);
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g = g.toNonIndexed(); g.computeVertexNormals(); g.setIndex([...Array(g.attributes.position.count).keys()]); // hard edges
+    const m = new THREE.Mesh(g, matte({ vertexColors: true })); m.castShadow = m.receiveShadow = true; scene.add(m); tiled(m, 30);
   }
-  roadside(scene, 'sleeper', Array.from({ length: Math.floor(PATH_LEN / 0.64) }, (_, i) => { const p = onPath(i * 0.64 + 0.3, 0); return { p: p.clone().setY(p.y + 0.006), turn: Math.atan2(tmpT.x, tmpT.z) + (rnd() - 0.5) * 0.07, tilt: Math.atan(0.14), s: 0.94 + rnd() * 0.1, tone: 0.8 + rnd() * 0.35 }; }), 24);
+  roadside(scene, 'sleeper', Array.from({ length: Math.floor(PATH_LEN / 0.64) }, (_, i) => { const p = onPath(i * 0.64 + 0.3, 0); return { p: p.clone().setY(p.y + 0.006), turn: Math.atan2(tmpT.x, tmpT.z) + (rnd() - 0.5) * 0.07, tilt: Math.atan(0.2), s: 0.94 + rnd() * 0.1, tone: 0.8 + rnd() * 0.35 }; }), 24);
   for (const s of [15.5, 92]) signs.push({ p: onPath(s, -2.15).clone(), turn: Math.atan2(tmpT.x, tmpT.z) + Math.PI + 0.35 });
   signs.lamps = roadside(scene, 'sign', signs);
 }
