@@ -8,6 +8,7 @@
   `rock_boulder_dry`, `dry_riverbed_rock`, `forest_ground_04`, `river_small_rocks`. https://polyhaven.com
 - `public/models/river.glb`, `public/bake/{river,horizon,bed,sand,net}.webp`: made for this game by the scripts in `tools/blender/river_*.py` (Blender, no outside models or textures).
 - `public/bake/vista.webp`: made for this game by `tools/blender/vista.py` (Blender, no outside models or textures).
+- `public/bake/swimhole.webp`: made for this game by `tools/blender/swimhole.py` (Blender and numpy, no outside models or textures; the wall's letters start from the Inter typeface, SIL Open Font License).
 - **three.js** — MIT. https://threejs.org
 
 ## Genesis owner map (genesis/ app, not the game)
