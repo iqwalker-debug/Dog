@@ -184,8 +184,6 @@ runLevel({
     if (SUMMER) {
       for (const [x, z, h] of [[-15, -24, 6.5], [24, 6, 7]]) tall.push({ p: V(x, base(x, z) - 0.1, z), h, turn: 0, k: 1.3, tint: '#ff9a28' }); // two trees already gold
       nearTrees(scene, tall);
-      for (const { p, h, k, tint } of tall) for (let i = 0; i < 4; i++) twig.push({ p: V((R() - 0.5) * 0.12 * h, h * (0.33 + i * 0.05), (R() - 0.5) * 0.12 * h).add(p), s: 0.8, k: k * 0.45, tint }); // leaves over the fork
-      for (const { p, h, k, tint } of tall) for (let i = 0; i < 24; i++) { const a = R() * 6.28, y = R() * 1.7 - 0.7, q = Math.sqrt(1 - Math.min(1, y * y)); twig.push({ p: V(Math.cos(a) * q * h * 0.36, h * (0.58 + y * 0.32), Math.sin(a) * q * h * 0.36).multiplyScalar(0.94 + R() * 0.16).add(p), s: 0.55 + R() * 0.45, k: k * (0.35 + 0.9 * smoothstep(y + 0.7 * Math.sin(a * 2 + p.z), -0.6, 1) + R() ** 2 * 0.4), tint }); }
       leafMass(scene, twig, true);
     } else for (let i = 0; i < 210; i++) {
       const z = -52 + R() * 94, x = cx(z) + (R() < 0.5 ? -1 : 1) * (9 + R() * 16), s = 0.6 + R() * 0.9;
@@ -200,7 +198,7 @@ runLevel({
     if (SUMMER) for (const [x0, x1, z, y] of [[cx(48) - 17, cx(48) + 17, 48, 0.5], [-46, -22, -57, -4], [9, 46, -57, -4]]) mixedTreeline(scene, V(x0, y, z), V(x1, y, z), { n: 16, h: [6, 9], depth: 5, cols: WOODS, r: R });
     if (SUMMER) for (const s of [-1, 1]) for (const z of [-52, -20, 12]) mixedTreeline(scene, V(cx(z) + s * 20, base(cx(z) + s * 20, z), z), V(cx(z + 32) + s * 20, base(cx(z + 32) + s * 20, z + 32), z + 32), { n: 14, h: [1.8, 3.4], depth: 6, cols: WOODS, bush: true, r: R });
     if (!SUMMER) for (const z of [48, -60]) forest.treeline(V(cx(z) - 13, 0, z), V(cx(z) + 13, 0, z), { n: 12, h: [5, 8], depth: 5, cols: z > 0 ? ['#a9b844', '#7f9c40'] : ['#8fae58', '#6f9a68'] });
-    if (SUMMER) vista(scene, { turn: -0.1, lift: 6 });
+    if (SUMMER) vista(scene, { coast: true, turn: 0.45, lift: 6, glint: 0.4 });
     // wooded hills all round: sunny green near, blue with distance
     const near = C('#8fae52'), mid = C('#4a8088'), blue = C('#2f62a0');
     if (!SUMMER) for (let r = 62; r < 152; r += 8) for (let a = R() * 0.1; a < 6.28; a += (5.5 + R() * 3) / r) {

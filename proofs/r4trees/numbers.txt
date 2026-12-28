@@ -1,0 +1,21 @@
+Draw calls and triangles per frame, start view, 640x360 (before = main before round 4)
+river before "calls":105,"tris":205257
+river after "calls":108.5,"tris":287419
+trail before "calls":159,"tris":246274
+trail after "calls":161,"tris":283384
+bluff before "calls":122,"tris":331517
+bluff after "calls":123,"tris":378121
+swimhole before "calls":107,"tris":179085
+swimhole after "calls":111,"tris":218753
+creek before "calls":132,"tris":328655
+creek after "calls":190.5,"tris":455702
+
+CPU ms of the software GPU process per frame, 402x760 at 2x, three runs each, alternating (before / after)
+river     1429 1423 1481 / 1482 1557 1403
+trail     1216 1054 1017 / 1067 992 1053
+bluff     912 877 940 / 842 833 851
+swimhole  1086 1177 1036 / 1091 1034 1070
+creek     1258 1249 1276 / 1233 1263 1317   (before = the creek of round 4, commit 46373c9)
+river and swimhole were measured before the last edit, which only capped the hue of gold trees and dropped unused meshes from plants.glb.
+
+Files: trees.webp 787012, leaf.webp 323342, trees.glb 444124, plants.glb 75256 bytes

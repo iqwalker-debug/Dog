@@ -1,0 +1,22 @@
+draw calls and triangles, one frame of ?level=trail
+base aa6db99
+ "calls": 156,
+ "tris": 200523.5,
+people
+ "calls": 128,
+ "tris": 248718,
+  [ "shadow person/SkinnedMesh/MeshDepthMaterial", 3, 16115
+  [ "main person/SkinnedMesh/MeshLambertMaterial", 3, 16115
+  [ "main person/SkinnedMesh/MeshBasicMaterial", 2, 10886
+
+CPU ms per frame of the software GPU, 4969 = aa6db99, 4968 = this work, alternating; machine shared (load 13-20)
+trail http://127.0.0.1:4969 1028 1208 1145
+trail http://127.0.0.1:4968 1089 1104 1090
+trail http://127.0.0.1:4969 1072 1064 1095
+trail http://127.0.0.1:4968 1064 1093 1139
+
+275578 public/bake/people.webp
+656708 public/models/people.glb
+[ 107s] hat 5657 triangles 5303 vertices
+[ 107s] pack 5179 triangles 5729 vertices
+[ 107s] bob 5279 triangles 6209 vertices
