@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { wetShine } from './textures.js';
 import { wind, brush, BRUSH_GLSL } from './scenery.js';
+import { turfed } from './flora.js';
 
 const url = (f) => import.meta.env.BASE_URL + f;
 const picture = (f, color = true, repeat = false, done) => {
@@ -152,7 +153,7 @@ export function bedMaterial() {
   const time = { value: 0 }, mat = new THREE.MeshLambertMaterial({ color: '#c9c4bd' });
   const maps = { uBed: { value: picture('bake/bed.webp', true, true) }, uSand: { value: picture('bake/sand.webp', true, true) }, uNet: { value: picture('bake/net.webp', false, true) }, uTime: time };
   mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, maps);
+    Object.assign(sh.uniforms, maps); turfed(sh);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float green; varying float vGreen; varying vec3 vW;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGreen = green; vW = (modelMatrix*vec4(position, 1.)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
@@ -171,8 +172,8 @@ export function bedMaterial() {
         float stony = smoothstep(-0.02, -0.20, wY + (n2 - 0.5)*0.16) * smoothstep(0.16, 0.26, n1 + (n2 - 0.5)*0.12); // pebbles from the waterline down, with patches of sand
         float meadow = smoothstep(0.38, 0.56, vGreen + (n2 - 0.5)*0.5); vec3 bed = vec3(0.), sand = bed; // fetch only what shows here
         if (stony > 0. && meadow < 1.) bed = strewn(uBed, uv, n1, lod);
-        if (stony < 1. || meadow > 0.) sand = strewn(uSand, uv, n1, lod);
-        vec3 soil = vec3(0.155, 0.255, 0.050)*(0.55 + 1.1*n2)*(0.6 + sand.g*0.8);
+        if (stony < 1. && meadow < 1.) sand = strewn(uSand, uv, n1, lod);
+        vec3 soil = vec3(0.); if (meadow > 0.) soil = turf(vW.xz, bn(vW.xz*0.13 + 9.), dist, lod);
         diffuseColor.rgb *= mix(mix(sand, bed, stony), soil, meadow) * ${DRINK.replaceAll('wY)', '(wY + (n2 - 0.6)*0.10))')};
         if (wY > 0. && meadow < 1.) diffuseColor.rgb *= mix(vec3(1.), vec3(0.40, 0.46, 0.55), smoothstep(0., 0.08, wY)*smoothstep(0.40, 0.52, 0.65*bn(vW.xz*7.) + 0.35*bn(vW.xz*17.))); // leaf shade on the bare rim`)
       .replace('#include <emissivemap_fragment>', `

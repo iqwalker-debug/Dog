@@ -70,12 +70,12 @@ const bloomMat = () => baked('bloom', THREE.MeshLambertMaterial, { normal: true,
   transformed.xz += blow(ip + position*2.)*transformed.y*transformed.y*0.22/(0.4 + transformed.y); transformed = bend(transformed, ip, clamp(position.y/0.6, 0., 1.2), 0.6);` });
 // cards: aRect = left, right, bottom, top in the picture; position.x runs -1..1 across, position.y 0..1 up
 const CARD = 'attribute vec4 aRect;', CARD_UV = 'vMapUv = vec2(mix(aRect.x, aRect.y, position.x*0.5 + 0.5), mix(aRect.z, aRect.w, position.y));';
-const clumpMat = (rootShade) => baked('meadow', THREE.MeshLambertMaterial, { rootShade, normal: true, bends: true, head: CARD + ' attribute vec3 aGround; attribute vec2 aKeep;', vary: 'varying vec4 vRoot; varying float vBand;',
+const clumpMat = (rootShade) => baked('meadow', THREE.MeshLambertMaterial, { rootShade, normal: true, bends: true, head: CARD + ' attribute vec3 aGround; attribute vec3 aKeep;', vary: 'varying vec4 vRoot; varying float vBand;',
   shade: 'diffuseColor.rgb = mix(diffuseColor.rgb, vRoot.rgb*(0.45 + 1.6*diffuseColor.g), 0.6*smoothstep(0.34, 0.02, vRoot.a)); diffuseColor.rgb *= 1. + 0.20*vBand*vRoot.a;', // rooted in the color of the ground; slow bands of light run over the tips with the wind
   begin: `${CARD_UV} ${FACE}
   float yaw = sin(ip.x*37. + ip.z*53.)*0.5; side = mat2(cos(yaw), sin(yaw), -sin(yaw), cos(yaw))*side;
   transformed = vec3(side.x*position.x*0.5, position.y, side.y*position.x*0.5); ${FOLD} vRoot = vec4(aGround, position.y); vBand = smoothstep(0.1, 0.9, sin(ip.x*0.31 + ip.z*0.19 - uWindT*0.7 + 1.8*sin(ip.z*0.13 - ip.x*0.07 + uWindT*0.11)));
-  transformed.y *= smoothstep(${GONE}., 40., distance(ip, cameraPosition))*smoothstep(0., ${SOFT}, clamp(aKeep.y/distance(modelMatrix[3].xz, cameraPosition.xz), aKeep.y/65., ${1 + SOFT}) - aKeep.x); // the last cards of a thinning chunk sink instead of vanishing
+  transformed.y *= smoothstep(${GONE}., 40., distance(ip, cameraPosition))*smoothstep(0., ${SOFT}, clamp(aKeep.y/distance(mix(modelMatrix[3].xz, ip.xz, aKeep.z), cameraPosition.xz), aKeep.y/65., ${1 + SOFT}) - aKeep.x); // the last cards of a thinning chunk sink instead of vanishing
   transformed.xz += blow(ip)*0.09*position.y*position.y; transformed = bend(transformed, ip, position.y, 1.);` });
 // trees.webp and leaf.webp hold light, not color: red = how sunlit, green below red = bark, blue below red = blossom (tools/blender/trees.py).
 // This ramp paints it: blue-black shade, deep green, green, lime where the sun lands. vColor = hue of the tree; its green = how light it stands.
@@ -106,9 +106,9 @@ const hue = (tint, k = 1) => { const c = col(tint); return c.setRGB(Math.min(c.r
 const TINT = ['#ffffff', '#eaf4d0', '#d2e6bc', '#fff4e0'];
 /**
  * Plant a bank. where(kind, z, r) -> { x, z, s, cell } or null, called counts[kind] times per chunk ('clump' = a meadow
- * card, cell 0..7 of meadow.webp); tone(x, z) = the color of the ground; nothing grows below floor; extra = [{ kind, x, z, s, turn }] placed by hand; middle = blooms show by the distance to the middle of the strip, for a path between two banks; rootShade = cheaper shadows for thick turf; full = metres up to which every card is drawn.
+ * card, cell 0..7 of meadow.webp); tone(x, z) = the color of the ground; nothing grows below floor; extra = [{ kind, x, z, s, turn }] placed by hand; middle = blooms show by the distance to the middle of the strip, for a path between two banks; rootShade = cheaper shadows for thick turf; full = metres up to which every card is drawn; own = each card thins by its own distance, not its chunk's: a wide bank stays thick round the dog.
  */
-export function plantMeadow(scene, { z0, z1, ground, tone, floor = -0.1, counts, where, extra = [], middle = false, rootShade = false, full = 26, r }) {
+export function plantMeadow(scene, { z0, z1, ground, tone, floor = -0.1, counts, where, extra = [], middle = false, rootShade = false, full = 26, own = false, r }) {
   for (let z = z0; z < z1; z += CHUNK) {
     const near = new THREE.Group(), lod = new THREE.LOD(), mid = z + CHUNK / 2, all = []; let cx = -1e4;
     for (const kind in counts) {
@@ -125,23 +125,39 @@ export function plantMeadow(scene, { z0, z1, ground, tone, floor = -0.1, counts,
         im.setMatrixAt(i, M.compose(o, Q.setFromEuler(clump ? E.set(0, 0, 0) : E.set((r() - 0.5) * 0.2, w.turn ?? r() * 6.28, (r() - 0.5) * 0.2)), S.setScalar(w.s))); im.setColorAt(i, col(clump ? TINT[(r() * 4) | 0] : '#ffffff'));
       });
       if (clump) im.geometry.setAttribute('aGround', new THREE.InstancedBufferAttribute(new Float32Array(spots.flatMap((w) => tone(w.x, w.z).toArray())), 3));
-      if (clump) im.geometry.setAttribute('aKeep', new THREE.InstancedBufferAttribute(new Float32Array(spots.flatMap((_, i) => [i / spots.length, full])), 2)); // place in the thinning order
+      if (clump) im.geometry.setAttribute('aKeep', new THREE.InstancedBufferAttribute(new Float32Array(spots.flatMap((_, i) => [i / spots.length, full, own ? 1 : 0])), 3)); // place in the thinning order
       if (clump) im.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.5, 0), 0.75); // the card's true reach; also keeps it out of the water mirror
       im.computeBoundingSphere(); im.receiveShadow = true; im.castShadow = tall; // small plants stay out of the shadow pass
       if (clump) { // the meadow thins with distance, where the cards overlap most, and sinks into its ground
-        const n = spots.length; im.onBeforeRender = (_, __, cam) => { const d = Math.hypot(cam.position.x - cx, cam.position.z - mid); im.count = d > GONE + CHUNK ? 0 : Math.ceil(n * THREE.MathUtils.clamp(full / d, full / 65, 1)); }; im.position.copy(lod.position); scene.add(im); // its own place, so near chunks are drawn first and hide the rest
+        const n = spots.length; im.onBeforeRender = (_, __, cam) => { const d = Math.hypot(cam.position.x - cx, cam.position.z - mid); im.count = d > GONE + CHUNK ? 0 : Math.ceil(n * THREE.MathUtils.clamp(full / (own ? Math.max(d - 14, 1) : d), full / 65, 1)); }; im.position.copy(lod.position); scene.add(im); // its own place, so near chunks are drawn first and hide the rest
       } else near.add(im);
     }
     lod.addLevel(near, 0); lod.addLevel(new THREE.Object3D(), BLOOM_FAR, 0.05); scene.add(lod);
   }
 }
 
-/** One plant of a meadow that grows as in nature: drifts of one color 5 m wide, a few tall plants in their hearts, open low grass between. Gives { s: size, cell } for plantMeadow, or null for a bare spot. */
+let turfPic;
+/** Gives a ground shader `vec3 turf(vec2 xz, float n, float dist, float lod)`: a painted meadow from straight above (blades, clover, small flowers, dry stalks, bare earth with stones), so the ground between the cards is growth too. n = slow noise 0..1; lod = turfLod(xz), taken outside any branch. */
+export function turfed(sh) {
+  if (!turfPic) { turfPic = new THREE.TextureLoader().load(`${BASE}bake/turf.webp`); turfPic.colorSpace = THREE.SRGBColorSpace; turfPic.wrapS = turfPic.wrapT = THREE.RepeatWrapping; }
+  sh.uniforms.uTurf = { value: turfPic };
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+    uniform sampler2D uTurf;
+    float turfLod(vec2 p){ vec2 uv = p/2.4, dx = dFdx(uv), dy = dFdy(uv), side = 0.5*log2(max(vec2(dot(dx, dx), dot(dy, dy)), 1e-9)); return 9.6 + max(max(side.x, side.y) - 1., 0.5*(side.x + side.y)); }
+    vec3 turf(vec2 p, float n, float dist, float lod){ // the picture jumps to a new place every few metres, so the tile never shows; the second place is read only where two meet
+      vec2 uv = p/2.4; float k = n*6., i = floor(k), f = k - i;
+      vec3 a = textureLod(uTurf, uv + sin(vec2(3., 7.)*i), lod).rgb; if (f > 0.75) a = mix(a, textureLod(uTurf, uv + sin(vec2(3., 7.)*(i + 1.)), lod).rgb, smoothstep(0.78, 0.97, f + 0.25*(a.g - 0.3)));
+      a = mix(a, vec3(0.55,1.05,0.28)*a.g, smoothstep(0.95, 1.2, a.r/a.g)*max(smoothstep(4., 12., dist), smoothstep(0.62, 0.45, n))); // bare earth shows near the dog and in some places only
+      a.r = min(a.r, a.g*1.35); // the light below is warm: keep the earth brown, not red
+      return a*mix(vec3(1.45,1.45,1.0), vec3(2.3,1.85,0.95), n)*mix(vec3(1.), vec3(0.95,1.3,1.), smoothstep(6., 30., dist)); }`); // far off you see the lit tips, not the shade between them
+}
+
+/** One plant of a meadow that grows as in nature: drifts of one color 5 m wide, a few tall plants in their hearts, low grass and small daisies between, over the painted ground (turfed). Gives { s: size, cell } for plantMeadow, or null. */
 export function beds(kind, x, z, r) {
   const f = Math.sin(x * 0.42 + z * 0.24 + 1.7) + Math.sin(z * 0.37 - x * 0.31) + 0.45 * Math.sin(x * 1.1 - z * 0.9); // -2.4 open .. 2.4 the heart of a drift
   const c = [3, 5, 4, 6, 5, 3, 4][Math.abs(Math.floor((x + 2 * Math.sin(z * 0.4)) / 6) * 3 + Math.floor((z + 2 * Math.sin(x * 0.5)) / 6) * 5) % 7];
   if (kind !== 'clump') return f < (kind === 'leafy' ? -0.6 : 0.2) || (kind === 'daisy' && c % 2) || (kind === 'cosmos' && c % 2 === 0) ? null : { s: 0.75 + r() * 0.5 };
-  if (f < -0.3) return r() < 0.35 ? null : { s: 0.40 + r() * 0.25, cell: (r() * 1.15) | 0 };
+  if (f < -0.3) { const q = r(); return { s: 0.30 + r() * 0.32, cell: q < 0.45 ? 2 : q < 0.52 ? 7 : q < 0.60 ? 4 : (q * 40 | 0) % 2 }; }
   if (r() < 0.06) return { s: 1.15 + r() * 0.3, cell: f > 0.5 ? 6 : 1 };
   return r() < (f - 0.05) * 1.6 ? { s: 0.75 + r() * 0.35, cell: c } : { s: 0.65 + r() * 0.4, cell: r() < 0.12 ? 7 : (r() * 2) | 0 };
 }
