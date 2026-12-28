@@ -270,3 +270,8 @@ proof: proofs/r4river.md
 What: `tools/blender/trees.py` grows trunks, limbs and pads of leaves for 16 far trees and bushes and 5 near kinds (`public/models/trees.glb`). `trees.webp` and `leaf.webp` now hold light, not color: red = how sunlit, green below red = bark, blue below red = blossom. `leafLight()` in `src/flora.js` turns that into color, so one picture serves a dark oak, a gold tree and a tree in shade. Treelines stand in groups of like kinds with a few strays; kind and hue come from the place (`luck()`), so a level's own random row stays as it was.
 Lessons: put the sun behind the crown in the bake: the face goes dark and only the rim lights up. Shade needs a floor and a few lit boughs, or a near tree is a black blob. Cap red over green at 1.8, or gold clips to peach. Bushes need leaves twice as large for their size, or they read as clipped hedges. A full far bake takes 6 minutes on shared cores.
 proof: proofs/r4trees.md
+
+## Swimming hole water • 2026-12-28
+What: the reef picture now shows up to the wall, with ledges, sand pockets and coral heads painted on a nearly flat bed; only the wall lies in its own reflection. Foam is two reads of the light net cut by a threshold, so it stays in threads. Below `DEEP` in `pool.js` the bed is drawn unlit, and the lit shader fades into it. `bankMesh()` takes a cut depth. Shake drops are round in summer.
+Lessons: a slope seen from the side smears a picture laid on it from above; paint the steps instead. `bankMesh()` leaves out ground below its cut, which showed as flat navy with no console error: look at pictures after a merge. Measure the merged branch alone before you blame your own change for the cost.
+proof: proofs/swimhole-water.md

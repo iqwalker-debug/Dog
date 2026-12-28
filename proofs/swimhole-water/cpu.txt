@@ -1,0 +1,5 @@
+CPU ms per frame of the software GPU process at the start view, three runs each
+4941 = original build before round 4; 4962 = this commit's code; 5311 = 3d6e0eb without this water pass
+swimhole http://127.0.0.1:4941 930 965 1080
+swimhole http://127.0.0.1:4962 1176 1235 1198
+swimhole http://127.0.0.1:5311 1171 1181 1275
