@@ -10,9 +10,9 @@ import { addDetail, matte, TEX } from '../textures.js';
 import { SKY_GLSL, skyUniforms, makeSky, makeGrass, leafTexture, updateBrush } from '../scenery.js';
 import { CINEMA, SUMMER, SUN } from '../cinema.js';
 import { makeForest, scatter, seeded, upright } from '../world.js';
-import { beds as wild, leafMass, lensBlooms, mixedTreeline, nearTrees, plantMeadow, turfed } from '../flora.js';
+import { drifts, leafMass, lensBlooms, mixedTreeline, nearTrees, plantMeadow, turfed } from '../flora.js';
 import { makeAir } from '../air.js';
-import { GREENS, storedNoise, sunBox, tiled } from './anime.js';
+import { GREENS, STONE, storedNoise, sunBox, tiled } from './anime.js';
 import { vista } from '../vista.js';
 import { roadside, bed } from '../roadside.js';
 import { placeProps, seedGrass } from '../props.js';
@@ -89,10 +89,10 @@ const groundMat = addDetail(matte({ vertexColors: true }), TEX.forest, { scale: 
 if (SUMMER) { // sand stays sandy in the blue shade: light bounced off the sunlit path
   const detail = groundMat.onBeforeCompile;
   groundMat.onBeforeCompile = (sh, r) => { detail(sh, r); turfed(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb*vec3(0.50, 0.34, 0.18)*smoothstep(0.02, 0.14, vColor.r - vColor.g);')
-    .replace('#include <common>', '#include <common>\nfloat gn(vec2 p){ return 0.; }')
+    .replace('#include <common>', '#include <common>\nfloat gn(vec2 p){ return 0.; }\nfloat rk(vec2 p){ return gn(p); }' + STONE)
     .replace('#include <color_fragment>', `#include <color_fragment>
-      vec2 slope = vec2(vDW.x - (vDW.y - vDW.z*0.34)*0.9*clamp(vDN.x*5., -1., 1.), vDW.z); /* measured along the bank, so the picture does not stretch down it */ float tl = turfLod(slope), grassy = smoothstep(0.02, 0.12, vColor.g - vColor.r); if (grassy > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, turf(slope, gn(vDW.xz*0.13 + 9.), distance(vDW, cameraPosition), tl), grassy); // the painted meadow shared with the river
-      if (vDW.z < -158. && grassy < 1.) { float ax = vDW.x - vDW.z, k = gn(vec2(ax*0.55, vDW.y*0.09)), l = 0.6*gn(vec2(ax*0.10, vDW.y*1.5 + gn(vec2(ax*0.3, 3.))*0.8)) + 0.4*gn(vec2(ax*0.9, vDW.y*2.3)); diffuseColor.rgb = mix(diffuseColor.rgb*mix(vec3(0.60,0.60,0.68), vec3(1.10,1.03,0.90), smoothstep(0.3, 0.62, l))*(1. - 0.45*smoothstep(0.55, 0.72, k)), diffuseColor.rgb, grassy); } // the sides of the cape: beds of stone, dark clefts`);
+      vec2 slope = vec2(vDW.x - (vDW.y - vDW.z*0.34)*0.9*clamp(vDN.x*5., -1., 1.), vDW.z); /* measured along the bank, so the picture does not stretch down it */ vec3 facet = normalize(cross(dFdx(vDW), dFdy(vDW))); bool onCape = vDW.z < -157.; float tl = turfLod(slope), grassy = onCape ? smoothstep(0., 0.05, vColor.g - vColor.r - 0.05 + 0.16*(gn(vDW.xz*0.8) - 0.5)) : smoothstep(0.02, 0.12, vColor.g - vColor.r); if (grassy > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, turf(slope, gn(vDW.xz*0.13 + 9.), distance(vDW, cameraPosition), tl), grassy); // the painted meadow shared with the river
+      if (onCape && grassy < 1.) { float bd = gn(vec2(7., vDW.y*0.9 + 1.2*gn(vDW.xz*0.12))); vec3 c = stone(mix(vec3(0.60,0.53,0.42), vec3(0.42,0.41,0.43), smoothstep(0.35, 0.65, bd)), vec2(vDW.x - vDW.z, vDW.y)*0.5, facet.y); c *= (0.50 + 0.85*max(dot(facet, vec3(0.50, 0.33, 0.80)), 0.))*(1. - 0.4*smoothstep(0.10, 0.03, abs(bd - 0.5))); diffuseColor.rgb = mix(c, diffuseColor.rgb, grassy); } // the sides of the cape: broken beds of stone`);
     storedNoise(sh, 'gn'); };
 }
 const groundMesh = new THREE.Mesh(ground, groundMat);
@@ -105,10 +105,10 @@ const capeH = (x, z) => {
   const k = THREE.MathUtils.smoothstep, far = Math.hypot((x - CAPE.x) / 25, (z - CAPE.z) / 30), n = Math.sin(x * 0.31 + z * 0.17) * 0.6 + Math.sin(z * 0.43 - x * 0.23) * 0.4, u = far + 0.10 * n + 0.05 * Math.sin(x * 0.9 + z * 0.7);
   const neck = Math.abs(x + 4 + 0.1 * (z + 170)) / 26 + 0.12 * n, top = Math.max(CAPE.y - 4.5 * u * u - 46 * k(u, 0.86, 1.22), -55 + 2.4 * n - 44 * k(neck, 0.5, 1.4) - 60 * k(-z, 196, 205)), step = 2.6, q = top / step + 0.3 * n, f = q - Math.floor(q), rough = k(CAPE.y - 7 - top, 0, 4);
   const cliff = top + rough * ((Math.floor(q) + k(f, 0.55, 0.95) - 0.3 * n) * step - top); // the sides break in ledges
-  return THREE.MathUtils.lerp(groundH(x, z) - 0.15, cliff, k(-z, 154, 172));
+  return THREE.MathUtils.lerp(groundH(x, z) - 0.15, cliff, k(-z, 158, 178)); // up to -158 it lies just under the hill, which ends there
 };
 if (SUMMER) {
-  const g = new THREE.PlaneGeometry(92, 78, 60, 52).rotateX(-Math.PI / 2).translate(0, 0, -191), P = g.attributes.position, col = [], [grass, lime, grey, damp] = ['#6a9a3a', '#d8c8a4', '#a29a94', '#5e5f62'].map((c) => new THREE.Color(c)), c = new THREE.Color();
+  const g = new THREE.PlaneGeometry(92, 74, 92, 74).rotateX(-Math.PI / 2).translate(0, 0, -191), P = g.attributes.position, col = [], [grass, lime, grey, damp] = ['#6a9a3a', '#d8c8a4', '#a29a94', '#5e5f62'].map((c) => new THREE.Color(c)), c = new THREE.Color();
   for (let i = 0; i < P.count; i++) P.setY(i, capeH(P.getX(i), P.getZ(i)));
   g.computeVertexNormals(); const N = g.attributes.normal;
   for (let i = 0; i < P.count; i++) { const y = P.getY(i), bed = Math.sin(y * 1.9) * Math.sin(y * 0.7 + 1); c.copy(lime).lerp(grey, 0.5 + 0.5 * bed).lerp(damp, THREE.MathUtils.smoothstep(-y, 62, 92) * 0.7).lerp(grass, THREE.MathUtils.smoothstep(N.getY(i), 0.62, 0.80)); col.push(c.r, c.g, c.b); }
@@ -142,7 +142,7 @@ function onPath(s, lateral = 0, out = new THREE.Vector3()) {
 const cols = (...a) => a.map((c) => new THREE.Color(c)), midLeaf = cols('#93b45a', '#aec262', '#83a65a', '#c3cc66'), lowLeaf = cols('#7ba372', '#8fb07c', '#6b9870', '#a8bb7c');
 /** Summer trail: an open way through tall trees, so the sky and its cloud show; flowers and grass crowd both edges. */
 function summerWood() {
-  oldRailway();
+  oldRailway(); const grow = (x, z, r) => drifts(x + 119.7, z + 100.7, r); // this part of the pattern has a drift on both sides of the first view
   const at = (s, d) => onPath(s, d), line = { r: rnd, cols: GREENS }, tall = [], wood = [], firs = [], heap = [], N = 24;
   for (let s = WOOD[0], i = 0; s < WOOD[1]; s += 5.6, i++) wood.push({ p: at(s, i % 2 ? 6.2 + i * 1.7 + rnd() * 0.6 : -(4.4 + rnd())), h: (i % 2 ? 8.4 : 8.6) + rnd() * 1.2, turn: i * 1.3, k: 0.8 + 0.3 * rnd(), kind: i % 2 ? 0 : 2 }); // crowns over the rails; the ones on the sea side stand back, so the halt far below shows between them
   for (let s = 9, i = 0; s < PATH_LEN; s += (s > 112 ? 15 : 8.5) + rnd() * 3, i++) if (!within(WOOD, s, 1)) tall.push({ p: at(s, -(within(HALT, s, 3) ? 8 + rnd() * 3 : 5 + rnd() * 7)), h: 3.4 + rnd() * 3, turn: i, k: 0.65 + rnd() * 0.35, kind: [0, 1, 2, 0, 3, 1][i % 6] }); // round leafy trees up the bank
@@ -156,7 +156,8 @@ function summerWood() {
   const open = (q, w, top) => { const t = (eye.z - q.p.z) / (eye.z - roof.z); return t < 0.06 || t > 0.97 || Math.abs(q.p.x - eye.x - (roof.x - eye.x) * t) > w + 0.8 || q.p.y + top < eye.y + (roof.y - eye.y) * t - 1.6; };
   const keep = (l, w, top) => l.splice(0, l.length, ...l.filter((q) => open(q, w(q), top(q))));
   keep(tall, (q) => q.h * 0.4, (q) => q.h); keep(firs, (q) => q.h * 0.25, (q) => q.h); keep(heap, (q) => q.s, (q) => q.s);
-  heap.push(...haltGreen()); { const r = seeded(31); for (let i = 0; i < 60; i++) { const a = r() * 6.28, d = 7 + r() * 15, x = CAPE.x + Math.cos(a) * d, z = Math.max(CAPE.z + Math.sin(a) * d * 1.1, -222), w = 0.7 + r() * 1.1; for (let j = 0; j < 3; j++) heap.push({ p: new THREE.Vector3(x + (r() - 0.5) * w * 2, capeH(x, z) + w * (0.2 + 0.4 * r()), z + (r() - 0.5) * w * 2), s: w * (0.7 + 0.4 * r()), k: 0.6 + 0.6 * r(), tint: ['#ffffff', '#d6dc8c', '#c4e0b4'][(r() * 3) | 0] }); } } // scrub round the lighthouse
+  heap.push(...haltGreen()); { const r = seeded(31); for (let i = 0; i < 60; i++) { const a = r() * 6.28, d = 7 + r() * 15, x = CAPE.x + Math.cos(a) * d, z = Math.max(CAPE.z + Math.sin(a) * d * 1.1, -222), w = 0.7 + r() * 1.1; for (let j = 0; j < 3; j++) heap.push({ p: new THREE.Vector3(x + (r() - 0.5) * w * 2, capeH(x, z) + w * (0.2 + 0.4 * r()), z + (r() - 0.5) * w * 2), s: w * (0.7 + 0.4 * r()), k: 0.6 + 0.6 * r(), tint: ['#ffffff', '#d6dc8c', '#c4e0b4'][(r() * 3) | 0] }); } // scrub round the lighthouse
+    for (let i = 0; i < 70; i++) { const x = -24 + r() * 44, z = -155 - r() * 22, h = capeH(x, z), w = 0.5 + r() * 0.9; if (h > -78) for (let j = 0; j < 3; j++) heap.push({ p: new THREE.Vector3(x + (r() - 0.5) * w * 2, h + w * (0.2 + 0.4 * r()), z + (r() - 0.5) * w * 2), s: w * (0.7 + 0.4 * r()), k: 0.6 + 0.6 * r(), tint: ['#ffffff', '#d6dc8c', '#c4e0b4'][(r() * 3) | 0] }); } } // and down the slope past the end of the line
   for (const l of [tall, wood, firs, heap]) l.sort((p, q) => q.p.z - p.p.z); // the nearest first: it hides the rest early
   const k0 = scene.children.length; nearTrees(scene, wood); scene.children.slice(k0).forEach((o) => { o.castShadow = false; }); // the wood's shade on the rails comes from the dapple cards, with gaps of sun
   const half = at(74, 0).z; nearTrees(scene, tall.filter((q) => q.p.z > half)); nearTrees(scene, tall.filter((q) => q.p.z <= half)); // two halves: the one behind you, or out of the sun's box, is not drawn
@@ -170,23 +171,22 @@ function summerWood() {
   const mid = (z) => { let b = samples[0]; for (const p of samples) if (Math.abs(p.z - z) < Math.abs(b.z - z)) b = p; return b.x; };
   const beds = []; // where a dog walk slows down: big blooms close to the rails, one side at a time
   for (let s = 8.6, side = 1; s < PATH_LEN; s += 8 + rnd() * 5, side = -side) for (let k = 0; k < 36; k++) {
-    const p = at(s + (rnd() - 0.5) * 3.4, (k % 3 ? side : -side) * (1.2 + rnd() ** 1.7 * 1.3)), kind = k < 2 ? 'hibiscus' : k < 4 ? 'sunflower' : k % 2 ? 'cosmos' : 'daisy';
-    if (k < 4 && pathDist(p.x, p.z) < 1.9) continue; beds.push({ kind, x: p.x, z: p.z, s: k < 4 ? 0.85 + rnd() * 0.3 : 0.75 + rnd() * 0.6 });
+    const p = at(s + (rnd() - 0.5) * 3.4, (k % 3 ? side : -side) * (1.2 + rnd() ** 1.7 * 1.3)), kind = k < 2 ? 'hibiscus' : k < 4 ? 'sunflower' : 'clump';
+    if (k < 4 && pathDist(p.x, p.z) < 1.9) continue; const q = grow(p.x, p.z, rnd); beds.push({ kind, x: p.x, z: p.z, ...q, s: k < 4 ? 0.85 + rnd() * 0.3 : q.s * 0.85 });
   }
-  for (const [s, d, kind, k] of [[8.1, -1.25, 'daisy', 1.5], [8.6, -1.5, 'cosmos', 1.4], [8.9, 1.35, 'daisy', 1.5], [8.4, 1.3, 'cosmos', 1.3], [9.6, -1.4, 'daisy', 1.4], [9.9, 1.6, 'sunflower', 0.9]]) { const p = at(s, d); beds.push({ kind, x: p.x, z: p.z, s: k }); } // tall ones in the lower corners of the first view
+  for (const [s, d, kind, k] of [[8.1, -1.5, 0, 0.9], [8.6, -1.7, 3, 0.85], [8.9, 1.6, 2, 0.95], [8.4, 1.6, 0, 0.8], [9.6, -1.6, 5, 0.9], [9.9, 1.6, 'sunflower', 0.9]]) { const p = at(s, d); beds.push({ kind: kind === 'sunflower' ? kind : 'clump', cell: kind, hue: 0.7, x: p.x, z: p.z, s: k }); } // tall ones in the lower corners of the first view
   for (let s = 2; s < PATH_LEN; s += 0.64) for (const d of [-0.3, 0.3, -0.85, 0.85]) if (rnd() < 0.3) { const p = at(s + 0.62 - 0.4, d + (rnd() - 0.5) * 0.4); beds.push({ kind: 'clump', x: p.x, z: p.z, s: 0.15 + rnd() * 0.13, cell: rnd() < 0.7 ? 1 : 5 }); } // cornflowers and daisies between the sleepers
-  for (let i = 0; i < 620; i++) { const s = CUT[0] - 3 + rnd() * (CUT[1] - CUT[0] + 6), p = at(s, (i % 2 ? 1 : -1) * (1.35 + rnd() ** (i % 2 ? 0.8 : 1.3) * (i % 2 ? 5 : 3.6))), k = i % 5; beds.push(k ? { kind: 'clump', x: p.x, z: p.z, s: 0.5 + rnd() * 0.5, cell: [1, 5, 2, 11][(rnd() * 4) | 0] } : { kind: i % 10 ? 'cosmos' : 'daisy', x: p.x, z: p.z, s: 0.6 + rnd() * 0.7 }); } // the cutting: flowers up both walls
-  for (let i = 0; i < 220; i++) { const h = (k) => { const v = Math.sin((i + 1) * k) * 43758.5453; return v - Math.floor(v); }, s = i < 100 ? 1.5 + h(12.99) * 15 : 17 + h(12.99) * 75, d = 1.9 + h(78.23) * 5.5, p = at(s, -d); if (pathDist(p.x, p.z) > 1.6) beds.push({ kind: 'clump', x: p.x, z: p.z, s: 0.36 + 0.45 * h(37.72) + d * 0.05, cell: i % 5 < 2 ? 6 + i % 2 : [0, 1, 2, 3, 5, 4, 2][(h(51.3) * 7) | 0] }); } // the bank on the left, thickest in the first view: grass right up it (own numbers, so the rest of the line stays where it was)
+  for (let i = 0; i < 620; i++) { const s = CUT[0] - 3 + rnd() * (CUT[1] - CUT[0] + 6), p = at(s, (i % 2 ? 1 : -1) * (1.35 + rnd() ** (i % 2 ? 0.8 : 1.3) * (i % 2 ? 5 : 3.6))), q = grow(p.x, p.z, rnd); beds.push({ kind: 'clump', x: p.x, z: p.z, ...q }); } // the cutting: flowers up both walls
+  for (let i = 0; i < 220; i++) { const h = (k) => { const v = Math.sin((i + 1) * k) * 43758.5453; return v - Math.floor(v); }, s = i < 100 ? 1.5 + h(12.99) * 15 : 17 + h(12.99) * 75, d = 1.9 + h(78.23) * 5.5, p = at(s, -d); if (pathDist(p.x, p.z) > 1.6) { const q = grow(p.x, p.z, seeded(400 + i)); beds.push({ kind: 'clump', x: p.x, z: p.z, ...q, s: q.s + d * 0.05 }); } } // the bank on the left, thickest in the first view: grass right up it (own numbers, so the rest of the line stays where it was)
   const thick = (x, z) => Math.sin(x * 0.9 + 1.7 * Math.sin(z * 0.5)) * Math.sin(z * 0.8 + 1.3 * Math.sin(x * 0.7)); // -1..1: dark gaps to crowds of flowers
   plantMeadow(scene, {
-    z0: -150, z1: 20, ground: (x, z) => groundH(x, z), tone: (x, z) => groundTone(x, z), floor: -60, middle: true, rootShade: true, wild: true, full: 17, r: rnd, counts: { clump: 880, daisy: 66, cosmos: 60, hibiscus: 3, sunflower: 4 }, extra: beds,
+    z0: -150, z1: 20, ground: (x, z) => groundH(x, z), tone: (x, z) => groundTone(x, z), floor: -60, middle: true, rootShade: true, wild: true, full: 17, r: rnd, counts: { clump: 940, hibiscus: 3, sunflower: 4 }, extra: beds,
     where: (kind, z, r) => {
-      if (kind === 'clump' && r() < 0.12) { const x = mid(z) + (r() - 0.5) * 0.95; return thick(x * 3, z * 1.6) < 0 ? null : { x, z, s: 0.14 + r() * 0.16, cell: wild(kind, x, z, r).cell }; } // tufts between the rails
-      if (kind !== 'clump' && r() < 0.16) return kind === 'daisy' || kind === 'cosmos' ? { x: mid(z) + (r() - 0.5) * 0.9, z, s: 0.22 + r() * 0.16 } : null;
+      if (kind === 'clump' && r() < 0.12) { const x = mid(z) + (r() - 0.5) * 0.95; return thick(x * 3, z * 1.6) < 0 ? null : { x, z, s: 0.14 + r() * 0.16, cell: r() < 0.6 ? 6 : 1 }; } // tufts between the rails
       const d = 1.0 + (kind === 'clump' ? (r() < 0.22 ? r() * 0.7 : r() ** 1.2 * 9) : 0.15 + r() ** 1.8 * 4.6), left = r() < 0.62, x = mid(z) + (left ? -d * (kind === 'clump' ? 1.7 : 1.3) : d), clear = pathDist(x, z), k = thick(x, z), big = r() ** 3;
       if (clear < (kind === 'clump' ? 0.98 : 1.1) || ((kind === 'sunflower' || kind === 'hibiscus') && clear < 2.2)) return null;
-      if (kind !== 'clump') return k < -0.1 ? null : { x, z, s: 0.42 + big * 0.75 };
-      const q = wild(kind, x, z, r), up = left ? Math.min(1, Math.max(0, clear - 1.8) / 3) : 0; if (up && q.cell > 5 && q.cell < 8 && r() < 0.55 * up) q.cell = [0, 1, 2, 5, 2, 1, 11][(r() * 7) | 0]; if ((q.cell === 3 || q.cell === 11) && r() < 0.45) q.cell = r() < 0.5 ? 2 : 5; return { x, z, s: q.s * (clear < 1.5 ? 0.55 : 1 + 0.35 * up), cell: q.cell }; // colours in drifts, seed grass between; up the bank taller and fuller of flowers
+      const q = grow(x, z, r); if (kind !== 'clump') return k < -0.1 ? null : { x, z, s: 0.42 + big * 0.75 };
+      const up = left ? Math.min(1, Math.max(0, clear - 1.8) / 3) : 0; return { x, z, ...q, s: q.s * (clear < 1.5 ? 0.55 : 1 + 0.35 * up) }; // one colour to a drift, quiet grass between; taller up the bank
     },
   });
   const own = seeded(29), side = (s, d) => { const p = onPath(s, d); return { x: p.x, y: p.y, z: p.z }; };
