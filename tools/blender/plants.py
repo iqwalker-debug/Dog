@@ -1,10 +1,10 @@
-"""Summer plants (?look=summer), modelled and baked by script: python plants.py [trees] [leaf] [bloom] [meadow] [glb]
-Every plant is a grid ribbon (petal, leaf, blade) with vertex colors, lit in Cycles. trees/leaf/bloom/meadow write
+"""Summer plants (?look=summer), modelled and baked by script: python plants.py [bloom] [meadow] [glb]
+Every plant is a grid ribbon (petal, leaf, blade) with vertex colors, lit in Cycles. bloom/meadow write
 public/bake/*.webp, glb writes the low-triangle meshes that wear those pictures to public/models/plants.glb."""
 import sys, os, math, tempfile
 import numpy as np, bpy
 from mathutils import Vector
-from PIL import Image, ImageFilter
+from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'public')
 TMP = tempfile.mkdtemp()
@@ -80,11 +80,6 @@ def shot(mesh, mat, px, size, look, mid): # orthographic; look = direction of vi
     sc = bpy.context.scene; o = mesh.obj(); o.data.materials.append(mat); cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; cam.ortho_scale = size; cam.clip_end = 500; co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co
     look = Vector(look).normalized(); co.location = Vector(mid) - look * 100; co.rotation_euler = look.to_track_quat('-Z', 'Y').to_euler(); sc.render.resolution_x = sc.render.resolution_y = px; sc.render.filepath = os.path.join(TMP, 's.png')
     bpy.ops.render.render(write_still=True); im = np.asarray(Image.open(sc.render.filepath).convert('RGBA')).astype('f') / 255; bpy.data.objects.remove(o); bpy.data.objects.remove(co); return im
-def grade(im): # clear groups: sunlit leaves warm and bright, shade deep blue-green
-    l = im[..., :3] @ [.3, .59, .11]; t = step(.17, .42, l); im[..., :3] *= mix(np.array([.55, .80, 1.05]), np.array([1.38, 1.24, 1.0]), t); return im
-def mass(im, soft, k): # painted as masses: single leaves melt a little into their group
-    f = bleed(im.copy()); b = np.asarray(Image.fromarray((np.clip(f[..., :3], 0, 1) * 255).astype('u1')).filter(ImageFilter.GaussianBlur(soft))) / 255.
-    im[..., :3] = f[..., :3] * (1 - k) + b * k; return im
 def bleed(im): # push the edge color out into the clear texels, so mipmaps never pull in black
     H = im.shape[0]; rgb = im[..., :3] * im[..., 3:]; a = im[..., 3:].copy(); out = im[..., :3] * (a > .5); have = a > .5; k = 1
     while not have.all() and k < H:
@@ -106,56 +101,6 @@ def frames(nrm, jitter): # random leaf frames whose face looks along nrm
     n = nrm + R.normal(0, jitter, nrm.shape); n /= np.linalg.norm(n, axis=1, keepdims=True); d = R.normal(0, 1, nrm.shape) + [0, 0, -.5]; d -= (d * n).sum(1, keepdims=True) * n; d /= np.linalg.norm(d, axis=1, keepdims=True)
     return np.stack([np.cross(d, n), d, n], -1)
 GREENS = [hexc(h) for h in ('#5f9e2c', '#79b636', '#4a8a2c', '#93c840', '#3f7d30')]
-def foliage(me, blobs, per, size, hue=1., inner=.55, leaf=(LV, LF, np.array([[.9] * 3, [.85] * 3, [1.12] * 3, [.85] * 3, [1.1] * 3]))):
-    for (c, r) in blobs: # leaves on the shell of each ellipsoid, thinner below
-        n = int(per * (r[0] * r[2]) ** .9); d = R.normal(0, 1, (n, 3)); d /= np.linalg.norm(d, axis=1, keepdims=True); d = d[d[:, 2] > U(-1.1, -.1, len(d))]; n = len(d); rr = U(inner, 1.06, n) ** .6
-        pos = c + d * r * rr[:, None] * (1 + .12 * np.sin(d[:, :1] * 7 + d[:, 2:] * 9 + c[0])); base = GREENS[R.integers(5)] * .5 + GREENS[R.integers(5)] * .5
-        me.scatter(*leaf, pos, frames(d + [0, 0, .5], .45), U(.7, 1.3, n) * size, base * hue * U(.8, 1.25, n)[:, None])
-        n //= 3; d = R.normal(0, 1, (n, 3)); d /= np.linalg.norm(d, axis=1, keepdims=True); me.scatter(LV, LF, np.ones((5, 3)), c + d * r * .45, frames(d, .5), np.full(n, size * 1.7), np.tile(hexc('#1f5a34') * hue, (n, 1))) # the dark heart that closes the gaps
-def crown(kind, H): # ellipsoids of one tree of height H: list of (centre, radii)
-    B = []
-    def blob(x, y, z, r, f=.8): B.append((np.array([x, y, z]) * H, np.array([r, r, r * f]) * H))
-    if kind in ('oak', 'wide', 'pecan'):
-        W, lo, hi, n = {'oak': (.31, .24, .84, 20), 'wide': (.39, .22, .70, 24), 'pecan': (.27, .24, .90, 18)}[kind]
-        for i in range(n):
-            u = (i + .5) / n; a = i * 2.4 + U(-.4, .4); s = math.sqrt(max(.05, 1 - (2 * u - .85) ** 2 * .8)); d = W * s * U(.55, 1.); blob(math.cos(a) * d, math.sin(a) * d, lo + (hi - lo) * u + U(-.03, .03), U(.10, .165) * (1.1 - .25 * u), .70)
-        blob(0, 0, (lo + hi) / 2, W * .62, .9)
-    elif kind == 'poplar':
-        for i in range(16): u = i / 15; a = i * 2.4; w = .105 * math.sin(math.pi * (.16 + .8 * u)) ** .7; blob(math.cos(a) * w * .6, math.sin(a) * w * .6, .14 + .78 * u, w * U(.75, 1.), 1.3)
-    elif kind == 'cypress':
-        for i in range(26): u = i / 25; a = i * 2.4; w = .23 * (1 - u) ** .8 + .015; blob(math.cos(a) * w * .7, math.sin(a) * w * .7, .12 + .82 * u, w * U(.45, .6) + .028, .8)
-    elif kind == 'bush':
-        for i in range(12): a = i * 2.4; d = .36 * math.sqrt((i + .3) / 12); blob(math.cos(a) * d, math.sin(a) * d * .6, .16 + U(0, .2) * (1 - d), U(.12, .19), .85)
-    return B
-BARK = lambda T, X_: mix(hexc('#4a3a30'), hexc('#a08870'), .5 + .5 * np.sin(X_ * 40 + T * 1.7))
-def limbs(H, blobs, n, r0=.019, reach=1.):
-    """trunk and main limbs as polylines: [(points, radii)]"""
-    top = np.array([.02, .01, .5]) * H; out = [(np.array([[0, 0, -.03], [.008, 0, .12], [-.006, .008, .30], [.02, .01, .5]]) * [1, 1, reach] * H, np.array([1.7, 1, .8, .45]) * r0 * H)]
-    for c, r in sorted(blobs, key=lambda b: -b[1][0])[1:n + 1]:
-        s = np.array([.0, .0, min(.34, c[2] / H * .42) * reach]) * H; c = s + (c - s) * np.array([.55, .55, .8]) * reach; m = (s + c) / 2 + np.array([0, 0, -.02 * H]) + (c - s) * [.1, .1, 0]; out.append((np.array([s, m, c]), np.array([.6, .38, .12]) * r0 * H))
-    return out
-
-def trees(): # whole trees for the far lines
-    cells = []
-    for kind, H in (('oak', 10), ('wide', 9), ('poplar', 12), ('cypress', 11), ('pecan', 11), ('oak', 10), ('bush', 4), ('bush', 4)):
-        mat = stage(); me = Mesh(); B = crown(kind, H); foliage(me, B, 1000 * (10 / H) ** 1.8, H * .0155, hue=np.array([.75, .95, .95]) if kind in ('cypress',) else 1.)
-        if kind != 'bush':
-            for p, r in limbs(H, B, 6): me.tube(p, r, 10, BARK)
-        elif len(cells) == 7: # one bush in flower
-            for c, r in B:
-                d = R.normal(0, 1, (60, 3)); d[:, 1] = -abs(d[:, 1]); d /= np.linalg.norm(d, axis=1, keepdims=True); me.scatter(LV * [2, .9, 1], LF, np.ones((5, 3)), c + d * r * 1.06, frames(d, .2), U(.07, .11, 60), hexc('#ff7fa8') * U(.8, 1.2, 60)[:, None])
-        S = H * (1.06 if kind != 'bush' else 1.08); cells.append(mass(grade(shot(me, mat, 512, S, (0, 1, -.06), (0, 0, S * .485 - .02 * H if kind != 'bush' else S * .40))), 5, .35))
-    save(cells, 4, 'trees')
-
-def leaf(): # the near trees are built from three pictures of a whole leafy clump (sunlit top, blue underside) and one of bark
-    cells = []
-    for k in range(3):
-        mat = stage(); me = Mesh(); B = [(np.array([0, 0, -.05]), np.array([.98, .9, .72]))] + [(np.array([math.cos(a) * .72, U(-.6, .1), math.sin(a) * .52]), np.array([1, 1, .8]) * U(.38, .55)) for a in (i * TAU / 8 + U(-.3, .3) for i in range(8))]
-        foliage(me, B, 1500, .125, leaf=(OV, OF, OC)); im = mass(grade(shot(me, mat, 512, 2.6, (0, 1, -.06), (0, 0, -.02))), 9, .42)
-        im[..., :3] *= mix(np.array([.52, .72, 1.12]), np.array([1.12, 1.08, .95]), step(.24, .62, np.linspace(1, 0, 512)[:, None] + .10 * np.sin(np.linspace(0, 17, 512) + k)[None])); cells.append(im)
-    y, x = np.mgrid[0:512, 0:512] / 512; w = x + .02 * np.sin(y * TAU * 2 + x * 20) + .012 * np.sin(y * TAU * 5); ridge = np.abs(np.sin(w * 38)) ** .6 * (.75 + .25 * np.sin(y * TAU * 4 + np.floor(w * 12.1) * 2.3))
-    cells.append(np.dstack([np.clip(mix(hexc('#3d3438'), hexc('#c3a07c'), ridge), 0, 1) ** (1 / 2.2), np.ones((512, 512))]).astype('f')); save(cells, 2, 'leaf')
-
 # ---------- flowers: heads open to +Z, radius 1 ----------
 def florets(me, r, h, n, col, size): # seeds in the sunflower spiral over a low dome
     i = np.arange(n) + .5; q = np.sqrt(i / n); a = i * 2.39996; pos = np.stack([np.cos(a) * q * r, np.sin(a) * q * r, h * (1 - q ** 2)], -1); nr = pos / r * .7 + [0, 0, 1]; V = np.array([[-.5, -.5, 0], [.5, -.5, 0], [.5, .5, 0], [-.5, .5, 0], [0, 0, 1.1]]); F = np.array([[0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]])
@@ -278,27 +223,12 @@ def small(kinds, n=4, h=.32):
 def rosette(m, k, n, L, w, a0, bend, seg):
     for i in range(n): card(m, turn(2, i * 2.4), k, L * U(.75, 1.15), w, n=seg, a=a0 + .055 * i, bend=bend, fold=.2)
     return m
-def tree(kind, H):
-    m = Mesh(); B = crown(kind, H); s = np.array([-.35, -.4, .85]); s /= np.linalg.norm(s)
-    def light(p): # how much sun reaches p through the other clumps of the crown
-        T = np.zeros(len(p))
-        for c, r in B:
-            o, d = (p - c) / r, s / r; A, b, C = d @ d, o @ d, (o * o).sum(1) - 1; D = np.maximum(b * b - A * C, 0) ** .5; T += np.maximum((-b + D) / A, 0) - np.maximum((-b - D) / A, 0)
-        return np.exp(-T / (.10 * H))
-    for p, r in limbs(H, B, 3, .022, .7): m.tube(p, r, 6, lambda T, X_: (.42 - .3 * step(.8, 2., T) * (T.max() > 2))[..., None] * (.6 + .8 * (np.abs(X_ - .5) < .25))[..., None] * [1., 0, 0], lambda T, X_: np.stack([.52 + .46 * np.abs(X_ * 2 - 1), .02 + .46 * (T % 2 if T.max() < 2 else T / T.max())], -1))
-    C = [(c, r[0] * 1.32) for c, r in B]
-    for c, r in B[:-1]: # smaller tufts break up the outline
-        for _ in range(2): d = R.normal(0, 1, 3) * [1, 1, .7] + (c - B[-1][0]) / H * 3 + [0, 0, .3]; C.append((c + d / np.linalg.norm(d) * r[0] * .95, r[0] * U(.55, .8)))
-    for c, z in C: # one card per clump: all four corners sit in its middle, the shader opens them toward the lens. color = light, half size / 4 m
-        d = c - B[-1][0]; d /= np.linalg.norm(d) + .3; l = float(np.clip(.25 + .5 * light(c[None] + s * z * .75)[0] + .4 * (d @ s), 0, 1)); u, v = [(0, .5), (.5, .5), (0, 0)][R.integers(3)]
-        m.add(np.repeat(c[None], 4, 0), np.array([[0, 1, 2, 3]]), np.tile([l, z / 4, 0], (4, 1)), np.array([[.02, .02], [.98, .02], [.98, .98], [.02, .98]]) * .5 + [u, v])
-    return m
 def glb():
     stage(); bpy.ops.object.select_all(action='DESELECT') if bpy.context.scene.objects else None; mat = bpy.data.materials.new('plant')
-    for k, m in dict(hibiscus=hibiscus(), sunflower=sunflower(), daisy=small((('daisy', .062), ('coreopsis', .05))), cosmos=small((('cosmos', .058), ('cornflower', .048)), 4, .36), leafy=rosette(rosette(Mesh(), 'broad', 8, .5, .62, .2, 1.05, 2), 'hibleaf', 6, .42, .62, .5, 1.0, 2), oak=tree('oak', 10), wide=tree('wide', 9), pecan=tree('pecan', 11)).items():
+    for k, m in dict(hibiscus=hibiscus(), sunflower=sunflower(), daisy=small((('daisy', .062), ('coreopsis', .05))), cosmos=small((('cosmos', .058), ('cornflower', .048)), 4, .36), leafy=rosette(rosette(Mesh(), 'broad', 8, .5, .62, .2, 1.05, 2), 'hibleaf', 6, .42, .62, .5, 1.0, 2)).items():
         o = m.obj(k); o.data.materials.append(mat); o.data.normals_split_custom_set_from_vertices(np.concatenate(m.n).tolist()); o.select_set(True); print(k, sum(len(p.vertices) - 2 for p in o.data.polygons), 'triangles')
     for o in bpy.data.objects: o.select_set(o.type == 'MESH')
     os.makedirs(os.path.join(ROOT, 'models'), exist_ok=True); p = os.path.join(ROOT, 'models', 'plants.glb'); bpy.ops.export_scene.gltf(filepath=p, export_format='GLB', use_selection=True, export_materials='NONE', export_vertex_color='ACTIVE', export_yup=True); print('plants.glb', os.path.getsize(p) // 1024, 'KB')
 
 if __name__ == '__main__':
-    for k in sys.argv[1:] or ['trees', 'leaf', 'bloom', 'meadow', 'glb']: globals()[k]()
+    for k in sys.argv[1:] or ['bloom', 'meadow', 'glb']: globals()[k]()

@@ -28,7 +28,7 @@ function baked(name, Type, { head = '', vary = '', begin, shade = '', soft = '0.
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nuniform float uWindT; varying float vHue; ${vary} ${head} ${bends ? BRUSH_GLSL + BEND : ''}
       vec2 blow(vec3 p){ return (0.6 + 0.4*sin(uWindT*0.7 + p.x*0.15 + p.z*0.1))*vec2(sin(uWindT*1.9 + p.x*0.9 + p.z*0.6), 0.7*cos(uWindT*1.5 + p.z*0.8 + p.x*0.3)); } // the one wind over the bank`)
       .replace('#include <begin_vertex>', `vec3 transformed = position, ip = (modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz; vHue = fract(sin(dot(floor(ip.xz*2.), vec2(12.99, 78.23)))*437.58);\n${begin}`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vHue; ${vary} ${NATURAL}`)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vHue; ${vary} ${light ? RAMP : NATURAL}`)
       .replace('#include <map_fragment>', `diffuseColor *= texture2D(map, vMapUv, ${soft}); // soft: out of focus at the lens, in the corners of the frame only
         vec2 fw = fwidth(vMapUv)*vec2(textureSize(map, 0)); diffuseColor.a *= 1. + 0.25*clamp(log2(max(max(fw.x, fw.y), 1.)), 0., 4.); // thin leaves stay full in the small mipmaps`)
       .replace('#include <color_fragment>', light ? '' : '#include <color_fragment>')
@@ -69,8 +69,8 @@ const clumpMat = (rootShade) => baked('meadow', THREE.MeshLambertMaterial, { roo
 // This ramp paints it: blue-black shade, deep green, green, lime where the sun lands. vColor = hue of the tree; its green = how light it stands.
 const RAMP = /* glsl */`vec3 leafLight(vec3 p, float lift, vec3 hue, float h) {
     float L = p.r*lift, bark = clamp((p.r - p.g)/(p.r + .02), 0., 1.), bloom = clamp((p.r - p.b)/(p.r + .02)*1.3, 0., 1.)*(1. - bark); vec3 tint = hue/hue.g; L *= hue.g;
-    vec3 c = mix(vec3(.004,.017,.016), vec3(.012,.062,.030), smoothstep(.04, .36, L)); c = mix(c, vec3(.085,.190,.022), smoothstep(.34, .62, L)); c = mix(c, vec3(.50,.62,.07), smoothstep(.60, .96, L));
-    c *= mix(vec3(1.), tint, .35 + .65*smoothstep(.1, .5, L)); c = mix(c, vec3(.015,.012,.022) + vec3(.42,.29,.19)*L, bark);
+    vec3 c = mix(vec3(.010,.036,.034), vec3(.030,.110,.040), smoothstep(.03, .22, L)); c = mix(c, vec3(.135,.270,.026), smoothstep(.22, .46, L)); c = mix(c, vec3(.60,.72,.08), smoothstep(.42, .80, L));
+    c *= mix(vec3(1.), tint, .35 + .65*smoothstep(.1, .5, L)); c = mix(c, vec3(.030,.024,.032) + vec3(.50,.35,.23)*L, bark);
     return mix(c, (h < .5 ? vec3(1.,.30,.46) : vec3(1.,.86,.80))*(.12 + .9*L), bloom); }`;
 const farTreeMat = () => baked('trees', THREE.MeshBasicMaterial, { light: true, head: CARD, begin: `${CARD_UV} ${FACE}
   transformed = vec3(side.x*position.x*0.5, position.y, side.y*position.x*0.5); transformed.xz += blow(ip*0.5)*0.008*position.y;`,
@@ -78,7 +78,8 @@ const farTreeMat = () => baked('trees', THREE.MeshBasicMaterial, { light: true, 
 // a crown is a heap of leaf pictures, each opened toward the lens from its middle (color.g = half size / 4 m, 0 on the trunk). One about to touch the lens folds away.
 const OPEN = `if (color.g > 0.) { vec3 eye = cameraPosition - (modelMatrix*instanceMatrix*vec4(position, 1.)).xyz, z = normalize((vec4(eye, 0.)*instanceMatrix).xyz), x = normalize(cross(vec3(0., 1., 0.), z));
   vec2 k = sign(fract(uv*vec2(4., 2.)) - 0.5)*color.g*4.*smoothstep(0.7, 2.4, length(eye)); transformed += x*k.x - cross(z, x)*k.y; }`;
-const treeMat = () => baked('leaf', THREE.MeshBasicMaterial, { light: true, head: 'attribute vec4 color;', vary: 'varying float vLit;', begin: `vLit = color.g > 0. ? 0.34 + 0.86*color.r : 1.5*color.r; ${OPEN} transformed.xz += blow(ip + position)*0.05*smoothstep(2., 5., position.y);`,
+const treeMat = () => baked('leaf', THREE.MeshBasicMaterial, { light: true, head: 'attribute vec4 color;', vary: 'varying float vLit;', begin: `vLit = color.g > 0. ? 0.50 + 0.62*color.r + 0.30*smoothstep(0.72, 0.8, color.b) : 1.5*color.r; // one bough in four catches a fleck of sun
+  ${OPEN} transformed.xz += blow(ip + position)*0.05*smoothstep(2., 5., position.y);`,
   shade: 'diffuseColor.rgb = leafLight(diffuseColor.rgb, vLit, vColor, vHue);' });
 
 const quad = (rects) => { // one card per instance
@@ -87,7 +88,7 @@ const quad = (rects) => { // one card per instance
 };
 const cell = (i, x = 0.5, y0 = 0, y1 = 1, rows = 2) => { const u = (i % 4 + 0.5) / 4, v = i >> 2; return [u - x / 4, u + x / 4, (v + 1 - y0) / rows, (v + 1 - y1) / rows]; };
 /** The hue of a tree from a tint, and k = how light it stands (1 = in the sun). */
-const hue = (tint, k = 1) => { const c = col(tint); return c.multiplyScalar(k / c.g); };
+const hue = (tint, k = 1) => { const c = col(tint); return c.setRGB(Math.min(c.r / c.g, 1.8) * k, k, c.b / c.g * k); };
 
 const TINT = ['#ffffff', '#eaf4d0', '#d2e6bc', '#fff4e0'];
 /**
@@ -146,7 +147,7 @@ export function nearTrees(scene, spots) {
   for (const o of spots) { let q = luck(o.p, 1), c = 0; while (c < NEAR.length - 1 && (q -= NEAR[c][2]) > 0) c++; kinds[o.tint ? 3 : c].push(o); }
   NEAR.forEach(([name, H,, hues], c) => {
     const mine = kinds[c]; if (!mine.length) return; const im = new THREE.InstancedMesh(model(name, H, 'trees'), treeMat(), mine.length);
-    mine.forEach(({ p, h, turn, k = 1, tint }, i) => { const s = h / H * (name === 'spruce' ? 1.15 : 1) * (0.85 + 0.35 * luck(p, 2)); im.setMatrixAt(i, M.compose(p, Q.setFromEuler(E.set(0, turn * 2 + luck(p, 5) * 6.28, 0)), S.setScalar(s))); im.setColorAt(i, hue(tint || hues[(luck(p, 3) * hues.length) | 0], k * (0.78 + 0.27 * luck(p, 4)))); });
+    mine.forEach(({ p, h, turn, k = 1, tint }, i) => { const s = h / H * (name === 'spruce' ? 1.15 : 1) * (0.85 + 0.35 * luck(p, 2)); im.setMatrixAt(i, M.compose(p, Q.setFromEuler(E.set(0, turn * 2 + luck(p, 5) * 6.28, 0)), S.setScalar(s))); im.setColorAt(i, hue(tint || hues[(luck(p, 3) * hues.length) | 0], (0.6 + 0.4 * k) * (0.72 + 0.34 * luck(p, 4)) * (name === 'spruce' ? 0.8 : 1))); });
     im.computeBoundingSphere(); im.castShadow = true; im.customDepthMaterial = treeShade(); im.name = name; scene.add(im);
   });
 }
@@ -165,7 +166,7 @@ export function mixedTreeline(scene, a, b, { n = 40, h = [7, 13], depth = 8, bus
   }).sort((p, q) => Math.abs(a.x + back.x * p.d) - Math.abs(a.x + back.x * q.d));
   const im = new THREE.InstancedMesh(quad(all.map(({ c }) => { const q = cell(c, TREES[c][0], 0.03, 1, 4); return r() < 0.5 ? q : [q[1], q[0], q[2], q[3]]; })), farTreeMat(), n);
   all.forEach(({ k, c, H, at }, i) => {
-    const w = TREES[c][0] * 2 * H * 1.06, hues = TREES[c][2]; im.setMatrixAt(i, M.compose(at.setY(a.y + (b.y - a.y) * k - H * 0.04), Q.identity(), S.set(w, H * 1.06 * 0.97, w))); im.setColorAt(i, hue(hues[(r() * hues.length) | 0], 0.74 + 0.32 * luck(at, 4)));
+    const w = TREES[c][0] * 2 * H * 1.06, hues = TREES[c][2]; im.setMatrixAt(i, M.compose(at.setY(a.y + (b.y - a.y) * k - H * 0.04), Q.identity(), S.set(w, H * 1.06 * 0.97, w))); im.setColorAt(i, hue(hues[(r() * hues.length) | 0], (0.70 + 0.34 * luck(at, 4)) * (c > 7 && c < 11 ? 0.8 : 1)));
   });
   im.computeBoundingSphere(); im.name = bush ? 'bushes' : 'treeline'; scene.add(im);
 }
