@@ -485,7 +485,7 @@ for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => (drag 
 // ---------- loop ----------
 R.setup(scene, camera);
 if (SUMMER && R.painterly.ao) R.painterly.ao.configuration.color.set('#1c2560');
-const air = SUMMER ? makeAir(scene) : null;
+const air = SUMMER ? makeAir(scene, true) : null;
 if (SUMMER && R.painterly.ao) R.painterly.ao.configuration.transparencyAware = false; // only motes and drops are see-through here: no two extra full-screen passes to keep creases off them
 const clock = new THREE.Clock();
 let s = 6, lateral = 0, speed = 0, t = 0;

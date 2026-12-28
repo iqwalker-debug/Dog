@@ -227,7 +227,7 @@ function summerWoods({ scene, terrain, rnd, tone, V, C, onBed }) {
 }
 
 runLevel({
-  id: 'bluff', name: 'Limestone Bluff', seed: 62,
+  id: 'bluff', clearAir: true, name: 'Limestone Bluff', seed: 62,
   fog: ['#c3d9d8', 50, 230], groundTint: '#a39c86',
   groundH, waterY: null,
   bounds: { x0: -42, x1: 42, z0: -22, z1: 22 },
