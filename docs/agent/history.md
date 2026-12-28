@@ -281,3 +281,9 @@ What: `dog-BUILD-n.webp` is no longer a normal map: red holds tufts that break t
 Rebuild: `python tools/blender/dogs.py all public` (six builds, two to four minutes each). The hair picture is painted at 2048 and stored at 1024, quality 78: beside 1536 it looked only a little softer, at half the size.
 Lessons: hair thinner than a pixel turns into dots, and a depth outline then inks each dot; lay it down with distance. Bend the normal of loose hair toward the viewer, or the fringe goes black. Contrast over the whole coat reads as dirt; put it at the light border.
 proof: proofs/r4dogs.md
+
+## Golden, drawn like the people of the film • 2026-12-28
+What: `tools/blender/dogs/golden.py` has its own `head()` (broad round skull, full cheeks, short square muzzle), `jaws()` and `locks()`: about 60 large locks laid on the skin by `flow()` in `dogs.py` for ruff, belly, breeches, feathers and plume. Almond eyes with a thin amber ring; the body is 8 % shorter. `flat=True` leaves out strokes and hairs, so another coat can go on top.
+Sway channel, for the coat: vertex alpha of the skin runs from 1 (still) to .91 (free tip of a lock, lower ear). In the vertex shader: `float sway = color.a < 0.9 ? 0. : (1. - color.a)/0.09;`. Under .9 stays loose hair (.5 root, 0 tip). No shader reads the sway yet.
+Lessons: a ray that starts too far out finds the wrong leg, so give `flow()` a short `far`. One triangle without area gave NaN texels, which turned the empty part of the map black and tripled its size.
+proof: proofs/golden-shape.md

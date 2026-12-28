@@ -1,0 +1,6 @@
+golden walk {"stretch":1,"T":0.823,"TD_LH_LF_RH_RF":[0,0.24,0.51,0.75],"duty":[0.65,0.64,0.62,0.65],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":1.6}
+golden trot {"stretch":1.01,"T":0.613,"TD_LH_LF_RH_RF":[0,0.52,0.52,0],"duty":[0.41,0.43,0.43,0.41],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":4.4}
+golden run {"stretch":1,"T":0.465,"TD_LH_LF_RH_RF":[0,0.47,0.11,0.57],"duty":[0.27,0.27,0.28,0.28],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":6.8}
+golden sprint {"stretch":1,"T":0.406,"TD_LH_LF_RH_RF":[0,0.45,0.08,0.53],"duty":[0.25,0.25,0.24,0.25],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":6.8}
+golden turn {"stretch":1.15,"T":0.57,"TD_LH_LF_RH_RF":[0,0.5,0.5,0],"duty":[0.42,0.42,0.42,0.42],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":4.4}
+golden cost ms/update [ 0.024, 0.0145 ]
