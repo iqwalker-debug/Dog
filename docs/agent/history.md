@@ -432,11 +432,6 @@ What: `clear()` in `trail.js` keeps dogs 0.95 m and leashes 0.36 m from everyone
 Lessons: twigs came from the ink line round thin tips, not only from their width. Let cloth sway outward only, or the body shows through. Trousers must be slimmer than the top under its hem. Measure closeness over a whole walk; a picture of two teleported figures misleads.
 proof: proofs/people-4.md
 
-## Honey in the shade, one shade shape per face • 2026-12-28
-What: `honey: true` in `breeds.js` gives golden, red golden, red doodle and frenchie their own shade in `FUR` (`uWarm`): deeper and rosier in two tones, sky only on what looks up, warm ground light on what looks down, a wider sun rim. Every head is lit as one round form (`vFace`, from `model.head`), so a face holds one soft shade shape. The frenchie's mask stays under the eyes. Whiskers are taken out of the body when the model loads (`whiskers()`) and drawn as their own see-through mesh: three a side when small, and fainter instead of dotted.
-Lessons: one cool multiply for all coats turns orange into khaki; a warm coat needs a shade with at least its own saturation. Measure it: hue and saturation of the shade beside the old build. Threshold tricks on a bumpy face only move the blotches; replace the normal. A line thinner than a pixel needs transparency, not more width.
-proof: proofs/r4breeds-7.md
-
 ## River and creek: a wild meadow, a wood floor, a curved wake • 2026-12-28
 What: `wild()` in `tools/blender/plants.py` bakes 12 plant cards of mixed height and kind plus a strip of drawn bark into `public/bake/wild.webp` (`CELLS=8,10` bakes single cards again). `beds()` in `src/flora.js` spreads them in loose drifts and, under the trees, as ferns, shade grass and mushrooms. Each plant has its own light, and the tips glow against the sun. `lensBlooms()` lets soft blooms pass low in front of the lens. `barked(shader)` gives any trunk the drawn bark with moss; the creek oak also has ivy and roots. The creek ground has leaf litter under the trees and warm patches where the light beams land. A bell tower marks the way down the creek.
 Wake: `wakeTrail(scene, y, ground)` in `src/mirror.js` lays a ribbon through the places a dog passed, so the V widens, curves with the turn and fades. River and creek have it. For the swimming hole, pass `wake: true` to `makeWater`.
@@ -457,3 +452,8 @@ proof: proofs/r4trail-7.md
 What: the ground of both levels now takes its green from `turf()` in `src/flora.js`, on the bluff also for the patches on top of the rocks. The trail measures the picture along the bank (`x - y*0.9`), so it does not stretch down it, and more grass stands on the left bank, thickest at the start. `halt()` of the seventh pass gives `halt.seat`, and its name board stands nearer the hill, so the person on the bench shows from the track.
 Lessons: laid on top of the rock shader the meadow cost 7 to 9% more. The rock is now worked out only where rock shows and the meadow only where something grows, which paid it back. Extra plants need their own numbers: drawing from the level's random row moves every stone after them.
 proof: proofs/r4trail-8.md
+
+## Honey in the shade, one shade shape per face • 2026-12-28
+What: `honey: true` in `breeds.js` gives golden, red golden, red doodle and frenchie their own shade in `FUR` (`uWarm`): deeper and rosier in two tones, sky only on what looks up, warm ground light on what looks down, a wider sun rim. Every head is lit as one round form (`vFace`, from `model.head`), so a face holds one soft shade shape. The frenchie's mask stays under the eyes. Whiskers are taken out of the body when the model loads (`whiskers()`) and drawn as their own see-through mesh: three a side when small, and fainter instead of dotted.
+Lessons: one cool multiply for all coats turns orange into khaki; a warm coat needs a shade with at least its own saturation. Measure it: hue and saturation of the shade beside the old build. Threshold tricks on a bumpy face only move the blotches; replace the normal. A line thinner than a pixel needs transparency, not more width.
+proof: proofs/r4breeds-7.md
