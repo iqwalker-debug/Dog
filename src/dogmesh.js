@@ -81,17 +81,18 @@ const FUR = /* glsl */`
   { vec3 sunC = directionalLights[0].color*RECIPROCAL_PI, L = directionalLights[0].direction, up = normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz), V = normalize(vViewPosition), G = normalize(vNormal), D = mix(vec3(dot(diffuseColor.rgb, vec3(0.3,0.6,0.1))), diffuseColor.rgb, 0.82);
     float raw = dot(G, V), u = dot(G, up), calm = mix(vCol.g, 0., isCard); G = normalize(G + V*max(0., 0.10 - raw));
     float shadow = smoothstep(0.1, 0.8, dot(directLight.color, vec3(1.))/max(dot(directionalLights[0].color, vec3(1.)), 1e-3)); shadow = mix(1., shadow, smoothstep(0., 0.35, dot(G, L))*mix(0.85, 0.06, calm)*fur);
-    float nl = dot(G, normalize(L + V*0.35)) - 0.22 - (1. - vCol.b)*0.10*(1. - calm), sun = smoothstep(-0.035 - 0.05*calm, 0.055 + 0.05*calm, nl + (tone*mix(0.13, 0.30, calm) + (own*0.03 + grp*0.05)*isLock)*fur)*shadow, seam = exp(-nl*nl*12.);
-    D *= 1. + tone*fur*mix(0.28, 0.42, seam)*mix(0.24, 0.70, isLock);
-    vec3 lit = D*mix(vec3(0.90,0.85,0.85), vec3(1.06,1.03,0.98), smoothstep(0., 0.5, nl));
-    float deep = smoothstep(0.55, 1., 1. - vCol.r); // the shade keeps the color of the fur; only its deepest places go blue
-    vec3 dim = D*vec3(0.65,0.59,0.57)*mix(0.86, 1.06, smoothstep(-0.8, 0.6, u)) + (D*0.10 + 0.006)*vec3(0.35,0.62,1.)*smoothstep(0., 0.9, u) + D*0.10*vec3(0.90,0.70,0.34)*smoothstep(0.1, 0.9, -u);
+    float nl = dot(G, normalize(L + V*0.18)) - mix(0.25, 0.23, calm) - (1. - vCol.b)*0.14*(1. - calm), sun = smoothstep(-0.035 - 0.05*calm, 0.055 + 0.05*calm, nl + (tone*mix(0.13, 0.30, calm) + (own*0.05 + grp*0.12)*isLock)*fur)*shadow, seam = exp(-nl*nl*12.);
+    D *= 1. + tone*fur*mix(0.20, 0.42, seam)*mix(0.24, 0.70, isLock)*(1. - 0.5*smoothstep(0.0015, 0.004, length(px))); // from play distance the strokes melt into the two big shapes
+    vec3 lit = D*mix(vec3(0.94,0.87,0.85), vec3(1.14,1.12,1.08), smoothstep(0., 0.40, nl)); lit = mix(lit, dot(lit, vec3(0.3,0.6,0.1))*vec3(1.62,1.44,1.16), 0.55*smoothstep(0., 0.36, nl)*fur*(1. - cool)); // the sun bleaches what faces it
+    float deep = smoothstep(0.55, 1., 1. - vCol.r); // the shade is one cool shape
+    vec3 dim = mix(vec3(dot(D, vec3(0.3,0.6,0.1))), D, 0.80)*vec3(0.41,0.385,0.49)*mix(0.80, 1.08, smoothstep(-0.8, 0.6, u)) + (D*0.14 + 0.012)*vec3(0.35,0.62,1.)*smoothstep(-0.3, 0.9, u) + D*0.08*vec3(0.90,0.70,0.34)*smoothstep(0.1, 0.9, -u);
     float ink = cool*(1. - smoothstep(0.05, 0.16, dot(D, vec3(0.33)))); // white, grey and black coats: blue shade, and blue-violet shapes of sky on the black
     dim = mix(dim, D*mix(vec3(0.56,0.63,0.90), vec3(0.66,0.67,0.78), 1. - smoothstep(0.018, 0.045, dot(D, vec3(0.33))))*mix(0.80, 1.10, smoothstep(-0.8, 0.6, u)), cool);
-    dim = mix(dim, dot(dim, vec3(0.3,0.6,0.1))*vec3(0.80,0.72,1.20), deep*0.30)*mix(0.72, 1., vCol.r);
+    dim = mix(dim, dot(dim, vec3(0.3,0.6,0.1))*vec3(0.80,0.72,1.20), deep*0.30)*mix(0.72, 1., vCol.r)*mix(mix(0.70, 1., calm), 1., vCol.b); // belly and inner legs
     vec3 col = mix(dim, lit, sun); col += ink*fur*(1. - 0.75*calm*SLEEK)*mix(vec3(0.022,0.029,0.056), vec3(0.050,0.066,0.135), sun)*smoothstep(-0.03, 0.06, dot(G, normalize(up*0.6 + L*(0.5*sun) + V*mix(0.8, 0.4, sun))) - mix(0.75, 0.80, sun) + tone*0.29 + (own*0.11 + grp*0.18)*isLock); // sky on black hair, quieter in the shade and on a smooth face (SLEEK: short coat)
+    col += SLEEK*ink*fur*mix(vec3(0.006,0.011,0.023), vec3(0.008,0.010,0.018), sun)*(0.45 + 0.55*smoothstep(-0.5, 0.5, u) + 0.8*calm); // short black hair: the shade side takes blue light from the sky, most on the face, and the sun side a paler one
     float edge = 1. - abs(raw), side = smoothstep(-0.1, 0.6, dot(G, normalize(L - V*dot(L, V)))), behind = 0.45 + 0.55*smoothstep(0.3, -0.6, dot(L, V));
-    col += (D*1.25 + 0.05)*vec3(1.20,0.98,0.66)*smoothstep(0.55, 0.92, edge)*side*behind*fur*mix(0.35, 1., along)*(1. - 0.85*(isCard - isLock)); // sun through the hair at the outline
+    col += (D*1.25 + 0.05)*vec3(1.20,0.98,0.66)*2.2*smoothstep(0.72, 0.88, edge)*side*behind*fur*mix(0.35, 1., along)*(1. - 0.85*(isCard - isLock)); // sun through the hair at the outline
     col += (D*0.30 + 0.035)*vec3(0.34,0.62,1.10)*smoothstep(0.60, 0.92, edge)*(1. - side)*smoothstep(-0.5, 0.3, u)*fur;
     float across = dot(T, normalize(L + V)); col += (D*0.6 + mix(0.14, 0.03, ink))*mix(vec3(1.,0.94,0.82), vec3(0.60,0.72,1.12), cool)*pow(max(1. - across*across, 0.), mix(14., 40., soaked))*smoothstep(0.1, 0.7, dot(G, L))*shadow*isLock*mix(0.10, 0.6, soaked);
     float ring = dot(G, normalize(up + V*0.45)) - 0.80 + (own*0.10 + grp*0.12 + tone*0.03 + (along - 0.4)*0.16)*isLock + CURL*tone*0.16*(1. - isLock); // CURL: 1 on the painted curls of a doodle
@@ -101,19 +102,21 @@ const FUR = /* glsl */`
       col += wetLook*vec3(0.42,0.66,1.)*smoothstep(-0.1, 0.7, dot(M, up)) + gloss*vec3(0.9)*smoothstep(0.955, 0.985, dot(M, L)); }
     reflectedLight.directDiffuse = col*mix(sunC, vec3(dot(sunC, vec3(0.33))), 0.60); reflectedLight.indirectDiffuse = vec3(0.); }
   #endif`;
-function furMaterial({ map, hair, tufts }, coat, wet, go, gaze) {
+function furMaterial({ map, hair, tufts }, coat, wet, go, gaze, px) {
   const mat = new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide });
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uWet = wet; sh.uniforms.uTime = wind; sh.uniforms.uGo = go; sh.uniforms.uGaze = gaze; sh.uniforms.uHair = { value: hair }; sh.uniforms.uTuft = { value: tufts };
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; attribute vec2 uv1; varying vec4 vCol; varying vec3 vTuft; uniform float uWet, uTime, uGo;')
+    sh.uniforms.uWet = wet; sh.uniforms.uTime = wind; sh.uniforms.uGo = go; sh.uniforms.uGaze = gaze; sh.uniforms.uPx = px; sh.uniforms.uHair = { value: hair }; sh.uniforms.uTuft = { value: tufts };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; attribute vec2 uv1; varying vec4 vCol; varying vec3 vTuft; uniform float uWet, uTime, uGo, uPx;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vCol = color; vTuft = vec3(uv1, clamp(uWet*1.7 - smoothstep(-0.55, 0.20, position.y)*0.7, 0., 1.)); // water climbs from the legs
         { float k = color.a < 0.9 ? 1. - 2.*color.a : 0.7*(1. - color.a)/0.09, t = uTime*2.3 - dot(position, vec3(2., 3., 6.)); k *= k*(uv1.y < 0.5 ? 0.12 : 0.5)*(1. - 0.7*vTuft.z)*mix(1., 0.35, smoothstep(-0.42, -0.52, position.z)); // the tips move, the roots hold
           transformed += k*(vec3(sin(t) + 0.4*sin(t*2.7), 0.3*sin(t*1.7 + 1.), 0.)*(0.013 + 0.010*uGo) + vec3(0., 0.25 + 0.35*sin(uTime*13. - position.z*9.), -1.)*0.032*uGo)
-            - normal*max(0.5 - color.a, 0.)*vTuft.z*0.016; }`); // a breeze, the wind of running, and water that makes hair cling
+            - normal*max(0.5 - color.a, 0.)*vTuft.z*0.016; } // a breeze, the wind of running, and water that makes hair cling
+        float whisk = step(uv.y, 0.1)*step(color.a, 0.9), thin = -modelViewMatrix[3].z/(projectionMatrix[1][1]*uPx*540.*length(modelViewMatrix[0].xyz)); // thin: how wide a pixel is here
+        if (whisk > 0.5) { vec3 off = color.rgb*2. - 1.; transformed += off*max(0., thin*0.50 - 0.0011*(0.35 + 1.3*color.a)); vCol.rgb = vec3(1., 0.5, 1.); } // a whisker is never thinner than a pixel, so it does not break into dots`);
     sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
         if (uv.y < 0.1 && uv.x < 0.81 && (uv.x > 0.63 || uv.y < 0.044 || (uv.x > 0.415 && uv.x < 0.455))) { vec4 q = projectionMatrix*(mvPosition + vec4(0., 0., 0.045, 0.)); gl_Position.z = q.z/q.w*gl_Position.w; } // straps win over the hair that lies on them
-        if (color.a < 0.9 && uv1.y < 0.5 && modelViewMatrix[3].z < (uv.y < 0.1 ? -2.6 : -4.)) gl_Position = vec4(0., 0., 2., 1.); // the fine short hairs and the whiskers are thinner than a pixel from here on`);
+        if (color.a < 0.9 && uv1.y < 0.5 && (whisk > 0.5 ? thin > 0.0036 : modelViewMatrix[3].z < -4.)) gl_Position = vec4(0., 0., 2., 1.); // the fine short hairs are thinner than a pixel from here on, and whiskers would look like wire`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vCol; varying vec3 vTuft; uniform sampler2D uHair, uTuft; uniform vec2 uGaze;\n#define CURL ' + (coat === 'wool' ? '1.' : '0.') + '\n#define SLEEK ' + (coat === 'short' ? '1.' : '0.'))
       .replace('#include <map_fragment>', `#include <map_fragment>
         float isCard = step(vCol.a, 0.9), isLock = isCard*step(0.5, vTuft.y), fur = step(0.1, vMapUv.y), eye = step(vMapUv.y, 0.092)*step(0.815, vMapUv.x), gloss = step(vMapUv.y, 0.096)*step(vMapUv.x, 0.13)*step(0.048, vMapUv.y), along = 0., tone = 0., own = 0., grp = 0., soaked = vTuft.z; vec3 T = vec3(0.);
@@ -189,7 +192,7 @@ export function wear(skin, { rig, group, joints, inv, legs, flop, gear, coat, S,
     const m = b.name.startsWith('tail') ? new THREE.Matrix4().extractRotation(inv[b.name]).invert() : new THREE.Matrix4(); // only the tail is bent in the pose the model was made in
     return m.setPosition(b.at).invert();
   });
-  const mesh = new THREE.SkinnedMesh(geo, skin.tufts ? furMaterial(skin, coat, wet, go, gaze) : material(skin, coat, wet, px)); mesh.name = 'dog'; mesh.castShadow = mesh.receiveShadow = true;
+  const mesh = new THREE.SkinnedMesh(geo, skin.tufts ? furMaterial(skin, coat, wet, go, gaze, px) : material(skin, coat, wet, px)); mesh.name = 'dog'; mesh.castShadow = mesh.receiveShadow = true;
   mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, -0.1, 0.1), 1.3);
   rig.add(mesh); mesh.updateWorldMatrix(true, false); mesh.bind(new THREE.Skeleton(bones.map((b) => J[b.name]), inverses), new THREE.Matrix4());
   const range = (r) => geo.setDrawRange(r[0], r[1]);
