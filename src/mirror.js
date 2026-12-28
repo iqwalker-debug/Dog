@@ -77,7 +77,7 @@ const FRAG = /* glsl */`
       float lay = max(top*mix(0.80, 1., open), open); body = mix(body, mix(floor_, coral, top), max(top, open)); thick = max(thick, 0.97*lay*mix(0.62, 1., smoothstep(0.06, 0.30, dep)));
       float rim = smoothstep(0.10, 0., abs(edge - 0.43))*smoothstep(0.32, 0.42, d2)*open, lap = smoothstep(0.34, 0.03, shore)*smoothstep(0.30, 0.55, n1), pr = max(r.b*0.95, max(rim*0.90, lap*0.84)); // where foam may lie: the breakers, the rims of the plates, the wash along the bank
       if (pr > 0.05) d.g = max(d.g*mix(0.55, 0.80, smoothstep(4., 11., dist)), textureLod(uCoral, q*vec2(0.83,0.62) + d2*0.10, log2(max(dist*0.9, 1.))).g*mix(0.80, 0.62, smoothstep(4., 11., dist)) + d.r*0.42); // fine threads between the coarse ones, torn by the noise
-      net = pr > 0.05 ? smoothstep(0., mix(0.12, 0.30, smoothstep(8., 30., dist)), pr*(1. + 0.10*sin(uTime*0.55 + p.y*0.21) + 0.06*sin(uTime*1.3 + p.y*0.9)) + 0.95*d.g - 1.27) : 0.; // a net of threads, thickest on the crest
+      net = pr > 0.05 ? smoothstep(0., mix(0.12, 0.30, smoothstep(8., 30., dist)), pr*(1. + 0.10*sin(uTime*0.55 + p.y*0.21) + 0.06*sin(uTime*1.3 + p.y*0.9)) + 0.95*d.g - 1.27)*mix(0.70, 1., smoothstep(5., 22., dist)) : 0.; // a net of threads, thickest on the crest
       float az = atan(V.x, V.z) - atan(-uToSun.x, -uToSun.z); az -= 6.2832*floor(az/6.2832 + 0.5); // sun glitter: a grid in angle and distance, so a glint is as wide near as far; a few cells in the column under the sun are lit, each on its own beat
       float col_ = smoothstep(0.34, 0.04, abs(az))*smoothstep(9., 26., dist);
       if (col_ > 0.) { vec2 g2 = vec2(az*120., 130.*V.y - 13.*log2(dist)), c2 = floor(g2), f2 = abs(fract(g2) - 0.5); float h2 = w_h(c2);

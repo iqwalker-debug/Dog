@@ -1,6 +1,7 @@
 // Golden River's solid things. Summer look: Blender-made boulders, ivy wall, dock, boat, horizon and riverbed (tools/blender/river_*.py).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { wetShine } from './textures.js';
 import { wind, brush, BRUSH_GLSL } from './scenery.js';
 
 const url = (f) => import.meta.env.BASE_URL + f;
@@ -38,6 +39,7 @@ export function placeProps(scene, build) {
       #endif
       wY = (modelMatrix*q).y; }`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float wY;').replace('#include <map_fragment>', `#include <map_fragment>\ndiffuseColor.rgb *= ${DRINK};`);
+    wetShine(sh);
   };
   new GLTFLoader().load(url('models/river.glb'), ({ scene: file }) => {
     const geo = {}, lists = [[], []], E = new THREE.Euler(), Q = new THREE.Quaternion();
