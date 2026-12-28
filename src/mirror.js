@@ -36,12 +36,16 @@ const FRAG = /* glsl */`
     #ifdef REEF
     float d2 = texture2D(uCoral, p.yx*0.047).r, calm = smoothstep(0.42, 0.56, d2); // still patches, where the mirror wins
     #endif
+    float low = 0.; // 1 where the eye skims the water: there it is all mirror
+    #ifdef REEF
+    low = smoothstep(0.31, 0.15, V.y + 0.05*(d2 - 0.4));
+    #endif
     // surface slope: a slow swell and a finer shiver, both nearly still
     vec2 s = w_oct(p, mat2(0.30,0.12,-0.08,0.62), vec2(0.05,0.16), 0.0075) + w_oct(p, mat2(0.9,-0.5,0.3,1.9), vec2(-0.10,0.30), 0.0028);
     if (dist < 16.) { mat2 m = mat2(2.6,1.2,-0.8,6.1); s += w_n(m*p + vec2(0.25,-0.55)*uTime, 6.).yz*m*0.0011*smoothstep(16., 5., dist); }
     s /= 1. + dist*0.05;
     #ifdef REEF
-    s *= 1. - 0.65*calm;
+    s *= (1. - 0.65*calm)*(1. - 0.45*low);
     #endif
     float crest = 0.;
     for (int i = 0; i < ${RINGS}; i++) { // expanding rings: xy = centre, z = birth, w = strength
@@ -60,7 +64,7 @@ const FRAG = /* glsl */`
     float shore = bed.g - 0.5 - 0.02 - 0.10*n1 - 0.03*n4 + 0.010*sin(uTime*0.8 + p.y*0.7 + n1*6.), wade = smoothstep(0., 0.10, shore); // metres of water at a ragged edge that laps in and out
     float dep = bed.r, reef = dep + (n1 - 0.5)*0.6*smoothstep(0.15, 0.5, dep);
     // mirror: a tilted facet moves the picture along the view, much less across it
-    vec2 vd = -V.xz/length(V.xz), rel, sway = vec2(dot(s, vec2(-vd.y, vd.x))*0.6, dot(s, vd)*1.3); float near = 0., sum = 0., reach = 0.;
+    vec2 vd = -V.xz/length(V.xz), rel, sway = vec2(dot(s, vec2(-vd.y, vd.x))*mix(0.6, 0.12, low), dot(s, vd)*1.3); float near = 0., sum = 0., reach = 0.;
     // the picture may be a frame old: look it up where the mirrored ray lands (the far bank, blending into a dog in its way), so it does not swim as the camera moves
     for (int i = 0; i < 4; i++) { rel = uDogs[i].xz - p; float along = dot(rel, vd), t = max(along, 0.); if (along < -1.1 || abs(rel.x*vd.y - rel.y*vd.x) > 1.3) continue;
       float w = smoothstep(1.3, 0.5, abs(rel.x*vd.y - rel.y*vd.x))*smoothstep(1.5, 0.9, t*V.y/length(V.xz))*smoothstep(-1.1, -0.3, along); near = max(near, w); sum += w; reach += w*t; }
@@ -71,25 +75,27 @@ const FRAG = /* glsl */`
     for (int i = 0; i < 4; i++) nearDog *= smoothstep(CLEAR, distance(p, uDogs[i].xz));
     float foam = 0., net = 0.; // net = the reef's own foam, torn already
     #ifdef REEF
-    { vec2 q = p - V.xz/max(V.y, 0.12)*0.30*smoothstep(0.1, 0.6, dep), uv = (q - uReefBox.xy)/uReefBox.zw; // the reef lies under the surface: it slides against the mirror as you move
+    float bright = smoothstep(0.20, 0.62, dot(refl, vec3(0.25, 0.60, 0.15)));
+    if (low < 1.) { vec2 q = p - V.xz/max(V.y, 0.12)*0.30*smoothstep(0.1, 0.6, dep), uv = (q - uReefBox.xy)/uReefBox.zw; // the reef lies under the surface: it slides against the mirror as you move
       vec4 r = texture2D(uReef, uv + s*0.02); vec3 d = texture2D(uCoral, q*0.2 + s*0.35).rgb; float slope = r.r - texture2D(uReef, uv + vec2(0.30, -0.26)/uReefBox.zw).r; // slope = the edge of a plate that faces the sun (+) or hides from it (-)
       if (dist < 16.) { vec2 f = textureLod(uCoral, q*0.61 + 0.3, log2(max(dist*0.4, 1.))).rb; float k = smoothstep(16., 9., dist); d.r = mix(d.r, d.r*0.45 + f.x*0.62, k); d.b += (f.y - 0.5)*0.45*k; } d = mix(vec3(0.45, d.g, 0.5), d, vec3(1. - 0.45*calm, 1., smoothstep(45., 12., dist)*(1. - 0.4*calm))); 
-      float edge = r.r + (d.r - 0.45)*0.22*smoothstep(50., 10., dist) + (d2 - 0.42)*0.26, top = smoothstep(0.46, 0.53, edge), lip = smoothstep(0.26, 0.48, edge), sunny_ = clamp(0.5 + slope*2.6, 0., 1.), open = smoothstep(0.02, 0.13, dep); // top = a coral plate, lip = its drop into the blue
-      vec3 floor_ = vec3(0.); if (top < 1.) { vec3 sand = mix(vec3(0.0,0.46,0.70), vec3(0.05,0.80,0.78), d2*0.6 + d.r*0.6 - 0.1)*(0.80 + 0.45*d.r), blue = mix(vec3(0.0,0.30,0.74), vec3(0.0,0.03,0.30), smoothstep(0.25, 0.85, r.a + (d2 - 0.4)*0.5 - 0.25*smoothstep(0.35, 0.15, dep)))*(0.62 + 0.95*d.r);
-      sand = mix(vec3(0.30,0.95,0.86), sand, smoothstep(0.03, 0.22, dep)); floor_ = mix(sand, blue, smoothstep(0.34, 0.46, r.a + (d2 - 0.42)*0.45)*open); floor_ *= mix(0.50, 1., smoothstep(0.02, 0.30, r.r)); floor_ = mix(floor_, mix(vec3(0.0,0.035,0.18), vec3(0.02,0.52,0.66), smoothstep(0.45, 0.80, sunny_)), lip*0.85*open); } // the wall under a plate: in its shadow, or lit
+      float edge = r.r + (d.r - 0.45)*0.22*smoothstep(50., 10., dist) + (d2 - 0.42)*0.14, top = smoothstep(0.46, 0.53, edge), lip = smoothstep(0.26, 0.48, edge), sunny_ = clamp(0.5 + slope*2.6, 0., 1.), open = smoothstep(0.02, 0.13, dep); // top = a coral plate, lip = its drop into the blue
+      vec3 floor_ = vec3(0.); if (top < 1.) { vec3 sand = mix(vec3(0.02,0.58,0.76), vec3(0.12,0.88,0.84), d2*0.6 + d.r*0.6 - 0.1)*(0.80 + 0.45*d.r), blue = mix(vec3(0.0,0.42,0.80), vec3(0.0,0.14,0.48), smoothstep(0.25, 0.85, r.a + (d2 - 0.4)*0.5 - 0.25*smoothstep(0.35, 0.15, dep)))*(0.62 + 0.95*d.r);
+      sand = mix(vec3(0.30,0.95,0.86), sand, smoothstep(0.03, 0.22, dep)); floor_ = mix(sand, blue, smoothstep(0.34, 0.46, r.a + (d2 - 0.42)*0.45)*open); floor_ *= mix(0.50, 1., smoothstep(0.02, 0.30, r.r)); floor_ = mix(floor_, mix(vec3(0.0,0.11,0.32), vec3(0.04,0.60,0.70), smoothstep(0.45, 0.80, sunny_)), lip*0.85*open); } // the wall under a plate: in its shadow, or lit
       r.g = clamp(r.g + (d2 - 0.42)*0.55, 0., 1.); vec3 coral = vec3(0.); if (top > 0.) { coral = r.g < 0.5 ? mix(vec3(0.02,0.48,0.42), vec3(0.03,0.36,0.20), r.g*2.) : mix(vec3(0.07,0.26,0.10), vec3(0.38,0.29,0.09), r.g*2. - 1.); // emerald to olive to gold
       float lit = d.b + (sunny_ - 0.5)*0.75; coral = mix(coral*0.42 + vec3(0.0,0.03,0.10), coral*1.50 + vec3(0.07,0.09,0.03), smoothstep(0.12, 0.95, lit))*(0.76 + 0.48*mix(0.42, d.r, smoothstep(60., 10., dist))); } // heads with a sunny and a blue side
       if (dep < 0.42 && dist < 16.) { float net_ = textureLod(uCoral, q*0.31 + 0.02*sin(uTime*0.5 + q.yx*1.7) + vec2(0.006,0.010)*uTime, log2(max(dist*0.5, 1.)) + 1.).g; net_ = smoothstep(0.45, 0.95, net_)*smoothstep(0.42, 0.10, dep)*smoothstep(16., 8., dist); coral += vec3(0.20,0.30,0.16)*net_; floor_ += vec3(0.08,0.34,0.30)*net_; } // the net of light the ripples throw on shallow ground
-      float lay = max(top*mix(0.80, 1., open), open); body = mix(body, mix(floor_, coral, top), max(top, open)); body = mix(body, vec3(0.015,0.33,0.45), 0.62*smoothstep(10., 36., dist)); thick = max(thick, 0.97*lay*mix(0.62, 1., smoothstep(0.06, 0.30, dep))); // far off the reef melts into one blue-green
+      float lay = max(top*mix(0.80, 1., open), open); body = mix(body, mix(floor_, coral, top), max(top, open)); body = mix(body, vec3(0.03,0.50,0.60), 0.80*low); thick = max(thick, 0.97*lay*mix(0.62, 1., smoothstep(0.06, 0.30, dep))); // far off the reef melts into one blue-green
       float rim = smoothstep(0.10, 0., abs(edge - 0.43))*smoothstep(0.32, 0.42, d2)*open, lap = smoothstep(0.34, 0.03, shore)*smoothstep(0.30, 0.55, n1), pr = max(r.b*0.95, max(rim*0.45, lap*0.84)); // where foam may lie: the breakers, the rims of the plates, the wash along the bank
       if (pr > 0.05) d.g = max(d.g*mix(0.55, 0.80, smoothstep(4., 11., dist)), textureLod(uCoral, q*vec2(0.83,0.62) + d2*0.10, log2(max(dist*0.9, 1.))).g*mix(0.80, 0.62, smoothstep(4., 11., dist)) + d.r*0.42); // fine threads between the coarse ones, torn by the noise
-      net = pr > 0.05 ? smoothstep(0., mix(0.12, 0.30, smoothstep(8., 30., dist)), pr*(1. + 0.10*sin(uTime*0.55 + p.y*0.21) + 0.06*sin(uTime*1.3 + p.y*0.9)) + 0.95*d.g - 1.27)*mix(0.70, 1., smoothstep(5., 22., dist)) : 0.; // a net of threads, thickest on the crest
-      float az = atan(V.x, V.z) - atan(-uToSun.x, -uToSun.z); az -= 6.2832*floor(az/6.2832 + 0.5); // sun glitter: a grid in angle and distance, so a glint is as wide near as far; a few cells in the column under the sun are lit, each on its own beat
+      net = pr > 0.05 ? smoothstep(0., mix(0.12, 0.30, smoothstep(8., 30., dist)), pr*(1. + 0.10*sin(uTime*0.55 + p.y*0.21) + 0.06*sin(uTime*1.3 + p.y*0.9)) + 0.95*d.g - 1.27)*mix(0.70, 1., smoothstep(5., 22., dist))*(1. - low) : 0.; // a net of threads, thickest on the crest
+      fres *= mix(0.40, mix(0.50*smoothstep(0.50, 0.66, n4*0.60 + d.r*0.50) + 0.12, 1., max(smoothstep(9., 40., dist), 0.75*calm*smoothstep(0.25, 0.55, dep))), bright); fres = max(fres, 0.24*calm*smoothstep(0.25, 0.55, dep));
+      float solid = (1. - smoothstep(0.03, 0.17, refl.b - max(refl.r, refl.g)))*(1. - bright); fres = max(fres, solid*(0.34 + 0.40*smoothstep(0.40, 0.62, n4*0.60 + d.r*0.50))*smoothstep(0.02, 0.10, dep)); } // boat, trees, flowers and dogs show their own color, cut by ripples; clouds and towers stand on the water; the reef shows through the dark of the picture
+    { float az = atan(V.x, V.z) - atan(-uToSun.x, -uToSun.z); az -= 6.2832*floor(az/6.2832 + 0.5); // sun glitter: a grid in angle and distance, so a glint is as wide near as far; a few cells in the column under the sun are lit, each on its own beat
       float col_ = smoothstep(0.34, 0.04, abs(az))*smoothstep(9., 26., dist);
       if (col_ > 0.) { vec2 g2 = vec2(az*120., 130.*V.y - 13.*log2(dist)), c2 = floor(g2), f2 = abs(fract(g2) - 0.5); float h2 = w_h(c2);
-        glit = step(1. - 0.22*col_, h2)*smoothstep(0.50, 0.32, f2.x + f2.y)*smoothstep(0.35, 0.8, sin(uTime*(1.2 + 3.*fract(h2*91.7)) + h2*900.)); }
-      float bright = smoothstep(0.20, 0.62, dot(refl, vec3(0.25, 0.60, 0.15))); fres *= mix(0.40, mix(0.50*smoothstep(0.50, 0.66, n4*0.60 + d.r*0.50) + 0.12, 1., max(smoothstep(9., 40., dist), 0.75*calm*smoothstep(0.25, 0.55, dep))), bright); fres = max(fres, 0.24*calm*smoothstep(0.25, 0.55, dep));
-      float solid = (1. - smoothstep(0.03, 0.17, refl.b - max(refl.r, refl.g)))*(1. - bright); fres = max(fres, solid*(0.34 + 0.40*smoothstep(0.40, 0.62, n4*0.60 + d.r*0.50))*smoothstep(0.02, 0.10, dep)); } // boat, trees, flowers and dogs show their own color, cut by ripples; clouds and towers stand on the water; the reef shows through the dark of the picture
+        glit = step(1. - 0.22*col_, h2)*smoothstep(0.50, 0.32, f2.x + f2.y)*smoothstep(0.35, 0.8, sin(uTime*(1.2 + 3.*fract(h2*91.7)) + h2*900.)); } }
+    fres = mix(fres, 0.90, low); thick = mix(thick, 0.97, low); if (low > 0.) body = mix(body, vec3(0.03,0.50,0.60), low);
     #endif
     thick *= wade; fres *= mix(0.25, 1., wade); thick *= mix(0.35, 1., nearDog); fres *= mix(0.6, 1., smoothstep(0., 0.3, nearDog)); // clear over a wading dog's legs
     for (int i = 0; i < 4; i++) { // a moving dog trails foam: two arms opening behind the shoulders and a churned middle
@@ -176,7 +182,8 @@ export function mirrorWater(scene, { w, d, cx, cz, y, ground, uniforms, follow, 
     scene.traverse(sift); camera.updateMatrixWorld();
     renderer.getDrawingBufferSize(size);
     const k = THREE.MathUtils.clamp(Math.max(size.x, size.y) / (reef ? 2.8 : 2), reef ? 512 : 640, 1024) / Math.max(size.x, size.y); mirror.getRenderTarget().setSize(Math.round(size.x * k), Math.round(size.y * k));
-    mirror.onBeforeRender(renderer, scene, camera);
+    const e = camera.projectionMatrix.elements, [ex, ey] = [e[0], e[5]]; e[0] *= 0.93; e[5] *= 0.93; // a little wider than the view: a picture one frame old still reaches the edges while you turn
+    mirror.onBeforeRender(renderer, scene, camera); e[0] = ex; e[5] = ey;
   }
   return { mesh: m, uniforms, follow, ring, render };
 }

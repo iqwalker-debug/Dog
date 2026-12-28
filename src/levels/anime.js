@@ -48,6 +48,15 @@ export function summerBed(rich) {
   return mat;
 }
 
+/** One plant of a meadow that grows as in nature: drifts of one color 5 m wide, a few tall plants in their hearts, open low grass between. Gives { s: size, cell } for plantMeadow, or null for a bare spot. */
+export function beds(kind, x, z, r) {
+  const f = Math.sin(x * 0.42 + z * 0.24 + 1.7) + Math.sin(z * 0.37 - x * 0.31) + 0.45 * Math.sin(x * 1.1 - z * 0.9); // -2.4 open .. 2.4 the heart of a drift
+  const c = [3, 5, 4, 6, 5, 3, 4][Math.abs(Math.floor((x + 2 * Math.sin(z * 0.4)) / 6) * 3 + Math.floor((z + 2 * Math.sin(x * 0.5)) / 6) * 5) % 7];
+  if (kind !== 'clump') return f < (kind === 'leafy' ? -0.6 : 0.2) || (kind === 'daisy' && c % 2) || (kind === 'cosmos' && c % 2 === 0) ? null : { s: 0.75 + r() * 0.5 };
+  if (f < -0.3) return r() < 0.35 ? null : { s: 0.40 + r() * 0.25, cell: (r() * 1.15) | 0 };
+  if (r() < 0.06) return { s: 1.15 + r() * 0.3, cell: f > 0.5 ? 6 : 1 };
+  return r() < (f - 0.05) * 1.6 ? { s: 0.75 + r() * 0.35, cell: c } : { s: 0.65 + r() * 0.4, cell: r() < 0.12 ? 7 : (r() * 2) | 0 };
+}
 /** Which picture a meadow clump wears: mostly grass, flowers in drifts of one color. */
 export const drift = (x, z, r) => { const k = Math.sin(x * 0.45 + z * 0.23) + Math.sin(z * 0.41 - x * 0.2) + (r() - 0.5) * 1.3; return r() < 0.6 ? (r() * 3) | 0 : k < -1 ? 3 : k < -0.3 ? 4 : k < 0.5 ? 5 : k < 1.2 ? 6 : 7; };
 
