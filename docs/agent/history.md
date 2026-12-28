@@ -229,3 +229,9 @@ proof: proofs/level-speed.md
 What: the summer grade darkens leaves and middle tones and leaves the sky azure (`src/cinema.js`). The trail path is two ruts with a grassy crown. The bluff has turf in the hollows of its slabs: `turf()` in `bluff.js` and the same formula in its shader. Buddies keep 1.2 m from other dogs.
 Lessons: `p.copy(hand).add(d).setY(p.y)` keeps the hand's height, because `p` is already overwritten; it lifted leashed dogs and stretched their legs. A look problem on a dog can be a position bug: print heights before you touch the model.
 proof: proofs/summer-round-3.md
+
+## River as a coral reef • 2026-12-28
+What: the river's water has its own branch in `src/mirror.js` (`REEF`, only this level): coral plates in emerald, olive and gold over turquoise sand and cobalt drops, foam lines, sun glitter, and no water inside the boat. `reefMap()` in `src/props.js` draws the plan of the reef; `tools/reef_bake.py` makes the coral texture. `tools/blender/river_backdrop.py` bakes the skyline, two headlands with houses and a bridge; `tools/blender/river_props.py` bakes warmer stone and a planked boat and dock. Grass seed heads, green-topped rocks and a planted hummock fill the bank. A level can raise the upright-phone camera with `lift`.
+Cost: the deep bed is a plain dark mesh under opaque water, the noise is stored in a picture, and fine noise is read only where it shows.
+Lessons: a texture read inside a shader `if` picks a wrong mip along the border and draws a one-pixel line; use `textureLod`. In a glitter grid, let both distance terms run the same way, or cells stretch into spindles where they cancel. Playwright's `waitForFunction` polls with `requestAnimationFrame`, so it hangs once a test freezes that; poll with `evaluate`.
+proof: proofs/r4river.md

@@ -1,0 +1,7 @@
+=== golden, paint and other levels: tip against this work, same clock and random numbers
+bluff mean diff 0.0196 max 197 share of pixels off by over 8: 0.00061
+creek mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+river_look_golden mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+river_look_paint mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+swimhole mean diff 0.0004 max 14 share of pixels off by over 8: 0.0
+bluff, tip against itself: mean diff 0.0434, share 0.00146 (loading order of small moving things)
