@@ -229,3 +229,8 @@ proof: proofs/level-speed.md
 What: the summer grade darkens leaves and middle tones and leaves the sky azure (`src/cinema.js`). The trail path is two ruts with a grassy crown. The bluff has turf in the hollows of its slabs: `turf()` in `bluff.js` and the same formula in its shader. Buddies keep 1.2 m from other dogs.
 Lessons: `p.copy(hand).add(d).setY(p.y)` keeps the hand's height, because `p` is already overwritten; it lifted leashed dogs and stretched their legs. A look problem on a dog can be a position bug: print heights before you touch the model.
 proof: proofs/summer-round-3.md
+
+## Real anatomy for the dogs • 2026-12-28
+What: `tools/blender/dogs.py` builds each dog from breed landmarks (`SM`, overridden by `at` in `tools/blender/dogs/*.py`): trunk, throat, limbs, skull and jaw, almond eyes under real lids, draped ears, hanging tufts (`fringe_locks`). `fit()` in `src/dogmesh.js` moves the joints of `src/dog.js` onto the model's bones, so the model is the only source of joint positions.
+Lessons: give each body region its own triangle budget, or the decimator eats the trunk. Loose wisps read as shards; let clumps and tufts in the shape make the outline. GLTFLoader renames a second node called `body`, and pelvis and chest had no weights until that was handled. Let a pose settle before you photograph it. Open: the frenchie's hind leg stretches at top speed.
+proof: proofs/dog-anatomy.md
