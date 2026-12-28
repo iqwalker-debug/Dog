@@ -1,0 +1,7 @@
+Trail, phone size 590x988, before the fix. Each row: dog x, y, z, then the ground height under its four planted paws.
+y should be ground + leg length (about 1.3 to 1.4). Three dogs hung at 2.07 because a taut leash set y to the hand's height.
+creamGolden  1.65 1.36 5.61 | 0.68 0.72 0.74 0.72
+bernedoodle  2.39 2.07 5.03 | 0.62 0.68 0.69 0.71
+husky        3.11 2.06 4.71 | 0.64 0.67 0.71 0.70
+redGolden    3.82 2.06 4.49 | 0.67 0.67 0.70 0.70
+After the fix (0720c4d): y 1.36 1.37 1.35 1.36

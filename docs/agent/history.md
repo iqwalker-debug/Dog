@@ -224,3 +224,8 @@ proof: proofs/vista.md
 What: `matte()` in `src/textures.js` is Lambert plus the sheen of a rough standard material; `addDetail` reads one picture where a surface faces one way; `storedNoise()` in `src/levels/anime.js` reads noise from a small picture; the sky is drawn last; soft shadows stop after 8 reads when all agree; `tiled()` cuts wide ground so only the tiles in view are drawn. Trail and bluff skip N8AO's two see-through passes.
 Lessons: `textureGrad` cost more than the two reads it saved. Time the CPU of the GPU process and alternate builds. three.js draws a random number for every object it makes, so give its ids their own numbers before you compare pictures.
 proof: proofs/level-speed.md
+
+## Summer look, round 3 • 2026-12-28
+What: the summer grade darkens leaves and middle tones and leaves the sky azure (`src/cinema.js`). The trail path is two ruts with a grassy crown. The bluff has turf in the hollows of its slabs: `turf()` in `bluff.js` and the same formula in its shader. Buddies keep 1.2 m from other dogs.
+Lessons: `p.copy(hand).add(d).setY(p.y)` keeps the hand's height, because `p` is already overwritten; it lifted leashed dogs and stretched their legs. A look problem on a dog can be a position bug: print heights before you touch the model.
+proof: proofs/summer-round-3.md
