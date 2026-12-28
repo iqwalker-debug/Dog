@@ -10,7 +10,8 @@
 - `public/bake/turf.webp`: made for this game by `tools/blender/plants.py` (Blender, no outside models or textures).
 - `public/bake/wild.webp`: made for this game by `tools/blender/plants.py wild` (Blender for the plants, NumPy for the bark; no outside models or textures).
 - `public/models/people.glb`, `public/bake/people.webp`: made for this game by `tools/blender/people.py` (Blender, no outside models or textures).
-- `public/bake/vista.webp`: made for this game by `tools/blender/vista.py` (Blender, no outside models or textures).
+- `public/bake/{vista,coast}.webp`: made for this game by `tools/blender/vista.py` (Blender, no outside models or textures).
+- `public/models/halt.glb`, `public/bake/halt.webp`: made for this game by `tools/blender/halt.py` (Blender, no outside models or textures).
 - `public/bake/swimhole.webp`: made for this game by `tools/blender/swimhole.py` (Blender and numpy, no outside models or textures; the wall's letters start from the Inter typeface, SIL Open Font License).
 - **three.js** — MIT. https://threejs.org
 
