@@ -8,7 +8,7 @@ Checked by: Claude (builder r4trail), https://claude.ai/code/session_01RTjLHdcyr
 | # | Claim | Status | Evidence | Notes |
 |---|-------|--------|----------|-------|
 | 1 | `npm run build` passes | PASS | proofs/r4trail-4/build.log | |
-| 2 | Clouds stay along the whole trail | PASS | proofs/r4trail-4/trail.jpg | 12 views, s 1 to 199 |
+| 2 | Clouds stay along the whole trail | PASS | proofs/r4trail-4/trail.jpg | corrected in the fifth pass: the walk ends at s 154, so the views named 170 and 199 show that same place; 11 places, s 1 to 154 |
 | 3 | Sky and water mirror still right in creek, river and swimming hole | PASS | proofs/r4trail-4/sky.jpg | by eye, one or two views each |
 | 4 | Bluff: no floating trees or sawn trunks, one modelled rock face, grass and flowers to the walk limit | PASS | proofs/r4trail-4/bluff.jpg | by eye, 14 views, all four limits |
 | 5 | Trail: no cut ledge at s30, planted slopes at s60 and s130, four conifer shapes | PASS | proofs/r4trail-4/trail.jpg | by eye |

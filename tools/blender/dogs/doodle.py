@@ -20,8 +20,6 @@ def comb(P, w):           # off the bridge of the nose to both sides and down in
     B_ = lambda *k: w[:, [i for i, b in enumerate(BONES) if b.startswith(k)]].sum(1)[:, None]
     return (w @ FM + B_('body', 'neck', 'fu', 'hu') * (0, -.45, 0)) * (1 - hd) + hd * F_
 def jaws(): return [loft('jaw', JAW_, .01), E('jaw', H(0, -.096, .092), (.034, .022, .040), 0, .020)]      # and the beard
-def mouth(): return [(0, LIP[0][1], .1755)] + [(float(side_of(HEAD, y, z)), y, z) for z, y in LIP]
-def nose_parts(): return leather()
 
 def extra():
     ex, _, ez = SM['elbow']; hx, _, hz = SM['hip']; s = [

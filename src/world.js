@@ -410,9 +410,9 @@ export function runLevel(cfg) {
   // ---- loop ----
   R.setup(scene, camera);
   if (SUMMER && R.painterly.ao) R.painterly.ao.configuration.color.set('#1c2560'); // blue-violet creases, not umber
-  if (SUMMER && !st && !water && R.painterly.ao) R.painterly.ao.configuration.transparencyAware = false; // only motes and drops are see-through here: no two extra full-screen passes to keep creases off them
+  if (SUMMER && !st && R.painterly.ao) R.painterly.ao.configuration.transparencyAware = false; // no second drawing of the water, motes and drops to keep creases off them
   const clock = new THREE.Clock();
-  let heading = cfg.start.heading, speed = 0, t = 0, rippleT = 0;
+  let odd = false, heading = cfg.start.heading, speed = 0, t = 0, rippleT = 0;
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), tmp = new THREE.Vector3(), mouth = new THREE.Vector3();
   const sunX = new THREE.Vector3(toSun[2], 0, -toSun[0]).normalize(), sunY = new THREE.Vector3(...toSun).normalize().cross(sunX); // the shadow map's own axes
   const inBounds = (x, z) => x > cfg.bounds.x0 && x < cfg.bounds.x1 && z > cfg.bounds.z0 && z < cfg.bounds.z1 && (!cfg.blocked || !cfg.blocked(x, z));
@@ -550,6 +550,7 @@ export function runLevel(cfg) {
     }
     for (const d of [dog, ...buddies.map((b) => b.dog)]) { const dist = d.group.position.distanceTo(camera.position); d.setFurDetail(dist < 10 ? 24 : dist < 25 ? 12 : 6); }
     water?.render?.(R.renderer, camera, dt);
+    if (SUMMER && !water && !st) { R.renderer.shadowMap.autoUpdate = false; R.renderer.shadowMap.needsUpdate = (odd = !odd); } // shadows every second frame, as on the water levels
     R.render(dt);
 
     toastT -= dt;

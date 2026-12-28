@@ -1,0 +1,27 @@
+# Bernese mountain dog: the golden's long-haired body (golden.py), made heavier, with a broad drawn head and a coat in three colors
+GOLD = {}; exec(compile(open(os.path.join(os.path.dirname(FILE), 'golden.py')).read(), 'golden.py', 'exec'), globals(), GOLD)
+SPEC = dict(GOLD['SPEC'], cards=(280, 440, 60, 80), head=1.38, nose=.177, nose_size=1.14, ear_size=(.128, .062, .0150, .04), ear_at=(.112, .050, -.036), eye=(.0530, .0345, .0600), eye_r=.0236, eye_open=(.60, .64, -.13), iris=.80, tongue=(.027, .060, .60), gear='collar',
+    at=dict(GOLD['SPEC']['at'], bone=1.32, paw_r=1.58, chest=.162, loin=.154, hips=.168, neck_r=(.128, .108)))
+
+def wider(z): return float(np.interp(z, [-.15, -.05, .05, .08, .19], [1.03, 1.06, 1.06, 1.13, 1.12]))
+def nearer(z): return z if z < .07 else .07 + (z - .07) * .92       # the golden's sections, broader and with a shorter, deeper muzzle
+globals().update(wider=wider, nearer=nearer, GOLD=GOLD)      # the lists below look these up as globals
+HEAD = [(nearer(z), t + .010 * (-.13 < z < .055), b - .003 * (z > .07), w * wider(z), y, n1 * (.82 if z < .055 else 1), n2) for z, t, b, w, y, n1, n2 in GOLD['HEAD']]
+JAW_ = [(nearer(z), t - .002, b - .003, w * 1.08, y - .002, *n) for z, t, b, w, y, *n in GOLD['JAW_']]
+LIP = tuple((nearer(z), y - .003) for z, y in GOLD['LIP'])
+locks, extra, comb = (GOLD[k] for k in ('locks', 'extra', 'comb'))
+def grooves(): return [('c', None, np.array(H(0, .1065, -.030)), np.array(H(0, .070, .070)), (.0070, .0090), .024)]
+def head(): return [loft('head', HEAD), E('head', H(.043, .072, .040), (.027, .011, .014), .35, .032), E('head', H(.092, -.042, .004), (.042, .042, .050), 0, .045)]
+
+INK = '#1d1f2e #272a3b #333749 #43485d #5b6178'
+RUST = '#8a4219 #a95722 #c4702f #d98c47 #ecac6c'
+PAINTS = {'bernese': dict(coat=INK, dark='#120e14', lid='#4a5068', gear='#d8443c', eyes=(('#2a120a', '#6a3517', '#c07a38'),) * 2)}
+
+def bare(q): return (q[:, 2] > -.015) & (q[:, 1] > .035)
+def marks(name, c):       # black above; rust on cheeks, over the eyes, on the legs and beside the chest; white blaze, muzzle, shirt front, toes and tip of the tail
+    x, y, z = c.q.T; x = np.abs(x); j = c.jig * .22; P = c.P; on = c.hd * (~c.ear); oval = lambda at, r: c.soft(1 - np.sqrt((((np.stack([x, y, z], 1) - at) / r) ** 2).sum(1)) + j * 14, .10)
+    blaze = on * c.soft(np.interp(z, [.02, .05, .072, .088, .100, .125], [.007, .011, .019, .034, .056, .090]) - x + j * .5, .003) * c.soft(z + .012 + j, .006); lip = on * c.soft(z - .094 + .030 * sm(-y, .010, .055) + j * .6, .003) * c.soft(-.004 - y, .004)
+    chin = on * c.soft(-.060 - y + j, .004) * c.soft(z - .02 + j, .003); cheek = on * c.soft(.004 - y + j + .10 * np.minimum(0, .035 - x) * (z > .05), .005) * c.soft(z + .055 + j, .006); brow = on * oval((.040, .073, .050), (.017, .011, .022))
+    px = np.abs(P[:, 0]); front = c.trunk * c.soft(c.N[:, 2] - .12 + c.jig, .06) * c.soft(P[:, 2] - .36, .02)
+    shirt = front * c.soft(np.interp(P[:, 1], [-.26, -.18, -.02, .12, .24], [.030, .075, .088, .060, .045]) - px + c.jig * .5, .006) * c.soft(.33 - P[:, 1]); side = front * c.soft(np.interp(P[:, 1], [-.20, -.10, .02, .08], [.06, .128, .124, .05]) - px + c.jig * .5, .006) * c.soft(.06 - P[:, 1])
+    return [(RUST, np.maximum.reduce([cheek, brow, side, c.legs(.34)])), ('white', np.maximum.reduce([blaze, lip, chin, shirt, c.legs(.105), c.tail * c.soft(sel(c.w, 'tail4') - .45 + c.jig * 2, .06)]))]

@@ -1,0 +1,5 @@
+Trail, software GPU, CPU ms per frame, 402x760 at 2x, all four dogs in, both builds open and stepped in turn. A = merged branch before this work, B = this work.
+Run 1, 12 rounds of 4 frames, always A first: A median 1066, B median 1153 (+8.2 %); single rounds from 918 to 1473, other jobs on the machine
+Run 2, 34 rounds of 6 frames, order swapped every round: A median 1021, B median 1012 (-0.9 %)
+Trail frame, 960x600: 182 draw calls, 406694 triangles. ?look=golden trail: 740 calls, 3918555 triangles in A and in B
+No page errors on: trail, trail ?look=golden (A, B), showroom=bernese&look=golden, showroom=husky&look=paint, and the river with husky, bernese and golden

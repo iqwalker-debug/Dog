@@ -5,8 +5,8 @@ import { wetShine } from './textures.js';
 import { wind, brush, BRUSH_GLSL } from './scenery.js';
 
 const url = (f) => import.meta.env.BASE_URL + f;
-const picture = (f, color = true, repeat = false) => {
-  const t = new THREE.TextureLoader().load(url(f)); t.anisotropy = repeat ? 2 : 8; // the tiled ground pictures fill the screen: 8 made the ground most of the frame
+const picture = (f, color = true, repeat = false, done) => {
+  const t = new THREE.TextureLoader().load(url(f), done); t.anisotropy = repeat ? 2 : 4; // the tiled ground pictures fill the screen: 8 made the ground most of the frame
   if (color) t.colorSpace = THREE.SRGBColorSpace;
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
@@ -25,12 +25,12 @@ export function chunk(im, n = 6) {
 }
 
 /**
- * Loads the props and calls build(add): add(name, x, y, z, { turn, tilt, s, c, big, live }) puts one down. big = casts a shadow and shows in the mirror water; live(set) gets a function that moves it: set(Matrix4).
+ * Loads the props of one file and calls build(add): add(name, x, y, z, { turn, tilt, s, c, big, live }) puts one down. big = casts a shadow and shows in the mirror water; live(set) gets a function that moves it: set(Matrix4).
  * Two draw calls in all: the pieces of a BatchedMesh are culled one by one. Nothing is shown until the files are here.
  */
-export function placeProps(scene, build) {
-  const map = picture('bake/river.webp'); map.flipY = false; // glTF's picture origin is the top left
-  const mat = new THREE.MeshLambertMaterial({ map, alphaTest: 0.5, color: new THREE.Color(1.05, 1.05, 1.05) });
+export function placeProps(scene, build, file = 'river') {
+  const map = picture(`bake/${file}.webp`, true, false, () => { mat.visible = true; }); map.flipY = false; // glTF's picture origin is the top left
+  const mat = new THREE.MeshLambertMaterial({ map, alphaTest: 0.5, visible: false, color: new THREE.Color(1.05, 1.05, 1.05) });
   mat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float wY;').replace('#include <project_vertex>', `#include <project_vertex>
       { vec4 q = vec4(transformed, 1.);
@@ -41,13 +41,14 @@ export function placeProps(scene, build) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float wY;').replace('#include <map_fragment>', `#include <map_fragment>\ndiffuseColor.rgb *= ${DRINK};`);
     wetShine(sh);
   };
-  new GLTFLoader().load(url('models/river.glb'), ({ scene: file }) => {
+  new GLTFLoader().load(url(`models/${file}.glb`), ({ scene: glb }) => {
     const geo = {}, lists = [[], []], E = new THREE.Euler(), Q = new THREE.Quaternion();
-    file.traverse((o) => { if (o.isMesh) geo[o.name] = o.geometry; });
+    glb.traverse((o) => { if (o.isMesh) geo[o.name] = o.geometry; });
     build((name, x, y, z, { turn = 0, tilt = 0, s = 1, c = null, big = false, live } = {}) => {
       lists[+big].push({ name, c, live, m: new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), Q.setFromEuler(E.set(tilt, turn, tilt * 0.6, 'YXZ')), new THREE.Vector3(...(s.length ? s : [s, s, s]))) });
     });
     lists.forEach((list, big) => {
+      if (!list.length) return; // an empty batch without colors would spoil the shared material
       const names = [...new Set(list.map((q) => q.name))], sum = (f) => names.reduce((n, k) => n + f(geo[k]), 0);
       const b = new THREE.BatchedMesh(list.length, sum((g) => g.attributes.position.count), sum((g) => g.index.count), mat), id = {};
       names.forEach((k) => (id[k] = b.addGeometry(geo[k])));
@@ -76,7 +77,7 @@ export function reefMap(bankL, bankR, hull) {
   const W = 256, H = 768, box = [-20, -112, 50, 156], d = new Uint8Array(W * H * 4), h = (i, j, k = 0) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); }, S = THREE.MathUtils.smoothstep;
   const n = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g), a = h(i, j), b = h(i + 1, j), c = h(i, j + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + h(i + 1, j + 1)) * u * v; };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const X0 = box[0] + (x + 0.5) / W * box[2], Z0 = box[1] + (y + 0.5) / H * box[3], fine = 1 + 0.35 * S(-Z0, -4, 60), X = X0 * fine, Z = Z0 * fine, a = n(X * 0.45, Z * 0.35) - 0.5, b = n(X * 0.45 + 40, Z * 0.35) - 0.5, a2 = n(X * 1.6, Z * 1.6 + 9) - 0.5;
+    const X0 = box[0] + (x + 0.5) / W * box[2], Z0 = box[1] + (y + 0.5) / H * box[3], fine = 0.55 * (1 + 0.35 * S(-Z0, -4, 60)), X = X0 * fine, Z = Z0 * fine, a = n(X * 0.45, Z * 0.35) - 0.5, b = n(X * 0.45 + 40, Z * 0.35) - 0.5, a2 = n(X * 1.6, Z * 1.6 + 9) - 0.5;
     const px = (X + a * 3 + a2 * 1.1) / 2.3, pz = (Z + b * 3.4 + a2) / 3.1, i = Math.floor(px), j = Math.floor(pz); let d1 = 9, d2 = 9, id = 0;
     for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) { const q = Math.hypot(i + u + 0.1 + 0.8 * h(i + u, j + v, 1) - px, j + v + 0.1 + 0.8 * h(i + u, j + v, 2) - pz); if (q < d1) { d2 = d1; d1 = q; id = h(i + u, j + v, 3); } else if (q < d2) d2 = q; }
     const off = X0 - bankL(Z0), field = n(X * 0.11 + 3, Z * 0.06), blob = 0.42 * n(X * 0.23 + 7, Z * 0.17) + 0.36 * n(X * 0.75, Z * 0.6 + 5) + 0.22 * n(X * 2.1, Z * 1.7);

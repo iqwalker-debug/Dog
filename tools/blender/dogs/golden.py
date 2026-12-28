@@ -19,7 +19,6 @@ def comb(P, w):           # up from the nose, over the brow, back over the skull
     return (w @ FM) * (1 - hd) + hd * np.stack([.35 * np.sign(x) * up, .75 * up - 1.1 * side - .8 * down, -1 + .35 * side], 1)
 def jaws(): return [loft('jaw', JAW_, .01)]
 def mouth(): return [(0, LIP[0][1], .1895)] + [(float(side_of(HEAD, y, z)), y, z) for z, y in LIP]
-def nose_parts(): return leather()
 
 def locks():              # the coat drawn as a few large locks: they carry the outline and catch the light
     s = []; ex, _, ez = SM['elbow']; hx, _, hz = SM['hip']; lo, up_ = np.array([0, .020, .350]), NECK; ax = (up_ - lo) / np.linalg.norm(up_ - lo); fr = np.array([0, -ax[2], ax[1]]); n = 0
@@ -49,11 +48,11 @@ def extra():              # what the long coat adds to the body: a ruff from che
     s.append(C('tail4', tail_pts[5] + dn * .020, tail_pts[5] + d * .095 + dn * .012, .040, .008, .03))
     return s
 
-PALE = dict(golden='#cfa669 #e4c189 #efd6a8 #f7e6c5 #fcf1da', redGolden='#bf9052 #d8ae70 #e6c48c #f1d8ab #f9e8c8', creamGolden='#c6a473 #dfbe8e #eed7ac #f6e6c6 #fcf1da')
+PALE = dict(golden='#cfa669 #e4c189 #efd6a8 #f7e6c5 #fcf1da', redGolden='#bf9052 #d8ae70 #e6c48c #f1d8ab #f9e8c8', creamGolden='#c9b69c #e2d5c0 #f3eadb #fcf7ec #fffdf7')
 PAINTS = {
     'golden': dict(coat='#9a6730 #bb8542 #d5a25c #e8be82 #f5d7a8', muzzle=.10, ears=(.87, .78, .68), eyes=(('#3a1c0e', '#7c431c', '#d38f42'),) * 2, dark='#2a1610', lid='#ecc083', gear='#b7e34a'),
     'redGolden': dict(coat='#8a5626 #a97036 #c48d4c #d9aa6b #ebc68f', muzzle=.05, ears=(.87, .78, .68), eyes=(('#3a1c0e', '#7c431c', '#d38f42'),) * 2, dark='#2a120c', lid='#dda868', gear='#26272b'),
-    'creamGolden': dict(coat='#b98a52 #d3a967 #e6c38a #f1d7a8 #fae9c8', muzzle=.10, ears=(.87, .78, .68), eyes=(('#3a1c0e', '#7c431c', '#d38f42'),) * 2, dark='#2e1c16', lid='#f4d9a8', gear='#d8364a'),
+    'creamGolden': dict(coat='#b39c7e #d0bc9f #e8dac3 #f6eddd #fefaf0', muzzle=.10, ears=(.93, .87, .79), eyes=(('#3a1c0e', '#7c431c', '#d38f42'),) * 2, dark='#2e1c16', lid='#fbf1df', gear='#d8364a'),
 }
 
 def marks(name, c):       # paler feathers, belly, cheeks and muzzle; the face is told by where it is, not by its bones, so no edge shows

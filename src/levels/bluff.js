@@ -76,34 +76,36 @@ const limestone = (joints = 1) => { // joints 0..1: how dark the cracks are
 
 /** Summer: the bluff as one rock face. Beds of stone are swept along a bent line; each bed is cut into blocks that stand out or lie back, thin seams run between, gullies cut through. */
 function rockFace(scene, rnd) {
-  const line = new THREE.CatmullRomCurve3([[84, -30], [67, -34], [53, -37], [43, -35.5], [35, -38], [29.5, -43], [28, -51], [33, -64]].map(([x, z]) => new THREE.Vector3(x, 0, z))), long = line.getLength(), N = Math.round(long / 0.8), low = -17;
+  const line = new THREE.CatmullRomCurve3([[84, -30], [67, -34], [53, -37], [43, -35.5], [35, -38], [29.5, -43], [28, -51], [33, -64]].map(([x, z]) => new THREE.Vector3(x, 0, z))), long = line.getLength(), low = -17, A = [0]; while (A.at(-1) < long) { const a = A.at(-1); A.push(Math.min(long, a + 1.25 - 0.75 * S(a, 36, 44) * (1 - S(a, 66, 74)))); } const N = A.length - 1; // finer where a dog comes near
   const hash = (a, b) => { const f = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return f - Math.floor(f); }, wave = (a, k) => Math.sin(a * 0.21 + k) * 0.6 + Math.sin(a * 0.53 + k * 2.1) * 0.4;
   const rows = []; let y = low; for (let j = 0; y < 18.5; j++) { // [height, how far out, bed, which edge of the bed]
     const thin = Math.sin(y * 0.55) > 0.45, seam = !thin && j % 2 === 1, h = seam ? 0.22 + rnd() * 0.25 : thin ? 0.35 + rnd() * 0.4 : 2 + rnd() * 2.4, out = (seam ? -0.5 : thin ? (j % 2 ? 0.1 : -0.35) - 0.5 : rnd() * 0.5) - (y - low) * 0.085; // walls of massive stone between bands of thin beds
-    if (seam) rows.push([y + 0.02, out, j, 0], [y + h - 0.02, out, j, 1]); else rows.push([y, out - 0.28, j, 0], [y + 0.16 * h, out, j, 1], [y + 0.84 * h, out + 0.06, j, 2], [y + h, out - 0.32, j, 3]); y += h; }
+    if (seam) rows.push([y + 0.02, out, j, 0], [y + h - 0.02, out, j, 1]); else rows.push([y, out - 0.34, j, 0], [y + 0.10 * h, out - 0.06, j, 1], [y + 0.5 * h, out + 0.08, j, 1], [y + 0.88 * h, out + 0.02, j, 2], [y + h - 0.02, out - 0.30, j, 3]); y += h; } // each bed with worn, rounded edges
   const top = y; for (const [d, up] of [[1.5, 0.25], [4, 0.6], [9, 0.7], [16, 0.2]]) rows.push([y + up, -(y - low) * 0.075 - d, 999, 9]);
-  const P = [], U = [], idx = [], p = new THREE.Vector3(), t = new THREE.Vector3();
+  const ledges = [], P = [], U = [], idx = [], p = new THREE.Vector3(), t = new THREE.Vector3();
   for (const [h, out, bed, e] of rows) for (let i = 0; i <= N; i++) {
-    const a = i / N * long, w = 2.2 + 3.6 * hash(bed, 1), cut = a / w + hash(bed, 2) * 7, block = Math.floor(cut), g = Math.min(1, Math.abs(((a + 3 * wave(a, 1)) % 17) - 8) / 1.3); // g: 0 in a gully
-    const d = out + 2.2 * wave(a, h * 0.02) - 3 * (1 - g) * (e === 9 ? 0 : 1) + (e === 9 ? 0 : (hash(block, bed) - 0.5) * 1.3 + 0.9 * wave(a * 2.3, bed * 0.4) - (cut - block < 0.8 / w ? 0.55 : 0));
-    line.getPointAt(i / N, p); line.getTangentAt(i / N, t); P.push(p.x + t.z * d, h + (e === 9 ? 0 : 0.9 * wave(a * 0.6, 4) + (hash(block, bed + 50) - 0.5) * 0.12), p.z - t.x * d); U.push(a, h);
+    const a = A[i], w = 2.2 + 3.6 * hash(bed, 1), cut = a / w + hash(bed, 2) * 7, block = Math.floor(cut), g = Math.min(1, Math.abs(((a + 3 * wave(a, 1)) % 17) - 8) / 1.3); // g: 0 in a gully
+    const d = out + 2.2 * wave(a, h * 0.02) - 3 * (1 - g) * (e === 9 ? 0 : 1) + (e === 9 ? 0 : (hash(block, bed) + (hash(block + 1, bed) - hash(block, bed)) * S((cut - block) * w, w - 0.7, w) - 0.5) * 1.1 + 0.9 * wave(a * 2.3, bed * 0.4) + 0.28 * wave(a * 9 + h, bed) - 0.45 * S(0.55 - Math.abs((cut - block) * w - 0.45), 0, 0.4));
+    line.getPointAt(a / long, p); line.getTangentAt(a / long, t); if (e === 3 && a > 40 && a < 72 && h > -9 && h < 12 && hash(i, bed + 9) < 0.16) ledges.push(new THREE.Vector3(p.x + t.z * (d + 0.15), h + 0.1, p.z - t.x * (d + 0.15))); P.push(p.x + t.z * d, h + (e === 9 ? 0 : 0.9 * wave(a * 0.6, 4) + (hash(block, bed + 50) - 0.5) * 0.10), p.z - t.x * d); U.push(a, h);
   }
   for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < N; i++) { const q = j * (N + 1) + i, r = q + N + 1; idx.push(q, r, q + 1, q + 1, r, r + 1); }
   const flat = new THREE.BufferGeometry(); flat.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); flat.setAttribute('aFace', new THREE.Float32BufferAttribute(U, 2)); flat.setIndex(idx);
-  const g = flat.toNonIndexed(); g.computeVertexNormals(); const n = g.attributes.normal, G = g.attributes.position, col = [], c = new THREE.Color(), tints = ['#d9ccb2', '#c9bda8', '#e2cda2', '#b9b3ad'].map((h) => new THREE.Color(h)), dark = new THREE.Color('#6d6a86');
-  for (let f = 0; f < n.count; f += 3) { // the light is painted: the sun stands behind the bluff, so ledges and lips are bright and faces lie in cool shade
-    const up = n.getY(f), side = -n.getX(f), h = (G.getY(f) + G.getY(f + 1) + G.getY(f + 2)) / 3; c.copy(tints[(hash(Math.floor(h * 0.8), 3) * 4) | 0]).lerp(dark, up > 0.35 ? 0 : 0.30 - 0.25 * side).multiplyScalar(up > 0.35 ? 1.25 : up < -0.25 ? 0.42 : 0.92 + 0.3 * side);
-    if (h > top) c.set('#6f9a35'); for (let k = 0; k < 3; k++) col.push(c.r, c.g, c.b); }
+  flat.computeVertexNormals(); const g = flat.toNonIndexed(), soft = g.attributes.normal.clone(); g.computeVertexNormals(); { const q = g.attributes.normal; for (let i = 0; i < q.count; i++) { t.fromBufferAttribute(q, i).multiplyScalar(0.35).add(p.fromBufferAttribute(soft, i)).normalize(); q.setXYZ(i, t.x, t.y, t.z); } } const n = g.attributes.normal, G = g.attributes.position, col = [], c = new THREE.Color(), tints = ['#d9ccb2', '#c9bda8', '#e2cda2', '#b9b3ad'].map((h) => new THREE.Color(h)), dark = new THREE.Color('#6d6a86');
+  for (let f = 0; f < n.count; f++) { // the light is painted: the sun stands behind the bluff, so ledges and lips are bright and faces lie in cool shade
+    const up = n.getY(f), side = -n.getX(f), h = G.getY(f), lit = S(up, 0.12, 0.5), under = S(-up, 0.08, 0.4), f0 = f - f % 3, bed = Math.floor((G.getY(f0) + G.getY(f0 + 1) + G.getY(f0 + 2)) / 3 * 0.45); c.copy(tints[(hash(bed, 3) * 4) | 0]).lerp(dark, (1 - lit) * (0.42 - 0.30 * side)).multiplyScalar((0.86 + 0.34 * side) * (1 - lit) * (1 - 0.62 * under) + 1.28 * lit);
+    if (h > top) c.set('#6f9a35'); col.push(c.r, c.g, c.b); }
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   const m = matte({ vertexColors: true }); m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aFace; varying vec3 vFace;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFace = vec3(aFace, normal.y);');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFace;\nfloat rk(vec2 p){ return 0.; }').replace('#include <color_fragment>', `#include <color_fragment>
       vec2 fp = vFace.xy; float a1 = rk(fp*vec2(0.35, 0.55)), a2 = rk(vec2(fp.x*1.7 + fp.y*0.5, fp.y*2.6) + 9.), a3 = rk(fp*vec2(6., 15.)), run = rk(vec2(fp.x*1.5 + a2*0.9, fp.y*0.10 + 5.)); bool turf = vColor.g > vColor.r*1.15;
       diffuseColor.rgb *= turf ? vec3(0.6 + 0.8*a3) : mix(vec3(0.74,0.78,0.95), vec3(1.16,1.06,0.86), smoothstep(0.3, 0.7, a1*0.6 + a2*0.4))*(0.72 + 0.34*a2 + 0.26*a3)*(1. - 0.24*smoothstep(0.55, 0.85, run));
-      if (!turf) { diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62,0.36,0.16), 0.30*smoothstep(0.60, 0.82, rk(fp*vec2(0.5, 0.22) + 31.))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.10,0.20,0.035)*(0.6 + a3), smoothstep(0.35, 0.8, vFace.z)*smoothstep(0.42, 0.58, a1*0.5 + a2*0.5)); } // rain streaks, ochre, moss on the ledges`)
+      if (!turf) { vec2 cq = fp*vec2(0.62, 0.11) + (vec2(a2, a3) - 0.5)*vec2(0.24, 0.10); float w1 = abs(rk(cq + 40.) - 0.5), w2 = abs(rk(cq*2.7 + 70.) - 0.5), on = smoothstep(0.40, 0.58, a1*0.6 + run*0.4); // cracks run down the blocks, thin and broken, with a light lip
+        diffuseColor.rgb *= 1. - 0.62*on*max(smoothstep(0.020, 0.004, w1), 0.7*smoothstep(0.026, 0.006, w2)); diffuseColor.rgb *= 1. + 0.18*on*smoothstep(0.055, 0.03, w1)*step(0.022, w1);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62,0.36,0.16), 0.30*smoothstep(0.60, 0.82, rk(fp*vec2(0.5, 0.22) + 31.))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.10,0.20,0.035)*(0.6 + a3), smoothstep(0.35, 0.8, vFace.z)*smoothstep(0.42, 0.58, a1*0.5 + a2*0.5)); } // rain streaks, ochre, moss on the ledges`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb*vec3(0.52, 0.48, 0.44);');
     storedNoise(sh, 'rk'); };
-  const face = new THREE.Mesh(g, m); face.name = 'bluff'; scene.add(face); return { top: top + 0.4 };
+  const face = new THREE.Mesh(g, m); face.name = 'bluff'; scene.add(face); return { top: top + 0.4, ledges };
 }
 
 /** Summer: flowers in every gap between the stones, woods on the right and behind, and the valley ahead and on the left. */
@@ -128,6 +130,7 @@ function summerWoods({ scene, terrain, rnd, tone, V, C, onBed }) {
     for (let j = 0, n = 3 + rnd() * 4; j < n; j++) { const a = j * 2.4, d = w * 0.75 * Math.sqrt(j), p = V(bx + Math.cos(a) * d, bz + Math.sin(a) * d); p.y += w * (0.35 + 0.5 * rnd() + (j ? 0 : 0.4)); heap.push({ p, s: w * (0.7 + rnd() * 0.4), k: 0.7 + 0.6 * rnd(), tint }); if (j % 2) twigs.push({ p: p.clone().add(new THREE.Vector3((rnd() - 0.5) * w, w * (0.5 + rnd() * 0.5), (rnd() - 0.5) * w)), s: w * (0.8 + rnd() * 0.5), k: 0.9 + 0.4 * rnd(), tint }); }
   }
   tall.push({ p: V(-6.6, -0.6), h: 8.4, turn: 2, k: 0.62 }, { p: V(-8.4, -5), h: 7.5, turn: 1, k: 0.75 }, { p: V(9.5, -9), h: 6.5, turn: 3, k: 0.8 }); // dark crowns that frame the view
+  cliff.ledges.forEach((q, i) => { const f = (n) => { const v = Math.sin(i * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); }, w = 0.22 + 0.4 * f(1) ** 2, tint = ['#ffffff', '#dfe65a', '#a8d8c0'][i % 3]; for (let j = 0; j < 3; j++) (j < 2 ? heap : twigs).push({ p: q.clone().add(new THREE.Vector3((f(j + 2) - 0.5) * w * 2.4, w * (j < 1 ? 0.3 : -0.35), (f(j + 5) - 0.5) * w * 2.4)), s: w * (0.8 + 0.5 * f(j + 8)), k: 0.55 + 0.6 * f(j + 11), tint }); }); // plants that found a hold on the ledges, some hang over
   nearTrees(scene, tall); leafMass(scene, heap); leafMass(scene, twigs, true);
   const soil = C('#5f8a34'), root = (x, z) => (turf(x, z) > 0.36 ? soil : tone(x, z)); // what the feet of the plants fade into
   const plant = (z0, z1, counts, where, extra, middle = false) => plantMeadow(scene, { z0, z1, counts, middle, ground: groundH, tone: root, floor: -40, rootShade: true, full: 18, r: rnd, extra, where: (kind, z, r) => { const p = where(z, r); return p && Math.hypot(p.x - SW.x, p.z - SW.z) > 1.9 ? { s: 0.34 + r() * 0.3 + r() ** 4 * 0.6, cell: drift(p.x, p.z, r), ...p } : null; } });
