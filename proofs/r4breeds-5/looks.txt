@@ -1,0 +1,9 @@
+trail, 960x600, this branch against a build of 08d80f9
+?look=golden: max pixel difference 0
+?look=paint, fixed clock, 2 runs each: max pixel difference 0 in all pairs
+?look=paint, real clock: 249 (the clock differs between loads; see the fixed clock line)
+tr {"calls":165,"tris":347468} []
+gn {"calls":740,"tris":3918555} []
+gb {"calls":740,"tris":3918555} []
+pn {"calls":717,"tris":3887284} []
+pq {"calls":717,"tris":3887284} []
