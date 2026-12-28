@@ -184,8 +184,6 @@ runLevel({
     if (SUMMER) {
       for (const [x, z, h] of [[-15, -24, 6.5], [24, 6, 7]]) tall.push({ p: V(x, base(x, z) - 0.1, z), h, turn: 0, k: 1.3, tint: '#ff9a28' }); // two trees already gold
       nearTrees(scene, tall);
-      for (const { p, h, k, tint } of tall) for (let i = 0; i < 4; i++) twig.push({ p: V((R() - 0.5) * 0.12 * h, h * (0.33 + i * 0.05), (R() - 0.5) * 0.12 * h).add(p), s: 0.8, k: k * 0.45, tint }); // leaves over the fork
-      for (const { p, h, k, tint } of tall) for (let i = 0; i < 24; i++) { const a = R() * 6.28, y = R() * 1.7 - 0.7, q = Math.sqrt(1 - Math.min(1, y * y)); twig.push({ p: V(Math.cos(a) * q * h * 0.36, h * (0.58 + y * 0.32), Math.sin(a) * q * h * 0.36).multiplyScalar(0.94 + R() * 0.16).add(p), s: 0.55 + R() * 0.45, k: k * (0.35 + 0.9 * smoothstep(y + 0.7 * Math.sin(a * 2 + p.z), -0.6, 1) + R() ** 2 * 0.4), tint }); }
       leafMass(scene, twig, true);
     } else for (let i = 0; i < 210; i++) {
       const z = -52 + R() * 94, x = cx(z) + (R() < 0.5 ? -1 : 1) * (9 + R() * 16), s = 0.6 + R() * 0.9;
