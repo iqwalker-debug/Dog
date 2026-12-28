@@ -1,6 +1,6 @@
 # Siberian husky, 56 cm: light and leggy, a wedge of a head with slanted eyes, thick ears set close and high, a full ruff, the tail a brush over the back
-SPEC = dict(coat='long', sn=.165, tail=(5, .10, .90, .50), tr=(.040, .046), ear='erect', ear_size=(.150, .050, .10), ear_at=(.056, .088, -.042), fringe=.7, wisps=0, lift=.012, gear='collar', tris=(8600, 2600), head=.95,
-    face_k=(1.02, 1, .88, .94, 1.12, .82), eye_open=(.62, .46, .20), eye=(.0560, .0400, .0560), at=dict(g=-.633, bone=1.20, paw_r=1.14, chest=.156, tuck=(-.090, -.175), loin=.116, hips=.134, neck_r=(.120, .088)))
+SPEC = dict(coat='long', sn=.156, tail=(5, .10, .90, .50), tr=(.040, .046), ear='erect', ear_size=(.150, .050, .10), ear_at=(.056, .088, -.042), fringe=.7, wisps=0, lift=.012, gear='collar', tris=(8600, 2600), head=.95,
+    face_k=(1.02, 1, .98, 1.02, 1.12, .88), eye_open=(.62, .46, .20), eye=(.0560, .0400, .0560), at=dict(g=-.633, bone=1.20, paw_r=1.14, chest=.156, tuck=(-.090, -.175), loin=.116, hips=.134, neck_r=(.120, .088)))
 
 def extra():
     s = [C('neck', (0, .150, .300), (0, .310, .500), .140, .116, .10), E('neck', (0, .150, .455), (.140, .190, .115), .55, .08), E('body', (0, -.070, .450), (.096, .140, .084), .20, .07),   # the ruff

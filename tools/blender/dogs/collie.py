@@ -1,7 +1,7 @@
 # Border collie mix and blue merle aussie: one lean, feathered body, two paints
 # Border collie mix and blue merle aussie, 52 cm: one lean, feathered body, two paints
-SPEC = dict(coat='long', sn=.168, tail=(5, .10, -.55, -.12), tr=(.034, .022), ear='tipped', ear_size=(.150, .046, .20), ear_at=(.068, .086, -.036), fringe=.8, wisps=0, gear='', tris=(8600, 2600), head=.98,
-    face_k=(.96, 1, .84, .92, .94, .82), at=dict(g=-.681, bone=1.16, paw_r=1.10, tuck=(-.080, -.175), loin=.112, hips=.130, chest=.142, neck_r=(.112, .080)))
+SPEC = dict(coat='long', sn=.161, tail=(5, .10, -.55, -.12), tr=(.034, .022), ear='tipped', ear_size=(.150, .046, .20), ear_at=(.068, .086, -.036), fringe=.8, wisps=0, gear='', tris=(8600, 2600), head=.98,
+    face_k=(.96, 1, .90, .97, .94, .86), at=dict(g=-.681, bone=1.16, paw_r=1.10, tuck=(-.080, -.175), loin=.112, hips=.130, chest=.142, neck_r=(.112, .080)))
 
 def extra():
     ex, _, ez = SM['elbow']; hx = SM['hip'][0]; s = [

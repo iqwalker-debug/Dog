@@ -664,7 +664,7 @@ for inside, t, own in marks_on(P, N, .0125, *((.042, .0058, .55, 1.6) if WOOL el
 tuft, best = np.full(len(P), .35), np.full(len(P), -1.)
 for inside, t, own in marks_on(P, N, .030, *((.085, .021, .45, .9) if WOOL else (.115, .020, .18, .3) if LONG else (.085, .015, .12, .2)), 10, 4):
     top = (inside > 0) & (own > best); tuft = np.where(top, .15 + .35 * own + .5 * t, tuft); best = np.where(top, own, best)
-img = place(R, px, np.stack([tuft, pen, shade_in(P, N)], 1)); img[:int((1 - FUR_TOP) * R)] = (.5, .5, 1); save(img, f'dog-{BREED}-n', 86)
+img = place(R, px, np.stack([tuft, pen, shade_in(P, N)], 1)); img[:int((1 - FUR_TOP) * R)] = (.5, .5, 1); save(img, f'dog-{BREED}-n', 78)
 
 # ---------------------------------------------------------------- 6. far version, bones, export
 def joined(name, os_):
