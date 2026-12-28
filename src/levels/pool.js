@@ -36,8 +36,11 @@ export function groundHeight(x, z) {
 }
 const BOATS = [[23.3, 6.6, 2.5, 0.10], [6.5, 15.4, 1.25, 0.03]]; // x, z, turn, tilt: one drawn up on the beach, one at the south shore
 const HOUSE = { x: right(-7.5) + 4, z: -7.5 }; // the boathouse of the river: its steps go down into the water, its deck lies on the bank
-/** Where a dog stands: the ground, or the steps and the deck of the boathouse. */
+// the jumping stone in the south-west corner: a ramp of slabs from the bank, 1.2 m over deep water. u = metres along it, v = across
+const JUMP = { x: -10.2, z: 16.2, dx: 0.8, dz: -0.6, top: 1.2, end: 4.7, wide: 0.95 }, onJump = (x, z) => [(x - JUMP.x) * JUMP.dx + (z - JUMP.z) * JUMP.dz, (x - JUMP.x) * JUMP.dz - (z - JUMP.z) * JUMP.dx];
+/** Where a dog stands: the ground, the jumping stone, or the steps and the deck of the boathouse. */
 export function footing(x, z) {
+  const [a, b] = onJump(x, z); if (a > -0.6 && a < JUMP.end && Math.abs(b) < JUMP.wide) return Math.max(groundHeight(x, z), JUMP.top * sm(a, -0.4, 2.4));
   const u = x - HOUSE.x, v = Math.abs(z - HOUSE.z), h = groundHeight(x, z);
   return u > -3.3 && u < 0.6 && v < 4.3 ? Math.max(h, 1.46) : u > -5.4 && u <= -3.3 && v < 1.15 ? Math.max(h, lerp(-0.45, 1.46, (u + 5.4) / 2.1)) : h;
 }
@@ -167,7 +170,7 @@ export function buildPool(scene, rnd) {
   const D = seeded(91), yard = stoneYard(maps, SKY, wetStone), tufts = [], pick = (l) => l[(D() * l.length) | 0], HUES = ['#ff8a3c', '#f0608c', '#a070e0', '#f4b050', '#ff7a66', '#3cc0b0', '#d850a0'];
   const stone = (x, z, s, dy = 0, y = Math.max(groundHeight(x, z), -0.5) + dy) => { const k = [s * (0.95 + D() * 0.35), s * (0.75 + D() * 0.4), s]; yard.add('stone', x, y, z, { s: k, c: pick(['#ffffff', '#f2e6d6', '#e2e0ea', '#fff0dc']) }); return y + k[1] * 0.7; };
   const tuft = (x, z, y, s, cell) => tufts.push({ kind: 'clump', x, z, y, s, cell });
-  const grow = (x, z, y, k = 1) => { if (D() < 0.33) yard.add('weed', x, y, z, { s: (0.35 + D() * 0.4) * k, c: pick(['#3f8a34', '#7a9a2c', '#8a3f78', '#2f8a70']) }); else yard.add('stag', x, y, z, { s: (0.24 + D() * 0.26) * k, c: pick(HUES) }); };
+  const grow = (x, z, y, k = 1) => { if (D() < 0.33) yard.add('weed', x, y, z, { s: (0.35 + D() * 0.4) * k, c: pick(['#7fc05a', '#b4c84a', '#c07ab0', '#5fc0a0']) }); else yard.add('stag', x, y, z, { s: (0.22 + D() * 0.22) * k, c: pick(HUES) }); };
   for (let x = GAP[0] - 0.3; x < GAP[1] + 1; x += 0.55 + D() * 1.1) stone(x, -20.5 + (D() - 0.5) * 0.5, 0.18 + D() * D() * 0.4, -0.08);          // the lip
   for (const [x, z, s] of [[-2.1, -20.2, 0.75], [-1.3, -19.8, 0.45], [-3.1, -19.5, 0.4], [-15.7, -19.6, 0.95], [-16.6, -18.6, 0.8], [9, -20.2, 1.1], [10.4, -19.4, 0.8], [8.1, -19.6, 0.5]]) { const top = stone(x, z, s); tuft(x + 0.2, z - 0.1, top - 0.12, 0.55, pick([0, 6, 8])); } // where wall and lip end
   for (const [x, z, r, h] of ISLES) {
@@ -175,6 +178,8 @@ export function buildPool(scene, rnd) {
     for (let i = 0; i < 6 + r * 5; i++) { const a = i * 6.28 / (6 + r * 5) + D() * 0.3, q = r * (1.0 + D() * 0.75), s = r * (0.18 + D() * 0.26), X = x + Math.cos(a) * q, Z = z + Math.sin(a) * q, y = groundHeight(X, Z) + s * 0.25, top = Math.min(stone(X, Z, s, 0, Math.min(y, -0.35 - s)), -0.4); // broken blocks step down to the reef, coral on them
       for (let k = 0; k < (r > 1 ? 4 : 2); k++) grow(X + (D() - 0.5) * s * 1.3, Z + (D() - 0.5) * s * 1.3, top - 0.12, Math.min(1, -top / 0.5)); }
   }
+  for (const [u, top, s] of [[0.9, 0.62, 1.15], [2.2, 1.14, 1.35], [3.75, JUMP.top, 1.4]]) yard.add('slab', JUMP.x + JUMP.dx * u, top - 0.55 * 1.75, JUMP.z + JUMP.dz * u, { s: [s, 1.75, s * 0.95], turn: u * 1.3, tilt: 0, c: '#fff0dc' });
+  for (const [u, v, y] of [[0.4, 1.25, 0.1], [1.6, -1.35, -0.2], [2.9, 1.5, -0.35], [4.3, -1.5, -0.5], [5.0, 0.9, -0.7]]) stone(JUMP.x + JUMP.dx * u + JUMP.dz * v, JUMP.z + JUMP.dz * u - JUMP.dx * v, 0.45 + D() * 0.25, 0, y);
   const edge = [...steps(-19, 16, 0.8).map((z) => [left(z), z, -1]), ...steps(-13, 16, 1.1).map((z) => [right(z), z, 1]), ...steps(-9, 20, 1.2).map((x) => [x, south(x), 0]), ...steps(10, 21, 0.9).map((x) => [x, north(x), 0])];
   for (const [x, z, side] of edge) {
     if ((side > 0 && Math.abs(z - 2) < 6 && D() < 0.75) || (side < 0 && z > 1) || (side > 0 && Math.abs(z - HOUSE.z) < 1.8)) continue; const n = D() < 0.4 ? 4 : 1;
@@ -190,6 +195,7 @@ export function buildPool(scene, rnd) {
     for (const [x, z, a, tilt] of BOATS) add('boat', x, Math.max(groundHeight(x, z), -0.12) + 0.14, z, { turn: a, tilt, c: warm, big: true });
   });
   placeProps(scene, (add) => add('house', HOUSE.x, 0, HOUSE.z, { c: new THREE.Color(1.9, 1.75, 1.5), big: true }), 'boathouse');
+  banners(scene, time);
   // woods: dark crowns that frame the pool, bushes under them, tree lines closing every horizon but the valley
   TALL.push([-13.5, -3.6, 7.5], [-19, -10.5, 10.5], [-21, -5, 9], [-20, -17, 8], [-17, 6, 8.5], [-22, 13, 9], [-14.5, -29, 10], [-23, -27, 11], [-8.5, -35, 8], [12, -25.5, 9], [16.5, -21.5, 9.5], [22, -19, 9], [27.5, -15, 9.5], [30, 1.5, 9], [23, 24, 9], [8, 23, 8.5], [-6, 24, 9], [-15, 21, 8]);
   const crowns = TALL.map(([x, z, h]) => ({ p: at(x, z, -0.1), h, turn: (R() - 0.5) * 1.6, k: 1.1 + R() * 0.3, kind: x > -21 && x < 30 && z > -20 ? [0, 1, 2, 0, 3][(R() * 5) | 0] : undefined })); // k: in full sun; no spruce where the dogs walk, its skirt fills the lens
@@ -208,19 +214,22 @@ export function buildPool(scene, rnd) {
 
   // flowers
   const sand = new THREE.Color('#f1ddb2'), meadow = new THREE.Color('#5fa03a'), tone = (x, z) => sand.clone().lerp(meadow, meadowAt(x, z));
-  const plant = (z0, z1, counts, spot, extra, floor = 0.06, full = 13) => plantMeadow(scene, { z0, z1, counts, ground: groundHeight, tone, floor, r: R, extra, rootShade: true, wild: true, own: true, full, where: (kind, z, r) => { const p = spot(kind, z, r), q = p && beds(kind, p[0], p[1] ?? z, r); return q && { x: p[0], z: p[1] ?? z, s: q.s * (p[2] || 1), cell: q.cell }; } });
+  const wild = (kind, x, z, r) => { // the shared drifts, with more bloom: half of the plain grass becomes the color of its drift, or a tall head
+    const q = beds(kind, x, z, r); if (kind !== 'clump' || !q || ![4, 6, 7].includes(q.cell) || r() < 0.30) return q;
+    const c = [3, 2, 11, 0, 3, 1, 2][Math.abs(Math.floor((x + 1.5 * Math.sin(z * 0.8)) / 3.2) * 2 + Math.floor((z + Math.sin(x)) / 2.6) * 3) % 7]; return { s: 0.6 + 0.55 * r(), cell: r() < 0.74 ? c : [4, 11, 4, 5][(r() * 4) | 0] }; };
+  const plant = (z0, z1, counts, spot, extra, floor = 0.06, full = 26) => plantMeadow(scene, { z0, z1, counts, ground: groundHeight, tone, floor, r: R, extra, rootShade: true, wild: true, own: true, full, where: (kind, z, r) => { const p = spot(kind, z, r), q = p && wild(kind, p[0], p[1] ?? z, r); return q && { x: p[0], z: p[1] ?? z, s: q.s * (p[2] || 1), cell: q.cell, lit: p[3] }; } });
   const sprouts = scene.children.length; { const top = new Map(tufts.map((q) => [q.x + ' ' + q.z, q.y])); plantMeadow(scene, { z0: -21, z1: 19, counts: { clump: 0 }, ground: (x, z) => top.get(x + ' ' + z) ?? -0.2, tone, floor: -9, r: D, extra: tufts, middle: true, full: 22, wild: true, rootShade: true, where: () => null }); } for (const o of scene.children.slice(sprouts)) o.traverse((q) => q.layers.set(1)); // not in the mirror; small plants in the stones, reeds along the edge
   const cam = (deep, side, kind, s, turn) => ({ kind, s, turn, x: -6 + side, z: 8.4 - deep, cell: [0, 1, 2, 3, 5][(R() * 5) | 0] }); // metres from the start camera
-  plant(-20, 16, { clump: 400, daisy: 32, cosmos: 32, hibiscus: 4, sunflower: 7, leafy: 12 }, (kind, z, r) => { const d = 0.35 + r() ** 1.5 * 13; return kind === 'sunflower' && d < 2 ? null : [left(z) - d, z]; }, [
+  plant(-20, 16, { clump: 400, daisy: 24, cosmos: 64, hibiscus: 7, sunflower: 7, leafy: 12 }, (kind, z, r) => { const d = 0.35 + r() ** 1.5 * 13; return kind === 'sunflower' && d < 2 ? null : [left(z) - d, z]; }, [
     cam(2.9, -1.25, 'hibiscus', 0.8), cam(3.5, -1.45, 'hibiscus', 0.95), cam(4.3, -1.8, 'hibiscus', 1), cam(5.6, -2.35, 'sunflower', 0.8, 0.4), cam(6.4, -2.8, 'sunflower', 0.95, 0.7), cam(7.6, -3.3, 'sunflower', 0.85, 0.2), cam(3.2, -1.2, 'daisy', 1.2), cam(4.0, -1.55, 'cosmos', 1.1),
     ...Array.from({ length: 40 }, () => { const deep = 2.6 + R() * 4; return cam(deep, -0.36 * deep - R() * 1.3, R() < 0.6 ? 'clump' : R() < 0.5 ? 'daisy' : 'cosmos', 0.6 + R() * 0.4); }),
-    ...Array.from({ length: 44 }, (_, i) => { const a = R() * 6.28, q = Math.sqrt(R()) * 0.8; return { kind: ['clump', 'cosmos', 'clump', 'daisy'][i % 4], s: 0.5 + R() * 0.35, x: ISLES[1][0] + Math.cos(a) * q, z: ISLES[1][1] + Math.sin(a) * q, cell: [0, 1, 2, 3, 5, 6][(R() * 6) | 0] }; })]);
-  plant(-12, -7, { clump: 130, daisy: 16, cosmos: 16, leafy: 2 }, (k, _, r) => { const a = r() * 6.28, q = Math.sqrt(r()) * 1.75; return [ISLES[0][0] + Math.cos(a) * q, ISLES[0][1] + Math.sin(a) * q, 0.75]; });
+    ...Array.from({ length: 44 }, (_, i) => { const a = R() * 6.28, q = Math.sqrt(R()) * 0.8; return { kind: ['clump', 'cosmos', 'clump', 'daisy'][i % 4], s: 0.5 + R() * 0.35, x: ISLES[1][0] + Math.cos(a) * q, z: ISLES[1][1] + Math.sin(a) * q, cell: [0, 1, 2, 3, 5, 6][(R() * 6) | 0] }; })], 0.06, 13);
+  plant(-12, -7, { clump: 170, daisy: 14, cosmos: 40, leafy: 2 }, (k, _, r) => { const a = r() * 6.28, q = Math.sqrt(r()) * 1.75; return [ISLES[0][0] + Math.cos(a) * q, ISLES[0][1] + Math.sin(a) * q, 0.9, 0.2]; }, undefined, 0.06, 18);
   plant(-36, -20.4, { clump: 680 }, (kind, z, r) => [r() < 0.72 ? -26 + r() * 23 : 9 + r() * 18, z, 1.45], undefined, 0.06, 28);
   plant(-36, -20.9, { clump: 600 }, (kind, z, r) => { const back = -20.35 - z, k = back * 0.7 * r(); if (back < 0.4) return null; return [r() < 0.35 ? GAP[0] - 0.6 - k : GAP[1] + 0.2 + k * 1.5 + r() * 4.5, z, 1.4]; }, undefined, -99, 28); // down the flanks of the opening
-  plant(-20, 20, { clump: 480, daisy: 30, cosmos: 30, hibiscus: 3, sunflower: 5, leafy: 8 }, (kind, z, r) => { const d = 0.5 + r() ** 1.3 * 12, x = right(z) + d; return meadowAt(x, z) < 0.6 || (x < HOUSE.x + 7 && Math.abs(z - HOUSE.z) < 4.6) ? null : [x, z]; });
+  plant(-20, 20, { clump: 480, daisy: 30, cosmos: 30, hibiscus: 3, sunflower: 5, leafy: 8 }, (kind, z, r) => { const d = 0.5 + r() ** 1.3 * 12, x = right(z) + d; return meadowAt(x, z) < 0.6 || (x < HOUSE.x + 7 && Math.abs(z - HOUSE.z) < 4.6) ? null : [x, z]; }, undefined, 0.06, 15);
   plant(-20.4, -13, { clump: 420, leafy: 10, cosmos: 30, daisy: 30 }, (kind, z, r) => { const x = 9.5 + r() * 12; return inland(x, z) > 0.3 ? [x, z] : null; });
-  plant(15, 27, { clump: 1150, daisy: 40, cosmos: 40, hibiscus: 3, sunflower: 4, leafy: 8 }, (kind, z, r) => { return [-14 + r() * 38, z]; });
+  plant(15, 27, { clump: 1040, daisy: 30, cosmos: 110, hibiscus: 9, sunflower: 4, leafy: 8 }, (kind, z, r) => { const x = -14 + r() * 38, [u, v] = onJump(x, z); return u > -1.5 && Math.abs(v) < 1.3 ? null : [x, z, 1.2, 0.3]; }, undefined, 0.06, 20);
 
   scene.traverse((o) => o.isDirectionalLight && o.shadow.mapSize.set(1024, 1024)); // half of the shadow lies under water
   const toys = floats(scene);
@@ -237,6 +246,25 @@ function wetStone(mat) {
       { float wet = smoothstep(0.34, 0.10, wY)*smoothstep(-0.10, 0.0, wY); if (wet > 0.) { vec3 v = normalize(vViewPosition), n = normalize(normal + (diffuseColor.rgb - 0.35)*0.5), E = inverseTransformDirection(reflect(-v, n), viewMatrix);
         diffuseColor.rgb *= 1. - 0.45*wet; totalEmissiveRadiance += wet*(${SKY}*step(0., E.y)*(0.06 + 0.80*pow(1. - max(dot(n, v), 0.), 3.)) + vec3(1.6, 1.5, 1.3)*pow(max(dot(E, SUN_DIR), 0.), 60.)); } }`).replaceAll('SUN_DIR', `vec3(${new THREE.Vector3(...SUN.offset).normalize().toArray().map((q) => q.toFixed(3))})`);
   };
+}
+
+/** Two painted cloths between poles, seen across the pool: JUMP at the jumping stone, WOOF on the beach. */
+function banners(scene, time) {
+  const cv = Object.assign(document.createElement('canvas'), { width: 1024, height: 512 }), g = cv.getContext('2d'); g.lineJoin = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 200px "Arial Black", Impact, sans-serif';
+  [['JUMP!', '#18b6c8', '#0b5fae'], ['WOOF', '#ffb02e', '#e8386e']].forEach(([word, a, b], i) => {
+    const y = i * 256, f = g.createLinearGradient(0, y + 40, 0, y + 210); f.addColorStop(0, a); f.addColorStop(1, b); g.fillStyle = '#fff6e2'; g.fillRect(0, y, 1024, 256);
+    for (let k = 0; k < 16; k++) { g.fillStyle = k % 2 ? '#fff6e2' : '#ef4b4b'; g.fillRect(k * 64, y, 64, 26); g.fillRect(k * 64, y + 230, 64, 26); }
+    for (const [w, c] of [[34, '#ffffff'], [20, '#3a1746']]) { g.lineWidth = w; g.strokeStyle = c; g.strokeText(word, 512, y + 134, 880); } g.fillStyle = f; g.fillText(word, 512, y + 134, 880); });
+  const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+  const cloths = [], poles = [], put = (x, z, face, w, top, i) => { // face = the way the letters look
+    const h = w * 0.28, y = Math.max(groundHeight(x, z), 0), c = new THREE.PlaneGeometry(w, h, 14, 3), P = c.attributes.position, U = c.attributes.uv;
+    for (let k = 0; k < P.count; k++) { const q = P.getX(k) / w * 2; P.setY(k, P.getY(k) - 0.10 * w * 0.5 * (1 - q * q)); U.setY(k, (U.getY(k) + 1 - i) / 2); } cloths.push(c.rotateY(face).translate(x, y + top - h / 2, z));
+    for (const e of [-1, 1]) { const px = x + Math.cos(face) * e * w * 0.53, pz = z - Math.sin(face) * e * w * 0.53, b = groundHeight(px, pz); poles.push(new THREE.CylinderGeometry(0.05, 0.08, y + top + 0.9 - b, 7).translate(px, (y + top + 0.3 + b - 0.6) / 2, pz)); } };
+  put(-12.8, 12.6, 1.95, 4.2, 3.8, 0); /* beside the stone, out of the way of the camera */ put(31, 7.8, -1.97, 5, 3.6, 1);
+  const mat = new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide, emissiveMap: map, emissive: '#5a5a5a' });
+  mat.onBeforeCompile = (sh) => { sh.uniforms.uTime = time; sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normal*0.35*min(uv.x, 1. - uv.x)*sin(uTime*2.1 + uv.x*9. + position.x);'); };
+  const cloth = new THREE.Mesh(mergeGeometries(cloths), mat); cloth.name = 'banner'; const wood = new THREE.Mesh(mergeGeometries(poles), new THREE.MeshLambertMaterial({ color: '#a9825a' }));
+  for (const m of [cloth, wood]) { m.castShadow = m.receiveShadow = true; scene.add(m); }
 }
 
 /** Two swim rings and a beach ball. A dog that bumps one sends it gliding; the shore and the lip send it back. */
