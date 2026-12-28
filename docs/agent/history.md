@@ -381,3 +381,8 @@ proof: proofs/r4doodles.md
 What: the bend of sea and coast (`BOW` in `vista.js`) is now slight by default (0.012), centred, and scaled by the frame's shape, so an upright phone bends no more than a wide screen. Friends (`world.js`) and the pack (`trail.js`) turn at most 4.5 rad/s instead of taking the direction of travel at once. The tail wag in `dog.js` is summed frame by frame. The last two are for the summer look only.
 Lessons: a bend that is off centre reads as a tilted sea. A dog that seems to jump may have stood still and flipped round: log the heading, not only the place. Never write `sin(time * speed)` when the speed can change; after 100 s a small change moves the phase by whole turns.
 proof: proofs/r4trail-6.md
+
+## Black lab and French bulldog redrawn • 2026-12-28
+What: `coat='short', fur='tufts'` in a breed file gives a smooth painted coat (`SHORT` in `tools/blender/dogs.py`): broad calm strokes and only short outline hairs, no locks. In the shader, `SLEEK` makes the sheen on a short coat larger and its edges cleaner. Both dogs have drawn heads (`HEAD`), and `marks()` paints light planes on the lab and mask, pink ears and fold lines on the frenchie. New breed keys: `smile`, `yoke` and `pad` (place of the harness). The golden's iris shows amber in its lower half.
+Lessons: a harness part that is measured against the whole dog climbs onto a large head; measure it against neck and body (`BODY_ONLY`). On a black coat, light brown eyes glare: use a deep brown. Sheen edges broken by fine strokes look scratched on short hair.
+proof: proofs/r4short.md
