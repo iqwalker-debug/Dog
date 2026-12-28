@@ -1,6 +1,6 @@
-p.005 u1 alpha min 0.910 max 1.000, vertices with sway over half: 2659 of 12376, under .9: 0
-p.006 u1 alpha min 0.910 max 1.000, vertices with sway over half: 1065 of 3393, under .9: 0
+p.005 u1 alpha min 0.910 max 1.000, vertices with sway over half: 2520 of 12638, under .9: 0
+p.006 u1 alpha min 0.910 max 1.000, vertices with sway over half: 1008 of 3355, under .9: 0
 strap.008 u1 alpha min 1.000 max 1.000, vertices with sway over half: 0 of 360, under .9: 0
-strap.009 u1 alpha min 1.000 max 1.000, vertices with sway over half: 0 of 121, under .9: 0
+strap.009 u1 alpha min 1.000 max 1.000, vertices with sway over half: 0 of 122, under .9: 0
 strap.004 u1 alpha min 1.000 max 1.000, vertices with sway over half: 0 of 1083, under .9: 0
-strap.007 u1 alpha min 1.000 max 1.000, vertices with sway over half: 0 of 309, under .9: 0
+strap.007 u1 alpha min 1.000 max 1.000, vertices with sway over half: 0 of 315, under .9: 0

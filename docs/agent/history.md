@@ -283,7 +283,7 @@ Lessons: hair thinner than a pixel turns into dots, and a depth outline then ink
 proof: proofs/r4dogs.md
 
 ## Golden, drawn like the people of the film • 2026-12-28
-What: `tools/blender/dogs/golden.py` has its own `head()` (broad round skull, full cheeks, short square muzzle), `jaws()` and `locks()`: about 60 large locks laid on the skin by `flow()` in `dogs.py` for ruff, belly, breeches, feathers and plume. Almond eyes with a thin amber ring; the body is 8 % shorter. `flat=True` leaves out strokes and hairs, so another coat can go on top.
+What: `tools/blender/dogs/golden.py` draws the head and jaw as a loft: `HEAD` and `JAW_` are cross-sections from neck to nose, skinned by `loft()` in `dogs.py` and melted into the neck; plus `locks()`: about 60 large locks laid on the skin by `flow()` in `dogs.py` for ruff, belly, breeches, feathers and plume. Almond eyes with a thin amber ring; the body is 8 % shorter. `flat=True` leaves out strokes and hairs, so another coat can go on top.
 Sway channel, for the coat: vertex alpha of the skin runs from 1 (still) to .91 (free tip of a lock, lower ear). In the vertex shader: `float sway = color.a < 0.9 ? 0. : (1. - color.a)/0.09;`. Under .9 stays loose hair (.5 root, 0 tip). No shader reads the sway yet.
-Lessons: a ray that starts too far out finds the wrong leg, so give `flow()` a short `far`. One triangle without area gave NaN texels, which turned the empty part of the map black and tripled its size.
+Lessons: wet fur is pulled in by 1.6 cm in the vertex shader; on the face that left eyes and nose standing off the skin, so it now stops where vertex green is 1. Look at a dry dog and a wet one. A ray that starts too far out finds the wrong leg, so give `flow()` a short `far`. One triangle without area gave NaN texels, which turned the empty part of the map black and tripled its size.
 proof: proofs/golden-shape.md
