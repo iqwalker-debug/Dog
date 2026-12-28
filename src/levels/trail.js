@@ -15,6 +15,7 @@ import { makeAir } from '../air.js';
 import { GREENS, drift, storedNoise, sunBox, tiled } from './anime.js';
 import { vista } from '../vista.js';
 import { roadside, bed } from '../roadside.js';
+import { placeProps } from '../props.js';
 import { makeAdult } from '../people.js';
 import { touchButtons } from '../touch.js';
 
@@ -113,7 +114,7 @@ const cols = (...a) => a.map((c) => new THREE.Color(c)), midLeaf = cols('#93b45a
 function summerWood() {
   oldRailway();
   const at = (s, d) => onPath(s, d), line = { r: rnd, cols: GREENS }, tall = [], wood = [], firs = [], heap = [], N = 24;
-  for (let s = WOOD[0], i = 0; s < WOOD[1]; s += 5.6, i++) wood.push({ p: at(s, i % 2 ? 5.4 + rnd() * 0.6 : -(4.4 + rnd())), h: (i % 2 ? 10.6 : 8.6) + rnd() * 1.2, turn: i * 1.3, k: 0.8 + 0.3 * rnd(), kind: i % 2 ? 0 : 2 }); // crowns meet over the rails
+  for (let s = WOOD[0], i = 0; s < WOOD[1]; s += 5.6, i++) wood.push({ p: at(s, i % 2 ? 6.2 + i * 1.7 + rnd() * 0.6 : -(4.4 + rnd())), h: (i % 2 ? 8.4 : 8.6) + rnd() * 1.2, turn: i * 1.3, k: 0.8 + 0.3 * rnd(), kind: i % 2 ? 0 : 2 }); // crowns over the rails; the ones on the sea side stand back, so the halt far below shows between them
   for (let s = 9, i = 0; s < PATH_LEN; s += (s > 112 ? 15 : 8.5) + rnd() * 3, i++) if (!within(WOOD, s, 1)) tall.push({ p: at(s, -(within(HALT, s, 3) ? 8 + rnd() * 3 : 5 + rnd() * 7)), h: 3.4 + rnd() * 3, turn: i, k: 0.65 + rnd() * 0.35, kind: [0, 1, 2, 0, 3, 1][i % 6] }); // round leafy trees up the bank
   for (const [s, d, h] of [[24, 9, 4.6], [70, 9, 5], [90, 7.5, 5], [152, 8.5, 6], [161, 6, 6]]) tall.push({ p: at(s, d), h, turn: s, k: 0.45, kind: s % 2 }); // a few below the line on the sea side
   for (let s = 14, i = 0; s < PATH_LEN; s += i % 3 ? 2.4 : 13, i++) if (!within(WOOD, s, 1) && !within(HALT, s, 2)) firs.push({ p: at(s, -(3.8 + rnd() * 6)), h: 2.6 + rnd() * 3.2, turn: i * 2.4, k: 0.8 + rnd() * 0.35 }); // conifers in twos and threes between them
@@ -121,6 +122,11 @@ function summerWood() {
     const left = i % 3 > 0, q = at(s, left ? -(3 + rnd() * 5) : 3.4 + rnd() * 4), R = 0.45 + rnd() * 0.6; if (left && within(HALT, s, 2)) continue; const tint = pick(['#ffffff', '#d6dc8c', '#c4e0b4', '#eef0a0']);
     for (let j = 0; j < 6; j++) { const a = j * 2.4, u = j / 5, w = R * Math.sqrt(1 - u * u * 0.85); heap.push({ p: new THREE.Vector3(q.x + Math.cos(a) * w, groundH(q.x + Math.cos(a) * w, q.z + Math.sin(a) * w) + R * (0.15 + 1.25 * u), q.z + Math.sin(a) * w), s: R * (0.62 + 0.3 * rnd()), k: 0.38 + 0.62 * u + 0.2 * rnd(), tint }); }
   }
+  const eye = at(26, 0).clone(), roof = haltAt().p; eye.y += 2.4; roof.y += 3; // the halt shows from before the wood: no plant stands in this line of sight
+  const open = (q, w, top) => { const t = (eye.z - q.p.z) / (eye.z - roof.z); return t < 0.06 || t > 0.97 || Math.abs(q.p.x - eye.x - (roof.x - eye.x) * t) > w + 0.8 || q.p.y + top < eye.y + (roof.y - eye.y) * t - 1.6; };
+  const keep = (l, w, top) => l.splice(0, l.length, ...l.filter((q) => open(q, w(q), top(q))));
+  keep(tall, (q) => q.h * 0.4, (q) => q.h); keep(firs, (q) => q.h * 0.25, (q) => q.h); keep(heap, (q) => q.s, (q) => q.s);
+  heap.push(...haltGreen());
   for (const l of [tall, wood, firs, heap]) l.sort((p, q) => q.p.z - p.p.z); // the nearest first: it hides the rest early
   const k0 = scene.children.length; nearTrees(scene, wood); scene.children.slice(k0).forEach((o) => { o.castShadow = false; }); // the wood's shade on the rails comes from the dapple cards, with gaps of sun
   const half = at(74, 0).z; nearTrees(scene, tall.filter((q) => q.p.z > half)); nearTrees(scene, tall.filter((q) => q.p.z <= half)); // two halves: the one behind you, or out of the sun's box, is not drawn
@@ -166,31 +172,36 @@ steelMat.onBeforeCompile = (sh) => {
       totalEmissiveRadiance += worn*(0.25 + 0.75*pow(1. - max(dot(eye, normal), 0.), 2.))*(0.85 + 0.25*fleck)*sceneSky(textureLod(tSky, vec2(atan(up.x, -up.z)*.15915 + .5, (degrees(asin(min(up.y, 1.)))*1.2 + 4.)/94.), 3.5).rgb);`) }), 'rn');
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRW = position;');
 };
-/** The halt: a small deck with a roof on the hill side, a fence towards the sea, and a signal that waits for the dogs. */
+/** The halt: an old shelter on the hill side, a fence towards the sea, and a signal that waits for the dogs. All of it is made in Blender (tools/blender/halt.py). */
 let signal;
+const WORN = new THREE.Color(1.9, 1.75, 1.5); // the pictures hold their own shade: this brings them up to the summer light
+const haltAt = () => ({ p: onPath((HALT[0] + HALT[1]) / 2, -3.05).clone(), turn: Math.atan2(tmpT.x, tmpT.z), y: 2.3 * GRADE + 0.12 }); // local: +x is the hill, +z down the line; the deck is level, so its lower end stands on legs
+/** Climbers on the shelter, bushes behind it and weeds at the fence, for leafMass. */
+function haltGreen() {
+  const r = seeded(5), out = [], { p, turn, y } = haltAt(), Y = new THREE.Vector3(0, 1, 0), add = (x, h, z, s, k) => out.push({ p: new THREE.Vector3(x, h, z).applyAxisAngle(Y, turn).add(p), s: s * (0.75 + 0.5 * r()), k: k + 0.3 * r(), tint: ['#ffffff', '#d6dc8c', '#c4e0b4'][(r() * 3) | 0] });
+  for (let i = 0; i < 13; i++) add(0.98 + 0.12 * r(), y + i * 0.21, -2.28 + 0.3 * (r() - 0.5), 0.17 + 0.010 * i, 0.5 + i * 0.03); // up the corner post
+  for (let i = 0; i < 12; i++) add(1.2 - i * 0.13 + 0.1 * r(), y + 2.92 - i * 0.03, -2.35 + 0.8 * r() * (1 - i / 14), 0.26 - i * 0.011, 0.9); // and over the roof
+  for (let i = 0; i < 26; i++) add(1.5 + r() * 0.8, y - 0.1 + r() * 0.9, -2.8 + i * 0.22, 0.32, 0.5 + 0.3 * r());
+  for (let s = HALT[0] - 5; s < HALT[1] + 6; s += 1.7) if (r() < 0.6) for (let j = 0; j < 3; j++) { const q = onPath(s + (r() - 0.5) * 0.9, 2.45 + r() * 0.4); q.y += 0.12 + 0.18 * j; out.push({ p: q.clone(), s: 0.14 + 0.12 * r(), k: 0.5 + 0.2 * j, tint: '#d6dc8c' }); }
+  return out;
+}
 function halt() {
-  const parts = [], [teal, wood, pale, roof, dark, white, red] = cols('#3f8f96', '#a87a52', '#d9b98a', '#b4553a', '#4a3a34', '#f4efe2', '#d8362c'), O = new THREE.Object3D();
-  const box = (list, w, h, d, x, y, z, c, turn = 0, tilt = 0) => { const g = new THREE.BoxGeometry(w, h, d); O.position.set(x, y, z); O.rotation.set(tilt, 0, turn); O.updateMatrix(); g.applyMatrix4(O.matrix); const k = 0.86 + 0.24 * Math.abs(Math.sin(x * 7 + y * 13 + z * 5)); g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: 24 }, () => [c.r * k, c.g * k, c.b * k]).flat(), 3)); list.push(g); };
-  const put = (list, p, turn) => { const m = new THREE.Mesh(mergeGeometries(list), paint); m.position.copy(p); m.rotation.y = turn; m.castShadow = m.receiveShadow = true; m.name = 'halt'; scene.add(m); return m; }, paint = matte({ vertexColors: true });
-  const mid = (HALT[0] + HALT[1]) / 2, p = onPath(mid, -3.05).clone(), turn = Math.atan2(tmpT.x, tmpT.z); // local: +x away from the hill is -x here, +z down the line
-  const L = 3.8, W = 1.9, y = 0.5 * L * GRADE + 0.12; // level, so the lower end stands on legs
-  for (let i = 0; i < 12; i++) box(parts, W, 0.06, L / 12 - 0.02, 0, y, (i + 0.5) / 12 * L - L / 2, i % 3 ? pale : wood);
-  for (const x of [-W / 2 + 0.08, W / 2 - 0.08]) { box(parts, 0.09, 0.16, L, x, y - 0.1, 0, wood); for (const z of [-L / 2 + 0.1, 0, L / 2 - 0.1]) box(parts, 0.11, 2.2, 0.11, x, y - 1.1, z, dark); for (const z of [-L / 2 + 0.3, L / 2 - 0.3]) box(parts, 0.1, x > 0 ? 2.35 : 2.0, 0.1, x, y + (x > 0 ? 1.17 : 1.0), z, wood); }
-  const hill = W / 2 - 0.08; // the hill is on local +x
-  for (let i = 0; i < 11; i++) box(parts, 0.04, 1.25, 0.28, hill, y + 0.72, -L / 2 + 0.42 + i * 0.296, i % 4 === 2 ? pale : teal);
-  for (let i = 0; i < 9; i++) box(parts, W + 0.7, 0.05, L / 9 + 0.05, -0.05, y + 2.24 + (i % 2) * 0.025, (i + 0.5) / 9 * (L + 0.3) - L / 2 - 0.15, roof, 0.16);
-  for (const h of [0.42, 0.50]) box(parts, h < 0.45 ? 0.05 : 0.42, h < 0.45 ? 0.42 : 0.05, 2.2, hill - 0.35, y + h - (h < 0.45 ? 0.2 : 0), 0, pale); box(parts, 0.05, 0.22, 2.2, hill - 0.12, y + 0.85, 0, pale);
-  for (const x of [-0.7, 0.5]) box(parts, 0.07, 1.5, 0.07, -W / 2 + 0.9 + x * 0.9, y + 0.6, -L / 2 - 0.35, wood); box(parts, 1.3, 0.5, 0.06, -W / 2 + 0.8, y + 1.2, -L / 2 - 0.4, white); box(parts, 1.4, 0.07, 0.09, -W / 2 + 0.8, y + 1.48, -L / 2 - 0.4, teal);
-  for (const [x, h, r] of [[0, -0.07, 0.11], [-0.15, 0.04, 0.05], [-0.055, 0.12, 0.055], [0.055, 0.12, 0.055], [0.15, 0.04, 0.05]]) box(parts, r * 1.6, r * 1.6, 0.03, -W / 2 + 0.8 + x, y + 1.18 + h, -L / 2 - 0.435, teal, 0.785); // its name: a paw
-  put(parts, p, turn);
-  const rail = [], a = new THREE.Vector3(), b = new THREE.Vector3(); // the fence follows the ground
-  for (let s = HALT[0] - 5; s < HALT[1] + 6; s += 1.7) { a.copy(onPath(s, 2.35)); b.copy(onPath(s + 1.7, 2.35)); box(rail, 0.1, 1.5, 0.1, a.x, a.y + 0.35, a.z, wood, (rnd() - 0.5) * 0.08);
-    for (const h of [0.5, 0.88]) { const g = new THREE.BoxGeometry(0.05, 0.11, a.distanceTo(b) + 0.1); O.position.lerpVectors(a, b, 0.5).y += h + (rnd() - 0.5) * 0.05; O.rotation.set(0, 0, 0); O.lookAt(b.x, b.y + O.position.y - (a.y + b.y) / 2, b.z); O.updateMatrix(); g.applyMatrix4(O.matrix); const k = 0.85 + 0.3 * rnd(); g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: 24 }, () => [pale.r * k, pale.g * k, pale.b * k]).flat(), 3)); rail.push(g); } }
-  put(rail, new THREE.Vector3(), 0);
-  const post = [], arm = [], q = onPath(HALT[1] - 2, 2.0).clone(), t2 = Math.atan2(tmpT.x, tmpT.z); box(post, 0.14, 3.6, 0.14, 0, 1.5, 0, white); box(post, 0.3, 0.3, 0.3, 0, 0.1, 0, dark); box(post, 0.2, 0.1, 0.2, 0, 3.33, 0, red); for (let i = 0; i < 7; i++) box(post, 0.34, 0.03, 0.04, 0, 0.6 + i * 0.36, -0.09, dark);
-  box(arm, 0.9, 0.2, 0.04, 0.5, 0, 0, red); box(arm, 0.12, 0.2, 0.05, 0.72, 0, 0, white); box(arm, 0.18, 0.18, 0.08, -0.05, 0, 0, dark);
-  put(post, q, t2); const m = put(arm, q.clone().add(new THREE.Vector3(0, 3, 0)), t2); m.position.addScaledVector(tmpT, -0.12); const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), new THREE.MeshBasicMaterial({ color: '#ff4a30' })); lamp.position.set(-0.16, 0, -0.06); m.add(lamp);
-  signal = { s: HALT[1] - 2, clear: false, tick(dt) { m.rotation.z += ((this.clear ? -0.9 : 0) - m.rotation.z) * (1 - Math.exp(-dt * 4)); lamp.material.color.set(this.clear ? '#5dffa0' : '#ff4a30'); } };
+  const spots = [], a = new THREE.Vector3(), b = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), M = new THREE.Matrix4(), c = WORN;
+  const { p, turn, y } = haltAt(), at = (x, h, z) => new THREE.Vector3(x, h, z).applyAxisAngle(Y, turn).add(p), put = (name, q, o) => spots.push([name, q.x, q.y, q.z, { c, big: true, ...o }]);
+  put('shelter', at(0, y, 0), { turn }); const board = at(-0.25, 0, -3.5); board.y = groundH(board.x, board.z); put('name', board, { turn: turn - 0.12 });
+  for (let s = HALT[0] - 5; s < HALT[1] + 6; s += 1.7) { // the fence follows the ground: every panel is slanted, its post upright
+    a.copy(onPath(s, 2.35)); b.copy(onPath(s + 1.7, 2.35)).sub(a).divideScalar(1.7); if (s + 1.7 >= HALT[1] + 6) b.y -= 0.42; /* the last rails have come down */ X.crossVectors(Y, b).normalize(); const m = M.makeBasis(X, Y, b).setPosition(a).clone(), dice = Array.from({ length: 5 }, rnd); // five throws a panel
+    put(`fence${+(dice[0] < 0.3)}`, a, { c: WORN.clone().multiplyScalar(0.85 + 0.25 * dice[1]), live: (set) => set(m) });
+  }
+  const q = onPath(HALT[1] - 2, 2.0).clone(), t2 = Math.atan2(tmpT.x, tmpT.z), pin = q.clone().add(new THREE.Vector3(0, 3, 0)).addScaledVector(tmpT, -0.12), Q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1); let set, tip = 0;
+  put('signal', q, { turn: t2 }); put('arm', pin, { turn: t2, live: (f) => { set = f; } });
+  const box = onPath(HALT[1] - 4.6, 2.0).clone(); put('cabinet', box, { turn: t2 + 0.15 }); const box2 = onPath(HALT[0] - 1.5, -2.1).clone(); put('cabinet', box2, { turn: t2 - 0.3, s: [0.8, 0.8, 0.8] });
+  for (const g of signs) put('sign', g.p, { turn: g.turn });
+  placeProps(scene, (add) => spots.forEach((o) => add(...o)), 'halt', true);
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), new THREE.MeshBasicMaterial({ color: '#ff4a30' })); lamp.position.copy(pin).add(new THREE.Vector3(-0.07, -0.02, 0).applyAxisAngle(Y, t2)); scene.add(lamp);
+  signal = { s: HALT[1] - 2, clear: false, tick(dt) {
+    const to = this.clear ? -0.9 : 0; if (Math.abs(to - tip) > 1e-3) { tip += (to - tip) * (1 - Math.exp(-dt * 4)); set?.(M.compose(pin, Q.setFromEuler(E.set(0, t2, tip, 'YXZ')), one)); E.order = 'XYZ'; }
+    lamp.material.color.set(this.clear ? '#5dffa0' : '#ff4a30'); } };
 }
 /** Ballast, sleepers and rails along the whole path. The ballast lies a little under the ground the dogs walk on, the sleepers level with it. */
 const signs = [];

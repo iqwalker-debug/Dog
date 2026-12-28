@@ -28,7 +28,7 @@ export function chunk(im, n = 6) {
  * Loads the props of one file and calls build(add): add(name, x, y, z, { turn, tilt, s, c, big, live }) puts one down. big = casts a shadow and shows in the mirror water; live(set) gets a function that moves it: set(Matrix4).
  * Two draw calls in all: the pieces of a BatchedMesh are culled one by one. Nothing is shown until the files are here.
  */
-export function placeProps(scene, build, file = 'river') {
+export function placeProps(scene, build, file = 'river', dry = false) { // dry: a level without water, whose ground may lie below 0
   const map = picture(`bake/${file}.webp`, true, false, () => { mat.visible = true; }); map.flipY = false; // glTF's picture origin is the top left
   const mat = new THREE.MeshLambertMaterial({ map, alphaTest: 0.5, visible: false, color: new THREE.Color(1.05, 1.05, 1.05) });
   mat.onBeforeCompile = (sh) => {
@@ -38,8 +38,8 @@ export function placeProps(scene, build, file = 'river') {
         q = batchingMatrix*q;
       #endif
       wY = (modelMatrix*q).y; }`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float wY;').replace('#include <map_fragment>', `#include <map_fragment>\ndiffuseColor.rgb *= ${DRINK};`);
-    wetShine(sh);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float wY;').replace('#include <map_fragment>', `#include <map_fragment>\n${dry ? '' : `diffuseColor.rgb *= ${DRINK};`}`);
+    if (!dry) wetShine(sh);
   };
   new GLTFLoader().load(url(`models/${file}.glb`), ({ scene: glb }) => {
     const geo = {}, lists = [[], []], E = new THREE.Euler(), Q = new THREE.Quaternion();

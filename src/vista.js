@@ -10,7 +10,7 @@ const across = [0]; // azimuth -> place in the picture: 20 pixels to the degree 
 for (let i = 0; i < 720; i++) across.push(across[i] + 5 + 15 * (1 - S(Math.abs(i / 2 - 179.75), 62, 105)));
 // lowest and highest angle, first and last pixel row of each ring (vista.py); u = place across the picture at -180 + 5i degrees
 const VALLEY = { file: 'vista', H: 1024, rows: [[-13.5, 5, 0, 372], [-17, 4.5, 372, 716], [-38, 1, 716, 1012]], u: (i) => across[i * 10] / across[720] };
-const COAST = { file: 'coast', H: 1536, rows: [[-22, 5, 0, 594], [-32, 3.5, 594, 1094], [-42, -3, 1094, 1524]], u: (i) => { const d = i * 5 - 180; return (d < -75 ? (d + 180) / 105 * 548 : d <= 75 ? 548 + (d + 75) * 20 : 3548 + (d - 75) / 105 * 548) / 4096; } };
+const COAST = { file: 'coast', H: 1536, rows: [[-22, 5, 0, 594], [-32, 3.5, 594, 1094], [-42, -3, 1094, 1524]], u: (i) => { const d = i * 5 - 180; return (d < -100 ? (d + 180) / 80 * 548 : d <= 50 ? 548 + (d + 100) * 20 : 3548 + (d - 50) / 130 * 548) / 4096; } };
 
 const BOW = ([k, q0]) => `if (gl_Position.w > 0.) { float q = gl_Position.x/gl_Position.w + ${q0.toFixed(3)}; gl_Position.y -= ${k.toFixed(3)}*min(1., projectionMatrix[1][1]/projectionMatrix[0][0]/1.78)*min(q*q, 3.)*gl_Position.w; }`; // less in an upright frame, which is narrow: the same slight curve in both. The horizon curves down to both sides of the frame, as through a wide lens
 /** The open sea: no picture, so it stays sharp at any size. glint = azimuth of the sun's path on it. */
