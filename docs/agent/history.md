@@ -229,3 +229,8 @@ proof: proofs/level-speed.md
 What: the summer grade darkens leaves and middle tones and leaves the sky azure (`src/cinema.js`). The trail path is two ruts with a grassy crown. The bluff has turf in the hollows of its slabs: `turf()` in `bluff.js` and the same formula in its shader. Buddies keep 1.2 m from other dogs.
 Lessons: `p.copy(hand).add(d).setY(p.y)` keeps the hand's height, because `p` is already overwritten; it lifted leashed dogs and stretched their legs. A look problem on a dog can be a position bug: print heights before you touch the model.
 proof: proofs/summer-round-3.md
+
+## Swimming hole, round 4 • 2026-12-28
+What: the summer level is now `src/levels/pool.js`: flower banks on three sides, the lettered wall as weathered stone with vines, and beside it a low lip where the water runs over and the painted valley opens (`vista()` with `lift`). `tools/blender/swimhole.py` makes one picture: wall on top, reef below, its alpha marking where foam gathers. Two swim rings and a ball drift off when a dog bumps them; dogs climb the flower rock. The camera steps closer before a crown fills the lens. Golden and paint keep the old scenery in `swimhole.js`.
+Lessons: a far view needs a gap in the near edge, not a taller hill. Ground is most of the frame in a pool: read pictures outside branches with `texture2D`, keep anisotropy at 2 and skip the light net in deep water; that took a third off its cost. A ground mesh over 20,000 indices is left out of the mirror, so banks looked like floating trees; `tiled()` puts it back. Never let a shader treat ground beyond a waterfall as under water: test the place, not only the height.
+proof: proofs/swimhole-round-4.md
