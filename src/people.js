@@ -1,0 +1,141 @@
+// Summer people modelled and painted in Blender (tools/blender/people.py): one skinned mesh each, one small picture for all.
+// The walk is built from where the feet stand: a planted foot keeps its place in the world, so it cannot slide.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { SUN } from './cinema.js';
+
+const { clamp, lerp, smoothstep } = THREE.MathUtils, url = (p) => import.meta.env.BASE_URL + p, clock = { value: 0 }, px = { value: 1 }, buf = new THREE.Vector2();
+let files;
+const load = () => (files ??= Promise.all([new GLTFLoader().loadAsync(url('models/people.glb')), new THREE.TextureLoader().loadAsync(url('bake/people.webp'))]).then(([g, map]) => {
+  map.flipY = false; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; g.scene.updateMatrixWorld(true);
+  const by = {}; g.scene.traverse((o) => { if (o.isSkinnedMesh) by[o.name] = o; });
+  return { map, by };
+}));
+
+const SWAY = /* glsl */`attribute vec4 color; uniform float uTime; varying vec3 vCol;
+  vec3 sway(vec3 p, vec3 n){ return p + n*color.g*0.014*sin(uTime*5.2 + p.y*9. + atan(p.x, p.z)*3.) + vec3(0.012, 0., 0.)*color.g*sin(uTime*2.3 + p.y*6.); }`;
+// Drawn light: one clean border between a warm lit side and a blue-violet shade. Alpha of the picture shifts that border, so folds and
+// locks come out as drawn shapes. The light is turned a little toward the lens: people are mostly seen against the sun.
+const LIGHT = /* glsl */`
+  { vec3 sunC = directionalLights[0].color*RECIPROCAL_PI, L = directionalLights[0].direction, up = normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz), V = normalize(vViewPosition), D = diffuseColor.rgb;
+    float shade = smoothstep(0.15, 0.8, dot(directLight.color, vec3(1.))/max(dot(directionalLights[0].color, vec3(1.)), 1e-3)), u = dot(normal, up);
+    float nl = dot(normal, normalize(L + V*0.92)) + drawn*0.60, w = max(fwidth(nl), 0.02), sun = smoothstep(-w, w, nl - 0.34)*shade;
+    float open = smoothstep(-0.05, 0.05, drawn*1.2 + dot(normal, L)*0.30 + u*0.30 + 0.30), pale = smoothstep(0.45, 0.85, dot(D, vec3(0.33)));
+    vec3 dim = D*mix(vec3(0.56,0.56,0.80), vec3(0.62,0.69,0.93), pale)*mix(vec3(0.70,0.72,0.86), vec3(1.), open) + D*vec3(0.03,0.07,0.13)*saturate(u);
+    vec3 col = mix(dim, D*mix(vec3(1.0,0.97,0.92), vec3(0.93,0.91,0.88), pale), sun);
+    float edge = sun*(1. - sun)*4.; col = mix(col, D*vec3(0.95,0.70,0.60), edge*0.25);
+    float side = smoothstep(-0.2, 0.5, dot(normal, normalize(L - V*dot(L, V)))); col += (D*0.45 + 0.05)*vec3(1.15,1.02,0.82)*smoothstep(0.60, 0.72, 1. - abs(dot(normal, V)) + drawn*0.1)*side*mix(0.35, 1., shade);
+    reflectedLight.directDiffuse = col*mix(sunC, vec3(dot(sunC, vec3(0.33))), 0.5); reflectedLight.indirectDiffuse = vec3(0.); }`;
+function materials(map, tint) {
+  const body = new THREE.MeshLambertMaterial({ map }), ink = new THREE.MeshBasicMaterial({ map, side: THREE.BackSide }), uTint = { value: new THREE.Color(tint) };
+  const both = (sh) => {
+    Object.assign(sh.uniforms, { uTime: clock, uTint, uPx: px });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + SWAY).replace('#include <begin_vertex>', 'vec3 transformed = sway(position, normal); vCol = color.rgb;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uTint; varying vec3 vCol;')
+      .replace('#include <map_fragment>', '#include <map_fragment>\nfloat drawn = (diffuseColor.a - 0.75)*4.; diffuseColor.a = 1.; diffuseColor.rgb *= mix(vec3(1.), uTint, vCol.r);');
+  };
+  body.onBeforeCompile = (sh) => {
+    both(sh); // the shadow is looked up 0.7 m toward the sun: trees shade a person, but the body does not blotch itself
+    sh.vertexShader = sh.vertexShader.replace('#include <shadowmap_vertex>', `#if NUM_DIR_LIGHT_SHADOWS > 0\nworldPosition.xyz += vec3(${SUN.offset.map((c) => (c * 0.7 / Math.hypot(...SUN.offset)).toFixed(3))});\n#endif\n#include <shadowmap_vertex>`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', LIGHT);
+  };
+  ink.onBeforeCompile = (sh) => { // the line: the back faces, pushed out about one pixel, in a dark tone of the color they surround
+    both(sh); // it lies 3 cm behind, so creases do not fill with ink
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uPx;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nmvPosition.xyz += normalize(normalMatrix*objectNormal)*clamp(-mvPosition.z*uPx, 0.0012, 0.009); gl_Position = projectionMatrix*mvPosition; vec4 back = projectionMatrix*vec4(mvPosition.xy, mvPosition.z - 0.03, 1.); gl_Position.z = back.z/back.w*gl_Position.w; ');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = outgoingLight*vec3(0.20,0.17,0.26) + vec3(0.010,0.010,0.028);\n#include <opaque_fragment>');
+  };
+  body.customProgramCacheKey = () => 'person'; ink.customProgramCacheKey = () => 'person-ink';
+  return [body, ink];
+}
+
+const DOWN = new THREE.Vector3(0, -1, 0), v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), q = new THREE.Quaternion(), M = new THREE.Matrix4(), OUT = Math.sin(0.42);
+const STAND = 0.62, SOLE = 0.085, BALL = 0.098, JOINT = 0.03, HEEL = 0.055; // part of a step the foot is down; ankle height; ball (and how high its joint lies) and heel from the ankle
+
+/** An adult: model 'hat' | 'pack' | 'bob'; tint colors the top; ground(x, z) is the height under a foot. Same shape as the older makePerson. */
+export function makeAdult({ model = 'bob', tint = '#ffffff', size = 1, ground = null } = {}) {
+  const group = new THREE.Group(), rig = new THREE.Group(); group.add(rig); rig.scale.setScalar(size);
+  let J = null, home = null, hold = 0, ph = Math.random(), go = 0, t = Math.random() * 9, yaw = 0, turn = 0;
+  const last = new THREE.Vector3(NaN), vel = new THREE.Vector3(), legs = [-1, 1].map((s) => ({ s, k: s < 0 ? 'R' : 'L', off: s < 0 ? 0 : 0.5, at: new THREE.Vector3(NaN), from: new THREE.Vector3(), to: new THREE.Vector3(), down: true, yaw: 0 }));
+  const sk = Array.from({ length: 6 }, (_, i) => ({ a: i / 6 * Math.PI * 2, x: 0, v: 0 })), hair = [{ x: 0, v: 0 }, { x: 0, v: 0 }];
+  load().then(({ map, by }) => {
+    const src = by[model], bones = src.skeleton.bones.map((o) => o.clone(false)), at = new Map(src.skeleton.bones.map((o, i) => [o, bones[i]])); J = {}; home = {};
+    src.skeleton.bones.forEach((o, i) => { (at.get(o.parent) || rig).add(bones[i]); J[o.name] = bones[i]; home[o.name] = o.getWorldPosition(new THREE.Vector3()); });
+    const skeleton = new THREE.Skeleton(bones, src.skeleton.boneInverses), mats = materials(map, tint), [mesh, line] = mats.map((m) => new THREE.SkinnedMesh(src.geometry, m));
+    for (const o of [mesh, line]) { o.name = 'person'; o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.3); o.bind(skeleton, new THREE.Matrix4()); rig.add(o); }
+    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.onBeforeRender = (r, s, cam) => { // from the next frame on: no line where it is thinner than a pixel, no shadow beyond the shadow box
+      const far = v.setFromMatrixPosition(cam.matrixWorld).distanceTo(group.position); line.visible = far < 16; mesh.castShadow = far < 34;
+      px.value = 1.15 * 2 * Math.tan(cam.fov * Math.PI / 360) / 900; skeleton.update(); // 900 lines: the line keeps its share of the page
+    };
+    pose(0, 0);
+  }, (e) => console.warn('people not loaded', e));
+
+  const spring = (o, goal, w, dt, damp = 0.5) => { o.v += (w * w * (goal - o.x) - 2 * damp * w * o.v) * dt; return (o.x += o.v * dt); };
+  const seg = (bone, from, to, rest) => { bone.position.copy(from); bone.quaternion.setFromUnitVectors(rest, v.subVectors(to, from).normalize()); };
+  function pose(dt, speed) {
+    const g = group.position, sy = Math.sin(group.rotation.y), cy = Math.cos(group.rotation.y), world = (x, z, out) => out.set(g.x + cy * x * size + sy * z * size, 0, g.z - sy * x * size + cy * z * size), floor = (p) => (ground ? ground(p.x, p.z) : g.y);
+    const run = clamp((speed - 1.7) / 1.2, 0, 1), stride = 0.62 + 0.55 * speed, beat = speed / stride; go += (clamp(speed / 0.9, 0, 1) - go) * (1 - Math.exp(-dt * 6));
+    const side = vel.x * sy + vel.z * cy < -0.05 ? -1 : 1;
+    let step = beat; if (speed < 0.25) step = Math.max(beat, legs.some((l) => !l.down || l.at.distanceTo(world(l.s * 0.086, 0, a).setY(l.at.y)) > 0.07) ? 1.0 : 0); // standing: finish the step, then rest
+    ph = (ph + step * dt) % 1;
+    const bob = Math.cos(ph * Math.PI * 4 - 0.6), low = 0.012 + go * (0.020 + 0.018 * run);
+    J.hips.position.set(Math.sin((ph - 0.06) * Math.PI * 2) * -0.022 * go, home.hips.y - low - bob * 0.014 * go, 0);
+    J.hips.rotation.set(0.03 * go + 0.05 * run, Math.sin((ph + 0.18) * Math.PI * 2) * 0.10 * go, -Math.sin((ph - 0.02) * Math.PI * 2) * 0.045 * go); J.hips.updateMatrix();
+    for (const l of legs) {
+      const p = (ph + l.off) % 1; if (isNaN(l.at.x)) { world(l.s * 0.086, 0, l.at); l.at.y = floor(l.at); l.from.copy(l.at); l.yaw = group.rotation.y; }
+      const air = p >= STAND && step > 0, u = clamp((p - STAND) / (1 - STAND), 0, 1); let pitch = 0; // pitch: + toes down
+      if (air) {
+        if (l.down) { l.from.copy(l.at); l.down = false; }
+        const ahead = STAND * 0.5 * speed / Math.max(step, 0.3) + (1 - u) * (1 - STAND) * speed / Math.max(step, 0.3); // where the body will be, and half a stance beyond
+        world(l.s * (0.078 - 0.02 * run), 0, l.to).addScaledVector(a.copy(vel).setY(0).normalize(), ahead * (speed > 0.05 ? 1 : 0)); l.to.y = floor(l.to);
+        const e = u * u * (3 - 2 * u); l.yaw += Math.atan2(Math.sin(group.rotation.y - l.yaw), Math.cos(group.rotation.y - l.yaw)) * e; l.at.lerpVectors(l.from, l.to, e); l.at.y += Math.sin(Math.PI * u) * (0.045 + 0.05 * go * (0.4 + run)) * size;
+        pitch = lerp(0.62, -0.30, smoothstep(u, 0, 0.85)) * go;
+      } else {
+        if (!l.down) { l.down = true; l.at.copy(l.to); } const f = p / STAND; pitch = (f < 0.16 ? -0.30 * (1 - f / 0.16) : f > 0.56 ? 0.62 * ((f - 0.56) / 0.44) ** 1.5 : 0) * go; if (side < 0) pitch = 0;
+      }
+      const dx = l.at.x - g.x, dz = l.at.z - g.z, X = (cy * dx - sy * dz) / size, Z = (sy * dx + cy * dz) / size, Y = (l.at.y - g.y) / size, pivot = pitch > 0 ? BALL : -HEEL, sn = Math.sin(pitch), cs = Math.cos(pitch), turned = l.yaw - group.rotation.y; // the foot rolls over its heel, then its ball
+      const low = pitch > 0 ? JOINT : 0, back = pivot - 0.02 - pivot * cs + (SOLE - low) * sn; b.set(X + Math.sin(turned) * back, Y + low + (SOLE - low) * cs + pivot * sn, Z + Math.cos(turned) * back);
+      const foot = J['foot' + l.k], hip = a.set(l.s * 0.088, home['thigh' + l.k].y - home.hips.y, 0).applyMatrix4(J.hips.matrix), L1 = 0.41, L2 = 0.407;
+      const reach = v.subVectors(b, hip), len = reach.length(), d = Math.min(len, (L1 + L2) * 0.998); foot.position.copy(b); // a leg too short gives at the shin, never at the foot
+      const bend = Math.acos(clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1)), dir = reach.divideScalar(len), fwd = l.knee ??= new THREE.Vector3(); fwd.set(l.s * 0.08, 0, 1).addScaledVector(dir, -dir.z - l.s * 0.08 * dir.x).normalize();
+      fwd.multiplyScalar(Math.sin(bend) * L1).addScaledVector(dir, Math.cos(bend) * L1).add(hip); // the knee
+      seg(J['thigh' + l.k], hip, fwd, l.r1 ??= home['shin' + l.k].clone().sub(home['thigh' + l.k]).normalize()); seg(J['shin' + l.k], fwd, b, l.r2 ??= home['foot' + l.k].clone().sub(home['shin' + l.k]).normalize());
+      foot.rotation.set(pitch, turned, 0, 'YXZ'); const toe = J['toe' + l.k]; toe.position.copy(v.subVectors(home['toe' + l.k], home['foot' + l.k]).applyQuaternion(foot.quaternion)).add(b); toe.rotation.set(pitch > 0 && !air ? 0 : pitch * (air ? 1 - (1 - u) * 0.6 : 1), turned, 0, 'YXZ');
+      l.ankle ??= new THREE.Vector3(); l.ankle.copy(b);
+    }
+    // trunk against the hips, head level and calm, arms against the legs
+    const swing = -Math.sin((ph + 0.18) * Math.PI * 2), breath = Math.sin(t * 1.7) * 0.008; turn += (clamp(yaw, -1, 1) - turn) * (1 - Math.exp(-dt * 4));
+    J.spine.rotation.set(0.01 + 0.03 * run, swing * 0.10 * go, -J.hips.rotation.z * 0.7); J.chest.rotation.set(breath, swing * 0.09 * go, -J.hips.rotation.z * 0.3);
+    J.neck.rotation.set(-0.02 * go, -swing * 0.05 * go, 0); J.head.rotation.set(-0.02 + 0.012 * bob * go - breath, -swing * 0.05 * go + Math.sin(t * 0.31) * Math.sin(t * 0.17 + 2) * 0.35 + turn * 0.3, Math.sin(t * 0.23) * 0.03);
+    for (const l of legs) {
+      const f = Math.sin((ph + l.off + 0.18) * Math.PI * 2), amp = go * (0.34 + 0.25 * run), arm = J['arm' + l.k], fore = J['fore' + l.k], hand = J['hand' + l.k]; // the arm goes back while its own leg goes forward
+      arm.rotation.set(lerp(0.03 + f * amp, -0.42 + f * 0.04 * go, hold), 0, l.s * lerp(-0.25, -0.30, hold));
+      fore.rotation.set(lerp(-0.22 - 0.22 * go * clamp(0.5 - f, 0, 1) - 0.8 * run, -0.72 + f * 0.05 * go, hold), 0, -l.s * 0.10); hand.rotation.set(-0.08, 0, l.s * -0.06);
+    }
+    // skirt: each panel gives way to the legs behind it, then swings back
+    const waist = J.hips.position.y + 0.1;
+    for (const s of sk) {
+      const dx = Math.sin(s.a), dz = Math.cos(s.a); let need = 0;
+      for (const l of legs) for (const [p, r] of [[l.knee, 0.125], [v.copy(l.ankle).lerp(l.knee, 0.55), 0.115]]) { const far = Math.hypot(p.x, p.z), h = Math.min(far, (p.x * dx + p.z * dz) * 1.25) + r, d = waist - p.y; need = Math.max(need, Math.atan2(h, d) - Math.atan2(0.095 + 0.22 * d, d)); }
+      spring(s, need + go * (0.03 - 0.05 * dz) + 0.035 * Math.sin(t * 1.9 + s.a * 2) + 0.03 * Math.sin(t * 3.1 - s.a), 13, dt); if (s.x < need) { s.x = need; s.v = Math.max(s.v, 0); }
+      J['skirt' + sk.indexOf(s)].quaternion.setFromAxisAngle(v.set(-dz, 0, dx), s.x);
+    }
+    spring(hair[0], (0.05 + 0.10 * run) * go + bob * 0.05 * go + 0.03 * Math.sin(t * 1.3), 9, dt, 0.35); spring(hair[1], hair[0].x * 1.4 + 0.05 * Math.sin(t * 1.9 + 1), 7, dt, 0.3);
+    J.hair0.rotation.set(Math.max(0, hair[0].x), 0, 0.03 * Math.sin(t * 1.1) - swing * 0.03 * go); J.hair1.rotation.set(Math.max(-0.02, hair[1].x), 0, 0.09 * Math.sin(t * 1.5 + 0.8) - swing * 0.05 * go);
+  }
+  let was = 0;
+  return {
+    group,
+    /** side > 0: the right hand (the trail's right as the person walks along it). */
+    hand: (side, out = new THREE.Vector3()) => (J ? J[side > 0 ? 'handR' : 'handL'].localToWorld(out.set(OUT * 0.08 * (side > 0 ? -1 : 1), -0.075, 0.012)) : group.localToWorld(out.set(side > 0 ? -0.24 : 0.24, 0.95, 0.3))),
+    update(dt, speed, holdLeashes = false) {
+      if (!group.visible) { last.x = NaN; return; }
+      t += dt; clock.value = t; hold = holdLeashes ? 1 : 0; const p = group.position;
+      if (isNaN(last.x) || last.distanceTo(p) > 0.8) { legs.forEach((l) => { l.at.x = NaN; }); vel.set(Math.sin(group.rotation.y), 0, Math.cos(group.rotation.y)).multiplyScalar(speed); was = group.rotation.y; } // first frame, or set down elsewhere
+      else if (dt > 0) vel.subVectors(p, last).setY(0).divideScalar(dt);
+      yaw = dt > 0 ? Math.atan2(Math.sin(group.rotation.y - was), Math.cos(group.rotation.y - was)) / dt : 0; was = group.rotation.y; last.copy(p);
+      if (J) pose(Math.min(dt, 0.05), vel.length());
+    },
+  };
+}

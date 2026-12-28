@@ -12,9 +12,10 @@ import { CINEMA, SUMMER, SUN } from '../cinema.js';
 import { makeForest, scatter, seeded, upright } from '../world.js';
 import { mixedTreeline, nearTrees, plantMeadow } from '../flora.js';
 import { makeAir } from '../air.js';
-import { GREENS, drift, selfLit, sunBox, tiled } from './anime.js';
+import { GREENS, drift, sunBox, tiled } from './anime.js';
 import { vista } from '../vista.js';
 import { roadside, bed } from '../roadside.js';
+import { makeAdult } from '../people.js';
 
 const canvas = document.getElementById('game');
 const hud = document.getElementById('hud');
@@ -247,7 +248,8 @@ scatter(scene, new THREE.SphereGeometry(0.016, 5, 3), new THREE.MeshStandardMate
 }
 
 // ---------- people ----------
-function makePerson({ shirt = '#f2f0ea', bottoms = '#d9caa6', skin = '#d7a27c', hair = '#3b2a1e', long = false } = {}) {
+function makePerson({ shirt = '#f2f0ea', bottoms = '#d9caa6', skin = '#d7a27c', hair = '#3b2a1e', long = false, summer } = {}) {
+  if (SUMMER) return makeAdult({ ground: (x, z) => groundH(x, z, 0.5), ...summer });
   const g = new THREE.Group(), mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 });
   const add = (geo, m, x, y, z, parent = g) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; parent.add(o); return o; };
   add(new THREE.CapsuleGeometry(0.17, 0.45, 4, 10), mat(shirt), 0, 1.25, 0).scale.set(1.05, 1, 0.7);
@@ -284,12 +286,12 @@ function makePerson({ shirt = '#f2f0ea', bottoms = '#d9caa6', skin = '#d7a27c', 
     },
   };
 }
-const walker = makePerson({ shirt: '#f4f2ec', bottoms: '#d6c7a3', hair: '#4a3324' });
+const walker = makePerson({ shirt: '#f4f2ec', bottoms: '#d6c7a3', hair: '#4a3324', summer: { model: 'bob' } });
 scene.add(walker.group);
 const npcs = [
-  { p: makePerson({ shirt: '#9fb58a', bottoms: '#3f5f8f', hair: '#1c1714', long: true }), s: 16, lat: 0.2, v: 1.05 },
-  { p: makePerson({ shirt: '#3f5e86', bottoms: '#2d3346', hair: '#c9a46a' }), s: 34, lat: 0.5, v: 1.15 },
-  { p: makePerson({ shirt: '#f0eee6', bottoms: '#33415a', hair: '#e6d4ae', long: true }), s: 36, lat: -0.3, v: 1.15 },
+  { p: makePerson({ shirt: '#9fb58a', bottoms: '#3f5f8f', hair: '#1c1714', long: true, summer: { model: 'hat', size: 0.98 } }), s: 16, lat: 0.2, v: 1.05 },
+  { p: makePerson({ shirt: '#3f5e86', bottoms: '#2d3346', hair: '#c9a46a', summer: { model: 'pack', size: 1.05 } }), s: 34, lat: 0.5, v: 1.15 },
+  { p: makePerson({ shirt: '#f0eee6', bottoms: '#33415a', hair: '#e6d4ae', long: true, summer: { model: 'bob', tint: '#b9d6e8' } }), s: 36, lat: -0.3, v: 1.15 },
 ];
 npcs.forEach((n) => scene.add(n.p.group));
 

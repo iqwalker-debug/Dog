@@ -94,6 +94,7 @@ export function mirrorWater(scene, { w, d, cx, cz, y, ground, uniforms, follow }
   };
   const size = new THREE.Vector2(), look = new THREE.Vector3();
   function render(renderer, camera, dt) {
+    scene.userData.mirror ??= () => mirror.onBeforeRender(renderer, scene, camera); // for measure.js
     if ((openT -= dt) < 0) { // now and then a fish or a falling seed rings the open water ahead
       openT = 1.2 + Math.random() * 2; camera.getWorldDirection(look); const r = 5 + Math.random() * 14, a = Math.atan2(look.x, look.z) + (Math.random() - 0.5) * 0.9;
       ring(camera.position.x + Math.sin(a) * r, camera.position.z + Math.cos(a) * r, 0.9);

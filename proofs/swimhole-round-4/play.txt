@@ -1,0 +1,9 @@
+start { mode: 'swim', x: -6, y: 0, z: 2 }
+swam right, climbed out: { mode: 'land', x: 25.4, y: 1.97, z: 2 }
+walked back in: { mode: 'swim', x: -4.8, y: 0, z: 2 }
+swim ring [ -4.04, -5.71 ] -> [ -6.35, -12.3 ]
+onto the rock isle: { mode: 'swim', x: 1.6, y: 0, z: -15.6 }
+stopped at the lip: { mode: 'swim', x: 4, y: 0, z: -15.6 }
+left bank: { mode: 'land', x: -12, y: 2.04, z: 0 }
+splash key ok
+toys out of the pool 0 page errors 0 []
