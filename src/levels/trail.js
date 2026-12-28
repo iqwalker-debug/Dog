@@ -10,7 +10,7 @@ import { addDetail, matte, TEX } from '../textures.js';
 import { SKY_GLSL, skyUniforms, makeSky, makeGrass, leafTexture, updateBrush } from '../scenery.js';
 import { CINEMA, SUMMER, SUN } from '../cinema.js';
 import { makeForest, scatter, seeded, upright } from '../world.js';
-import { leafMass, mixedTreeline, nearTrees, plantMeadow } from '../flora.js';
+import { leafMass, mixedTreeline, nearTrees, plantMeadow, turfed } from '../flora.js';
 import { makeAir } from '../air.js';
 import { GREENS, drift, storedNoise, sunBox, tiled } from './anime.js';
 import { vista } from '../vista.js';
@@ -88,11 +88,10 @@ const ground = new THREE.PlaneGeometry(90, 180, ...(SUMMER ? [120, 240] : [180, 
 const groundMat = addDetail(matte({ vertexColors: true }), TEX.forest, { scale: 0.4, strength: 0.5 });
 if (SUMMER) { // sand stays sandy in the blue shade: light bounced off the sunlit path
   const detail = groundMat.onBeforeCompile;
-  groundMat.onBeforeCompile = (sh, r) => { detail(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb*vec3(0.50, 0.34, 0.18)*smoothstep(0.02, 0.14, vColor.r - vColor.g);')
+  groundMat.onBeforeCompile = (sh, r) => { detail(sh, r); turfed(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb*vec3(0.50, 0.34, 0.18)*smoothstep(0.02, 0.14, vColor.r - vColor.g);')
     .replace('#include <common>', '#include <common>\nfloat gn(vec2 p){ return 0.; }')
     .replace('#include <color_fragment>', `#include <color_fragment>
-      float blade = 0.45*gn(vDW.xz*3.1 + vDW.y*2.) + 0.55*gn(vec2(vDW.x*31. + vDW.y*9., vDW.z*23.)), turf = smoothstep(0.02, 0.12, vColor.g - vColor.r);
-      diffuseColor.rgb *= mix(vec3(1.), mix(vec3(0.74, 0.84, 0.66), vec3(1.34, 1.26, 0.92), smoothstep(0.25, 0.75, blade)), turf); // blades and tufts, also where no plant stands`);
+      vec2 slope = vec2(vDW.x - vDW.y*0.9, vDW.z); /* measured along the bank, so the picture does not stretch down it */ float tl = turfLod(slope), grassy = smoothstep(0.02, 0.12, vColor.g - vColor.r); if (grassy > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, turf(slope, gn(vDW.xz*0.13 + 9.), distance(vDW, cameraPosition), tl), grassy); // the painted meadow shared with the river`);
     storedNoise(sh, 'gn'); };
 }
 const groundMesh = new THREE.Mesh(ground, groundMat);
@@ -146,6 +145,7 @@ function summerWood() {
   for (const [s, d, kind, k] of [[8.1, -1.25, 'daisy', 1.5], [8.6, -1.5, 'cosmos', 1.4], [8.9, 1.35, 'daisy', 1.5], [8.4, 1.3, 'cosmos', 1.3], [9.6, -1.4, 'daisy', 1.4], [9.9, 1.6, 'sunflower', 0.9]]) { const p = at(s, d); beds.push({ kind, x: p.x, z: p.z, s: k }); } // tall ones in the lower corners of the first view
   for (let s = 2; s < PATH_LEN; s += 0.64) for (const d of [-0.3, 0.3, -0.85, 0.85]) if (rnd() < 0.3) { const p = at(s + 0.62 - 0.4, d + (rnd() - 0.5) * 0.4); beds.push({ kind: 'clump', x: p.x, z: p.z, s: 0.15 + rnd() * 0.13, cell: rnd() < 0.7 ? 3 : 4 }); } // cornflowers and daisies between the sleepers
   for (let i = 0; i < 620; i++) { const s = CUT[0] - 3 + rnd() * (CUT[1] - CUT[0] + 6), p = at(s, (i % 2 ? 1 : -1) * (1.35 + rnd() ** 1.3 * 3.6)), k = i % 5; beds.push(k ? { kind: 'clump', x: p.x, z: p.z, s: 0.5 + rnd() * 0.5, cell: 3 + ((rnd() * 4) | 0) } : { kind: i % 10 ? 'cosmos' : 'daisy', x: p.x, z: p.z, s: 0.6 + rnd() * 0.7 }); } // the cutting: flowers up both walls
+  for (let i = 0; i < 330; i++) { const h = (k) => { const v = Math.sin((i + 1) * k) * 43758.5453; return v - Math.floor(v); }, s = i < 150 ? 1.5 + h(12.99) * 15 : 17 + h(12.99) * 75, d = 1.9 + h(78.23) * 5.5, p = at(s, -d); if (pathDist(p.x, p.z) > 1.6) beds.push({ kind: 'clump', x: p.x, z: p.z, s: 0.32 + 0.4 * h(37.72) + d * 0.04, cell: i % 5 ? i % 3 : 3 + (i % 4) }); } // the bank on the left, thickest in the first view: grass right up it (own numbers, so the rest of the line stays where it was)
   const thick = (x, z) => Math.sin(x * 0.9 + 1.7 * Math.sin(z * 0.5)) * Math.sin(z * 0.8 + 1.3 * Math.sin(x * 0.7)); // -1..1: dark gaps to crowds of flowers
   plantMeadow(scene, {
     z0: -150, z1: 20, ground: (x, z) => groundH(x, z), tone: (x, z) => groundTone(x, z), floor: -60, middle: true, rootShade: true, full: 17, r: rnd, counts: { clump: 880, daisy: 66, cosmos: 60, hibiscus: 3, sunflower: 4 }, extra: beds,
