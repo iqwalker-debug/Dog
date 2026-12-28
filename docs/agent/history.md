@@ -331,12 +331,6 @@ Sway channel, for the coat: vertex alpha of the skin runs from 1 (still) to .91 
 Lessons: wet fur is pulled in by 1.6 cm in the vertex shader; on the face that left eyes and nose standing off the skin, so it now stops where vertex green is 1. Look at a dry dog and a wet one. A ray that starts too far out finds the wrong leg, so give `flow()` a short `far`. One triangle without area gave NaN texels, which turned the empty part of the map black and tripled its size.
 proof: proofs/golden-shape.md
 
-
-## Husky and Bernese, drawn like the golden • 2026-12-28
-What: `husky.py` and the new `bernese.py` draw the head from sections (`HEAD`, `JAW_`, `LIP`); without its own `head()`, a build with `HEAD` takes the shared ones in `dogs.py`. The Bernese runs `golden.py` and broadens it; it is a new entry in `breeds.js` without a number key. `SPEC['iris']` scales the iris in the eye; `bare(q)` names head places where no hair may cross a marking. In `furMaterial`, `cool` gives white, grey and black coats blue shade, and `ink` lays blue-violet sheen shapes on black.
-Lessons: warm shade and warm shine turn black fur into grey plates and white fur brown. A lock takes one blurred texel at its root, so near a seam or a marking it gets a wrong color: the bake now moves it to a clean texel. Hair cards write alpha 0.5 as a mark for the ink line, so a page that draws a dog straight to its canvas shows white locks as grey; judge color in a level. Time two builds in swapped order: twelve rounds in a fixed order said +8 %, 34 swapped ones -1 %.
-proof: proofs/r4breeds.md
-
 ## Border collie and aussie, and a second pass on husky and Bernese • 2026-12-28
 What: `collie.py` draws one head and body for both paints; `ear='tipped'` now folds over flat. The merle is noise bent and turned off its grid, or it shows squares. Options in `SPEC`: `gap` keeps hair clear of a collar, `tip` shortens the last tail locks, `clean=True` folds away short hairs that cross a marking and checks every paint of the build for seams. Black (`INK`) is near black; its blue comes from the lit sheen in `furMaterial`.
 Lessons: cut head from neck at half weight, a smooth bone weight paints a smear. Two paints on one build must share the borders of their markings, or a lock finds no texel that suits both. Time two builds with a fixed clock: with a real one the dogs stand elsewhere and the same code differs by 6 %.
