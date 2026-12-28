@@ -4,11 +4,11 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bankMesh, placeProps } from '../props.js';
 import { seeded } from '../world.js';
-import { beds, mixedTreeline, nearTrees, plantMeadow } from '../flora.js';
+import { beds, mixedTreeline, nearTrees, plantMeadow, turfed } from '../flora.js';
 import { vista } from '../vista.js';
 import { SUN } from '../cinema.js';
 import { REEF_SKIN, stoneYard } from './stones.js';
-import { drift, storedNoise, tiled } from './anime.js';
+import { storedNoise, tiled } from './anime.js';
 
 const sm = THREE.MathUtils.smoothstep, lerp = THREE.MathUtils.lerp;
 const WALL = { x: -15.5, w: 13.5, z: -20 }, GAP = [-2, 8.5]; // the wall's left end, and the open lip beside it
@@ -48,7 +48,7 @@ const meadowAt = (x, z) => { if (ISLES.some(([a, b, q]) => Math.hypot(x - a, z -
 export function reefWater(water) {
   const m = water.mesh.material, swap = (a, b) => { if (!m.fragmentShader.includes(a)) console.warn('reefWater', a); m.fragmentShader = m.fragmentShader.replace(a, b); };
   const draw = water.render; let n = -1; // the mirror picture is redrawn every fourth frame, the shadows every second
-  water.render = (r, cam, dt) => { n = (n + 1) % 4; if (n < 2) draw(r, cam, dt * 2); else r.shadowMap.needsUpdate = n === 3; };
+  water.render = (r, cam, dt) => { n = (n + 1) % 4; if (n < 2) draw(r, cam, dt * 2); else { r.shadowMap.needsUpdate = n === 3; water.wakes?.(); } };
   m.fragmentShader = m.fragmentShader.replaceAll('i < 4;', 'i < 3;'); // three dogs swim here
   Object.assign(m.uniforms, { uMap: { value: picture }, uCoral: { value: coral }, uSlope: { value: slopes() } });
   const noise = m.fragmentShader.indexOf('vec3 w_d(vec2 p){ // noise value'), end = m.fragmentShader.indexOf('#define w_n', noise);
@@ -60,6 +60,7 @@ export function reefWater(water) {
     if (seen) for (int i = 0; i < 3; i++) { rel = uDogs[i].xz - p; float along = dot(rel, vd), t = max(along, 0.);`);
   swap('vec3 refl = w_mirror(V, 30., sway);', 'vec3 refl = vec3(0.2, 0.5, 0.8); if (seen) refl = w_mirror(V, 30., sway);');
   swap('if (dist < 16.) { mat2 m', 'if (dist < 16. && (dist > 5. || p.y < -12.)) { mat2 m'); // the finest shiver only bends the mirror, which is left out under the camera
+  swap('for (int i = 0; i < 3; i++) { // a moving dog trails foam', 'for (int i = 0; i < 0; i++) { // (the ribbon of wakeTrail draws the wake)');
   swap('float low = 0.;', 'float low = smoothstep(0.31, 0.15, V.y);');
   swap('s /= 1. + dist*0.05;', 's *= (1. - 0.45*low)/(1. + dist*0.05);');
   swap('thick *= wade;', `thick = mix(0.10, 0.97, low)*wade; body = mix(body, vec3(0.02,0.36,0.46), low); { // the reef shows all the way; the wall lies in its own reflection, found by following the mirrored ray to it
@@ -102,7 +103,6 @@ const REEF = /* glsl */`uniform sampler2D uMap, uCoral, uNet; uniform float uTim
         vec3 dry = mix(vec3(0.30,0.23,0.15), vec3(0.78,0.65,0.44), smoothstep(0.25, 0.75, a*0.4 + b*0.2 + wide*0.4)), wet = mix(vec3(0.03,0.22,0.28), mix(mix(vec3(0.13,0.51,0.47), vec3(0.62,0.42,0.42), smoothstep(0.42, 0.56, wide)), vec3(0.42,0.42,0.62), smoothstep(0.52, 0.64, b)), smoothstep(0.25, 0.70, a*0.6 + b*0.4)); // the water drinks the red
         vec3 c = mix(dry, mix(wet, vec3(0.0,0.10,0.42), smoothstep(-0.7, -1.9, p.y)*0.7), under); c = mix(c, c*vec3(0.55,0.95,0.45), smoothstep(0.55, 0.8, b)*0.6); // weed in the hollows
         return c*lump*(1. - 0.65*crack)*(1. + 0.35*smoothstep(0.35, 0.05, layer)); }
-      vec3 turfAt(vec2 p, float dist){ float a = textureLod(uCoral, p*0.23, log2(max(dist*0.3, 1.))).r, b = textureLod(uCoral, p.yx*0.9, log2(max(dist*0.8, 1.))).r; return vec3(0.16,0.27,0.055)*(0.45 + 0.9*a + 0.7*b); } // the hillside beyond the lip
       float steep(vec3 n){ return smoothstep(0.955, 0.86, normalize(n).y); }`;
 let picture = null, coral = null;
 
@@ -127,11 +127,11 @@ export function buildPool(scene, rnd) {
         float wY = vW.z < -20.9 ? max(vW.y, 0.5) : vW.y, n2 = bn(vW.xz*2.7), dist = distance(vW, cameraPosition), lit = 0.; // beyond the lip it is dry
         vec2 uv = vW.xz/2.4;
         float deep = smoothstep(-0.10, -0.38, wY + (n2 - 0.5)*0.2), meadow = smoothstep(0.38, 0.56, vGreen + (n2 - 0.5)*0.5); vec3 c = vec3(0.); bool hill = vW.z < -20.7; float side = steep(vN)*(hill ? smoothstep(0.30, 0.62, bn(vW.xz*0.55 + 4.) + 0.25*steep(vN)) : max(smoothstep(0.10, -0.12, wY), smoothstep(0.86, 0.74, normalize(vN).y))); if (deep > 0. && side < 1.) c = reefAt(vW.xz, dist); if (side > 0.) c = mix(c, rockAt(vW, vN, dist, hill ? 0. : smoothstep(0.0, -0.25, wY)), side); deep = max(deep, side); // bare rock breaks out of the turf on the hill beside the lip
-        float lodS = log2(max(dist*sqrt(dist)*0.18, 1.));
+        float lodS = log2(max(dist*sqrt(dist)*0.18, 1.)), gl = 0.; gl = turfLod(vW.xz);
         if (deep < 1.) {
           float stony = smoothstep(-0.02, -0.20, wY + (n2 - 0.5)*0.16); vec2 us = mat2(0.80, 0.60, -0.60, 0.80)*uv*0.71 + 0.3; vec3 sand = mix(textureLod(uSand, uv, lodS).rgb, textureLod(uSand, us, lodS).rgb, smoothstep(0.35, 0.65, bn(vW.xz*0.9 + 7.))); sand = mix(vec3(0.86, 0.72, 0.50), sand, 0.45 + 0.35*bn(vW.xz*0.6)); sand *= (0.5 + 0.5*sand.g/0.88)*(0.90 + 0.22*bn(vW.xz*1.7 + 3.)); /* two lays of ripples that fade in and out, over soft dunes */ if (dist < 7.) sand *= mix(1., 0.40 + 2.4*textureLod(uBed, uv*2.2, log2(1. + dist*0.8)).g, smoothstep(7., 3., dist)*(1. - meadow)); vec3 shore = sand; /* gravel underfoot */ if (stony > 0.) shore = mix(sand, textureLod(uBed, uv, lodS).rgb, stony*0.6);
           totalEmissiveRadiance += shore*vec3(0.42, 0.30, 0.12)*smoothstep(0.02, 0.2, wY)*(1. - meadow); // warm light bounced off dry sand
-          if (meadow > 0.) shore = mix(shore, turfAt(vW.xz, dist)*(0.75 + 0.6*n2), meadow);
+          if (meadow > 0.) shore = mix(shore, turf(vW.xz, bn(vW.xz*0.13 + 9.), dist, gl), meadow);
           float y = wY + (n2 - 0.6)*0.10; shore *= exp(min(y, 0.)*vec3(2.6, 0.25, 0.35))*mix(0.62, 1., max(smoothstep(0.03, 0.12, y), smoothstep(-0.02, -0.20, y))); // water drinks the red; a dark wet band at the waterline
           c = mix(diffuseColor.rgb*shore, c, deep); }
         { float damp = smoothstep(0.17, 0.05, wY + (n2 - 0.5)*0.10)*smoothstep(-0.06, 0.0, wY)*(1. - meadow); vec3 E = normalize(vW - cameraPosition); float f = damp*(0.08 + 0.55*pow(1. - min(abs(E.y) + (n2 - 0.5)*0.12, 1.), 3.)); // wet sand is a mirror of the sky
@@ -141,16 +141,16 @@ export function buildPool(scene, rnd) {
         lit = smoothstep(-0.06, -0.25, wY)*smoothstep(-0.58, -0.35, wY)*smoothstep(17., 6., dist); // the light net
         if (lit > 0.03) { vec2 q = vW.xz*0.55 + 0.05*n2; float lod = log2(1. + dist*0.25); totalEmissiveRadiance += vec3(0.72, 0.95, 0.88)*0.6*lit*min(textureLod(uNet, q + vec2(0.013, 0.021)*uTime, lod).r, textureLod(uNet, q.yx*1.13 + vec2(-0.017, 0.011)*uTime, lod).r); }`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `outgoingLight = mix(outgoingLight, diffuseColor.rgb*${SUNLIT}, smoothstep(-0.40, -0.60, wY));\n#include <opaque_fragment>`);
-    storedNoise(sh, 'bn');
+    storedNoise(sh, 'bn'); turfed(sh);
   };
   const low = new THREE.MeshBasicMaterial(); // the bed below DEEP: the reef picture has its own light and shade, so no lamps and no shadow map; the lit shader fades into it
   low.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, maps);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW, vN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix*vec4(position, 1.)).xyz; vN = normal;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW, vN; ${REEF}`)
-      .replace('#include <map_fragment>', `float dist = distance(vW, cameraPosition), side = steep(vN); vec3 c = vec3(0.);
-        if (vW.z < -20.7) c = mix(turfAt(vW.xz, dist), rockAt(vW, vN, dist, 0.), side); else { if (side < 1.) c = reefAt(vW.xz, dist); if (side > 0.) c = mix(c, rockAt(vW, vN, dist, smoothstep(0.0, -0.25, vW.y)), side); }
-        diffuseColor.rgb = c*${SUNLIT};`);
+      .replace('#include <map_fragment>', `float dist = distance(vW, cameraPosition), side = steep(vN), gl = turfLod(vW.xz); vec3 c = vec3(0.);
+        if (vW.z < -20.7) c = mix(turf(vW.xz, 0.5, dist, gl), rockAt(vW, vN, dist, 0.), side); else { if (side < 1.) c = reefAt(vW.xz, dist); if (side > 0.) c = mix(c, rockAt(vW, vN, dist, smoothstep(0.0, -0.25, vW.y)), side); }
+        diffuseColor.rgb = c*${SUNLIT};`); turfed(sh);
   };
   const cols = [-62, -50, -40, -32, ...steps(-27, -20, 1), ...steps(-20, -2, 0.45), ...steps(-2, 18, 0.7), ...steps(18, 26, 0.5), 26, 28, 31, 35, 40, 48, 62];
   const from = scene.children.length; tiled(bankMesh(scene, mat, [-58, -50, -44, -39, -35, ...steps(-32, -23, 1), ...steps(-23, -18, 0.35), ...steps(-18, 9, 0.6), ...steps(9, 22, 0.8), 22, 25, 29, 34, 40, 48], () => cols, groundHeight, meadowAt, DEEP), 30); // in tiles: the small ones also show in the mirror water
@@ -169,19 +169,19 @@ export function buildPool(scene, rnd) {
   const tuft = (x, z, y, s, cell) => tufts.push({ kind: 'clump', x, z, y, s, cell });
   const grow = (x, z, y, k = 1) => { if (D() < 0.33) yard.add('weed', x, y, z, { s: (0.35 + D() * 0.4) * k, c: pick(['#3f8a34', '#7a9a2c', '#8a3f78', '#2f8a70']) }); else yard.add('stag', x, y, z, { s: (0.24 + D() * 0.26) * k, c: pick(HUES) }); };
   for (let x = GAP[0] - 0.3; x < GAP[1] + 1; x += 0.55 + D() * 1.1) stone(x, -20.5 + (D() - 0.5) * 0.5, 0.18 + D() * D() * 0.4, -0.08);          // the lip
-  for (const [x, z, s] of [[-2.1, -20.2, 0.75], [-1.3, -19.8, 0.45], [-3.1, -19.5, 0.4], [-15.7, -19.6, 0.95], [-16.6, -18.6, 0.8], [9, -20.2, 1.1], [10.4, -19.4, 0.8], [8.1, -19.6, 0.5]]) { const top = stone(x, z, s); tuft(x + 0.2, z - 0.1, top - 0.12, 0.45, pick([0, 2, 7])); } // where wall and lip end
+  for (const [x, z, s] of [[-2.1, -20.2, 0.75], [-1.3, -19.8, 0.45], [-3.1, -19.5, 0.4], [-15.7, -19.6, 0.95], [-16.6, -18.6, 0.8], [9, -20.2, 1.1], [10.4, -19.4, 0.8], [8.1, -19.6, 0.5]]) { const top = stone(x, z, s); tuft(x + 0.2, z - 0.1, top - 0.12, 0.55, pick([0, 6, 8])); } // where wall and lip end
   for (const [x, z, r, h] of ISLES) {
-    for (let i = 0; i < 11; i++) { const a = i * 0.58 + D() * 0.3, q = r * (0.80 + D() * 0.22), s = r * (0.34 + D() * 0.24), X = x + Math.cos(a) * q, Z = z + Math.sin(a) * q, top = stone(X, Z, s, 0, h * 0.25 - s * 0.45); if (i % 2) tuft(X + Math.cos(a) * s * 0.3, Z + Math.sin(a) * s * 0.3, top - 0.16, 0.30 + D() * 0.2, pick([0, 2, 4, 7])); }
+    for (let i = 0; i < 11; i++) { const a = i * 0.58 + D() * 0.3, q = r * (0.80 + D() * 0.22), s = r * (0.34 + D() * 0.24), X = x + Math.cos(a) * q, Z = z + Math.sin(a) * q, top = stone(X, Z, s, 0, h * 0.25 - s * 0.45); if (i % 2) tuft(X + Math.cos(a) * s * 0.3, Z + Math.sin(a) * s * 0.3, top - 0.16, 0.35 + D() * 0.25, pick([0, 2, 6, 8])); }
     for (let i = 0; i < 6 + r * 5; i++) { const a = i * 6.28 / (6 + r * 5) + D() * 0.3, q = r * (1.0 + D() * 0.75), s = r * (0.18 + D() * 0.26), X = x + Math.cos(a) * q, Z = z + Math.sin(a) * q, y = groundHeight(X, Z) + s * 0.25, top = Math.min(stone(X, Z, s, 0, Math.min(y, -0.35 - s)), -0.4); // broken blocks step down to the reef, coral on them
       for (let k = 0; k < (r > 1 ? 4 : 2); k++) grow(X + (D() - 0.5) * s * 1.3, Z + (D() - 0.5) * s * 1.3, top - 0.12, Math.min(1, -top / 0.5)); }
   }
   const edge = [...steps(-19, 16, 0.8).map((z) => [left(z), z, -1]), ...steps(-13, 16, 1.1).map((z) => [right(z), z, 1]), ...steps(-9, 20, 1.2).map((x) => [x, south(x), 0]), ...steps(10, 21, 0.9).map((x) => [x, north(x), 0])];
   for (const [x, z, side] of edge) {
     if ((side > 0 && Math.abs(z - 2) < 6 && D() < 0.75) || (side < 0 && z > 1) || (side > 0 && Math.abs(z - HOUSE.z) < 1.8)) continue; const n = D() < 0.4 ? 4 : 1;
-    for (let i = 0; i < n; i++) { const X = x + (D() - 0.5) * 1.1, Z = z + (D() - 0.5) * 1.1, s = i ? 0.12 + D() * 0.2 : 0.20 + D() ** 2 * 0.75, top = stone(X, Z, s, -s * 0.1); if (s > 0.3 && D() < 0.6) tuft(X + (D() - 0.5) * s, Z + 0.15, top - 0.14, 0.35 + D() * 0.25, pick([0, 1, 7, 2])); }
-    if (D() < 0.55) for (let i = 0; i < 2; i++) { const X = x + (D() - 0.5) * 1.4, Z = z + (D() - 0.5) * 1.4, y = groundHeight(X, Z); if (y > -0.45 && y < 0.2) tuft(X, Z, y - 0.04, 0.55 + D() * 0.5, D() < 0.6 ? 1 : 0); } // reeds with their feet in the water
+    for (let i = 0; i < n; i++) { const X = x + (D() - 0.5) * 1.1, Z = z + (D() - 0.5) * 1.1, s = i ? 0.12 + D() * 0.2 : 0.20 + D() ** 2 * 0.75, top = stone(X, Z, s, -s * 0.1); if (s > 0.3 && D() < 0.6) tuft(X + (D() - 0.5) * s, Z + 0.15, top - 0.14, 0.4 + D() * 0.3, pick([4, 6, 7, 8])); }
+    if (D() < 0.55) for (let i = 0; i < 2; i++) { const X = x + (D() - 0.5) * 1.4, Z = z + (D() - 0.5) * 1.4, y = groundHeight(X, Z); if (y > -0.45 && y < 0.2) tuft(X, Z, y - 0.04, 0.6 + D() * 0.6, D() < 0.6 ? 7 : 4); } // reeds with their feet in the water
   }
-  for (let i = 0; i < 100; i++) { const e = 0.9 + D() * 5, side = i % 6, z = side < 3 ? 9 - D() * 24 : side === 5 ? south(-6 + D() * 24) - e : -11 + D() * 24, x = side < 3 ? left(z) + e : side === 5 ? -6 + D() * 24 : right(z) - e, y = groundHeight(x, z); if (y > -0.42 || inland(x, z) > -0.6) continue; // gardens on the ledges
+  for (let i = 0; i < 88; i++) { const e = 0.9 + D() * 5, side = i % 6, z = side < 3 ? 9 - D() * 24 : side === 5 ? south(-6 + D() * 24) - e : -11 + D() * 24, x = side < 3 ? left(z) + e : side === 5 ? -6 + D() * 24 : right(z) - e, y = groundHeight(x, z); if (y > -0.42 || inland(x, z) > -0.6) continue; // gardens on the ledges
     const s = 0.10 + D() * D() * 0.4; if (i % 3) stone(x, z, s, 0, Math.min(y + s * 0.2, -0.32 - s)); for (let k = 0; k < 2; k++) { const X = x + (D() - 0.5) * 0.9, Z = z + (D() - 0.5) * 0.9, g = groundHeight(X, Z); if (g < -0.42) grow(X, Z, g - 0.04, Math.min(1, -g / 0.8)); } }
   for (let i = 0; i < 76; i++) { const near = i < 30, z = near ? 1.5 + D() * 6 : -12 + D() * 27, x = near ? left(z) - 1.1 + D() * 1.7 : i % 2 ? left(z) + 0.4 - D() * 0.9 : right(z) - 0.4 + D() * 1.6, s = 0.05 + D() * D() * 0.13; yard.add('stone', x, groundHeight(x, z), z, { s: [s * 1.25, s * 0.8, s], c: new THREE.Color(2.1, 1.9, 1.65).multiplyScalar(0.75 + D() * 0.4) }); } // cobbles on the beaches
   const reefTick = yard.finish(scene);
@@ -208,19 +208,19 @@ export function buildPool(scene, rnd) {
 
   // flowers
   const sand = new THREE.Color('#f1ddb2'), meadow = new THREE.Color('#5fa03a'), tone = (x, z) => sand.clone().lerp(meadow, meadowAt(x, z));
-  const plant = (z0, z1, counts, spot, extra, bloom = 0.3, floor = 0.06) => plantMeadow(scene, { z0, z1, counts, ground: groundHeight, tone, floor, r: R, extra, rootShade: true, where: (kind, z, r) => { const p = spot(kind, z, r); return p && { x: p[0], z: p[1] ?? z, s: (p[2] || 1) * (0.7 + r() * 0.45), cell: p[3] ?? (r() < bloom ? [5, 4, 3, 5, 6, 4, 5][Math.floor((Math.sin(p[0] * 0.5 + z * 0.3) + Math.sin(z * 0.6 - p[0] * 0.25) + 2 + r()) * 1.39)] : drift(p[0], p[1] ?? z, r)) }; } });
-  const sprouts = scene.children.length; { const top = new Map(tufts.map((q) => [q.x + ' ' + q.z, q.y])); plantMeadow(scene, { z0: -21, z1: 19, counts: { clump: 0 }, ground: (x, z) => top.get(x + ' ' + z) ?? -0.2, tone, floor: -9, r: D, extra: tufts, middle: true, full: 22, rootShade: true, where: () => null }); } for (const o of scene.children.slice(sprouts)) o.traverse((q) => q.layers.set(1)); // not in the mirror; small plants in the stones, reeds along the edge
-  const cam = (deep, side, kind, s, turn) => ({ kind, s, turn, x: -6 + side, z: 8.4 - deep, cell: [3, 5, 4, 6, 0][(R() * 5) | 0] }); // metres from the start camera
-  plant(-20, 16, { clump: 430, daisy: 46, cosmos: 46, hibiscus: 4, sunflower: 7, leafy: 12 }, (kind, z, r) => { const d = 0.35 + r() ** 1.5 * 13; return kind === 'sunflower' && d < 2 ? null : [left(z) - d, z]; }, [
+  const plant = (z0, z1, counts, spot, extra, floor = 0.06, full = 13) => plantMeadow(scene, { z0, z1, counts, ground: groundHeight, tone, floor, r: R, extra, rootShade: true, wild: true, own: true, full, where: (kind, z, r) => { const p = spot(kind, z, r), q = p && beds(kind, p[0], p[1] ?? z, r); return q && { x: p[0], z: p[1] ?? z, s: q.s * (p[2] || 1), cell: q.cell }; } });
+  const sprouts = scene.children.length; { const top = new Map(tufts.map((q) => [q.x + ' ' + q.z, q.y])); plantMeadow(scene, { z0: -21, z1: 19, counts: { clump: 0 }, ground: (x, z) => top.get(x + ' ' + z) ?? -0.2, tone, floor: -9, r: D, extra: tufts, middle: true, full: 22, wild: true, rootShade: true, where: () => null }); } for (const o of scene.children.slice(sprouts)) o.traverse((q) => q.layers.set(1)); // not in the mirror; small plants in the stones, reeds along the edge
+  const cam = (deep, side, kind, s, turn) => ({ kind, s, turn, x: -6 + side, z: 8.4 - deep, cell: [0, 1, 2, 3, 5][(R() * 5) | 0] }); // metres from the start camera
+  plant(-20, 16, { clump: 400, daisy: 32, cosmos: 32, hibiscus: 4, sunflower: 7, leafy: 12 }, (kind, z, r) => { const d = 0.35 + r() ** 1.5 * 13; return kind === 'sunflower' && d < 2 ? null : [left(z) - d, z]; }, [
     cam(2.9, -1.25, 'hibiscus', 0.8), cam(3.5, -1.45, 'hibiscus', 0.95), cam(4.3, -1.8, 'hibiscus', 1), cam(5.6, -2.35, 'sunflower', 0.8, 0.4), cam(6.4, -2.8, 'sunflower', 0.95, 0.7), cam(7.6, -3.3, 'sunflower', 0.85, 0.2), cam(3.2, -1.2, 'daisy', 1.2), cam(4.0, -1.55, 'cosmos', 1.1),
     ...Array.from({ length: 40 }, () => { const deep = 2.6 + R() * 4; return cam(deep, -0.36 * deep - R() * 1.3, R() < 0.6 ? 'clump' : R() < 0.5 ? 'daisy' : 'cosmos', 0.6 + R() * 0.4); }),
-    ...Array.from({ length: 60 }, (_, i) => { const a = R() * 6.28, q = Math.sqrt(R()) * 0.8; return { kind: ['clump', 'cosmos', 'clump', 'daisy'][i % 4], s: 0.5 + R() * 0.35, x: ISLES[1][0] + Math.cos(a) * q, z: ISLES[1][1] + Math.sin(a) * q, cell: [0, 3, 5, 4, 6, 7][(R() * 6) | 0] }; })]);
+    ...Array.from({ length: 44 }, (_, i) => { const a = R() * 6.28, q = Math.sqrt(R()) * 0.8; return { kind: ['clump', 'cosmos', 'clump', 'daisy'][i % 4], s: 0.5 + R() * 0.35, x: ISLES[1][0] + Math.cos(a) * q, z: ISLES[1][1] + Math.sin(a) * q, cell: [0, 1, 2, 3, 5, 6][(R() * 6) | 0] }; })]);
   plant(-12, -7, { clump: 130, daisy: 16, cosmos: 16, leafy: 2 }, (k, _, r) => { const a = r() * 6.28, q = Math.sqrt(r()) * 1.75; return [ISLES[0][0] + Math.cos(a) * q, ISLES[0][1] + Math.sin(a) * q, 0.75]; });
-  plant(-36, -20.4, { clump: 680 }, (kind, z, r) => [r() < 0.72 ? -26 + r() * 23 : 9 + r() * 18, z, 1.3], undefined, 0.85);
-  plant(-36, -20.9, { clump: 600 }, (kind, z, r) => { const back = -20.35 - z, k = back * 0.7 * r(); if (back < 0.4) return null; return [r() < 0.35 ? GAP[0] - 0.6 - k : GAP[1] + 0.2 + k * 1.5 + r() * 4.5, z, 1.4]; }, undefined, 0.5, -99); // down the flanks of the opening
+  plant(-36, -20.4, { clump: 680 }, (kind, z, r) => [r() < 0.72 ? -26 + r() * 23 : 9 + r() * 18, z, 1.45], undefined, 0.06, 28);
+  plant(-36, -20.9, { clump: 600 }, (kind, z, r) => { const back = -20.35 - z, k = back * 0.7 * r(); if (back < 0.4) return null; return [r() < 0.35 ? GAP[0] - 0.6 - k : GAP[1] + 0.2 + k * 1.5 + r() * 4.5, z, 1.4]; }, undefined, -99, 28); // down the flanks of the opening
   plant(-20, 20, { clump: 480, daisy: 30, cosmos: 30, hibiscus: 3, sunflower: 5, leafy: 8 }, (kind, z, r) => { const d = 0.5 + r() ** 1.3 * 12, x = right(z) + d; return meadowAt(x, z) < 0.6 || (x < HOUSE.x + 7 && Math.abs(z - HOUSE.z) < 4.6) ? null : [x, z]; });
   plant(-20.4, -13, { clump: 420, leafy: 10, cosmos: 30, daisy: 30 }, (kind, z, r) => { const x = 9.5 + r() * 12; return inland(x, z) > 0.3 ? [x, z] : null; });
-  plant(15, 27, { clump: 1150, daisy: 40, cosmos: 40, hibiscus: 3, sunflower: 4, leafy: 8 }, (kind, z, r) => { const x = -14 + r() * 38, q = beds(kind, x, z, r); return q && [x, z, q.s * 1.15, q.cell]; });
+  plant(15, 27, { clump: 1150, daisy: 40, cosmos: 40, hibiscus: 3, sunflower: 4, leafy: 8 }, (kind, z, r) => { return [-14 + r() * 38, z]; });
 
   scene.traverse((o) => o.isDirectionalLight && o.shadow.mapSize.set(1024, 1024)); // half of the shadow lies under water
   const toys = floats(scene);

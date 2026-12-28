@@ -196,6 +196,7 @@ export function mirrorWater(scene, { w, d, cx, cz, y, ground, uniforms, follow, 
   const trail = wake && wakeTrail(scene, y, ground);
   let next = 0, openT = 1, odd = false, swims = [];
   const now = () => uniforms.uTime.value;
+  const wakes = trail ? () => { swims = trail(uniforms.uDogs.value, now()); for (const q of uniforms.uWake.value) q.set(0, 0); } : null; // every frame; the trail draws the wake: no straight arms
   const ring = (x, z, k = 1) => {
     if (swims.some((s, i) => s > 0.2 && Math.hypot(uniforms.uDogs.value[i].x - x, uniforms.uDogs.value[i].z - z) < 1)) return; // a dog that swims leaves its trail, not rings
     if (ground(x, z) > y - 0.05 || rings.some((r) => r.w && now() - r.z < 0.7 && Math.hypot(r.x - x, r.y - z) < 1.5)) return;
@@ -222,7 +223,7 @@ export function mirrorWater(scene, { w, d, cx, cz, y, ground, uniforms, follow, 
       openT = 1.2 + Math.random() * 2; camera.getWorldDirection(look); const r = (trail ? 9 : 5) + Math.random() * 14, a = Math.atan2(look.x, look.z) + (Math.random() - 0.5) * 0.9;
       ring(camera.position.x + Math.sin(a) * r, camera.position.z + Math.cos(a) * r, 0.9);
     }
-    if (trail) { swims = trail(uniforms.uDogs.value, now()); for (const q of uniforms.uWake.value) q.set(0, 0); } // the trail draws the wake: no straight arms
+    if (wakes) wakes();
     for (const q of uniforms.uDogs.value) if (q.x < 1e3 && now() % 2.4 < 0.1) ring(q.x, q.z, 0.8); // standing dogs too
     camera.layers.enable(UNSEEN);
     renderer.shadowMap.autoUpdate = false; // shadows and mirror take turns, so no frame pays for both
@@ -233,5 +234,5 @@ export function mirrorWater(scene, { w, d, cx, cz, y, ground, uniforms, follow, 
     const e = camera.projectionMatrix.elements, [ex, ey] = [e[0], e[5]]; e[0] *= 0.93; e[5] *= 0.93; // a little wider than the view: a picture one frame old still reaches the edges while you turn
     mirror.onBeforeRender(renderer, scene, camera); e[0] = ex; e[5] = ey;
   }
-  return { mesh: m, uniforms, follow, ring, render };
+  return { mesh: m, uniforms, follow, ring, render, wakes };
 }

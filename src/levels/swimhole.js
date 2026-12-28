@@ -64,7 +64,7 @@ const C = (h) => new THREE.Color(h);
 let splash = null; // summer: ring and drops at (x, z)
 let water, tickScene; // tickScene(t, dt): what moves in the scenery
 if (SUMMER) { // everything you see is in pool.js
-  water = makeWater(scene, { w: 124, d: 68.9, cz: 13.5, ground: poolBed, maxDepth: 3.2, mirror: true });
+  water = makeWater(scene, { w: 124, d: 68.9, cz: 13.5, ground: poolBed, maxDepth: 3.2, mirror: true, wake: true });
   const scenery = buildPool(scene, rnd), specks = createSpecks(scene); reefWater(water);
   splash = (x, z, n = 10) => { spawnRipple(x, z, 1.4); specks.burst(x, 0.05, z, { n, speed: 1.6, up: 2.6 }); };
   tickScene = (t, dt) => { scenery(t, dt, [dog, ...buddies], splash, camera); specks.update(dt); };
