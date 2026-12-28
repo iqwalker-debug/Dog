@@ -123,7 +123,7 @@ function summerWood() {
   for (const [s, d, kind, k] of [[8.1, -1.25, 'daisy', 1.5], [8.6, -1.5, 'cosmos', 1.4], [8.9, 1.35, 'daisy', 1.5], [8.4, 1.3, 'cosmos', 1.3], [9.6, -1.4, 'daisy', 1.4], [9.9, 1.6, 'sunflower', 0.9]]) { const p = at(s, d); beds.push({ kind, x: p.x, z: p.z, s: k }); } // tall ones in the lower corners of the first view
   const thick = (x, z) => Math.sin(x * 0.9 + 1.7 * Math.sin(z * 0.5)) * Math.sin(z * 0.8 + 1.3 * Math.sin(x * 0.7)); // -1..1: dark gaps to crowds of flowers
   plantMeadow(scene, {
-    z0: -150, z1: 12, ground: (x, z) => groundH(x, z), tone: (x, z) => groundTone(x, z), floor: -60, middle: true, rootShade: true, r: rnd, counts: { clump: 900, daisy: 80, cosmos: 74, hibiscus: 3, sunflower: 4, leafy: 16 }, extra: beds,
+    z0: -150, z1: 20, ground: (x, z) => groundH(x, z), tone: (x, z) => groundTone(x, z), floor: -60, middle: true, rootShade: true, r: rnd, counts: { clump: 900, daisy: 80, cosmos: 74, hibiscus: 3, sunflower: 4, leafy: 16 }, extra: beds,
     where: (kind, z, r) => {
       if (kind === 'clump' && r() < 0.12) { const x = mid(z) + (r() - 0.5) * 0.95; return thick(x * 3, z * 1.6) < 0 ? null : { x, z, s: 0.14 + r() * 0.16, cell: drift(x, z, r) }; } // tufts between the rails
       if (kind !== 'clump' && r() < 0.16) return kind === 'daisy' || kind === 'cosmos' ? { x: mid(z) + (r() - 0.5) * 0.9, z, s: 0.22 + r() * 0.16 } : null;
