@@ -555,8 +555,8 @@ def fill(img, mask, n=10):                    # bleed the islands outwards so mi
         new = ~mask & (c_ > 0); img[new] = s_[new] / c_[new][:, None]; mask |= new
     img[~mask] = img[mask].mean(0); return img
 from PIL import Image
-def save(img, name, q):
-    os.makedirs(OUT + '/bake', exist_ok=True); f = f'{OUT}/bake/{name}.webp'; Image.fromarray((np.clip(img, 0, 1) * 255 + .5).astype(np.uint8)).save(f, quality=q, method=6); log(name, os.path.getsize(f) // 1024, 'KB')
+def save(img, name, q):       # painted at 2048, stored at 1536: a phone holds seven of these at once
+    os.makedirs(OUT + '/bake', exist_ok=True); f = f'{OUT}/bake/{name}.webp'; Image.fromarray((np.clip(img, 0, 1) * 255 + .5).astype(np.uint8)).resize((1536, 1536), Image.LANCZOS).save(f, quality=q, method=6); log(name, os.path.getsize(f) // 1024, 'KB')
 
 def strokes(P, N, Fl):                        # drawn hair at two sizes; > .5 is a lit strand
     if not WOOL: return .55 * hair(P, Fl, 62, .07) + .45 * hair(P, Fl, 135, .035)
