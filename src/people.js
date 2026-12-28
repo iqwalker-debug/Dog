@@ -84,7 +84,7 @@ export function makeAdult({ model = 'bob', tint = '#ffffff', size = 1, ground = 
     J.hips.position.set(Math.sin((ph - 0.06) * Math.PI * 2) * -0.022 * go, home.hips.y - low - bob * 0.014 * go, 0);
     J.hips.rotation.set(0.03 * go + 0.05 * run, Math.sin((ph + 0.18) * Math.PI * 2) * 0.10 * go, -Math.sin((ph - 0.02) * Math.PI * 2) * 0.045 * go); J.hips.updateMatrix();
     for (const l of legs) {
-      const p = (ph + l.off) % 1; if (isNaN(l.at.x)) { world(l.s * 0.086, 0, l.at); l.at.y = floor(l.at); l.from.copy(l.at); l.yaw = group.rotation.y; }
+      const p = (ph + l.off) % 1; if (isNaN(l.at.x) || Math.hypot(l.at.x - g.x, l.at.z - g.z) > 3) { world(l.s * 0.086, 0, l.at); l.at.y = floor(l.at); l.from.copy(l.at); l.yaw = group.rotation.y; }
       const air = p >= STAND && step > 0, u = clamp((p - STAND) / (1 - STAND), 0, 1); let pitch = 0; // pitch: + toes down
       if (air) {
         if (l.down) { l.from.copy(l.at); l.down = false; }
