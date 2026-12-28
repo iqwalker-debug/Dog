@@ -1,0 +1,9 @@
+hull [ -9.322181604802001, 12.620000000000001, 0.12, 0.42000000000000004 ]
+dog height in the boat, rim height 0.785 0.4069 0.799 0.3995 0.807 0.4082 0.815 0.4161 0.81 0.4081
+dog height on the dock 1.153
+dog height swimming in the deep 0
+dog height on the near rock 1.626
+walked 3.41 m
+ball idle -> flying
+treats 1/12
+page errors 0
