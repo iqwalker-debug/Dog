@@ -11,11 +11,11 @@ TILES = {**{f'rock{i}': (i * 512, 1536, 512, 512) for i in range(4)}, 'rock4': (
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = 24; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 3
 sc.view_settings.view_transform = 'Standard'; sc.render.bake.margin = 8
-def soft_sky(sc, k=1.0): # no sun in the picture: the game lights the scene. Only a pale zenith over blue sides, for occlusion and blue shade
+def soft_sky(sc, k=1.0, side=(0.30, 0.46, 0.95)): # no sun in the picture: the game lights the scene. Only a pale zenith over blue sides, for occlusion and blue shade
     w = sc.world = bpy.data.worlds.new('w'); w.use_nodes = True; nt = w.node_tree; b = nt.nodes['Background']; b.inputs[1].default_value = k
     t, s, r = (nt.nodes.new('ShaderNode' + n) for n in ('TexCoord', 'SeparateXYZ', 'ValToRGB')); nt.links.new(t.outputs['Generated'], s.inputs[0]); nt.links.new(s.outputs[2], r.inputs[0]); nt.links.new(r.outputs[0], b.inputs[0])
-    e = r.color_ramp.elements; e[0].position, e[0].color = 0.0, (0.30, 0.46, 0.95, 1); e[1].position, e[1].color = 0.75, (1.30, 1.24, 1.12, 1)
-soft_sky(sc)
+    e = r.color_ramp.elements; e[0].position, e[0].color = 0.0, (*side, 1); e[1].position, e[1].color = 0.75, (1.30, 1.24, 1.12, 1)
+soft_sky(sc, 1.0, (0.50, 0.55, 0.80)) # stones and wood: a warmer shade than the wall's
 
 def mat(name, build):
     m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
@@ -51,7 +51,7 @@ def noise_out(nt, N, scale, detail=4, co=None, stretch=None):
     if stretch: mp = N('Mapping'); mp.inputs['Scale'].default_value = stretch; nt.links.new(co, mp.inputs[0]); co = mp.outputs[0]
     nt.links.new(co, n.inputs['Vector']); return n.outputs[0]
 
-def stone(moss, base=((0.27, 0.27, 0.30), (0.50, 0.46, 0.40), (0.74, 0.69, 0.58))):
+def stone(moss, base=((0.26, 0.21, 0.19), (0.58, 0.47, 0.34), (0.86, 0.75, 0.56))):
     def build(nt, N, ramp, mix, m):
         g = N('NewGeometry'); up = N('SeparateXYZ'); nt.links.new(g.outputs['Normal'], up.inputs[0])
         d = noise_out(nt, N, 1.6, 2); sweep = m('ADD', m('MULTIPLY', noise_out(nt, N, 3.4, 5, stretch=(1, 1, 2.6)), 0.6), m('MULTIPLY', d, 0.4)) # brush dabs lying along the beds of the stone
@@ -61,7 +61,7 @@ def stone(moss, base=((0.27, 0.27, 0.30), (0.50, 0.46, 0.40), (0.74, 0.69, 0.58)
         col = mix(ramp(g.outputs['Pointiness'], [(0.42, (0.9,) * 3), (0.48, (0, 0, 0))]), col, (0.15, 0.17, 0.28))           # deep blue cracks
         if moss:
             f = m('ADD', m('MULTIPLY', up.outputs[2], 0.55), noise_out(nt, N, 3.1, 5))
-            green = ramp(noise_out(nt, N, 14, 3), [(0.40, (0.07, 0.20, 0.03)), (0.52, (0.20, 0.42, 0.06)), (0.62, (0.45, 0.62, 0.13))])
+            green = ramp(m('ADD', m('MULTIPLY', noise_out(nt, N, 5, 3), 0.65), m('MULTIPLY', noise_out(nt, N, 38, 2), 0.35)), [(0.38, (0.05, 0.15, 0.02)), (0.50, (0.13, 0.31, 0.04)), (0.60, (0.32, 0.47, 0.07))])
             col = mix(ramp(f, [(1.04 - moss, (0, 0, 0)), (1.08 - moss, (1, 1, 1))]), col, green)
         return col
     return mat(f'stone{moss}', build)
@@ -135,10 +135,16 @@ while len(parts) < 11:
 activate(parts[0], *parts[1:]); bpy.ops.object.join(); pb = parts[0]; pb.name = 'pebbles'; pb.location.z = 0.2; to_tile(pb, 'pebbles', 0.02); fl.location.z = 0.0; bake(pb, 'pebbles'); bpy.data.objects.remove(fl)
 
 # ---- wood ----
-def wood(name, dark, mid, light, stretch, moss_z=None):
+def lapped(nt, N, ramp, mix, m, col, h): # a dark seam and a lit edge every h metres of height: planks that overlap
+    z = N('SeparateXYZ'); nt.links.new(N('TexCoord').outputs['Object'], z.inputs[0]); f = m('FRACT', m('DIVIDE', m('ADD', z.outputs[2], 1.0), h))
+    return mix(ramp(f, [(0.0, (0.75, 0.75, 0.75)), (0.10, (0, 0, 0))]), mix(ramp(f, [(0.84, (0, 0, 0)), (0.97, (0.35, 0.35, 0.35))]), col, (1.0, 0.95, 0.85)), (0.03, 0.05, 0.07))
+def wood(name, dark, mid, light, stretch, moss_z=None, seams=None):
     def build(nt, N, ramp, mix, m):
         grain = noise_out(nt, N, 5, 6, stretch=stretch); isl = N('NewGeometry').outputs['Random Per Island']
         col = ramp(grain, [(0.36, dark), (0.5, mid), (0.64, light)]); col = mix(0.85, col, ramp(isl, [(0, (0.62, 0.62, 0.70)), (0.5, (1, 0.97, 0.90)), (1, (1.0, 0.82, 0.62))]), 'MULTIPLY')
+        fine = noise_out(nt, N, 22, 3, stretch=stretch); col = mix(ramp(fine, [(0.36, (0.75, 0.75, 0.75)), (0.44, (0, 0, 0))]), col, dark); knot = N('TexVoronoi', i_Scale=2.1); nt.links.new(N('TexCoord').outputs['Object'], knot.inputs['Vector']) # hairline cracks and a few knots
+        col = mix(ramp(knot.outputs['Distance'], [(0.05, (0.9, 0.9, 0.9)), (0.10, (0, 0, 0))]), col, tuple(c * 0.5 for c in dark))
+        if seams: col = lapped(nt, N, ramp, mix, m, col, seams)
         if moss_z is not None:
             z = N('SeparateXYZ'); nt.links.new(N('TexCoord').outputs['Object'], z.inputs[0]); col = mix(ramp(m('ADD', z.outputs[2], m('MULTIPLY', noise_out(nt, N, 6), 0.35)), [(moss_z + 0.13, (1, 1, 1)), (moss_z + 0.2, (0, 0, 0))]), col, (0.05, 0.12, 0.05))
         return col
@@ -181,16 +187,23 @@ for a, b in ((0, 2), (1, 3)): # gunwale rim between outer and inner skin
 for k, flip, mi in ((0, False, 0), (2, True, 2)): # flat stern
     A, B = ends[k][0][0], ends[k + 1][0][0]; 
     for j in range(len(U) - 1): q = [A[j], A[j + 1], B[j + 1], B[j]]; f = bm.faces.new(q[::-1] if flip else q); f.material_index = mi
+for y, a, b in ((-0.30, -0.75, 0.55), (-0.18, -1.15, 0.85), (-0.06, -1.3, 1.05), (0.06, -1.3, 1.05), (0.18, -1.15, 0.85), (0.30, -0.75, 0.55)): box(bm, (a + b) / 2, y, 0.085, b - a, 0.105, 0.022, mi=3) # floor boards, with gaps
+for t in (-0.70, -0.46, -0.22, 0.24, 0.46, 0.68): # ribs up both sides
+    for s in (-1, 1):
+        g = [[bm.verts.new(Vector(a * b for a, b in zip(hull(t + dt, u, inn), (1, s, 1)))) for dt, inn in ((-0.014, 0.052), (-0.014, 0.085), (0.014, 0.085), (0.014, 0.052))] for u in (0.25, 0.5, 0.75, 0.97)]
+        for i in range(3):
+            for j in range(3): q = [g[i][j], g[i][j + 1], g[i + 1][j + 1], g[i + 1][j]]; f = bm.faces.new(q if s > 0 else q[::-1]); f.material_index = 3
 for x, w in ((-1.15, 0.72), (-0.1, 1.08), (0.95, 0.66)): box(bm, x, 0, 0.24, 0.26, w, 0.04, mi=3, skip_bottom=False)
 for s in (-1, 1): # oars laid along the seats
     v = bmesh.ops.create_cone(bm, segments=5, radius1=0.022, radius2=0.022, depth=2.0)['verts']; bmesh.ops.transform(bm, matrix=Matrix.Translation((0.0, s * 0.2, 0.31)) @ Matrix.Rotation(s * 0.05, 4, 'Z') @ Matrix.Rotation(math.pi / 2, 4, 'Y'), verts=v)
     for f in {f for q in v for f in q.link_faces}: f.material_index = 3
     box(bm, -1.1, s * 0.255 - s * 0.0, 0.31, 0.42, 0.13, 0.02, s * 0.05, 3, False)
 boat = mesh_obj('boat', bm)
-paint = lambda n, c, d: mat(n, lambda nt, N, ramp, mix, m: mix(ramp(noise_out(nt, N, 4, 6, stretch=(0.3, 1, 2.5)), [(0.60, (0, 0, 0)), (0.64, (1, 1, 1))]), mix(ramp(noise_out(nt, N, 1.5, 2, stretch=(0.3, 1, 5)), [(0.4, (0, 0, 0)), (0.6, (1, 1, 1))]), c, d), (0.45, 0.33, 0.22)))
-[boat.data.materials.append(m) for m in (paint('aqua', (0.05, 0.42, 0.52), (0.09, 0.56, 0.62)), paint('white', (0.88, 0.86, 0.78), (0.95, 0.94, 0.88)), wood('inside', (0.30, 0.16, 0.08), (0.52, 0.31, 0.16), (0.70, 0.46, 0.26), (0.2, 1, 1)), wood('seat', (0.42, 0.24, 0.12), (0.66, 0.43, 0.24), (0.84, 0.62, 0.38), (1, 0.2, 1)))]
+paint = lambda n, c, d: mat(n, lambda nt, N, ramp, mix, m: mix(ramp(noise_out(nt, N, 4, 6, stretch=(0.3, 1, 2.5)), [(0.60, (0, 0, 0)), (0.64, (1, 1, 1))]), mix(ramp(noise_out(nt, N, 1.5, 2, stretch=(0.3, 1, 5)), [(0.4, (0, 0, 0)), (0.6, (1, 1, 1))]), c, d), (0.45, 0.33, 0.22)) if n == 'white' else lapped(nt, N, ramp, mix, m, mix(ramp(noise_out(nt, N, 4, 6, stretch=(0.3, 1, 2.5)), [(0.60, (0, 0, 0)), (0.64, (1, 1, 1))]), mix(ramp(noise_out(nt, N, 1.5, 2, stretch=(0.3, 1, 5)), [(0.4, (0, 0, 0)), (0.6, (1, 1, 1))]), c, d), (0.45, 0.33, 0.22)), 0.125))
+[boat.data.materials.append(m) for m in (paint('aqua', (0.05, 0.42, 0.52), (0.09, 0.56, 0.62)), paint('white', (0.88, 0.86, 0.78), (0.95, 0.94, 0.88)), wood('inside', (0.30, 0.16, 0.08), (0.52, 0.31, 0.16), (0.70, 0.46, 0.26), (0.2, 1, 1), seams=0.125), wood('seat', (0.42, 0.24, 0.12), (0.66, 0.43, 0.24), (0.84, 0.62, 0.38), (0.12, 1, 1)))]
 to_tile(boat, 'boat', 0.008); bake(boat, 'boat'); bpy.data.objects.remove(bed)
 
+soft_sky(sc)
 # ---- wall: 8 m x 2 m, seen square on by a flat camera; its picture and depth become a relief grid ----
 W, H, PX = 8.0, 2.0, 2048 # the tile shows z from -0.25 to 1.75; the wall stands on z = 0, its top is near 1.55
 limestone = [stone(k, b) for k, b in ((0, ((0.40, 0.38, 0.36), (0.66, 0.60, 0.50), (0.84, 0.78, 0.64))), (0.02, ((0.34, 0.35, 0.38), (0.54, 0.51, 0.46), (0.72, 0.67, 0.56))), (0, ((0.50, 0.40, 0.28), (0.74, 0.62, 0.45), (0.88, 0.80, 0.64))))]
