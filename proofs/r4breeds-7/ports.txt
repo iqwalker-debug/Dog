@@ -1,0 +1,16 @@
+4981 b948351 models/dog-frenchie.glb same
+4981 b948351 models/dog-golden.glb same
+4981 b948351 bake/dog-doodle.webp same
+4981 b948351 bake/dog-frenchie.webp same
+assets/index-Dn372JXX.js
+4982 HEAD models/dog-frenchie.glb same
+4982 HEAD models/dog-golden.glb same
+4982 HEAD bake/dog-doodle.webp same
+4982 HEAD bake/dog-frenchie.webp same
+assets/index-BlVGpT44.js
+4983 68f9e53 models/dog-frenchie.glb same
+4983 68f9e53 models/dog-golden.glb same
+4983 68f9e53 bake/dog-doodle.webp same
+4983 68f9e53 bake/dog-frenchie.webp same
+assets/index-D796LXwQ.js
+4981 = b948351, 4982 = this branch, 4983 = 68f9e53; md5 of served files against git
