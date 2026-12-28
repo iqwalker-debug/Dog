@@ -1,6 +1,7 @@
-# Swimming hole, summer look: the painted stone wall (13.5 m, seen square on) and the reef on the floor of the pool (52 x 39 m, seen from above).
-# Run: python swimhole.py OUTDIR [--reef] (Blender 5.x as a module; --reef keeps the wall that is there). Writes bake/swimhole.webp: rows 0-511 the wall, rows 512-2047 the reef,
-# whose alpha is where foam gathers (0.5 none .. 1 most: browsers may drop the color of clear pixels).
+# Swimming hole, summer look: the painted stone wall (13.5 m, seen square on) and the map of the reef on the floor of the pool (52 x 39 m, seen from above).
+# Run: python swimhole.py OUTDIR [--reef] (Blender 5.x as a module; --reef keeps the wall that is there). Writes bake/swimhole.webp: rows 0-511 the wall, rows 512-1279 the map:
+# red = coral plates (0.5 at the edge, 1 half a metre inside), green = their color, blue = blue channels, alpha = where foam gathers (0.5 none .. 1 most: browsers may drop the color of clear pixels).
+# pool.js turns the map into a picture with bake/reef.webp, so its edges stay sharp at any distance.
 import sys, os, math, random
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -95,13 +96,22 @@ def wall():
             if not 0.1 < X < W - 0.2: continue
             fl = r.random() < 0.07; o = link(bpy.data.objects.new('vine', blooms[flower] if fl else ivy)); s = r.uniform(0.9, 1.5) if fl else r.uniform(0.9, 1.9); o.scale = (s, s, s); o.location = (X, -0.16 - r.random() * 0.16 - (0.1 if fl else 0), z_top + 0.14 - d + r.uniform(-0.04, 0.12))
             o.rotation_euler = (r.uniform(-0.5, 0.4), r.uniform(-3, 3) if fl else r.uniform(-0.7, 0.7), r.uniform(-0.5, 0.5)) if fl else (r.uniform(-0.9, 0.1), r.uniform(-0.7, 0.7), r.uniform(-0.5, 0.5))
-    for c in ((0.1, 0.45, 1.8, 2.34, 0), (2.6, 0.9, 0.42, 2.34, 1), (4.62, 0.32, 1.5, 2.34, 2), (6.4, 0.9, 0.38, 2.34, 0), (7.95, 0.30, 1.3, 2.34, 1), (9.9, 0.8, 0.42, 2.34, 0), (11.75, 0.35, 0.95, 1.9, 2)): curtain(*c)
+    for c in ((0.05, 0.32, 1.9, 2.34, 0), (1.5, 0.5, 0.38, 2.34, 2), (2.9, 0.7, 0.32, 2.34, 1), (4.70, 0.20, 1.9, 2.34, 2), (6.4, 0.8, 0.30, 2.34, 0), (8.0, 0.18, 1.6, 2.34, 1), (9.4, 0.7, 0.34, 2.34, 0), (10.8, 0.35, 0.40, 2.34, 1), (12.4, 0.35, 1.0, 1.62, 2)): curtain(*c)
     cam = link(bpy.data.objects.new('cam', bpy.data.cameras.new('cam'))); cam.data.type = 'ORTHO'; cam.data.ortho_scale = W; cam.location = (W / 2, -6, H / 2 + Z0); cam.rotation_euler = (math.pi / 2, 0, 0); sc.camera = cam
-    sun = link(bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN'))); sun.data.energy = 2.6; sun.data.angle = 0.02; sun.data.color = (1, 0.90, 0.72); sun.rotation_euler = (math.radians(38), 0, math.radians(64)) # raking from the upper right: every joint and leaf throws a shadow
+    sun = link(bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN'))); sun.data.energy = 4.2; sun.data.angle = 0.015; sun.data.color = (1, 0.88, 0.68); sun.rotation_euler = (math.radians(38), 0, math.radians(64)) # raking from the upper right: every joint and leaf throws a shadow
     sc.render.resolution_x, sc.render.resolution_y = PX, 512; sc.render.film_transparent = True; sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'; sc.cycles.samples = 48; path = f'/tmp/_wall_{os.getpid()}.png'; sc.render.filepath = path; bpy.ops.render.render(write_still=True)
     a = np.asarray(Image.open(path).convert('RGBA'), 'f') / 255; os.remove(path); a = a.copy()
+    def crack(cx, cz, seed, wd): # broken lines where two scattered cells meet
+        g = np.random.default_rng(seed).random((cz + 4, cx + 4, 2)); u = np.linspace(0, cx, PX)[None, :] + (fbm(PX, 512, cx * 3, cz * 3, seed + 1) - 0.5) * 0.9; v = np.linspace(0, cz, 512)[:, None] + (fbm(PX, 512, cx * 3, cz * 3, seed + 2) - 0.5) * 0.9; i, j = np.floor(u).astype(int), np.floor(v).astype(int); a1 = np.full(u.shape, 9.0); a2 = a1.copy()
+        for di in (-1, 0, 1):
+            for dj in (-1, 0, 1): q = g[(j + dj) % (cz + 4), (i + di) % (cx + 4)]; d = np.hypot(i + di + q[..., 0] - u, j + dj + q[..., 1] - v); a2 = np.where(d < a1, a1, np.minimum(a2, d)); a1 = np.minimum(a1, d)
+        return sm(a2 - a1, wd, wd * 0.3) * sm(fbm(PX, 512, 12, 4, seed + 3), 0.44, 0.54)
+    line = np.maximum(crack(16, 4, 201, 0.035), 0.7 * crack(44, 11, 211, 0.05)) * (a[..., 1] < a[..., 0] * 1.25) # not on the leaves
+    lip = np.roll(line, (-2, 2), (0, 1)) * (1 - line); a[..., :3] = a[..., :3] * (1 - 0.55 * line[..., None]) + lip[..., None] * 0.16 * np.array([1, 0.92, 0.75]) # a dark crack with one lit edge
+    dap = sm(fbm(PX, 512, 26, 7, 221, 3, 0.55), 0.47, 0.53) * sm(fbm(PX, 512, 5, 2, 231, 2), 0.44, 0.56) # shade of the crowns above, in patches
+    a[..., :3] *= 1 - dap[..., None] * np.array([0.26, 0.20, 0.08])
     yy, xx = np.mgrid[0:512, 0:PX]; zz = Z0 + (512 - yy) / 512 * H; wob = fbm(PX, 512, 20, 3, 77) * 0.3; wet = sm(zz, 0.42 + wob, 0.16 + wob)[..., None]; a[..., :3] *= 1 - wet * np.array([0.52, 0.36, 0.40]) # tide mark
-    slime = sm(zz, 0.75 + wob, 0.1 + wob) * sm(fbm(PX, 512, 90, 6, 78), 0.45, 0.6); a[..., :3] = a[..., :3] * (1 - 0.55 * slime[..., None]) + slime[..., None] * 0.55 * np.array([0.20, 0.36, 0.12]) * (0.5 + a[..., 1:2]); return a
+    slime = sm(zz, 0.75 + wob, 0.1 + wob) * sm(fbm(PX, 512, 90, 6, 78), 0.45, 0.6); a[..., :3] = a[..., :3] * (1 - 0.35 * slime[..., None]) + slime[..., None] * 0.35 * np.array([0.20, 0.36, 0.12]) * (0.5 + a[..., 1:2]); return a
 
 def shore(x, z): # metres out from the waterline and the ledges under it: the same formulas as pool.js
     sin, exp = np.sin, np.exp
@@ -111,44 +121,31 @@ def shore(x, z): # metres out from the waterline and the ledges under it: the sa
     return e, w
 
 def reef():
-    w, h = 2048, 1536; X, Z = np.meshgrid(np.linspace(-24, 28, w), np.linspace(-21, 18, h)); ppm = w / 52; TX = 4 - X # the picture is turned at the end; TX = where each column will lie
-    wx, wz = (fbm(w, h, 26, 20, s, 4) - 0.5 for s in (1, 11)); Zs = np.where(Z < 0, Z / 1.45, Z / 1.1) # patches are longer away from the start, so that they still read at a flat angle
+    w, h = 2048, 768; X, Z = np.meshgrid(np.linspace(-24, 28, w), np.linspace(-21, 18, h)); TX = 4 - X # the map is turned at the end; TX = where each column will lie
+    wx, wz = (fbm(w, h, 26, 20, s, 4) - 0.5 for s in (1, 11)); Zs = np.where(Z < 0, Z / 1.45, Z / 1.1) # plates are longer away from the start, so that they still read at a flat angle
     def cells(size, seed, k): # nearest two centres, scattered on a warped grid: distance to the first, to the border between them, and the first one's number
         x, z = X + wx * k, Zs + wz * k; gx, gz = x / size, z / size; ix, iz = np.floor(gx).astype(int), np.floor(gz).astype(int); f1 = np.full(X.shape, 9.0, 'f'); f2 = f1.copy(); ident = np.zeros(X.shape, 'f'); tab = np.random.default_rng(seed).random((96, 96, 3)).astype('f')
         for i in (-1, 0, 1):
             for j in (-1, 0, 1):
                 t = tab[(iz + j) % 96, (ix + i) % 96]; d = np.hypot(ix + i + 0.15 + 0.7 * t[..., 0] - gx, iz + j + 0.15 + 0.7 * t[..., 1] - gz); near = d < f1; f2 = np.where(near, f1, np.minimum(f2, d)); ident = np.where(near, t[..., 2], ident); f1 = np.where(near, d, f1)
         return f1 * size, (f2 - f1) * size, ident
-    big, mid, fine = fbm(w, h, 7, 5, 21, 3), fbm(w, h, 40, 30, 31, 4), fbm(w, h, 260, 195, 41, 3, 0.7)
-    e, wob = shore(TX, Z); ragged = (mid - 0.5) * 1.6 + (fine - 0.5) * 0.35; near = sm(e, 5.6, 2.6)               # near = 1 on the ledges of the shore
-    ledge = lambda a, b: sm(e + ragged - wob, a, b); terr = -0.55 * ledge(1.8, 2.05) - 0.78 * ledge(3.6, 3.9)
-    deep = sm(big + (mid - 0.5) * 0.35, 0.53, 0.64) * (1 - near) * (1 - 0.9 * sm(-Z, 6, 11))                                                 # cobalt channels
-    f1, edge, ident = cells(3.4, 5, 2.4); g1, gedge, gid = cells(0.85, 6, 1.5); q1, qedge, qid = cells(1.5, 8, 1.2)
-    head = np.maximum(sm(f1 + (mid - 0.5) * 2.0 + deep * 0.45 - 0.35 * sm(-Z, 6, 11), 1.65, 1.40) * (ident > 0.16 - 0.1 * sm(-Z, 6, 11)), sm(q1 + (mid - 0.5) * 0.9, 0.62, 0.50) * (qid > 0.45) * near * sm(e, 0.7, 1.1)) # coral heads, flat on top; small ones crowd the ledges
-    small = sm(g1 + (mid - 0.5) * 0.5, 0.30, 0.20) * (gid > 0.84 - 0.34 * near) * (1 - head)                      # loose rocks on the sand
-    crack = sm(gedge, 0.02, 0.10); knob = sm(g1, 0.42, 0.05)
-    hgt = head * (0.50 + 0.22 * knob * crack + 0.24 * fine) + small * 0.32 + 0.05 * mid + 0.05 * fine + terr
-    dz, dx = np.gradient(hgt * ppm); lit = np.clip(0.62 + (dx * 0.35 - dz * 0.75) * 0.75, 0.16, 1.55); k = hgt.copy() # light from ahead and to one side
-    sh = np.zeros_like(hgt)
-    for s in range(1, 26): sh = np.maximum(sh, np.roll(hgt, (s, -s // 3), (0, 1)) - s / ppm * 0.85 - hgt) # each head throws a shadow toward the viewer
-    shadow = sm(sh, 0.0, 0.16); c = lambda s: lin(hexc(s))
-    sand = c('#74efe0') * (1 - deep[..., None]) + c('#1b74dc') * deep[..., None]; sand = sand * (0.80 + 0.45 * mid[..., None]); pale = (near * sm(e + ragged - wob, 4.2, 1.2))[..., None]; sand = sand * (1 - pale) + c('#d6f2c4') * (0.72 + 0.5 * mid[..., None]) * pale
-    kind = np.where(qid * near > 0.45, qid, ident); tone = np.clip(((kind * 7.3) % 1) * 0.85 + (mid - 0.5) * 1.3 + (fine - 0.5) * 0.9, 0, 1)[..., None]
-    A, B, C, D = c('#0f8f86'), c('#3f9a4c'), c('#a8a83e'), c('#dcb457')                                          # teal, green, olive, ochre: each head leans to one of them
-    coral = np.where(tone < 0.33, A + (B - A) * tone * 3, np.where(tone < 0.66, B + (C - B) * (tone * 3 - 1), C + (D - C) * np.clip(tone * 3 - 2, 0, 1)))
-    coral = coral * (0.6 + 0.4 * crack[..., None]) * (1 - deep[..., None] * np.array([0.60, 0.38, 0.05])); m = np.maximum(head, small)[..., None]
-    face = (sm(np.hypot(*np.gradient(terr * ppm)), 0.6, 1.6) * (1 - m[..., 0]))[..., None]; col = sand * (1 - face) + c('#2f7f78') * (0.5 + fine[..., None]) * face # rock shows on the steps of the ledges
-    col = (col * (1 - m) + coral * m) * lit[..., None]; col = col * (1 - shadow[..., None] * (1 - m * 0.4) * np.array([0.93, 0.80, 0.50]))
-    # foam: along the coral, along the steps, round the flower rocks, and in long lines that break over the reef
-    rim = head * (1 - head) * 4; lace = (fine - 0.5) * 1.5 + (mid - 0.5) * 0.8; ridge = lambda n, wd: sm(np.abs(n - 0.5), wd, wd * 0.25)
-    lines = ridge(fbm(w, h, 5, 11, 81, 4, 0.55), 0.020) * sm(fbm(w, h, 11, 8, 83, 2), 0.44, 0.56); rocks = sum(ridge((np.hypot(TX - a, Z - b) - r * 1.32 + (mid - 0.5) * 0.7) + 0.5, 0.20) for a, b, r in ((1.6, -9.6, 1.9), (-3.3, 3.9, 0.75)))
-    edges = ridge((e + ragged * 0.6 - wob - 1.8) * 0.5 + 0.5, 0.10) * near + ridge((e + ragged * 0.6 - wob - 3.6) * 0.5 + 0.5, 0.10) * near + ridge(e + ragged * 0.35 - 0.55 + 0.5, 0.20)
-    foam = np.clip(np.maximum.reduce([rim * sm(fbm(w, h, 9, 7, 71, 2), 0.42, 0.58), lines * 1.1, rocks, edges * 0.8]) * np.clip(0.75 + lace, 0, 1.3), 0, 1)
-    dry = e < -0.6; col[dry] = c('#8fae8a'); foam[dry] = 0                                                       # dry land never shows the reef: flat, so the file stays small
-    srgb = np.where(col <= 0.0031308, col * 12.92, 1.055 * np.clip(col, 1e-6, None) ** (1 / 2.4) - 0.055)
-    return np.dstack([np.clip(srgb, 0, 1), 0.5 + 0.5 * foam]).astype('f')[:, ::-1]
+    big, mid, fine = fbm(w, h, 7, 5, 21, 3), fbm(w, h, 40, 30, 31, 4), fbm(w, h, 200, 150, 41, 2, 0.7)
+    e, wob = shore(TX, Z); ragged = (mid - 0.5) * 1.6; near = sm(e, 5.6, 2.6)                                    # near = 1 on the ledges of the shore
+    f1, edge, ident = cells(2.9, 5, 3.0); q1, qedge, qid = cells(1.25, 8, 1.6)
+    blob = fbm(w, h, 13, 9, 61, 4, 0.55) + 0.10 * near                                                           # where the reef is dense
+    plate = np.minimum(edge * 0.8 - 0.20 - 0.7 * fbm(w, h, 20, 15, 65, 2), (blob - 0.462) * 6)                     # wide plates, split by cracks that open and close
+    knobs = np.minimum(0.46 - q1 + (mid - 0.5) * 0.8, np.where(qid > 0.52, 1, -1) * 0.5); knobs = np.where(plate > -0.45, knobs - 0.4 * sm(plate, -0.45, -0.1), knobs) # single heads on the sand between them
+    field = np.maximum(plate, knobs) - 0.9 * sm(e, 0.9, 0.2)
+    tone = np.clip(np.where(knobs > plate, qid * 1.9 - 0.9, ident) * 0.75 + (fbm(w, h, 9, 7, 91, 2) - 0.5) * 1.5 + 0.10, 0, 1)
+    deep = np.clip(sm(big + (mid - 0.5) * 0.3, 0.40, 0.66) * (1 - near), 0, 1)
+    # foam: long lines that break over the reef, round the flower rocks, along the banks
+    ridge = lambda n, wd: np.clip(1 - np.abs(n - 0.5) / wd, 0, 1)
+    lines = ridge(fbm(w, h, 5, 11, 81, 4, 0.55), 0.055) * sm(fbm(w, h, 11, 8, 83, 2), 0.36, 0.50); rocks = sum(ridge((np.hypot(TX - a, Z - b) - r * 1.32 + (mid - 0.5) * 0.7) * 0.7 + 0.5, 0.12 + 0.06 * r) for a, b, r in ((1.6, -9.6, 1.9), (-3.3, 3.9, 0.75)))
+    foam = np.clip(np.maximum.reduce([lines, rocks, ridge((e + ragged * 0.35 - 0.55) * 0.7 + 0.5, 0.30) * 0.9]) * (0.7 + 0.6 * mid), 0, 1) * (e > -0.6)
+    enc = lambda v: np.where(v <= 0.0031308, v * 12.92, 1.055 * np.clip(v, 1e-6, None) ** (1 / 2.4) - 0.055)      # the browser reads the file as sRGB
+    return np.dstack([enc(np.clip(0.5 + field, 0, 1)), enc(tone), enc(deep), 0.5 + 0.5 * foam]).astype('f')[:, ::-1]
 
 file = OUT + '/bake/swimhole.webp'
 keep = '--reef' in sys.argv; top = np.asarray(Image.open(file).convert('RGBA'), 'f')[:512] / 255 if keep else None
 low = reef(); top = top if keep else wall()
-Image.fromarray((np.clip(np.vstack([top, low]), 0, 1) * 255 + 0.5).astype('uint8')).save(file, quality=80, method=6, exact=True); print(os.path.getsize(file) // 1024, 'KB')
+Image.fromarray((np.clip(np.vstack([top, low]), 0, 1) * 255 + 0.5).astype('uint8')).save(file, quality=90, method=6, exact=True); print(os.path.getsize(file) // 1024, 'KB')
