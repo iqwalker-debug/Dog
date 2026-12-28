@@ -280,3 +280,8 @@ proof: proofs/r4river-2.md
 What: the summer trail runs down a ridge (`GRADE`) with both sides falling away, and bends left in the first view, so the bay lies open. `vista()` takes `bow: [fall, shift]` for the horizon's curve; the sea has one patch of sun and a line of haze. `makeSky({ streaks: true })` draws thin cloud round the lone tower. The coast picture has higher cliffs, wider surf, darker woods. The bluff's big slabs have two worn steps (`steps()`), the same in the ground the dogs walk on and in the mesh.
 Lessons: a far picture looks small when the near ground hides it; tilt the ground before you paint the picture again. Give each band of a ledge its own points, or shared normals melt the edge. Sides of the coast picture hold only 5 pixels to the degree: put real trees in front of them.
 proof: proofs/r4trail-2.md
+
+## Trail and bluff, third pass • 2026-12-28
+What: `vista.py --coast` lights the coast from the side and paints cracked cliffs (`crags()`); the sea has one glitter patch. The trail's left bank rises with conifers (`kind: 4` in `nearTrees`), the rails mirror the sky (`steelMat`), the ground has grass strokes where no plant stands. The bluff has a tall back meadow, trees on both far slopes and thin broken cracks. In `people.js` a person who is set down elsewhere as a foot lands no longer keeps the old foothold.
+Lessons: scene fog plus the air in `cinema.js` made trees at 40 m pale ghosts; start the fog later. Self-shadow stripes on slopes that face away from the sun need a larger `normalBias`. Cracks look like snakes when their path bends too much and runs down the sides. A rising bank near the camera costs more than any new shader.
+proof: proofs/r4trail-3.md
