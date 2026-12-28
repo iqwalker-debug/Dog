@@ -63,7 +63,7 @@ const LIGHT = /* glsl */`
     vec3 col = mix(dim, lit, sun);
     float edge = smoothstep(-0.12, 0., nl)*(1. - smoothstep(0., 0.02, nl))*shadow; col = mix(col, D*vec3(0.86,0.52,0.50), edge*0.4*coat*(1. - calm)*(1. - ink)*(1. - pale*0.6)); // warm glow where the light ends
     float band = dot(G, normalize(up*0.70 + L*0.55 + V*0.35)) + (hair.r - 0.5)*0.22; // black coats mirror the sky in one soft sheen that slides with the view
-    col += gloss*(smoothstep(0.52, 0.66, band)*0.40 + smoothstep(0.1, 1., band)*0.45)*mix(0.55, 1., shadow)*coat*(1. + uWet) + uWet*coat*vec3(0.10,0.13,0.17)*smoothstep(0.66, 0.78, band); // wet hair shines in streaks
+    col += gloss*(smoothstep(0.50, 0.74, band + pen*0.25)*0.36 + smoothstep(0.1, 1., band)*0.42)*mix(0.55, 1., shadow)*coat*(1. - calm*0.35)*(1. + uWet) + uWet*coat*vec3(0.10,0.13,0.17)*smoothstep(0.66, 0.78, band); // wet hair shines in streaks
     float fres = 1. - abs(dot(G, V)), side = smoothstep(0.0, 0.5, dot(G, normalize(L - V*dot(L, V)))); // rim
     col += (D*0.75 + rimLight)*vec3(1.15,1.04,0.84)*smoothstep(0.70, 0.80, fres + (hair.r - 0.5)*0.10*coat)*side*mix(0.35, 1., smoothstep(-0.4, 0.2, gl)*shadow);
     reflectedLight.directDiffuse = col*mix(sunC, vec3(dot(sunC, vec3(0.33))), 0.55 + 0.45*ink); reflectedLight.indirectDiffuse = vec3(0.); }
