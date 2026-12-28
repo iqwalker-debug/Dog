@@ -34,7 +34,7 @@ EYES = (('#2c140c', '#6b371a', '#c47f38'),) * 2
 PAINTS = {
     'doodle': dict(coat='#955a2c #bc7a40 #dc9d60 #efbf88 #fadeb2', muzzle=.12, ears=(.92, .83, .72), eyes=EYES, dark='#2a1410', lid='#dca868', gear='#2f63c9'),
     'whiteDoodle': dict(coat='#a99eae #c9bfc6 #e8dfda #f8f2ea #fffdf8', muzzle=.06, ears=(.97, .92, .85), eyes=EYES, dark='#2b2226', lid='#ece2da'),
-    'bernedoodle': dict(coat='#141216 #211e22 #302b2f #433c40 #61565a', eyes=(('#1f0f0a', '#4a2513', '#8f5528'),) * 2, dark='#0a090b', lid='#2a2629', gear='#5d6b4a'),
+    'bernedoodle': dict(coat='#141216 #211e22 #302b2f #433c40 #61565a', shine=('#322f38', '#686c7c'), eyes=(('#1f0f0a', '#4a2513', '#8f5528'),) * 2, dark='#0a090b', lid='#2a2629', gear='#5d6b4a'),
 }
 
 PALE = '#c99a62 #e2bc86 #f2d6aa #fae8c8 #fef5e0'

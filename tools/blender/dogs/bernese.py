@@ -1,28 +1,30 @@
 # Bernese mountain dog: the golden's long-haired body (golden.py), made heavier, with a broad drawn head and a coat in three colors
 GOLD = {}; exec(compile(open(os.path.join(os.path.dirname(FILE), 'golden.py')).read(), 'golden.py', 'exec'), globals(), GOLD)
-SPEC = dict(GOLD['SPEC'], cards=(280, 440, 60, 80), head=1.38, nose=.1665, nose_size=1.15, gap=.021, tip=.18, clean=True, ear_size=(.128, .062, .0150, .04), ear_at=(.112, .050, -.036), eye=(.0530, .0345, .0600), eye_r=.0236, eye_open=(.60, .64, -.13), iris=.80, tongue=(.027, .060, .60), gear='collar',
+SPEC = dict(GOLD['SPEC'], cards=(280, 440, 60, 80), head=1.38, nose=.152, nose_size=1.16, bob=.30, glint=1.45, eye_round=.95, gap=.021, tip=.18, clean=True, ear_size=(.128, .062, .0150, .04), ear_at=(.112, .050, -.036), eye=(.0530, .0345, .0600), eye_r=.0236, eye_open=(.66, .74, -.20), iris=.90, tongue=(.027, .060, .60), gear='collar',
     at=dict(GOLD['SPEC']['at'], bone=1.32, paw_r=1.58, chest=.162, loin=.154, hips=.168, neck_r=(.128, .108)))
 
-def wider(z): return float(np.interp(z, [-.15, -.05, .05, .08, .19], [1.03, 1.06, 1.06, 1.24, 1.26]))
-def nearer(z): return z if z < .07 else .07 + (z - .07) * .83       # the golden's sections, broader and with a shorter, deeper muzzle
+def wider(z): return float(np.interp(z, [-.15, -.05, .05, .08, .19], [1.03, 1.06, 1.06, 1.24, 1.34]))
+def nearer(z): return z if z < .07 else .07 + (z - .07) * .73       # the golden's sections, broader and with a shorter, deeper muzzle
 globals().update(wider=wider, nearer=nearer, GOLD=GOLD)      # the lists below look these up as globals
-HEAD = [(nearer(z), t + .010 * (-.13 < z < .055), b - .003 * (z > .07), w * wider(z), y, n1 * (.82 if z < .055 else 1), n2) for z, t, b, w, y, n1, n2 in GOLD['HEAD']]
-JAW_ = [(nearer(z), t - .002, b - .003, w * 1.18, y - .002, *n) for z, t, b, w, y, *n in GOLD['JAW_']]
-LIP = tuple((nearer(z), y - .003) for z, y in GOLD['LIP'])
-locks, comb = GOLD['locks'], GOLD['comb']
+HEAD = [(nearer(z), t + .010 * (-.13 < z < .055) + .004 * (z > .08), b - .010 * (z > .05), w * wider(z), y, n1 * (.82 if z < .055 else 1), n2) for z, t, b, w, y, n1, n2 in GOLD['HEAD']]
+JAW_ = [(nearer(z), t - .007, b - .010, w * 1.18, y - .002, *n) for z, t, b, w, y, *n in GOLD['JAW_']]
+LIP = tuple((nearer(z), y - .008) for z, y in GOLD['LIP'])
+comb = GOLD['comb']
+def locks(): return [s for s in GOLD['locks']() if s[1] not in ('tail3', 'tail4')]      # the end of the tail is one shape, not points
 def grooves(): return [('c', None, np.array(H(0, .1065, -.030)), np.array(H(0, .070, .070)), (.0070, .0090), .024)]
-def head(): return [loft('head', HEAD), E('head', H(.043, .072, .040), (.027, .011, .014), .35, .032), E('head', H(.092, -.042, .004), (.042, .042, .050), 0, .045)]
+def head(): return [loft('head', HEAD), E('head', H(.043, .080, .036), (.027, .010, .014), .35, .040), E('head', H(.092, -.042, .004), (.042, .042, .050), 0, .045)]
 
 INK = '#121318 #18191f #1f2027 #282a32 #383b46'
 RUST = '#8a4219 #a95722 #c4702f #d98c47 #ecac6c'
-PAINTS = {'bernese': dict(coat=INK, dark='#120e14', lid='#4a5068', gear='#d8443c', eyes=(('#2a120a', '#6a3517', '#c07a38'),) * 2)}
+PAINTS = {'bernese': dict(coat=INK, dark='#120e14', shine=('#2b2f3a', '#626b7e'), lid='#4a5068', gear='#d8443c', eyes=(('#2a120a', '#6a3517', '#c07a38'),) * 2)}
 
 def bare(q): return (q[:, 2] > -.015) & (q[:, 1] > .035)
-def extra(): d = tail_pts[5] - tail_pts[4]; return GOLD['extra']() + [C('tail4', tail_pts[5], tail_pts[5] + d * 1.2, .050, .010, .04)]      # a full, soft end of the tail
+def extra(): d = tail_pts[5] - tail_pts[4]; return GOLD['extra']() + [C('tail4', tail_pts[4] + d * .5, tail_pts[5] + d * .5, .062, .052, .04), C('tail4', tail_pts[5] + d * .4, tail_pts[5] + d * 1.5, .050, .009, .05)]      # a full, soft end of the tail
 def marks(name, c):       # black above; rust on cheeks, over the eyes, on the legs and beside the chest; white blaze, muzzle, shirt front, toes and tip of the tail
     x, y, z = c.q.T; x = np.abs(x); j = c.jig * .22; P = c.P; on = c.hd * (~c.ear); oval = lambda at, r: c.soft(1 - np.sqrt((((np.stack([x, y, z], 1) - at) / r) ** 2).sum(1)) + j * 14, .10)
-    blaze = on * c.soft(np.interp(z, [-.014, .02, .05, .070, .084, .095, .115], [.0005, .007, .011, .019, .034, .056, .090]) - x + j * .5, .003) * c.soft(z + .012 + j, .006); lip = on * c.soft(z - .090 + .030 * sm(-y, .010, .055) + j * .6, .003) * c.soft(-.004 - y, .004)
+    blaze = on * c.soft(np.interp(z, [-.014, .02, .05, .070, .081, .090, .108], [.0005, .007, .011, .019, .034, .056, .090]) - x + j * .5, .003) * c.soft(z + .012 + j, .006); lip = on * c.soft(z - .086 + .026 * sm(-y, .010, .055) + j * .6, .003) * c.soft(-.004 - y, .004)
     chin = on * c.soft(-.060 - y + j, .004) * c.soft(z - .02 + j, .003); cheek = on * c.soft(.004 - y + j + .10 * np.minimum(0, .035 - x) * (z > .05), .005) * c.soft(z + .055 + j, .006); u, v = (x - .042) * .87 - (y - .072) * .50, (x - .042) * .50 + (y - .072) * .87; brow = on * c.soft(1 - np.hypot(u / .0165, (v + 9 * u * u) / .0068) + j * 26, .22) * c.soft(z)      # a brush stroke that falls outward
     px = np.abs(P[:, 0]); front = c.trunk * c.soft(c.N[:, 2] - .12 + c.jig, .06) * c.soft(P[:, 2] - .36, .02)
     shirt = front * c.soft(np.interp(P[:, 1], [-.26, -.18, -.02, .12, .24], [.030, .075, .088, .060, .045]) - px + c.jig * .5, .006) * c.soft(.33 - P[:, 1]); side = front * c.soft(np.interp(P[:, 1], [-.20, -.10, .02, .08], [.06, .128, .124, .05]) - px + c.jig * .5, .006) * c.soft(.06 - P[:, 1])
-    return [(RUST, np.maximum.reduce([cheek, brow, side, c.legs(.34)])), ('white', np.maximum.reduce([blaze, lip, chin, shirt, c.legs(.105), c.tail * c.soft(sel(c.w, 'tail4') - .45 + c.jig * .6, .06)]))]
+    rho = eye_rho(c.P); over = on * sm(rho, 1.12, 1.30) * (1 - sm(rho, 1.45, 2.1)) * (.45 + .55 * sm(eye_xy(c.P)[1], -.4, .5)); lid = ('#39415a #434c66 #4d5773 #5a6582 #6a7693', .75 * over)
+    return [lid, (RUST, np.maximum.reduce([cheek, brow, side, c.legs(.34)])), ('white', np.maximum.reduce([blaze, lip, chin, shirt, c.legs(.105), c.tail * c.soft(sel(c.w, 'tail4') - .45 + c.jig * .6, .06)]))]
