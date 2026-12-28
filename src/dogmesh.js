@@ -20,7 +20,7 @@ const model = (name) => (models[name] ??= new GLTFLoader().loadAsync(url(`models
   const names = ['collar', 'body', 'gear', 'collarFar', 'bodyFar', 'gearFar'].filter((n) => by[n]), parts = names.map((n) => by[n].geometry), geo = mergeGeometries(parts), span = {};
   let at = 0; names.forEach((n, i) => { span[n] = [at, parts[i].index.count]; at += parts[i].index.count; });
   const range = (far) => { const body = span['body' + far]; return { undefined: body, collar: span['collar' + far] ? [span['collar' + far][0], span['collar' + far][1] + body[1]] : body, harness: span['gear' + far] ? [body[0], body[1] + span['gear' + far][1]] : body }; };
-  const bones = by.body.skeleton.bones.map((b) => ({ name: b.name, at: b.getWorldPosition(new THREE.Vector3()) }));
+  const bones = by.body.skeleton.bones.map((b) => ({ name: b.name.replace('_1', ''), at: b.getWorldPosition(new THREE.Vector3()) })); // the loader calls the bone 'body' body_1, because a mesh has that name too
   spine(geo, bones);
   const clip = {}; g.scene.traverse((o) => { clip.harness ??= o.userData.clip; clip.collar ??= o.userData.clipCollar; });
   return { geo, bones, clip, near: range(''), far: range('Far') };
@@ -99,13 +99,24 @@ function contact() {
   const m = new THREE.Mesh(geo, SHADE); m.frustumCulled = false; return m;
 }
 
+// Every breed has its own skeleton, and the model knows it: move the joints of dog.js, and the spots where the paws stand, to the bones of the model.
+function fit(bones, J, legs) {
+  const B = Object.fromEntries(bones.map((b) => [b.name, b.at])), put = (o, name, from) => o.position.subVectors(B[name], from);
+  J.head.scale.setScalar(1); put(J.neck, 'neck', B.body); put(J.head.parent, 'head', B.neck); put(J.jaw, 'jaw', B.head); put(J.tongue, 'tongue', B.jaw);
+  for (const i of [0, 1]) { put(J['ear' + i], 'ear' + i, B.head); const eye = J['lid' + i].parent; put(eye, 'lid' + i, B.head); eye.rotation.y = 0; eye.scale.setScalar(1); }
+  J.tail0.parent.position.copy(B.tail0);
+  legs.forEach((l, i) => { const paw = B[(l.front ? 'fp' : 'hp') + i]; l.hip.position.x = paw.x; l.hip.position.z = paw.z; });
+}
+
 const at = new THREE.Vector3(), eyeAt = new THREE.Vector3(), buf = new THREE.Vector2();
 /** joints: { name: Object3D } of the rig in its bind pose, with inv = { name: Matrix4 } taken then. Legs' own joints are made here. */
 export function wear(skin, { rig, group, joints, inv, legs, flop, gear, coat, S, segLen, pawR, gait }) {
   const { geo, bones } = skin.model, near = skin.model.near[gear], far = skin.model.far[gear], wet = { value: 0 }, px = { value: 1 }, J = { ...joints };
+  fit(bones, J, legs);
   const inverses = bones.map((b) => {
-    if (!J[b.name]) { const o = (J[b.name] = new THREE.Object3D()); o.position.copy(b.at); rig.add(o); return new THREE.Matrix4().makeTranslation(-b.at.x, -b.at.y, -b.at.z); }
-    return inv[b.name];
+    if (!J[b.name]) { const o = (J[b.name] = new THREE.Object3D()); o.position.copy(b.at); rig.add(o); }
+    const m = b.name.startsWith('tail') ? new THREE.Matrix4().extractRotation(inv[b.name]).invert() : new THREE.Matrix4(); // only the tail is bent in the pose the model was made in
+    return m.setPosition(b.at).invert();
   });
   const mesh = new THREE.SkinnedMesh(geo, material(skin, coat, wet, px)); mesh.name = 'dog'; mesh.castShadow = mesh.receiveShadow = true;
   mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, -0.1, 0.1), 1.3);
