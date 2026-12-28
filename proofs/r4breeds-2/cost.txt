@@ -1,0 +1,9 @@
+Trail, software GPU, CPU ms per frame, 402x760 at 2x, all four dogs in, clock fixed so both builds draw the same frames, order swapped each round.
+4968 = today's merged branch with the husky files and dogmesh.js of 3e4f418; 4967 = this work
+4968 median 821 0.0%  runs 903 802 828 880 963 873 812 815 833 813 805 810 820 737 847 998 888 803 758 758 908 932 897 822 813 815 815 845 818 838
+4967 median 844 2.8%  runs 877 858 890 832 997 855 827 830 845 893 822 825 835 830 843 833 857 788 827 785 825 902 877 913 838 827 888 990 883 902
+4967 median 844 0.0%  runs 843 853 810 915 823 827 863 788 833 873 823 920 792 858 845 863 858 877 828 788 855 892 822 920 867 833 778 832 780 972
+4968 median 852 0.9%  runs 890 842 1042 850 857 837 833 853 867 872 823 837 853 847 878 818 915 927 883 745 828 865 840 777 815 845 908 838 922 968
+All 60 rounds each: median 841 before, 844 after (+0.4 %). Mean of the faster half: 810 and 819 (+1.1 %).
+Two shorter fixed-clock runs of 14 rounds: -0.5 % and +3.2 %. With a real clock the dogs stand in different places: +6.6 % in one 28-round run, not used.
+Trail frame at 960x600: 164 to 196 draw calls, 346 to 417 thousand triangles. ?look=golden trail: 740 calls, 3918555 triangles before and after. No page errors.
