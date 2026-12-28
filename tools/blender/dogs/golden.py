@@ -1,6 +1,6 @@
 # Golden retriever. Breed standard, dog of 58 cm (0.89 units) at the withers: length to height 12:11, chest to the elbow (45 % of the height), skull as long
 # as the muzzle, head 23 cm, eyes 2.5 cm wide and 7 cm apart, ears set at eye level and just long enough to cover the eye, tail to the hock.
-SPEC = dict(coat='long', sn=.17, tail=(5, .10, -.55, -.12), tr=(.036, .022), ear='flop', ear_size=(.176, .058, .0060, .10), fringe=1., lift=.018, gear='both', tris=(8300, 2600), head=.96,
+SPEC = dict(coat='long', sn=.17, tail=(5, .10, -.55, -.12), tr=(.036, .022), ear='flop', ear_size=(.180, .060, .0075, .10), fringe=1., lift=.018, gear='both', tris=(8300, 2600), head=.96,
     at=dict(bone=1.14, paw_r=1.10, tuck=(-.095, -.175), loin=.120, hips=.142, neck_r=(.116, .084)))
 
 def extra():              # what the long coat adds to the body: ruff and apron, belly fringe, breeches, feathers behind the forelegs, the flag of the tail
@@ -15,9 +15,9 @@ def extra():              # what the long coat adds to the body: ruff and apron,
 
 PALE = dict(golden='#c2985d #dcb87d #ecd09d #f5e0b9 #fcefd5', redGolden='#a5643a #c58650 #dca46c #ebbd89 #f7d6ab', creamGolden='#c6a473 #dfbe8e #eed7ac #f6e6c6 #fcf1da')
 PAINTS = {
-    'golden': dict(coat='#a5743c #c49153 #dbad70 #eac38a #f6d9ab', muzzle=.10, ears=(.90, .80, .70), dark='#2a1610', lid='#8a5a2c', gear='#b7e34a'),
-    'redGolden': dict(coat='#8a4c31 #aa6642 #c37f56 #d69a70 #eabb96', muzzle=.05, ears=(.90, .80, .70), dark='#2a120c', lid='#7a3a1c', gear='#26272b'),
-    'creamGolden': dict(coat='#b98a52 #d3a967 #e6c38a #f1d7a8 #fae9c8', muzzle=.10, ears=(.90, .80, .70), dark='#2e1c16', lid='#a07850', gear='#d8364a'),
+    'golden': dict(coat='#a5743c #c49153 #dbad70 #eac38a #f6d9ab', muzzle=.10, ears=(.80, .66, .52), dark='#2a1610', lid='#cf9f60', gear='#b7e34a'),
+    'redGolden': dict(coat='#8a4c31 #aa6642 #c37f56 #d69a70 #eabb96', muzzle=.05, ears=(.80, .66, .52), dark='#2a120c', lid='#b8744a', gear='#26272b'),
+    'creamGolden': dict(coat='#b98a52 #d3a967 #e6c38a #f1d7a8 #fae9c8', muzzle=.10, ears=(.80, .66, .52), dark='#2e1c16', lid='#dcb478', gear='#d8364a'),
 }
 
 def marks(name, c):       # paler feathers, belly and muzzle
