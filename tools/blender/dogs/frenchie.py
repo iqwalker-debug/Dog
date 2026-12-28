@@ -1,4 +1,4 @@
-SPEC = dict(coat='short', W=1.25, g=-.43, sn=.035, fl=.0144, tail=(1, .05, .30, 0), tr=(.046, .034), ear='bat', ear_size=(.185, .066, .20), gear='harness', tris=(12500, 3200), face=.7,
+SPEC = dict(coat='short', W=1.25, g=-.43, sn=.035, fl=.0144, tail=(1, .05, .30, 0), tr=(.046, .034), ear='bat', ear_size=(.185, .066, .20), gear='harness', tris=(10000, 2600), face=.7,
     back=-.17, head=1.35, elbow=-.175, knee=-.165, hock=.145, muscle=.62, bulk=.024, eye=(.076, .035, .100), eye_r=.036, socket=.052, nose=.158, nose_size=1.45)
 
 def extra(): return [     # a barrel on short legs: wide deep chest, a round back that falls to the stub tail, almost no neck

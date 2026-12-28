@@ -44,42 +44,42 @@ const texture = (p, srgb) => new THREE.TextureLoader().loadAsync(url(p)).then((t
 export function loadBaked(key, ready, fail) {
   if (skins[key]?.model) return ready(skins[key]);
   (skins[key + '…'] ??= Promise.all([model(BREEDS[key].model), texture(`bake/dog-${key}.webp`, true), texture(`bake/dog-${BREEDS[key].model}-n.webp`)])
-    .then(([m, map, normalMap]) => (skins[key] = { model: m, map, normalMap }))).then(ready, (e) => { console.warn('dog model not loaded, using the built one', e); fail(); });
+    .then(([m, map, hair]) => (skins[key] = { model: m, map, hair }))).then(ready, (e) => { console.warn('dog model not loaded, using the built one', e); fail(); });
 }
 
-// Drawn light: smooth simple volumes in two clean groups, a warm sunlit one and a blue-violet shade. Inside each the coat is
-// calm; the locks show where the two meet, so the border runs in tufts. A thin bright rim toward the sun, sky from above, grass from below.
+// Drawn light, like a cel: one crisp border between a warm sunlit side and a cool, still luminous shade side. The border runs along the
+// painted tufts; inside each side there are only pen strokes and a slow turn. Thin bright rim toward the sun, sky from above, grass from below.
 const LIGHT = /* glsl */`
   #if NUM_DIR_LIGHTS > 0
   { vec3 sunC = directionalLights[0].color*RECIPROCAL_PI, L = directionalLights[0].direction, up = normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz), V = normalize(vViewPosition), G = normalize(vNormal), D = diffuseColor.rgb;
-    float shade = smoothstep(0.15, 0.8, dot(directLight.color, vec3(1.))/max(dot(directionalLights[0].color, vec3(1.)), 1e-3)), calm = vCol.g; // calm: the face, lit by its big shapes only
-    vec3 n = normalize(mix(normal, G, max(calm*0.85, smoothN))); float u = dot(G, up), lock = (stroke - 0.5)*(1. - calm*0.75)*coat, soft = mix(0.07, 0.12, calm), g0 = dot(G, L);
-    float nl = mix(g0, dot(n, L), 0.45) + lock*0.42 - (1. - vCol.r)*0.55, sun = smoothstep(-soft, soft, nl - 0.22)*shade;
-    float turn = smoothstep(-0.7, 0.6, dot(n, normalize(up + V*0.35))), full = smoothstep(0.15, 0.95, nl); // a slow turn inside each group gives legs, chest and neck their volume
-    float open = smoothstep(-0.09, 0.09, vCol.b - 0.78 + calm*0.34 + min(u, 0.)*mix(1.5, 0.7, calm) + max(u, 0.)*0.3 + lock*0.28), top = smoothstep(0.15, 0.55, u + lock*0.25); // second step of the shade: belly, inner legs, throat go deeper; the back takes the sky
-    float pale = smoothstep(0.45, 0.85, dot(D, vec3(0.33)));
-    vec3 dim = D*shadeTint*mix(0.76, 1.0, turn)*mix(vec3(1.), vec3(0.73,0.73,0.83), pale)*mix(vec3(0.60,0.60,0.74), vec3(1.), max(open, ink*0.6))*mix(vec3(0.60,0.62,0.80), vec3(1.), vCol.r) + D*vec3(0.05,0.13,0.24)*top*(1. - ink) + vec3(0.004,0.005,0.008) + ink*vec3(0.012,0.012,0.014);
-    vec3 lit = D*mix(vec3(0.60,0.60,0.70), vec3(0.88,0.87,0.86), full)*mix(vec3(0.84,0.85,0.94), vec3(1.), smoothstep(-0.2, 0.5, u + lock*0.5)) + ink*vec3(0.010,0.010,0.011);
+    float calm = vCol.g, gl = dot(G, L), u = dot(G, up); // calm: the face, lit by its big shapes only
+    float shadow = smoothstep(0.25, 0.6, dot(directLight.color, vec3(1.))/max(dot(directionalLights[0].color, vec3(1.)), 1e-3)); shadow = mix(1., shadow, smoothstep(-0.05, 0.2, gl)); // the side turned away is drawn by its shape, not by its own cast shadow
+    float nl = dot(G, normalize(L + V*0.45)) + (hair.r - 0.5)*coat*mix(TUFT, 0.05, calm) - (1. - hair.b)*0.3 - 0.30, w = max(fwidth(nl)*0.6, mix(0.015, 0.05, calm));
+    float sun = smoothstep(-w, w, nl)*shadow, turn = smoothstep(-0.9, 0.5, dot(G, normalize(up + V*0.6))), pale = smoothstep(0.35, 0.8, dot(D, vec3(0.33)));
+    float pen = (hair.g - 0.5)*coat*(1. - calm*0.5); D *= 1. + pen*mix(0.34, 0.16, pale); D += max(pen, 0.)*ink*vec3(0.035,0.038,0.050);
+    vec3 lit = D*mix(vec3(0.90,0.87,0.88), vec3(1.10,1.06,1.0), smoothstep(-0.1, 0.55, nl));
+    vec3 dim = D*mix(mix(vec3(0.42,0.38,0.60), vec3(0.47,0.55,0.78), pale), vec3(0.70,0.72,0.86), ink)*mix(0.78, 1.08, turn)*mix(vec3(0.66,0.66,0.80), vec3(1.), max(hair.b, coat*ink));
+    dim += (D*0.16 + 0.008)*vec3(0.35,0.62,1.)*smoothstep(-0.1, 0.9, u) + (D*0.20 + 0.006)*vec3(0.62,0.80,0.22)*smoothstep(0.1, 0.9, -u); // colored light from sky and grass
     vec3 col = mix(dim, lit, sun);
-    float edge = sun*(1. - sun)*4.; col = mix(col, D*warmEdge, edge*0.22*coat*(1. - ink)); // light glows through the hair along the border
-    col += (D*0.30 + 0.006)*vec3(0.36,0.58,1.)*saturate(u)*(1. - sun*0.8) + (D*0.24 + 0.002)*vec3(0.40,0.60,0.26)*saturate(-u);
-    float band = dot(n, normalize(up*0.70 + L*0.55 + V*0.35)) + lock*0.12; // black coats mirror the sky in one soft sheen that slides with the view
-    col += gloss*pow(smoothstep(0.0, 1.05, band), 2.)*mix(0.55, 1., shade)*coat*(1. + uWet);
-    float fres = 1. - abs(dot(G, V)), side = smoothstep(-0.25, 0.45, dot(G, normalize(L - V*dot(L, V)))); col += (D*0.55 + rimLight)*vec3(1.2,1.04,0.80)*smoothstep(0.74, 0.90, fres + lock*0.16)*side*mix(0.45, 1., shade);
+    float edge = smoothstep(-0.12, 0., nl)*(1. - smoothstep(0., 0.02, nl))*shadow; col = mix(col, D*vec3(0.86,0.52,0.50), edge*0.5*coat*(1. - ink)*(1. - pale*0.6)); // warm glow where the light ends
+    float band = dot(G, normalize(up*0.70 + L*0.55 + V*0.35)) + (hair.r - 0.5)*0.22; // black coats mirror the sky in one soft sheen that slides with the view
+    col += gloss*(smoothstep(0.55, 0.64, band)*0.55 + smoothstep(0.1, 1., band)*0.6)*mix(0.55, 1., shadow)*coat*(1. + uWet);
+    float fres = 1. - abs(dot(G, V)), side = smoothstep(0.0, 0.5, dot(G, normalize(L - V*dot(L, V)))); // rim
+    col += (D*0.75 + rimLight)*vec3(1.15,1.04,0.84)*smoothstep(0.70, 0.80, fres + (hair.r - 0.5)*0.10*coat)*side*mix(0.35, 1., smoothstep(-0.4, 0.2, gl)*shadow);
     reflectedLight.directDiffuse = col*mix(sunC, vec3(dot(sunC, vec3(0.33))), 0.55 + 0.45*ink); reflectedLight.indirectDiffuse = vec3(0.); }
   #endif`;
-function material({ map, normalMap }, coat, wet, px) {
-  const mat = new THREE.MeshLambertMaterial({ map, normalMap });
+function material({ map, hair }, coat, wet, px) {
+  const mat = new THREE.MeshLambertMaterial({ map });
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uWet = wet; sh.uniforms.uPx = px;
+    sh.uniforms.uWet = wet; sh.uniforms.uPx = px; sh.uniforms.uHair = { value: hair };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; varying vec3 vCol; uniform float uWet;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvCol = color.rgb;${coat !== 'short' ? ' if (uv.y > 0.1) transformed -= normal*uWet*0.016;' : ''}`); // wet wool clings; the painted tiles (eyes, nose, straps) lie in the top tenth of the map
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCol; uniform float uWet, uPx;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vCol; uniform float uWet, uPx; uniform sampler2D uHair;\n#define TUFT ${{ short: '0.34', long: '0.55', wool: '0.55' }[coat]}`)
       .replace('#include <map_fragment>', `#include <map_fragment>
-        float coat = step(0.1, vMapUv.y), eye = step(vMapUv.y, 0.092)*step(0.815, vMapUv.x), ink = 1. - smoothstep(0.03, 0.12, dot(diffuseColor.rgb, vec3(0.33))); const float smoothN = ${{ short: '0.', long: '0.3', wool: '0.2' }[coat]};
-        vec3 gloss = mix(vec3(0.), vec3(0.085,0.086,0.094), ink), shadeTint = mix(vec3(0.42,0.47,0.76), vec3(0.66,0.66,0.76), ink), warmEdge = vec3(0.92,0.72,0.60), rimLight = mix(vec3(0.05,0.045,0.035), vec3(0.055,0.053,0.055), ink); // ink: how black the coat is here
-        diffuseColor.rgb *= 1. - uWet*0.38*coat;`)
-      .replace('#include <normal_fragment_maps>', 'vec3 mapN = texture2D(normalMap, vNormalMapUv).xyz; float stroke = mapN.z; mapN.xy = (mapN.xy*2. - 1.)*(1. - uWet*0.4); mapN.z = sqrt(max(1. - dot(mapN.xy, mapN.xy), 0.04)); normal = normalize(tbn*mapN);')
+        float coat = step(0.1, vMapUv.y), eye = step(vMapUv.y, 0.092)*step(0.815, vMapUv.x), ink = 1. - smoothstep(0.03, 0.12, dot(diffuseColor.rgb, vec3(0.33)));
+        vec3 hair = mix(vec3(0.5, 0.5, 1.), texture2D(uHair, vMapUv).rgb, coat); // tufts, pen strokes, occlusion
+        vec3 gloss = vec3(0.075,0.082,0.105)*ink, rimLight = mix(vec3(0.06,0.055,0.045), vec3(0.10,0.105,0.12), ink); // ink: how black the coat is here
+        diffuseColor.rgb *= 1. - uWet*0.32*coat;`)
       .replace('#include <lights_fragment_end>', LIGHT)
       .replace('#include <opaque_fragment>', `float ndv = dot(normalize(vNormal), normalize(vViewPosition)), line = 1. - smoothstep(0.4, 1.4, ndv/max(fwidth(ndv), 1e-4)/uPx); // hardly a line: the last pixel darkens a little in its own color
         outgoingLight = mix(outgoingLight, outgoingLight*vec3(0.66,0.60,0.74), line*0.5*(1. - vCol.g*0.6)); outgoingLight = mix(outgoingLight, texture2D(map, vMapUv).rgb*0.95, eye); // eyes are drawn, not lit

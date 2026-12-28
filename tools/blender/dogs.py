@@ -30,7 +30,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 BREED, OUT = sys.argv[1], sys.argv[2]
-SPEC = dict(back=0, head=1.08, elbow=-.205, knee=-.225, hock=.185, muscle=1, bulk=None, eye=(.065, .05, .096), eye_r=.027, eye_big=1.02, socket=.0352, nose=None, nose_size=1, fringe=1, lift=None)
+SPEC = dict(back=0, head=1.08, elbow=-.205, knee=-.225, hock=.185, muscle=1, bulk=None, eye=(.065, .05, .096), eye_r=.027, eye_big=.92, socket=.0352, nose=None, nose_size=1, fringe=1, lift=None)
 BROWN, BLUE = ('#38190d', '#8a5230'), ('#3f7fae', '#a9dcf5')      # eyes: deep, glow
 def extra(): return []        # a breed file may add shapes, replace head() or jaws(), cut grooves, and paint markings
 def grooves(): return []
@@ -72,7 +72,7 @@ H = lambda x, y, z: tuple(NECK + HEAD_S * np.array([x, y, z]))
 
 # ---------------------------------------------------------------- shapes: e = ellipsoid (centre, radii, pitch), c = tapered capsule
 F = 0.032 if WOOL else 0.014 if LONG else 0.0                      # wool adds bulk under the locks
-LF = 0.028 if WOOL else 0.004 if LONG else SPEC['bulk'] or 0.0                    # and turns the legs into columns
+LF = 0.017 if WOOL else 0.004 if LONG else SPEC['bulk'] or 0.0                    # and turns the legs into columns
 def E(b, c, r, pitch=0, k=0.05): return ('e', b, np.array(c, float), np.array(r, float), pitch, k)
 def C(b, a, d, ra, rb, k=0.05): return ('c', b, np.array(a, float), np.array(d, float), (ra, rb), k)
 x = LEG_X
@@ -221,9 +221,10 @@ def part(f, lo, hi, vox, count, density=None):
     V, Q = surface(f, lo, hi, vox)
     V = V - np.clip(f(V), -vox * .4, vox * .4)[:, None] * grad(f, V); o = new_mesh('p', V, Q); apply(o, 'SMOOTH', factor=.5, iterations=2)
     if density:   # more triangles where the player looks: face and paws
+        apply(o, 'DECIMATE', ratio=2 * count / len(tris(o)))     # evenly first: the weighted pass keeps face and paws whole, and with a small budget it would eat the trunk
         vg = o.vertex_groups.new(name='d'); d = density(verts(o))
         for lv in np.unique(np.round(d, 1)): vg.add(np.nonzero(np.round(d, 1) == lv)[0].tolist(), float(lv), 'REPLACE')
-        apply(o, 'DECIMATE', ratio=count / (2 * len(Q)), vertex_group='d', invert_vertex_group=True, vertex_group_factor=0.6)
+        apply(o, 'DECIMATE', ratio=count / len(tris(o)), vertex_group='d', invert_vertex_group=True, vertex_group_factor=0.6)
     else: apply(o, 'DECIMATE', ratio=count / (2 * len(Q)))
     return o
 def grid(P, close_u=False):   # rows x cols of points -> quads
@@ -458,7 +459,7 @@ def tufts(n):                 # short bent wisps standing off the coat: the outl
     fe = feather(P, N, w, part_id[T[tri][:, 0]]); hang = np.array([0, -.55, 0])
     ok = (band_dist(P) > .035) & ~((hd > .4) & ((q[:, 2] > .07) | (eye_dist(P) < .06))) & (P[:, 1] > g + .05) & ~((part_id[T[tri][:, 0]] >= 2) & ((N[:, 0] * np.sign(P[:, 0]) < .25) | (LONG & (q[:, 1] < EAR[1] - .55 * SPEC['ear_size'][0])))) & ((fe > rng.uniform(.3, .9, len(P))) if LONG else True); Vs, Fs, Ns, Ws, Us = [], [], [], [], []
     for i in np.nonzero(ok)[0][:n]:
-        d = tangent((w[i:i + 1] @ FM) + (hang if LONG else 0), N[i:i + 1])[0]; X = np.cross(N[i], d); a = rng.normal(0, .25 if LONG else .9); d, X = d * math.cos(a) + X * math.sin(a), X * math.cos(a) - d * math.sin(a); L, wd, up = (rng.uniform(.055, .095), rng.uniform(.012, .018), .42) if LONG else (rng.uniform(.030, .046), rng.uniform(.011, .017), 1.); b = len(Vs) * 7; c = (rng.uniform(.05, .25) if LONG else rng.uniform(.45, .95)) * rng.choice([-1, 1])
+        d = tangent((w[i:i + 1] @ FM) + (hang if LONG else 0), N[i:i + 1])[0]; X = np.cross(N[i], d); a = rng.normal(0, .25 if LONG else .5); d, X = d * math.cos(a) + X * math.sin(a), X * math.cos(a) - d * math.sin(a); L, wd, up = (rng.uniform(.055, .095), rng.uniform(.012, .018), .42) if LONG else (rng.uniform(.048, .078), rng.uniform(.014, .021), .75); b = len(Vs) * 7; c = (rng.uniform(.05, .25) if LONG else rng.uniform(.25, .6)) * rng.choice([-1, 1])
         ring = lambda t, k: [P[i] + N[i] * (L * up * (.62 * t - .30 * t * t) - .004) + d * L * t + X * L * c * t * t + (X * math.cos(e) + N[i] * math.sin(e) * .7) * wd * k for e in (math.pi / 2, math.pi * 7 / 6, math.pi * 11 / 6)]
         Vs.append(ring(0, 1) + ring(.5, .85) + [P[i] + N[i] * L * .34 * up + d * L * 1.05 + X * L * c]); Ns += [N[i]] * 7; Ws += [w[i]] * 7; Us += [uv[i]] * 7
         for e in range(3): f = (e + 1) % 3; Fs += [(b + e, b + f, b + 3 + f), (b + e, b + 3 + f, b + 3 + e), (b + 3 + e, b + 3 + f, b + 6)]
@@ -494,7 +495,7 @@ def wide(P, N):                              # the big hollows, for the second s
 for o in [coat, nose] + extras + gear + collar:
     Vq = verts(o); q = (Vq - NECK) / HEAD_S; vcol(o, np.stack([shade_in(V0, N0) if o is coat else np.ones(len(Vq)), sm(q[:, 2], -.02, .06) * sm(q[:, 1], -.14, -.08) if o not in gear + collar else np.zeros(len(Vq)), np.where(part_id < 2, wide(V0, N0), 1) if o is coat else np.ones(len(Vq))], 1))
 fluff = []
-if LOCKS: o, TN = tufts(620 if WOOL else 460); vcol(o, np.stack([shade_in(verts(o) + TN * .01, TN), 0 * TN[:, 0], wide(verts(o), TN)], 1)); fluff = [o]
+if LOCKS: o, TN = tufts(340 if WOOL else 300); vcol(o, np.stack([shade_in(verts(o) + TN * .01, TN), 0 * TN[:, 0], wide(verts(o), TN)], 1)); fluff = [o]
 log('coat ready', len(T))
 hexc = lambda h: np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)])
 def lerp(a, b, t): return a + (b - a) * np.asarray(t)[:, None]
@@ -577,16 +578,29 @@ def tiles(img, lid, GEAR, eyes):                          # eye, nose, webbing, 
     return img
 for name, img in PAINT.items(): save(tiles(img, PAINTS[name]['lid'], PAINTS[name].get('gear', '#2f63c9'), PAINTS[name].get('eyes', (BROWN, BROWN))), f'dog-{name}', 82)
 
-# second map: red, green = tangent normal; blue = the drawn strokes that break up tone edges and the highlight
+# second map, the drawing: red = tufts, big pointed locks laid like roof tiles, which break the border of the light; green = pen strokes,
+# over .5 a lit one, under .5 a dark one; blue = soft occlusion. All are laid out in 3D, so they run across the seams.
+def scatter_on(space, seed):  # points about `space` apart all over the coat, with the triangle and corner shares of each
+    r_ = np.random.default_rng(seed); A = V1[T]; ar = np.linalg.norm(np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0]), axis=1); k = int(ar.sum() / 2 / space ** 2 * 1.3); t_ = r_.choice(len(T), k, p=ar / ar.sum())
+    q_ = r_.random((k, 2)); f_ = q_.sum(1) > 1; q_[f_] = 1 - q_[f_]; return r_, t_, np.stack([1 - q_.sum(1), q_[:, 0], q_[:, 1]], 1)
+def marks_on(P, N, space, length, width, wild, bend, near, seed):   # for each texel and each of its nearest marks: how far inside, how far along, a number of the mark's own
+    from mathutils.kdtree import KDTree
+    r_, t_, b_ = scatter_on(space, seed); C_, NC, wc = mixv(V1, t_, b_), mixv(N1, t_, b_), mixv(CW, t_, b_); NC /= np.linalg.norm(NC, axis=1, keepdims=True); n = len(C_)
+    hang = np.where(sel(wc, 'body', 'neck', 'hu', 'fu') > .5, 1, 0)[:, None] * (0, -.35, 0); D = tangent(wc @ FM + hang, NC); a = r_.normal(0, wild, n)[:, None]; S = np.cross(NC, D); D, S = D * np.cos(a) + S * np.sin(a), S * np.cos(a) - D * np.sin(a)
+    qc = head_local(C_); head_ = sel(wc, 'head', 'jaw'); size = 1 - head_ * (.35 + .25 * sm(qc[:, 2], .02, .12)); L, Wd = length * size * r_.uniform(.7, 1.3, n), width * size * r_.uniform(.7, 1.25, n); cv = bend * r_.uniform(-1, 1, n); own = r_.random(n)
+    tree = KDTree(n); [tree.insert(c, i) for i, c in enumerate(C_.tolist())]; tree.balance(); I = np.array([[h[1] for h in tree.find_n(c, near)] for c in P.tolist()])
+    for k in range(near):
+        i = I[:, k]; d = P - C_[i]; t = (d * D[i]).sum(1) / L[i] + .45; x_ = (d * S[i]).sum(1) - cv[i] * L[i] * (t - .3) ** 2
+        w_ = Wd[i] * np.clip(np.minimum(t * 5 + .25, 1.12 * (1 - t) ** .75), 0, 1); yield np.where((t > 0) & (t < 1) & ((N * NC[i]).sum(1) > .3), w_ - np.abs(x_), -1), t, own[i]
 R = 1024
 px, tri, bc, P, N, w, Fl, pid = surf(R)
-e1, e2 = V1[T[:, 1]] - V1[T[:, 0]], V1[T[:, 2]] - V1[T[:, 0]]; d1, d2 = TU[:, 1] - TU[:, 0], TU[:, 2] - TU[:, 0]; dt = d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]; dt = np.where(np.abs(dt) < 1e-14, 1e-14, dt)[:, None]
-Tt, Bt = (e1 * d2[:, 1:] - e2 * d1[:, 1:]) / dt, (e2 * d1[:, :1] - e1 * d2[:, :1]) / dt; X, Y = tangent(Tt[tri], N), tangent(Bt[tri], N)
-if LOCKS:
-    ln, h, A = lock_at(P, N, tri, bc, Fl); s2 = np.cos(A[:, 0] * 6.5 + A[:, 2] * 5 + A[:, 3] * 40); side = tangent(np.cross(N, Fl), N); n = ln + side * (s2 * (.22 if WOOL else .14))[:, None] + N * ((.35 if WOOL else .9) + 1.6 * sel(w, 'head'))[:, None]; occ = np.clip(.75 * sm(h, -.012, .034 if WOOL else .016) + .25 * (.5 + .5 * np.sin(A[:, 0] * 6.5 + A[:, 2] * 5 + A[:, 3] * 40)), 0, 1); occ = np.where(h < -.003, .5 if WOOL else strokes(P, N, Fl), occ)
-else:
-    e = .0022; f_ = lambda Q: strokes(Q, N, Fl); h0 = f_(P); n = N - .28 * ((f_(P + X * e) - h0)[:, None] * X + (f_(P + Y * e) - h0)[:, None] * Y) * (.0022 / e); occ = h0
-n /= np.linalg.norm(n, axis=1, keepdims=True); img = place(R, px, np.stack([(n * X).sum(1) * .5 + .5, (n * Y).sum(1) * .5 + .5, occ], 1)); img[:int((1 - FUR_TOP) * R)] = (.5, .5, .5); save(img, f'dog-{BREED}-n', 88)
+pen, best = np.full(len(P), .5), np.full(len(P), -1.)
+for inside, t, own in marks_on(P, N, .0125, *((.042, .0058, .55, 1.6) if WOOL else (.052, .0050, .16, .35) if LONG else (.040, .0040, .10, .2)), 8, 3):
+    c = sm(inside, 0, .0022); top = (c > 0) & (own > best); pen = np.where(top, .5 + np.where(own < .55, 0, np.where(own < .80, -.5, .5)) * c, pen); best = np.where(top, own, best)
+tuft, best = np.full(len(P), .35), np.full(len(P), -1.)
+for inside, t, own in marks_on(P, N, .030, *((.085, .021, .45, .9) if WOOL else (.115, .020, .18, .3) if LONG else (.085, .015, .12, .2)), 10, 4):
+    top = (inside > 0) & (own > best); tuft = np.where(top, .15 + .35 * own + .5 * t, tuft); best = np.where(top, own, best)
+img = place(R, px, np.stack([tuft, pen, shade_in(P, N)], 1)); img[:int((1 - FUR_TOP) * R)] = (.5, .5, 1); save(img, f'dog-{BREED}-n', 86)
 
 # ---------------------------------------------------------------- 6. far version, bones, export
 def joined(name, os_):

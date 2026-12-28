@@ -1,4 +1,4 @@
-SPEC = dict(coat='long', W=1., g=-.59, sn=.17, fl=.08, tail=(5, .10, .90, .50), tr=(.062, .084), ear='erect', ear_size=(.158, .058, .10), fringe=.7, lift=.017, nose=.236, socket=.030, gear='collar', tris=(14500, 3500))
+SPEC = dict(coat='long', W=1., g=-.59, sn=.17, fl=.08, tail=(5, .10, .90, .50), tr=(.062, .084), ear='erect', ear_size=(.158, .058, .10), fringe=.7, lift=.017, nose=.236, socket=.030, gear='collar', tris=(11000, 2800))
 
 def extra(): return [
     E('head', H(0.088, -0.034, -0.048), (0.072, 0.090, 0.052), 0, 0.05),                      # cheek ruff

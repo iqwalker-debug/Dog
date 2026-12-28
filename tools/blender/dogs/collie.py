@@ -1,5 +1,5 @@
 # Border collie mix and blue merle aussie: one lean, feathered body, two paints
-SPEC = dict(coat='long', W=.92, g=-.64, sn=.165, fl=.07, tail=(5, .10, -.55, -.12), tr=(.042, .036), ear='tipped', ear_size=(.205, .056, .27), fringe=.7, eye_big=1.0, gear='', tris=(14000, 3400))
+SPEC = dict(coat='long', W=.92, g=-.64, sn=.165, fl=.07, tail=(5, .10, -.55, -.12), tr=(.042, .036), ear='tipped', ear_size=(.205, .056, .27), fringe=.7, eye_big=.92, gear='', tris=(11000, 2800))
 
 def extra():
     EAR[:] = (.092, .122, -.035)                                                               # half-tipped ears stand on the skull, not beside it

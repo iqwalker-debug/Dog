@@ -1,7 +1,7 @@
-SPEC = dict(coat='wool', W=1., g=-.61, sn=.14, fl=.11, tail=(4, .10, .60, .22), tr=(.052, .062), ear='flop', ear_size=(.215, .068, .019, .092), eye_r=.0295, socket=.039, gear='harness', tris=(14500, 3600))
+SPEC = dict(coat='wool', W=1., g=-.61, sn=.14, fl=.11, tail=(4, .10, .60, .22), tr=(.040, .058), ear='flop', ear_size=(.215, .068, .019, .092), eye_r=.0255, socket=.039, gear='harness', tris=(9500, 2600))
 
 PAINTS = {
-    'doodle': dict(coat='#ac6a42 #be7b4c #cd8a57 #d79764 #e3ab79', muzzle=.15, ears=(.90, .82, .76), dark='#2a1410', lid='#b8703f', gear='#2f63c9'),
+    'doodle': dict(coat='#b07a58 #c58e68 #d5a27a #e2b58f #eecaa8', muzzle=.15, ears=(.90, .82, .76), dark='#2a1410', lid='#b8703f', gear='#2f63c9'),
     'whiteDoodle': dict(coat='white', muzzle=.10, ears=(1.0, .965, .91), dark='#2b2226', lid='#e6dfe0'),
     'bernedoodle': dict(coat='black', dark='#0a090b', lid='#1d1a1d', gear='#5d6b4a'),
 }
