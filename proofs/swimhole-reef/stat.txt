@@ -1,0 +1,15 @@
+start
+ "calls": 162,
+ "tris": 222629,
+east
+ "calls": 83,
+ "tris": 90930,
+shore
+ "calls": 170.5,
+ "tris": 199003.5,
+bankSea
+ "calls": 176,
+ "tris": 228592,
+woodW
+ "calls": 93,
+ "tris": 123548.5,
