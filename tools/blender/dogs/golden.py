@@ -50,9 +50,9 @@ def extra():              # what the long coat adds to the body: a ruff from che
 
 PALE = dict(golden='#cfa669 #e4c189 #efd6a8 #f7e6c5 #fcf1da', redGolden='#bf9052 #d8ae70 #e6c48c #f1d8ab #f9e8c8', creamGolden='#c9b69c #e2d5c0 #f3eadb #fcf7ec #fffdf7')
 PAINTS = {
-    'golden': dict(coat='#9a6730 #bb8542 #d5a25c #e8be82 #f5d7a8', muzzle=.10, ears=(.87, .78, .68), eyes=(('#3a1c0e', '#7c431c', '#d38f42'),) * 2, dark='#2a1610', lid='#ecc083', gear='#b7e34a'),
-    'redGolden': dict(coat='#8a5626 #a97036 #c48d4c #d9aa6b #ebc68f', muzzle=.05, ears=(.87, .78, .68), eyes=(('#3a1c0e', '#7c431c', '#d38f42'),) * 2, dark='#2a120c', lid='#dda868', gear='#26272b'),
-    'creamGolden': dict(coat='#b39c7e #d0bc9f #e8dac3 #f6eddd #fefaf0', muzzle=.10, ears=(.93, .87, .79), eyes=(('#3a1c0e', '#7c431c', '#d38f42'),) * 2, dark='#2e1c16', lid='#fbf1df', gear='#d8364a'),
+    'golden': dict(coat='#9a6730 #bb8542 #d5a25c #e8be82 #f5d7a8', muzzle=.10, ears=(.87, .78, .68), eyes=(('#3a1c0e', '#7c431c', '#d38f42'),) * 2, dark='#2a1610', lid='#dcaa6c', gear='#b7e34a'),
+    'redGolden': dict(coat='#8a5626 #a97036 #c48d4c #d9aa6b #ebc68f', muzzle=.05, ears=(.87, .78, .68), eyes=(('#3a1c0e', '#7c431c', '#d38f42'),) * 2, dark='#2a120c', lid='#c98f50', gear='#26272b'),
+    'creamGolden': dict(coat='#b39c7e #d0bc9f #e8dac3 #f6eddd #fefaf0', muzzle=.10, ears=(.93, .87, .79), eyes=(('#3a1c0e', '#7c431c', '#d38f42'),) * 2, dark='#2e1c16', lid='#e6d8be', gear='#d8364a'),
 }
 
 def marks(name, c):       # paler feathers, belly, cheeks and muzzle; the face is told by where it is, not by its bones, so no edge shows
