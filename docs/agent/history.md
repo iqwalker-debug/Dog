@@ -376,3 +376,8 @@ What: `coat='wool', fur='tufts'` in a breed file now gives curls (`CURLS` in `to
 Lessons: clumps under about 5 cm read as stripes; make them large and few. A card that swings too far to the side turns into a zigzag. Clamp marking masks to a hard edge or black, rust and white blur into each other. Check which folder a port serves before timing: a neighbour's server gave a false 20 percent gain.
 proof: proofs/r4doodles.md
 
+
+## Trail and bluff, sixth pass: level horizon, no jumps • 2026-12-28
+What: the bend of sea and coast (`BOW` in `vista.js`) is now slight by default (0.012), centred, and scaled by the frame's shape, so an upright phone bends no more than a wide screen. Friends (`world.js`) and the pack (`trail.js`) turn at most 4.5 rad/s instead of taking the direction of travel at once. The tail wag in `dog.js` is summed frame by frame. The last two are for the summer look only.
+Lessons: a bend that is off centre reads as a tilted sea. A dog that seems to jump may have stood still and flipped round: log the heading, not only the place. Never write `sin(time * speed)` when the speed can change; after 100 s a small change moves the phase by whole turns.
+proof: proofs/r4trail-6.md

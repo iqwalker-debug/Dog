@@ -12,7 +12,7 @@ for (let i = 0; i < 720; i++) across.push(across[i] + 5 + 15 * (1 - S(Math.abs(i
 const VALLEY = { file: 'vista', H: 1024, rows: [[-13.5, 5, 0, 372], [-17, 4.5, 372, 716], [-38, 1, 716, 1012]], u: (i) => across[i * 10] / across[720] };
 const COAST = { file: 'coast', H: 1536, rows: [[-22, 5, 0, 594], [-32, 3.5, 594, 1094], [-42, -3, 1094, 1524]], u: (i) => { const d = i * 5 - 180; return (d < -75 ? (d + 180) / 105 * 548 : d <= 75 ? 548 + (d + 75) * 20 : 3548 + (d - 75) / 105 * 548) / 4096; } };
 
-const BOW = ([k, q0]) => `if (gl_Position.w > 0.) { float q = gl_Position.x/gl_Position.w + ${q0.toFixed(3)}; gl_Position.y -= ${k.toFixed(3)}*min(q*q, 3.)*gl_Position.w; }`; // the horizon curves down to both sides of the frame, as through a wide lens
+const BOW = ([k, q0]) => `if (gl_Position.w > 0.) { float q = gl_Position.x/gl_Position.w + ${q0.toFixed(3)}; gl_Position.y -= ${k.toFixed(3)}*min(1., projectionMatrix[1][1]/projectionMatrix[0][0]/1.78)*min(q*q, 3.)*gl_Position.w; }`; // less in an upright frame, which is narrow: the same slight curve in both. The horizon curves down to both sides of the frame, as through a wide lens
 /** The open sea: no picture, so it stays sharp at any size. glint = azimuth of the sun's path on it. */
 function sea(radius, glint, bow) {
   const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, uniforms: { ...skyUniforms, uGlint: { value: glint } },
@@ -45,7 +45,7 @@ function sea(radius, glint, bow) {
  * far = metres to each ring as the parallax feels it; turn = radians to swing the view to the right; lift = degrees to raise it, for a view past a low edge;
  * coast = the sea picture; glint = where the sun's path lies on that sea, radians from straight ahead (-z); bow = how far the horizon sinks at the frame's side, and how far left its top lies (parts of half a frame). Three draw calls, four with the sea.
  */
-export function vista(scene, { far = [9000, 1400, 420], turn = 0, radius = 250, lift = 0, coast = false, glint = 0.2, bow = [0.085, 0] } = {}) {
+export function vista(scene, { far = [9000, 1400, 420], turn = 0, radius = 250, lift = 0, coast = false, glint = 0.2, bow = [0.012, 0] } = {}) {
   const pic = coast ? COAST : VALLEY, c = new THREE.Vector3();
   const map = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}bake/${pic.file}.webp`, () => rings.forEach((m) => { m.visible = true; }), undefined, () => console.warn(pic.file + '.webp'));
   map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;

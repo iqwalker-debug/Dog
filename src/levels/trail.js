@@ -129,7 +129,7 @@ function summerWood() {
     row(-5, { n: 4, h: [0.8, 1.7], depth: 5, bush: true }); row(-20, s % 72 ? { n: 8, h: [2, 4], depth: 6, bush: true } : { n: 12, h: [5, 9], depth: 6 });
     row(5.6, { n: 3, h: [0.8, 1.5], depth: 3, bush: true }); row(13, { n: 6, h: [1.6, 3.2], depth: 7, bush: true }); row(27, { n: 9, h: [2, 5], depth: 12, bush: true });
   }
-  vista(scene, { coast: true, turn: -0.1, glint: 0.2, bow: [0.11, 0.3], far: [7000, 1000, 260] }); // land on the left, sea on the right, the headland where the line first points
+  vista(scene, { coast: true, turn: -0.1, glint: 0.2, far: [7000, 1000, 260] }); // land on the left, sea on the right, the headland where the line first points
   const mid = (z) => { let b = samples[0]; for (const p of samples) if (Math.abs(p.z - z) < Math.abs(b.z - z)) b = p; return b.x; };
   const beds = []; // where a dog walk slows down: big blooms close to the rails, one side at a time
   for (let s = 8.6, side = 1; s < PATH_LEN; s += 8 + rnd() * 5, side = -side) for (let k = 0; k < 36; k++) {
@@ -501,8 +501,10 @@ function tick() {
     if (fromHand.length() > reach) { fromHand.setLength(reach); p.x = hand.x + fromHand.x; p.z = hand.z + fromHand.z; } // never up: a taut leash must not lift the dog
 
     const v = Math.hypot(d.vel.x, d.vel.z);
-    if (v > 0.15) d.heading = Math.atan2(d.vel.x, d.vel.z);
-    else if (d.sniffing <= 0) d.heading = THREE.MathUtils.lerp(d.heading, yaw, dt);
+    if (v > 0.15) {
+      const to = Math.atan2(d.vel.x, d.vel.z), left = Math.atan2(Math.sin(to - d.heading), Math.cos(to - d.heading)); // the short way round
+      d.heading += SUMMER ? THREE.MathUtils.clamp(left * (1 - Math.exp(-dt * 8)), -4.5 * dt, 4.5 * dt) : left; // no flip in one frame
+    } else if (d.sniffing <= 0) d.heading = THREE.MathUtils.lerp(d.heading, yaw, dt);
     dog.group.rotation.y = d.heading;
     dog.update(dt, v, false, groundH(p.x, p.z, 0.5));
     dog.setFurDetail(camera.position.distanceTo(p) < 6 ? 24 : 12);
