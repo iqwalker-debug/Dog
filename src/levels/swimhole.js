@@ -10,7 +10,7 @@ import { CINEMA, LENS, SUMMER, SUN } from '../cinema.js';
 import { makeAir } from '../air.js';
 import { createSpecks } from '../feel.js';
 import { sunBox } from './anime.js';
-import { buildPool, canGo, crowded, groundHeight as poolHeight, reefWater } from './pool.js';
+import { buildPool, canGo, crowded, footing, groundHeight as poolBed, reefWater } from './pool.js';
 import { WET } from '../textures.js';
 import { addDetail, matte, TEX, terrain, scatter, makeForest, makeWater, seeded, upright } from '../world.js';
 
@@ -50,7 +50,7 @@ const CORNER = 7, wallZ = (x) => (x < CORNER ? -20 : -23); // water face of the 
 // limestone ledge 0..1: broad slabs with cracks between them
 const ledge = (x, z) => sm(noise(x * 0.17 + 3, z * 0.24 + 8), 0.46, 0.54) * (0.75 + 0.25 * noise(x * 0.9, z * 0.9));
 function groundHeight(x, z) {
-  if (SUMMER) return poolHeight(x, z);
+  if (SUMMER) return footing(x, z);
   const far = sm(3 - z + Math.abs(x + 6) * 0.25, 0, 13);
   let h = lerp(-1.75, -2.5, far) + ledge(x, z) * lerp(1.1, 0.5, far) + noise(x * 0.5, z * 0.5) * 0.12;
   h = lerp(h, 4.2 + noise(x * 0.4, z * 0.4) * 0.4, sm(x, 13, 38));   // rocky right bank
@@ -63,7 +63,7 @@ const C = (h) => new THREE.Color(h);
 let splash = null; // summer: ring and drops at (x, z)
 let water, tickScene; // tickScene(t, dt): what moves in the scenery
 if (SUMMER) { // everything you see is in pool.js
-  water = makeWater(scene, { w: 124, d: 68.9, cz: 13.5, ground: groundHeight, maxDepth: 3.2, mirror: true });
+  water = makeWater(scene, { w: 124, d: 68.9, cz: 13.5, ground: poolBed, maxDepth: 3.2, mirror: true });
   const scenery = buildPool(scene, rnd), specks = createSpecks(scene); reefWater(water);
   splash = (x, z, n = 10) => { spawnRipple(x, z, 1.4); specks.burst(x, 0.05, z, { n, speed: 1.6, up: 2.6 }); };
   tickScene = (t, dt) => { scenery(t, dt, [dog, ...buddies], splash); specks.update(dt); };
@@ -325,7 +325,7 @@ function tick() {
   const camBase = Math.max(0, p.y);
   const up = SUMMER ? upright() : 0; let back = 5 + up * 1.4; // a phone held upright: step back and up
   if (SUMMER) while (back > 1.8 && crowded(p.x - Math.sin(heading) * back, p.z - Math.cos(heading) * back, 0.47)) back -= 0.3; // closer, before the lens is in the leaves
-  camPos.set(p.x - Math.sin(heading) * back, camBase + 1.6 + up * 0.7, p.z - Math.cos(heading) * back);
+  camPos.set(p.x - Math.sin(heading) * back, camBase + 1.6 * Math.min(1, 0.45 + back / 9) + up * 0.7, p.z - Math.cos(heading) * back);
   camPos.z = Math.max(camPos.z, SUMMER ? -18.6 : wallZ(camPos.x - 1) + 0.6); // never inside the wall or a bank
   camPos.y = Math.max(camPos.y, groundHeight(camPos.x, camPos.z) + 0.7);
   camLook.set(p.x + Math.sin(heading) * 8, camBase + (SUMMER ? 1.1 : 0.2), p.z + Math.cos(heading) * 8);
