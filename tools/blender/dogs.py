@@ -558,7 +558,7 @@ def blades(space):            # hair standing off the coat along its flow: short
     k = np.arange(len(leaf))[:, None] * 5; F_ = np.concatenate([k + (0, 1, 2), k + (0, 2, 3), k + (3, 2, 4), len(leaf) * 5 + np.arange(len(thin) * 3).reshape(-1, 3)]); rep = lambda X_: np.concatenate([np.repeat(X_[leaf], 5, 0), np.repeat(X_[thin], 3, 0)]); along = np.concatenate([np.tile([.5, .5, .25, .25, 0], len(leaf)), np.tile([.5, .5, 0], len(thin))])
     o = new_mesh('blades', np.concatenate(Vs), F_); Ns = rep(N); o.data.normals_split_custom_set_from_vertices(toB(Ns).tolist()); uvs(o, rep(uv)); set_weights(o, rep(w)); log('blades', len(leaf), 'locks', len(thin), 'hairs'); return o, Ns, along
 
-def cards(n_locks, n_strokes):  # hair length and freedom per place, then tufts.plant: locks where the coat is long, a few strokes elsewhere
+def cards(n_locks, n_strokes, n_tail):  # hair length and freedom per place, then tufts.plant: locks where the coat is long, a few strokes elsewhere
     import tufts
     r_ = np.random.default_rng(11); A = V1[T]; ar = np.linalg.norm(np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0]), axis=1); n = 60000; tri = r_.choice(len(T), n, p=ar / ar.sum()); r = r_.random((n, 2)); fl = r.sum(1) > 1; r[fl] = 1 - r[fl]
     B = np.stack([1 - r.sum(1), r[:, 0], r[:, 1]], 1)[..., None]; P, N, w, uv = ((X * B).sum(1) for X in (V1[T[tri]], N1[T[tri]], CW[T[tri]], TU[tri])); N /= np.linalg.norm(N, axis=1, keepdims=True); q = head_local(P); pid = part_id[T[tri][:, 0]]
@@ -568,15 +568,17 @@ def cards(n_locks, n_strokes):  # hair length and freedom per place, then tufts.
     bt = BVHTree.FromPolygons([tuple(v) for v in V1.tolist()], [tuple(t) for t in T.tolist()])
     def project(X): h = [bt.find_nearest(tuple(x)) for x in X.tolist()]; i = T[[k[2] for k in h]]; m = N1[i].mean(1); return np.array([tuple(k[0]) for k in h]), m / np.linalg.norm(m, axis=1, keepdims=True)
     keep = lambda X: ~((eye_rho(X) < 1.45) & (head_local(X)[:, 2] > -.05)) & (band_dist(X) > .007)
-    def lay(where, L, wide, hang, count, lock, rows):
-        i = np.nonzero(ok & where)[0]; L = L[i]; hang = hang[i]; f = F_[i] + np.array([0, -.35, 0]) * hang[:, None]; f /= np.linalg.norm(f, axis=1, keepdims=True)
+    def lay(where, L, wide, hang, count, lock, rows, pull=-.35):
+        i = np.nonzero(ok & where)[0]; L = L[i]; hang = hang[i]; f = F_[i] + np.array([0, pull, 0]) * hang[:, None]; f /= np.linalg.norm(f, axis=1, keepdims=True)
         for t in (1.2, .9, .6, .3): L = np.where(band_dist(P[i] + f * (L * t)[:, None]) < .017, np.maximum(L * (t - .25), .014), L)      # hair stops at a collar instead of lying over it
         I, *rest = tufts.plant(P[i], N[i], f, L, np.full(len(i), wide), hang, keep, project, count, lock, rows); return i[I], *rest, 2 * len(rows)
     long_ = .140 + .050 * fe + .055 * tail_ + .040 * B_('hu') - .030 * low * (1 - tail_); long_ = np.where(pid >= 2, .070, long_); short = (.140 - .060 * low - .090 * paw) * (1 - hd) + (.064 - .032 * sm(q[:, 2], .0, .1)) * hd
-    sets = [lay((fe > .30) | (rim > .5), long_, .46, np.clip(fe * 1.1 + .3 * tail_ - .10, .15, .85), n_locks, True, ((-.05, -.02), (.33, .05), (.68, .10), (1., .13))), lay((fe < .35) & (pid == 0) & (hd < .3) & (low + paw < .5), short, .50, 0 * fe, n_strokes, True, ((-.03, .010), (.5, .030), (1., .070)))]
+    dir_ = tangent(w @ FM + (0, -.12, 0), N); F_ = np.where(tail_[:, None] > .5, dir_, F_)       # the tail is one plume: every lock runs to its tip
+    sets = [lay((tail_ > .5), .20 + .04 * B_('tail3', 'tail4'), .50, .40 + .50 * B_('tail3', 'tail4'), n_tail, True, ((-.05, -.02), (.33, .05), (.68, .10), (1., .12)), 0), lay(((fe > .30) | (rim > .5)) & (tail_ <= .5), long_, .56, np.clip(fe * 1.1 + .3 * tail_ - .10, .15, .85), n_locks, True, ((-.05, -.02), (.33, .05), (.68, .10), (1., .13))), lay((fe < .35) & (pid == 0) & (hd < .3) & (low + paw < .5), short, .50, 0 * fe, n_strokes, True, ((-.03, .010), (.5, .030), (1., .070)))]
     at = 0; V, F, UV_, along, idx, grp = [], [], [], [], [], []
     for I, v, f, u, al, gr, k in sets: grp.append(np.repeat(gr, k)); V.append(v); F.append(f + at); UV_.append(u); along.append(al); idx.append(np.repeat(I, k)); at += len(v)
-    V, UV_, along, idx = map(np.concatenate, (V, UV_, along, idx)); F = np.concatenate(F); o = new_mesh('cards', V, F); Ns = N[idx]; o.data.normals_split_custom_set_from_vertices(toB(Ns).tolist()); uvs(o, uv[idx]); second(o, UV_); set_weights(o, w[idx]); log('locks', len(sets[0][0]), 'strokes', len(sets[1][0]), 'triangles', len(F)); return o, Ns, along, np.concatenate(grp)
+    V, UV_, along, idx = map(np.concatenate, (V, UV_, along, idx)); F = np.concatenate(F); o = new_mesh('cards', V, F); Ns = N[idx]; o.data.normals_split_custom_set_from_vertices(toB(Ns).tolist()); uvs(o, uv[idx]); second(o, UV_); W_ = w[idx].copy(); n_ = len(sets[0][1]); W_[:n_] = CW[T[[bt.find_nearest(tuple(x))[2] for x in V[:n_].tolist()]]].mean(1); set_weights(o, W_);       # the tail bends along its locks
+    log('locks', len(sets[0][0]), 'and', len(sets[1][0]), len(sets[2][0]), 'triangles', len(F)); return o, Ns, along, np.concatenate(grp)
 def second(o, UV=None):       # the second coordinates: where on the tuft picture; nought on everything that is not a card
     l = o.data.uv_layers.get('Tuft') or o.data.uv_layers.new(name='Tuft'); vi = np.empty(len(o.data.loops), int); o.data.loops.foreach_get('vertex_index', vi); l.data.foreach_set('uv', (np.zeros((len(vi), 2)) if UV is None else np.asarray(UV, float)[vi]).ravel())
 

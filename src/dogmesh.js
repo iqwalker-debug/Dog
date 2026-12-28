@@ -80,12 +80,12 @@ const FUR = /* glsl */`
   { vec3 sunC = directionalLights[0].color*RECIPROCAL_PI, L = directionalLights[0].direction, up = normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz), V = normalize(vViewPosition), G = normalize(vNormal), D = mix(vec3(dot(diffuseColor.rgb, vec3(0.3,0.6,0.1))), diffuseColor.rgb, 0.82);
     float raw = dot(G, V), u = dot(G, up), calm = mix(vCol.g, 0., isCard); G = normalize(G + V*max(0., 0.10 - raw));
     float shadow = smoothstep(0.1, 0.8, dot(directLight.color, vec3(1.))/max(dot(directionalLights[0].color, vec3(1.)), 1e-3)); shadow = mix(1., shadow, smoothstep(0., 0.35, dot(G, L))*mix(0.85, 0.06, calm)*fur);
-    float nl = dot(G, normalize(L + V*0.35)) - 0.22 - (1. - vCol.b)*0.10*(1. - calm), sun = smoothstep(-0.035, 0.055, nl + (tone*0.13 + (own*0.08 + grp*0.10)*isLock)*fur)*shadow, seam = exp(-nl*nl*12.);
+    float nl = dot(G, normalize(L + V*0.35)) - 0.22 - (1. - vCol.b)*0.10*(1. - calm), sun = smoothstep(-0.035, 0.055, nl + (tone*0.13 + (own*0.03 + grp*0.10)*isLock)*fur)*shadow, seam = exp(-nl*nl*12.);
     D *= 1. + tone*fur*mix(0.28, 0.42, seam)*mix(0.24, 1.15, isLock);
     vec3 lit = D*mix(vec3(0.90,0.85,0.85), vec3(1.06,1.03,0.98), smoothstep(0., 0.5, nl));
-    float deep = clamp((1. - vCol.r)*0.9 + smoothstep(0.1, -0.9, u)*0.45*(1. - calm*0.6), 0., 1.); // the shade keeps the color of the fur; only its deepest places go blue
+    float deep = smoothstep(0.55, 1., 1. - vCol.r); // the shade keeps the color of the fur; only its deepest places go blue
     vec3 dim = D*vec3(0.65,0.59,0.57)*mix(0.86, 1.06, smoothstep(-0.8, 0.6, u)) + (D*0.10 + 0.006)*vec3(0.35,0.62,1.)*smoothstep(0., 0.9, u) + D*0.10*vec3(0.90,0.70,0.34)*smoothstep(0.1, 0.9, -u);
-    dim = mix(dim, dot(dim, vec3(0.3,0.6,0.1))*vec3(0.74,0.72,1.45), deep*0.55)*mix(0.72, 1., vCol.r);
+    dim = mix(dim, dot(dim, vec3(0.3,0.6,0.1))*vec3(0.80,0.72,1.20), deep*0.30)*mix(0.72, 1., vCol.r);
     vec3 col = mix(dim, lit, sun);
     float edge = 1. - abs(raw), side = smoothstep(-0.1, 0.6, dot(G, normalize(L - V*dot(L, V)))), behind = 0.45 + 0.55*smoothstep(0.3, -0.6, dot(L, V));
     col += (D*1.25 + 0.05)*vec3(1.20,0.98,0.66)*smoothstep(0.55, 0.92, edge)*side*behind*fur*mix(0.35, 1., along); // sun through the hair at the outline
@@ -105,7 +105,7 @@ function furMaterial({ map, hair, tufts }, wet, go) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; attribute vec2 uv1; varying vec4 vCol; varying vec3 vTuft; uniform float uWet, uTime, uGo;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vCol = color; vTuft = vec3(uv1, clamp(uWet*1.7 - smoothstep(-0.55, 0.20, position.y)*0.7, 0., 1.)); // water climbs from the legs
-        { float k = color.a < 0.9 ? 1. - 2.*color.a : 0.7*(1. - color.a)/0.09, t = uTime*2.3 - dot(position, vec3(2., 3., 6.)); k *= k*(uv1.y < 0.5 ? 1. : 0.12)*(1. - 0.7*vTuft.z); // the tips move, the roots hold
+        { float k = color.a < 0.9 ? 1. - 2.*color.a : 0.7*(1. - color.a)/0.09, t = uTime*2.3 - dot(position, vec3(2., 3., 6.)); k *= k*(uv1.y < 0.5 ? 1. : 0.12)*(1. - 0.7*vTuft.z)*mix(1., 0.35, smoothstep(-0.42, -0.52, position.z)); // the tips move, the roots hold
           transformed += k*(vec3(sin(t) + 0.4*sin(t*2.7), 0.3*sin(t*1.7 + 1.), 0.)*(0.013 + 0.010*uGo) + vec3(0., 0.25 + 0.35*sin(uTime*13. - position.z*9.), -1.)*0.032*uGo)
             - normal*max(0.5 - color.a, 0.)*vTuft.z*0.016; }`); // a breeze, the wind of running, and water that makes hair cling
     sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
@@ -117,8 +117,8 @@ function furMaterial({ map, hair, tufts }, wet, go) {
         if (isCard > 0.5) { vec4 t = texture2D(uTuft, vTuft.xy); float size = log2(max(length(dx), length(dy))*1024. + 1.);
           along = 1. - 2.*vCol.a; if (t.r < mix(0.50, mix(0.20, 0.38, isLock), clamp(size*0.35, 0., 1.)) + soaked*0.12*along + (fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5)*0.07) discard; // from far away a tuft keeps its body
           grp = vCol.g - 0.5; own = fract(sin(dot(floor(vMapUv*4096. + 0.5), vec2(12.9898, 78.233)))*43758.5453) - 0.5; tone = (t.g - 0.5)*2.*clamp(1.9 - size*0.2, 0.8, 1.5);
-          vec3 h = px*dy.x - py*dx.x; T = normalize(h + 1e-6); diffuseColor.rgb *= mix(1., mix(0.66, 1.03, smoothstep(0., 0.70, along)), isLock)*(1. + (own*0.10 + grp*0.18)*isLock); }
-        else diffuseColor.rgb *= mix(vec3(1.), vec3(0.84,0.74,0.62), fur*vTuft.x); // the dark honey layer between the locks
+          vec3 h = px*dy.x - py*dx.x; T = normalize(h + 1e-6); diffuseColor.rgb *= mix(1., mix(0.80, 1.03, smoothstep(0., 0.70, along)), isLock)*(1. + (own*0.04 + grp*0.13)*isLock); }
+        else diffuseColor.rgb *= mix(vec3(1.), vec3(0.88,0.80,0.69), fur*vTuft.x); // the dark honey layer between the locks
         diffuseColor.rgb *= mix(vec3(1.), vec3(0.52,0.45,0.42), soaked*fur);`)
       .replace('#include <lights_fragment_end>', FUR)
       .replace('#include <opaque_fragment>', `outgoingLight = mix(outgoingLight, texture2D(map, vMapUv).rgb*0.95, eye);
