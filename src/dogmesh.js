@@ -80,7 +80,7 @@ const FUR = /* glsl */`
   { vec3 sunC = directionalLights[0].color*RECIPROCAL_PI, L = directionalLights[0].direction, up = normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz), V = normalize(vViewPosition), G = normalize(vNormal), D = mix(vec3(dot(diffuseColor.rgb, vec3(0.3,0.6,0.1))), diffuseColor.rgb, 0.82);
     float raw = dot(G, V), u = dot(G, up), calm = mix(vCol.g, 0., isCard); G = normalize(G + V*max(0., 0.10 - raw));
     float shadow = smoothstep(0.1, 0.8, dot(directLight.color, vec3(1.))/max(dot(directionalLights[0].color, vec3(1.)), 1e-3)); shadow = mix(1., shadow, smoothstep(0., 0.35, dot(G, L))*mix(0.85, 0.06, calm)*fur);
-    float nl = dot(G, normalize(L + V*0.35)) - 0.22 - (1. - vCol.b)*0.10*(1. - calm), sun = smoothstep(-0.035, 0.055, nl + (tone*0.13 + (own*0.03 + grp*0.10)*isLock)*fur)*shadow, seam = exp(-nl*nl*12.);
+    float nl = dot(G, normalize(L + V*0.35)) - 0.22 - (1. - vCol.b)*0.10*(1. - calm), sun = smoothstep(-0.035 - 0.22*calm, 0.055 + 0.22*calm, nl + (tone*0.13 + (own*0.03 + grp*0.10)*isLock)*fur)*shadow, seam = exp(-nl*nl*12.);
     D *= 1. + tone*fur*mix(0.28, 0.42, seam)*mix(0.24, 1.15, isLock);
     vec3 lit = D*mix(vec3(0.90,0.85,0.85), vec3(1.06,1.03,0.98), smoothstep(0., 0.5, nl));
     float deep = smoothstep(0.55, 1., 1. - vCol.r); // the shade keeps the color of the fur; only its deepest places go blue
@@ -133,7 +133,7 @@ function material({ map, hair }, coat, wet, px) {
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uWet = wet; sh.uniforms.uPx = px; sh.uniforms.uHair = { value: hair };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; varying vec4 vCol; uniform float uWet, uPx;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvCol = color; if (color.a < 0.9) transformed -= normal*(0.5 - color.a)*${coat === 'wool' ? '0.008' : '0.026'}*smoothstep(1.2, 2.6, -(modelViewMatrix*vec4(position, 1.)).z*1.85/projectionMatrix[1][1]/uPx); /* far away, hairs thinner than a pixel lie down (1.85: mm per pixel on a 1080-line page) */${coat !== 'short' ? ' if (uv.y > 0.1) transformed -= normal*uWet*0.016;' : ''}`); // wet wool clings; the painted tiles (eyes, nose, straps) lie in the top tenth of the map
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvCol = color; if (color.a < 0.9) transformed -= normal*(0.5 - color.a)*${coat === 'wool' ? '0.008' : '0.026'}*smoothstep(1.2, 2.6, -(modelViewMatrix*vec4(position, 1.)).z*1.85/projectionMatrix[1][1]/uPx); /* far away, hairs thinner than a pixel lie down (1.85: mm per pixel on a 1080-line page) */${coat !== 'short' ? ' if (uv.y > 0.1) transformed -= normal*uWet*0.016*(1. - color.g);' : ''}`); // wet wool clings, but not on the face, or the eyes would stand off it; the painted tiles (eyes, nose, straps) lie in the top tenth of the map
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vCol; uniform float uWet, uPx; uniform sampler2D uHair;\n#define TUFT ${{ short: '0.28', long: '0.40', wool: '0.55' }[coat]}\n#define TONE ${{ short: '0.18', long: '0.30', wool: '0.60' }[coat]}\n#define PEN ${coat === 'wool' ? '0.6' : '1.'}`)
       .replace('#include <map_fragment>', `#include <map_fragment>
         float coat = step(0.1, vMapUv.y), eye = step(vMapUv.y, 0.092)*step(0.815, vMapUv.x), ink = 1. - smoothstep(0.03, 0.12, dot(diffuseColor.rgb, vec3(0.33)));

@@ -1,8 +1,13 @@
-trail http://127.0.0.1:4941 998 1050 1122
-trail http://127.0.0.1:4963 1053 1129 1043
-
-[exited with code 0]
-trail http://127.0.0.1:4941 981 1056 1024
-trail http://127.0.0.1:4963 1075 1190 1158
-river http://127.0.0.1:4941 1461 1305 1374
-river http://127.0.0.1:4963 1364 1293 1341
+CPU ms per frame of the software GPU. 4941 = baseline, 4963 = this build.
+A. Usual script, starts 6 s after load, before every dog is in:
+trail http://127.0.0.1:4941 1048 1032 962
+trail http://127.0.0.1:4963 1104 1159 1114
+trail http://127.0.0.1:4941 1033 888 1014
+trail http://127.0.0.1:4963 1046 1066 1013
+river http://127.0.0.1:4941 1314 1340 1310
+river http://127.0.0.1:4963 1329 1261 1386
+B. After all four dogs are in, 25 frames a run:
+trail http://127.0.0.1:4941 1010 1041 1061 1069 1079
+trail http://127.0.0.1:4963 949 1106 1052 1104 999
+trail http://127.0.0.1:4941 1127 992 1054 1016 992
+trail http://127.0.0.1:4963 1112 1010 1049 986 1087

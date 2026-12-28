@@ -1,2 +1,1 @@
-page errors: river (golden, red, cream, poses) [], bluff (run, wet) [], trail [], ?look=golden trail [], ?look=paint trail []
-mean picture difference, 0..255: golden base vs base 24.17, base vs new 22.06; paint base vs base 12.85, base vs new 11.94
+river, trail, bluff, page errors and console errors in the capture scripts: errors []

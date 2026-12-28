@@ -1,2 +1,2 @@
-[   97s] locks 813 strokes 197 triangles 5666
-[  191s] triangles {'body': 19878, 'bodyFar': 2599, 'gear': 1856, 'gearFar': 420, 'collar': 616, 'collarFar': 160} 1228 KB
+[   98s] locks 72 and 380 109 88 triangles 3676
+[  237s] triangles {'body': 18220, 'bodyFar': 2600, 'gear': 1856, 'gearFar': 419, 'collar': 616, 'collarFar': 159} 1066 KB

@@ -8,22 +8,22 @@ transforming...
 rendering chunks...
 computing gzip size...
 dist/index.html                          1.19 kB │ gzip:     0.71 kB
-dist/assets/station-DPRVMISw.js          0.67 kB │ gzip:     0.51 kB
-dist/assets/swimstation-BkvG4lKr.js      0.69 kB │ gzip:     0.51 kB
-dist/assets/index-NarnjqWr.js            2.76 kB │ gzip:     1.29 kB
-dist/assets/roadside-CBlI9R8v.js         5.13 kB │ gzip:     2.77 kB
-dist/assets/vista-cKTDWtVH.js            7.06 kB │ gzip:     3.54 kB
-dist/assets/river-Dzu2XvRj.js           11.29 kB │ gzip:     5.77 kB
-dist/assets/flora-CBub0fRk.js           12.02 kB │ gzip:     5.47 kB
-dist/assets/bluff-C7Lk0yoS.js           12.03 kB │ gzip:     5.68 kB
-dist/assets/props-DNZ566wJ.js           12.72 kB │ gzip:     5.88 kB
-dist/assets/creek-D6nXZvt3.js           16.31 kB │ gzip:     7.82 kB
-dist/assets/swimhole-Du4vzylX.js        26.21 kB │ gzip:    12.40 kB
-dist/assets/trail-CFapNXj9.js           28.64 kB │ gzip:    12.95 kB
-dist/assets/world-ueaA1Cvs.js        5,087.03 kB │ gzip: 3,333.70 kB
+dist/assets/station-zCzgT32_.js          0.67 kB │ gzip:     0.51 kB
+dist/assets/swimstation-CvURgSvz.js      0.69 kB │ gzip:     0.51 kB
+dist/assets/index-BFwgwdPi.js            2.76 kB │ gzip:     1.29 kB
+dist/assets/roadside-DAi3kib6.js         5.13 kB │ gzip:     2.77 kB
+dist/assets/vista-Dnnd4vSP.js            7.06 kB │ gzip:     3.54 kB
+dist/assets/river-Civdy539.js           11.29 kB │ gzip:     5.77 kB
+dist/assets/flora-DFZXSUn4.js           12.02 kB │ gzip:     5.47 kB
+dist/assets/bluff-CofRCP6_.js           12.03 kB │ gzip:     5.68 kB
+dist/assets/props-C-I7PG82.js           12.72 kB │ gzip:     5.88 kB
+dist/assets/creek-CEgmY2IM.js           16.31 kB │ gzip:     7.82 kB
+dist/assets/swimhole-CaXIeyee.js        26.21 kB │ gzip:    12.39 kB
+dist/assets/trail-DPy4Oe7C.js           28.64 kB │ gzip:    12.95 kB
+dist/assets/world-l4haoO6j.js        5,087.08 kB │ gzip: 3,333.72 kB
 
 (!) Some chunks are larger than 500 kB after minification. Consider:
 - Using dynamic import() to code-split the application
 - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-✓ built in 3.04s
+✓ built in 4.55s
