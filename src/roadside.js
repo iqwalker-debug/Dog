@@ -3,14 +3,16 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { matte } from './textures.js';
 import { brush } from './scenery.js';
+import { placeProps } from './props.js';
 import { selfLit } from './levels/anime.js';
 
 let file;
 const load = () => (file ??= new GLTFLoader().loadAsync(import.meta.env.BASE_URL + 'models/roadside.glb').then(({ scene }) => { const m = {}; scene.traverse((o) => { if (o.isMesh) m[o.name] = o.geometry; }); return m; }));
 const paint = matte({ vertexColors: true }); // flat faces come from the file's normals: the flatShading switch gives NaN on far slivers, which the glow spreads into a white box
+const WORN = new THREE.Color(1.9, 1.75, 1.5); // brings the baked pictures up to the summer light
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), V = new THREE.Vector3(), C = new THREE.Color();
 
-/** Set copies of one thing: spots = [{ p, turn, tilt, s, tone }], `chunk` to a draw call. The sign returns lamps(t, walker), which blink within 9 m of it. */
+/** Set copies of one thing: spots = [{ p, turn, tilt, s, tone }], `chunk` to a draw call. For 'sign' only its lamps are set (the post is in halt.glb); it returns lamps(t, walker), which blink within 9 m of it. */
 export function roadside(scene, name, spots, chunk = spots.length) {
   const lamps = [];
   const set = (geo, list, mat, cast = true) => {
@@ -19,7 +21,7 @@ export function roadside(scene, name, spots, chunk = spots.length) {
     im.computeBoundingSphere(); scene.add(im); return im;
   };
   load().then((m) => {
-    for (let i = 0; i < spots.length; i += chunk) set(m[name], spots.slice(i, i + chunk), paint, name !== 'sleeper');
+    if (name !== 'sign') for (let i = 0; i < spots.length; i += chunk) set(m[name], spots.slice(i, i + chunk), paint, name !== 'sleeper');
     if (name === 'sign') for (const k of ['lampA', 'lampB']) lamps.push(set(m[k], spots, new THREE.MeshBasicMaterial({ color: '#7a1410' }), false).material);
   }, (e) => console.warn('roadside.glb', e));
   return (t, who) => { const near = spots.some(({ p }) => p.distanceTo(who) < 9); lamps.forEach((l, i) => l.color.set(near && (t * 1.6 + i * 0.5) % 1 < 0.5 ? '#ff5a3c' : '#7a1410')); };
@@ -28,10 +30,11 @@ export function roadside(scene, name, spots, chunk = spots.length) {
 /** A playground swing at p. Its seats ride the wind, and a dog that runs into one sets it going. Returns the per-frame tick. */
 export function swing(scene, p, turn = 0) {
   const g = new THREE.Group(), seats = []; g.position.copy(p); g.rotation.y = turn; scene.add(g);
-  load().then((m) => {
-    const add = (geo, x, y) => { const o = new THREE.Mesh(geo, paint); o.position.set(x, y, 0); o.castShadow = o.receiveShadow = true; o.name = 'swing'; g.add(o); return o; };
-    add(m.swing, 0, 0); for (const x of [-0.8, 0.8]) seats.push({ o: add(m.seat, x, 2.55), a: 0.12, v: 0 });
-  }, (e) => console.warn('roadside.glb', e));
+  const M2 = new THREE.Matrix4(), hung = [-0.8, 0.8];
+  placeProps(scene, (add) => {
+    add('swing', p.x, p.y, p.z, { turn, big: true, c: WORN });
+    for (const x of hung) { const o = new THREE.Object3D(); o.position.set(x, 2.55, 0); g.add(o); g.updateMatrixWorld(true); add('seat', 0, 0, 0, { big: true, c: WORN, live: (set) => { seats.push({ o, a: 0.12, v: 0, set }); set(o.matrixWorld); } }); }
+  }, 'halt', true);
   return (t, dt) => {
     seats.forEach((q, i) => {
       q.v += (-9.8 / 1.98 * Math.sin(q.a) - q.v * 0.22 + 0.10 * Math.sin(t * 2.2 + i * 1.7)) * dt;
@@ -39,7 +42,7 @@ export function swing(scene, p, turn = 0) {
         g.worldToLocal(V.set(d.x, p.y, d.y)); const z = Math.sin(-q.a) * 1.98, dz = z - V.z;
         if (Math.abs(V.x - q.o.position.x) < 0.55 && Math.abs(dz) < 0.45) q.v -= Math.sign(dz || 1) * (0.45 - Math.abs(dz)) * 22 * dt;
       }
-      q.v = THREE.MathUtils.clamp(q.v, -2.6, 2.6); q.a = THREE.MathUtils.clamp(q.a + q.v * dt, -1, 1); q.o.rotation.x = q.a;
+      q.v = THREE.MathUtils.clamp(q.v, -2.6, 2.6); q.a = THREE.MathUtils.clamp(q.a + q.v * dt, -1, 1); q.o.rotation.x = q.a; q.o.updateMatrix(); q.set(M2.multiplyMatrices(g.matrixWorld, q.o.matrix));
     });
   };
 }

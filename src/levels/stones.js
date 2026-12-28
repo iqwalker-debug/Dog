@@ -1,0 +1,122 @@
+// Stones, coral and weed of the summer pool: rough worn limestone above the water, a colored reef below it. Shapes are made here, colors come from the coral picture.
+import * as THREE from 'three';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { ImprovedNoise } from 'three/examples/jsm/math/ImprovedNoise.js';
+import { seeded } from '../world.js';
+import { SUN } from '../cinema.js';
+
+/** GLSL. reefHue(): which coral grows here. drowned(): a color as seen through the water in the way. netLight(): the net of light on a bed. They need uCoral, uNet and uTime. */
+export const REEF_SKIN = /* glsl */`
+      vec3 reefHue(vec3 p){ vec4 a = textureLod(uCoral, p.xz*0.048 + p.y*0.07, 2.5), b = textureLod(uCoral, p.zx*0.080 + p.y*0.11 + 0.4, 2.5); // patches a hand to a metre wide
+        vec3 c = mix(vec3(0.10,0.52,0.48), vec3(0.46,0.50,0.14), smoothstep(0.38, 0.52, a.r)); c = mix(c, vec3(0.90,0.42,0.12), smoothstep(0.50, 0.58, b.r)); // teal, olive, orange
+        c = mix(c, vec3(0.88,0.36,0.40), smoothstep(0.46, 0.52, a.g)); return mix(c, vec3(0.56,0.38,0.78), smoothstep(0.50, 0.56, b.g)*(1. - smoothstep(0.50, 0.58, b.r))); } // pink, violet
+      float netLight(vec2 p, float dist){ vec2 q = p*0.42; float lod = log2(1. + dist*0.25); return smoothstep(10., 5., dist)*min(textureLod(uNet, q + vec2(0.013, 0.021)*uTime, lod).r, textureLod(uNet, q.yx*1.13 + vec2(-0.017, 0.011)*uTime, lod).r); }
+      vec3 drowned(vec3 c, float y, float vy){ return mix(vec3(0.01,0.27,0.40), c, exp(0.11*min(y, 0.)/max(vy, 0.05))); }`;
+
+const N3 = new ImprovedNoise(), nz = (v, k, o = 0) => N3.noise(v.x * k + o, v.y * k + o * 1.7, v.z * k - o);
+const soft = (g, f) => { const P = g.attributes.position, a = new Float32Array(P.count), v = new THREE.Vector3(); for (let i = 0; i < P.count; i++) a[i] = f(v.fromBufferAttribute(P, i)); g.setAttribute('soft', new THREE.BufferAttribute(a, 1)); g.deleteAttribute('uv'); return g; };
+
+/** One boulder of radius 1: a ball cut by blunt planes, with ledges worn into its sides, chips and bumps. */
+function boulder(seed, detail) {
+  const g0 = new THREE.IcosahedronGeometry(1, detail); g0.deleteAttribute('uv'); g0.deleteAttribute('normal');
+  const g = mergeVertices(g0), P = g.attributes.position, v = new THREE.Vector3(), r = seeded(seed), o = seed * 3.1;
+  const cuts = Array.from({ length: 11 }, () => [new THREE.Vector3().randomDirection().set(r() * 2 - 1, r() * 1.6 - 0.8, r() * 2 - 1).normalize(), 0.62 + r() * 0.26]);
+  for (let i = 0; i < P.count; i++) {
+    v.fromBufferAttribute(P, i).normalize(); let q = 1;
+    for (const [n, d] of cuts) { const c = v.dot(n); if (c > 0.2) { const e = d / c, h = Math.max(0.10 - Math.abs(q - e), 0) / 0.10; q = Math.min(q, e) - h * h * 0.025; } } // blunt, not sharp
+    const ledge = v.y * 4.2 + nz(v, 1.6, o) * 1.6, f = ledge - Math.floor(ledge);
+    q *= 1 + 0.16 * nz(v, 1.9, o) + 0.10 * nz(v, 4.3, o) + 0.05 * nz(v, 9, o) - 0.10 * Math.exp(-((f - 0.5) ** 2) / 0.012) * (1 - v.y * v.y) - 0.07 * Math.max(0, 0.3 - Math.abs(nz(v, 3.1, o + 9)) * 6); // ledges and cracks
+    P.setXYZ(i, v.x * q * 1.15, v.y * q * 0.86, v.z * q);
+  }
+  g.computeVertexNormals(); return soft(g, () => 0);
+}
+/** Staghorn coral: a bush of blunt branches, 1 high. soft = 0 at the root .. 1 at the tips. */
+function staghorn(seed) {
+  const r = seeded(seed), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), parts = [];
+  const twig = (at, dir, len, w, deep) => {
+    const g = new THREE.CylinderGeometry(w * 0.62, w, len, 4, 1, deep > 0).translate(0, len / 2, 0);
+    g.applyMatrix4(M.compose(at, Q.setFromUnitVectors(up, dir), new THREE.Vector3(1, 1, 1))); parts.push(g);
+    if (deep > 0) for (let k = 0; k < 3; k++) twig(at.clone().addScaledVector(dir, len * (0.7 + r() * 0.28)), dir.clone().add(new THREE.Vector3(r() - 0.5, r() * 0.5, r() - 0.5).multiplyScalar(1.5)).normalize(), len * (0.62 + r() * 0.25), w * 0.66, deep - 1);
+  };
+  for (let i = 0; i < 5; i++) { const a = i * 1.26 + r(); twig(new THREE.Vector3(Math.cos(a) * 0.12, -0.05, Math.sin(a) * 0.12), new THREE.Vector3(Math.cos(a) * 0.7, 0.9, Math.sin(a) * 0.7).normalize(), 0.55, 0.095, 1); }
+  return soft(mergeGeometries(parts), (v) => THREE.MathUtils.clamp(v.y, 0.02, 1));
+}
+/** Weed: ribbons that sway, 1 high. soft runs 2 .. 3 up the blade, which tells the shader to move it. */
+function weed(seed) {
+  const r = seeded(seed), parts = [];
+  for (let i = 0; i < 8; i++) { const a = r() * 6.28, h = 0.55 + r() * 0.45, q = r() * 0.28, g = new THREE.PlaneGeometry(0.12, h, 1, 3).translate(0, h / 2, 0), P = g.attributes.position;
+    for (let k = 0; k < P.count; k++) { const t = P.getY(k) / h; P.setX(k, P.getX(k) * (1 - t * t * 0.85)); P.setZ(k, t * t * 0.28); }
+    parts.push(g.rotateY(a).translate(Math.cos(a) * q, 0, Math.sin(a) * q)); }
+  const g = mergeGeometries(parts), I = [...g.index.array]; g.setIndex([...I, ...I.reverse()]); // both faces
+  return soft(g, (v) => 2 + THREE.MathUtils.clamp(v.y, 0, 1));
+}
+
+/** add(kind, x, y, z, { s, turn, c }) puts one down; kind 'stone' | 'stag' | 'weed'. finish() gives the mesh. Stones above s = 0.4 are finer. */
+export function stoneYard(maps, sky, wet) {
+  const list = [], r = seeded(17), geo = {}, E = new THREE.Euler(), Q = new THREE.Quaternion();
+  for (let i = 0; i < 4; i++) { geo['big' + i] = boulder(21 + i, 5); geo['far' + i] = boulder(21 + i, 3); geo['small' + i] = boulder(41 + i, 2); }
+  for (let i = 0; i < 2; i++) { geo['stag' + i] = staghorn(61 + i); geo['weed' + i] = weed(71 + i); }
+  // sunk = the reef: it has its own simple light, no lamps and no shadow map
+  const make = (sunk) => { const mat = sunk ? new THREE.MeshBasicMaterial() : new THREE.MeshLambertMaterial(); mat.defines = sunk ? { SUNK: '', FINE: '6.' } : { FINE: '9.' }; mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, maps);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n#define REACH (3. + cameraPosition.y*3.4)\nattribute float soft; uniform float uTime; varying float vSoft; varying vec3 vW, vN, vHue; uniform sampler2D uCoral, uNet; ${REEF_SKIN}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vSoft = soft; mat4 place = modelMatrix;
+        #ifdef USE_BATCHING
+          place = modelMatrix*batchingMatrix;
+        #endif
+        if (soft >= 2.) { float t = soft - 2., k = place[3].x*1.3 + place[3].z*1.7; transformed.xz += t*t*0.22*vec2(sin(uTime*0.9 + k + t*2.), cos(uTime*0.7 + k*1.3 + t*1.6)); }
+        #ifdef SUNK
+          transformed *= smoothstep(REACH, REACH*0.72, distance(place[3].xyz, cameraPosition)); // grows as you come near, under a water that turns from mirror to glass
+        #endif
+        vW = (place*vec4(transformed, 1.)).xyz; vN = mat3(place)*normal; vHue = soft == 0. && vW.y < 0.1 ? reefHue(vW) : vec3(0.);`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      uniform sampler2D uCoral, uNet; uniform float uTime; varying float vSoft; varying vec3 vW, vN, vHue; float bump = 0.; ${REEF_SKIN}`)
+      .replace('#include <map_fragment>', `float wY = vW.y, dist = distance(vW, cameraPosition), vy = (cameraPosition.y - vW.y)/dist, under = smoothstep(0.03, -0.10, wY), glow = 0.; vec3 n = normalize(vN), c, tint = diffuseColor.rgb;
+        if (vSoft > 0.) { float t = vSoft >= 2. ? vSoft - 2. : vSoft; c = mix(0.35, 1.25, t)*vec3(1.) + 0.25*t*t; if (vSoft < 2.) c *= 0.75 + 0.6*textureLod(uCoral, vW.xy*1.9 + vW.z, log2(max(dist*0.8, 1.))).b; glow = 0.25*t + (vSoft >= 2. ? 0.35 : 0.); }
+        else { vec3 w = pow(abs(n), vec3(5.)); w = max(w/(w.x + w.y + w.z) - 0.08, 0.); w /= w.x + w.y + w.z; float l1 = log2(max(dist*0.35, 1.)), l2 = log2(max(dist*1.1, 1.));
+          vec2 q = w.x > w.y && w.x > w.z ? vW.zy : w.y > w.z ? vW.xz : vW.xy;
+          #ifdef SUNK
+          vec3 a = textureLod(uCoral, q*0.33, l1).rgb;
+          #else
+          vec3 a = textureLod(uCoral, q*0.33, l1).rgb; if (cameraPosition.y > 0. && dist < 20.) { a = vec3(0.); if (w.x > 0.) a += w.x*textureLod(uCoral, vW.zy*0.33, l1).rgb; if (w.y > 0.) a += w.y*textureLod(uCoral, vW.xz*0.33, l1).rgb; if (w.z > 0.) a += w.z*textureLod(uCoral, vW.xy*0.33, l1).rgb; } // one side is enough far off and in the mirror
+          #endif
+          vec3 b = a.gbr; if (dist < FINE && cameraPosition.y > 0.) b = mix(b, textureLod(uCoral, q*1.15 + 0.2, l2).rgb, smoothstep(FINE, FINE*0.7, dist)); float lay = 0.5 + 0.5*sin(vW.y*17. + a.r*7.), crack = smoothstep(0.50, 0.85, a.g*0.8 + b.g*0.35);
+          bump = (a.r*0.7 + b.r*0.3)*0.022 - crack*0.013 + lay*0.005;
+          if (under < 1.) { vec3 dry = mix(vec3(0.52,0.47,0.50), vec3(1.05,0.92,0.72), smoothstep(0.22, 0.60, a.r*0.65 + b.r*0.35 + 0.12*n.y))*(0.86 + 0.22*lay)*(0.72 + 0.60*b.r); dry *= 1. - 0.62*crack; // warm chipped stone, cool in its hollows
+            dry = mix(dry, vec3(0.82,0.56,0.20), 0.65*smoothstep(0.62, 0.72, b.b)*smoothstep(0.30, 0.55, a.b)); // lichen
+            float moss = smoothstep(0.62, 0.86, n.y + 0.9*(a.r - 0.45))*smoothstep(0.14, 0.36, wY); dry = mix(dry, mix(vec3(0.13,0.25,0.04), vec3(0.36,0.46,0.10), smoothstep(0.2, 0.7, a.b*0.5 + b.r*0.5)), moss); bump *= 1. - 0.85*moss; // moss where it is flat
+            float cobble = step(1.3, tint.r), band = smoothstep(0.17, 0.05, wY + 0.14*(a.r - 0.45))*(1. - 0.8*cobble); dry = mix(dry, dry*vec3(0.42,0.44,0.45), band); dry = mix(dry, vec3(0.13,0.17,0.05)*(0.5 + b.r), 0.7*(1. - cobble)*smoothstep(0.09, 0.0, wY + 0.10*(b.r - 0.5))); c = dry; } // the dark wet band, weed at its foot
+          if (under > 0.) { vec3 hueAt = vHue, live = hueAt*(0.30 + 1.7*a.r)*(0.45 + 1.2*b.r); live = mix(live, mix(vec3(0.16,0.20,0.08), vec3(0.42,0.36,0.20), b.r), smoothstep(0.50, 0.38, a.r)*0.85); /* bare rough stone between the colonies */ live *= (1. - 0.55*crack)*(0.75 + 0.5*max(n.y, 0.)); live += 0.25*hueAt*smoothstep(0.55, 0.8, b.b); c = under < 1. ? mix(c, live, under) : live; glow = 0.22*under; } } // coral grows on every stone below
+        c *= tint; if (wY < 0. && dist < 10.) { c *= 1. + 2.0*netLight(vW.xz + 0.3*vW.y, dist)*max(n.y + 0.25, 0.); }
+        #ifdef SUNK
+        c *= mix(vec3(0.62,0.74,0.95), vec3(1.42,1.34,1.18), max(dot(n, SUN_AT), 0.));
+        #endif
+        diffuseColor.rgb = c;`.replace('SUN_AT', `vec3(${new THREE.Vector3(...SUN.offset).normalize().toArray().map((q) => q.toFixed(3))})`))
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        if (vSoft == 0. && dist < 22.) { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); normal = normalize(abs(det)*normal*1.15 - smoothstep(22., 9., dist)*sign(det)*(dFdx(bump)*r1 + dFdy(bump)*r2)); } // chips catch the light`)
+      .replace('#include <opaque_fragment>', `outgoingLight += diffuseColor.rgb*glow; if (wY < 0.) outgoingLight = drowned(outgoingLight*mix(1., 0.9, under), wY, vy);\n#include <opaque_fragment>`);
+  };
+  mat.customProgramCacheKey = () => 'stones' + sunk; if (!sunk) wet(mat); return mat; };
+  return {
+    add(kind, x, y, z, { s = 1, turn = r() * 6.28, tilt = (r() - 0.5) * 0.4, c = '#ffffff' } = {}) {
+      const v = s.length ? s : [s, s, s], name = kind === 'stone' ? (Math.max(...v) > 0.4 ? 'big' : 'small') + ((r() * 4) | 0) : kind + ((r() * 2) | 0);
+      list.push({ name, sunk: y + (kind === 'stone' ? v[1] : 0) < 0, c: new THREE.Color(c), m: new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), Q.setFromEuler(E.set(tilt, turn, tilt * 0.6, 'YXZ')), new THREE.Vector3(...v)) });
+    },
+    /** Two meshes: what shows above the water, and the reef, which casts no shadow and stays out of the mirror. Returns a tick(camera). */
+    finish(scene) {
+      for (const k in geo) if (!geo[k].index) geo[k].setIndex([...Array(geo[k].attributes.position.count).keys()]);
+      const near = new THREE.Vector3(), parts = [false, true].map((sunk) => {
+        const mine = list.filter((q) => q.sunk === sunk), used = Object.keys(geo).filter((k) => mine.some((q) => q.name === k || q.name.replace('big', 'far') === k)), sum = (f) => used.reduce((n, k) => n + f(geo[k]), 0);
+        const b = new THREE.BatchedMesh(mine.length, sum((g) => g.attributes.position.count), sum((g) => g.index.count), make(sunk)), id = {};
+        for (const k of used) id[k] = b.addGeometry(geo[k]);
+        for (const q of mine) { q.i = b.addInstance(id[q.name]); b.setMatrixAt(q.i, q.m); b.setColorAt(q.i, q.c); q.at = new THREE.Vector3().setFromMatrixPosition(q.m); }
+        b.renderOrder = -1; b.receiveShadow = !sunk; b.castShadow = !sunk; if (sunk) b.layers.set(1); b.name = sunk ? 'reef' : 'stones'; scene.add(b); return { b, id, mine, sunk };
+      });
+      return (cam) => { // the water is all mirror from 11 m (15 on a phone): no reef is drawn beyond it, and far boulders are plainer
+        if (near.distanceTo(cam.position) < 0.5) return; near.copy(cam.position); const reach = 3.5 + cam.position.y * 3.4; // REACH and the half metre the camera may move before this runs again
+        for (const { b, id, mine, sunk } of parts) for (const q of mine) { const d = q.at.distanceTo(near); b.setVisibleAt(q.i, d < (sunk ? reach : q.name.startsWith('small') ? 32 : 1e3)); if (q.name.startsWith('big')) b.setGeometryIdAt(q.i, id[d < (sunk ? 5 : 9) ? q.name : q.name.replace('big', 'far')]); }
+      };
+    },
+  };
+}

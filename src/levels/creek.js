@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { runLevel, THREE, seeded, softTexture, makeRiverbedMaterial, addDetail, matte, TEX } from '../world.js';
 import { foliageMaterial, foliageDepth, leafTexture } from '../scenery.js';
 import { SUMMER } from '../cinema.js';
-import { beds, leafMass, mixedTreeline, nearTrees, plantMeadow, turfed } from '../flora.js';
+import { barked, beds, leafMass, lensBlooms, mixedTreeline, nearTrees, plantMeadow, turfed } from '../flora.js';
 import { storedNoise, summerBed, tiled } from './anime.js';
 import { vista } from '../vista.js';
 import { wetShine } from '../textures.js';
@@ -71,7 +71,7 @@ function slabGeo(seed) {
 }
 // tapered limb along a curve
 function limb(pts, r0, r1, seg = 28) {
-  const curve = new THREE.CatmullRomCurve3(pts), g = new THREE.TubeGeometry(curve, seg, 1, 24), P = g.attributes.position, o = V(), p = V();
+  const curve = new THREE.CatmullRomCurve3(pts), long = curve.getLength(), strips = Math.max(1, Math.round(r0 * 7.8)), g = new THREE.TubeGeometry(curve, seg, 1, 24), P = g.attributes.position, o = V(), p = V();
   for (let i = 0; i < P.count; i++) {
     const k = ((i / 25) | 0) / seg; curve.getPointAt(k, o); p.fromBufferAttribute(P, i).sub(o);
     p.multiplyScalar(lerp(r0, r1, k ** 0.7) * (1 + 0.12 * Math.sin((i % 25 % 24) * 2.36 + k * 9)) + (r0 > 0.6 ? 0.5 * Math.exp(-k * 16) : 0)).add(o); P.setXYZ(i, p.x, p.y, p.z);
@@ -79,22 +79,72 @@ function limb(pts, r0, r1, seg = 28) {
   const col = [], rough = seeded(5); // dark furrows between sunlit ridges
   for (let i = 0; i < P.count; i++) { const j = (i / 25) | 0, q = i % 25 % 24, n = Math.sin(q * 2.36 + j * 0.12) + 0.7 * Math.sin(q * 5.1 + j * 0.9), c = SUMMER ? 0.55 + 0.32 * n + (rough() - 0.5) * 0.9 : n > 0.6 ? 1.7 : n > -0.3 ? 0.75 : 0.1; col.push(c, c * 0.95, c * 0.88); }
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.computeVertexNormals(); return g;
+  g.computeVertexNormals();
+  if (SUMMER) { // where the bark picture lies: metres along, strips round; and no seam in the light
+    const N = g.attributes.normal, U = g.attributes.uv, q = []; for (let i = 0; i < P.count; i++) q.push(U.getX(i) * long, U.getY(i) * strips);
+    for (let j = 0; j <= seg; j++) { const a = j * 25, b = a + 24; o.fromBufferAttribute(N, a).add(p.fromBufferAttribute(N, b)).normalize(); N.setXYZ(a, o.x, o.y, o.z); N.setXYZ(b, o.x, o.y, o.z); }
+    g.setAttribute('aBark', new THREE.Float32BufferAttribute(q, 2)); }
+  return g;
+}
+// summer: drawn bark with moss, for the oak and the roots of every near tree
+const barkMat = () => {
+  const m = new THREE.MeshLambertMaterial({ color: '#ffffff' });
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aBark; varying vec2 vBark; varying vec3 vAt; varying float vFoot;').replace('#include <begin_vertex>', `#include <begin_vertex>
+      vBark = aBark; vec4 at = vec4(position, 1.); vFoot = position.y - ${base(OAK.x, OAK.z).toFixed(2)};\n#ifdef USE_INSTANCING\nat = instanceMatrix*at; vFoot = position.y;\n#endif\nvAt = at.xyz;`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vBark; varying vec3 vAt; varying float vFoot;')
+      .replace('#include <map_fragment>', 'vec3 wood = barkAt(vBark, barkLod(vAt)); diffuseColor.rgb = mossy(wood, vAt, max(vFoot, 0.), 0.30)*vec3(1.05,1.,0.95);')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb*vec3(0.16,0.19,0.30);'); // cool light from the sky in the shade
+    barked(sh);
+  };
+  return m;
+};
+/** Ivy on a limb made by limb(): vines that climb from ring j0 to j1 with leaves on both sides. */
+function ivy(g, vines, r) {
+  const P = g.attributes.position, N = g.attributes.normal, pos = [], nor = [], col = [], a = V(), n = V(), x = V(), y = V(), c = new THREE.Color();
+  for (const [q0, j0, j1, sway] of vines) for (let j = j0; j < j1; j += 0.34) {
+    const q = q0 + sway * Math.sin(j * 0.55 + q0), thin = 1 - 0.6 * (j - j0) / (j1 - j0);
+    for (let k = 0; k < 3; k++) { if (r() > thin + 0.25) continue; const w = (Math.round(q + (r() - 0.5) * 4.5 * thin) % 24 + 24) % 24, i = Math.floor(j) * 25 + w;
+      a.fromBufferAttribute(P, i).lerp(x.fromBufferAttribute(P, i + 25), j % 1); n.fromBufferAttribute(N, i); y.set((r() - 0.5) * 1.6, -1, (r() - 0.5) * 1.6).cross(n).normalize(); x.crossVectors(n, y).normalize(); a.addScaledVector(n, 0.035 + r() * 0.05).addScaledVector(y, (r() - 0.5) * 0.18);
+      const s = 0.055 + 0.075 * r() * thin, tilt = 0.5 * r(); c.set(['#2f7a2c', '#3f9434', '#255f2c', '#6fb63c', '#4aa03a'][(r() * 5) | 0]); const dot = (u, v, h, l) => { pos.push(a.x + (y.x * u + x.x * v + n.x * h) * s, a.y + (y.y * u + x.y * v + n.y * h) * s, a.z + (y.z * u + x.z * v + n.z * h) * s); nor.push(n.x + y.x * u * 0.5, n.y + 0.4, n.z + y.z * u * 0.5); col.push(c.r * l, c.g * l, c.b * l); };
+      const tip = [0, 1.5, tilt], rim = [[-0.55, -0.35, 0.1], [-1, 0.35, 0.15], [-0.45, 0.6, 0.25], tip, [0.45, 0.6, 0.25], [1, 0.35, 0.15], [0.55, -0.35, 0.1]];
+      for (let m = 0; m < 6; m++) { dot(0, -0.1, 0.35, 1.25); dot(...rim[m], m < 3 ? 0.75 : 1.1); dot(...rim[m + 1], m < 3 ? 0.75 : 1.1); } }
+  }
+  const out = new THREE.BufferGeometry(); for (const [k, v] of [['position', pos], ['normal', nor], ['color', col]]) out.setAttribute(k, new THREE.Float32BufferAttribute(v, 3)); return out;
+}
+
+/** The mark you steer by: an old limestone bell tower on a wooded knoll where the creek leaves for the sea. Drawn in flat light, one draw call. */
+function bellTower(scene, x, y, z) {
+  const P = [], C = [], c = new THREE.Color(), air = new THREE.Color('#8fb6dc'), box = (w, y0, y1, side, tint, w1 = w, off = 0, u = 0) => { // side = which faces: 0 all, 1 a dark opening on all four
+    const n = [[1, 0], [0, 1], [-1, 0], [0, -1]], light = [1.15, 0.86, 0.52, 0.95]; n.forEach(([a, b], i) => { const q = (k, h, r) => [x + a * (r + off) - b * k, y + h, z + b * (r + off) + a * k], half = side ? u : w, top = side ? u : w1;
+      const A = q(-half, y0, w), B = q(half, y0, w), D = q(-top, y1, w1), E = q(top, y1, w1); [[A, 0.86], [E, 1.08], [B, 0.86], [A, 0.86], [D, 1.08], [E, 1.08]].forEach(([v, k]) => { P.push(...v); c.set(tint).multiplyScalar(light[i] * k).lerp(air, 0.07); C.push(c.r, c.g, c.b); }); }); };
+  const stone = '#f0c886', pale = '#ffe2ac', roof = '#d2603a', dark = '#3c4a78';
+  box(3.1, -4, 1.5, 0, stone, 2.9); box(2.5, 1.5, 17, 0, stone, 2.35); box(2.75, 17, 17.8, 0, pale); box(2.75, 17.8, 17.8, 0, pale, 2.2); box(2.2, 17.8, 23, 0, stone, 2.15); box(2.6, 23, 23.7, 0, pale); box(2.75, 23.7, 29.5, 0, roof, 0.05); box(0.12, 29.2, 31.5, 0, pale);
+  for (const [h, t, u] of [[5, 7.2, 0.35], [10, 12.2, 0.35], [14, 16, 0.35]]) box(2.5, h, t, 1, dark, 2.45, 0.05, u); box(2.2, 18.4, 21.6, 1, dark, 2.2, 0.03, 1.15); box(2.2, 21.6, 22.3, 0, stone, 2.2, 0.06); for (const k of [3.2, 8.6, 13]) box(2.52, k, k + 0.35, 0, pale, 2.52);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false })); m.name = 'bell tower'; scene.add(m);
 }
 
 // summer ground: worn earth with grit and stones where the path runs, dark soil under the turf elsewhere
 const PATH = `
-  float gl = turfLod(vWPos.xz); if (vWPos.y > 0.05) { vec2 q = vWPos.xz; float n1 = nn(q*0.9), n2 = nn(q*4.3), n3 = nn(q*19.), dry = smoothstep(0.12, 0.40, vWPos.y + (n2 - 0.5)*0.2);
+  float gl = turfLod(vWPos.xz); if (vWPos.y > 0.05) { vec2 q = vWPos.xz; float n1 = nn(q*0.9), n2 = nn(q*4.3), n3 = nn(q*19.), dry = smoothstep(0.12, 0.40, vWPos.y + (n2 - 0.5)*0.2), away = distance(vWPos, cameraPosition);
     float side = q.x - (7.*sin(q.y*0.045) + 2.*sin(q.y*0.13) - 11. + 1.5*sin(q.y*0.08)), w = abs(side) + (n1 - 0.5)*0.55 + (n2 - 0.5)*0.42 + (n3 - 0.5)*0.12;
-    vec3 soil = turf(q, nn(q*0.13 + 9.), distance(vWPos, cameraPosition), gl)*0.78;
+    vec3 soil = turf(q, nn(q*0.13 + 9.), away, gl)*0.78;
+    float floor_ = smoothstep(0.30, 0.62, vWood.x + (n1 - 0.5)*0.5 + (n2 - 0.5)*0.35); if (floor_ > 0.) { // under the trees: brown litter with fallen leaves, moss between
+      vec3 litter = mix(vec3(0.075,0.050,0.030), vec3(0.24,0.15,0.07), n3*0.6 + 0.4*n2); litter = mix(litter, soil*0.55, 0.75*smoothstep(0.40, 0.58, n1*0.4 + n2*0.6));
+      if (away < 18.) for (int i = 0; i < 2; i++) { vec2 lp = q*(i < 1 ? 6.5 : 9.) + float(i)*3.7, lc = floor(lp), lf = fract(lp) - 0.5; float h = nh(lc + 1.3), an = h*47.; lf += 0.35*(vec2(nh(lc + 5.), nh(lc + 9.)) - 0.5); lf = mat2(cos(an), sin(an), -sin(an), cos(an))*lf; float leaf = abs(lf.y) - 0.20*(1. - 6.*lf.x*lf.x);
+        if (h > 0.42) litter = mix(litter, mix(vec3(0.30,0.12,0.03), vec3(0.72,0.42,0.09), fract(h*13.))*(0.7 + 0.5*step(0., lf.y)), smoothstep(0.03, -0.02, leaf)*smoothstep(18., 10., away)*step(abs(lf.x), 0.41)); }
+      soil = mix(soil, litter, floor_*0.85); }
     float crown = 1.; vec3 earth = vec3(0.); if (w < 0.9) { earth = mix(vec3(0.40,0.27,0.15), vec3(0.86,0.67,0.43), n1*0.45 + n2*0.35 + n3*0.2); earth *= 1. - 0.30*smoothstep(0.22, 0.05, abs(abs(side) - 0.45)); // two worn lines
-    vec2 c = floor(q*5.), f = fract(q*5.) - 0.5; float h = nh(c), d = length(f + 0.5*(vec2(nh(c + 3.), nh(c + 7.)) - 0.5) + 0.12*(n3 - 0.5)) - 0.05 - 0.20*h*h, near = smoothstep(16., 7., distance(vWPos, cameraPosition));
+    vec2 c = floor(q*5.), f = fract(q*5.) - 0.5; float h = nh(c), d = length(f + 0.5*(vec2(nh(c + 3.), nh(c + 7.)) - 0.5) + 0.12*(n3 - 0.5)) - 0.05 - 0.20*h*h, near = smoothstep(16., 7., away);
     if (h > 0.7) earth = mix(earth*mix(1. - 0.5*near, 1., smoothstep(0., 0.10, d)), vec3(0.72,0.62,0.48)*(0.6 + 0.7*n3), near*smoothstep(0.02, -0.03, d)); // stones, each in its own dark ring
     crown = smoothstep(0.20, 0.08, abs(side) + (n2 - 0.5)*0.42 + (n1 - 0.5)*0.3); // grass between the two lines
     }
-    diffuseColor.rgb = mix(diffuseColor.rgb, mix(soil, earth, smoothstep(0.86, 0.72, w)*(1. - crown)), dry); }`;
+    diffuseColor.rgb = mix(diffuseColor.rgb, mix(soil, earth, smoothstep(0.86, 0.72, w)*(1. - crown)), dry);
+    patch_ = vWood.y > 0.02 ? smoothstep(0.42, 0.62, 0.45*vWood.y + 0.40*n2 + 0.25*nn(q*9.)) * smoothstep(0., 0.25, vWood.y) : 0.; }`; // where a beam lands: broken by the leaves it came through
 const pathGround = (mat) => {
-  const inner = mat.onBeforeCompile; mat.onBeforeCompile = (sh, r) => { inner(sh, r); turfed(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>' + PATH); }; return mat;
+  const inner = mat.onBeforeCompile; mat.onBeforeCompile = (sh, r) => { inner(sh, r); turfed(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWood; float patch_ = 0.;').replace('#include <color_fragment>', '#include <color_fragment>' + PATH).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb*vec3(2.1,1.55,0.70)*patch_;');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aWood; varying vec2 vWood;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWood = aWood;'); }; return mat;
 };
 // summer limestone: beds of rock on the sides, broken joints and moss on top, cool shade and cream light
 const limestone = () => {
@@ -151,7 +201,8 @@ runLevel({
     };
     const bedMat = SUMMER ? pathGround(summerBed(makeRiverbedMaterial(C('#ffffff')))) : makeRiverbedMaterial(C('#ffffff'));
     const bedMesh = terrain({ ...(SUMMER ? { w: 112, d: 130, cz: -7 } : { w: 100, d: 110, cz: -5 }), seg: SUMMER ? 1.5 : 2, height: base, material: bedMat, detail: TEX.forest, color: tone });
-    if (SUMMER) { tiled(bedMesh, 28); for (const m of scene.children) if (m.material === bedMat) m.renderOrder = 1; } // after the turf that hides most of it
+    const wood = [], feet = []; // summer: [x, z, reach] of the near trunks and of the spots where a light beam lands
+    const woods = (x, z) => Math.max(smoothstep(Math.abs(x - cx(z)), 12.5, 17), ...wood.map(([X, Z, w]) => 1.1 * Math.exp(-((x - X) ** 2 + (z - Z) ** 2) / (w * w)))), landing = (x, z) => Math.min(1, feet.reduce((s, [X, Z, w]) => s + Math.exp(-(((x - X) / w) ** 2 + ((z - Z) / w / 1.7) ** 2)), 0));
     // valley floor and hills beyond the playable ground (sunk under it so they never show through)
     if (!SUMMER) terrain({ w: 330, d: 330, cz: -5, seg: 0.25, height: (x, z) => base(x, z) + hill(x, z) - (Math.abs(x) < 46 && Math.abs(z + 5) < 51 ? 5 : 0.05),
       color: (x, z) => green.clone().lerp(C('#4c7488'), smoothstep(Math.hypot(x, z), 60, 110)) });
@@ -169,9 +220,13 @@ runLevel({
     const main = SUMMER ? [o(0, -0.4, 0), o(0.6, 2.4, 0), o(2, 4.8, -0.3), o(4.4, 6.5, -0.7), o(7.2, 7.1, -1.2), o(9.6, 6.9, -1.7), o(12, 6.2, -2.2)] : [o(0, -0.4, 0), o(0.7, 2, 0), o(2.2, 4.2, -0.3), o(5, 5.7, -0.8), o(8.5, 6.1, -1.3), o(12, 5.8, -1.8), o(17, 4.8, -2.4)];
     const twigs = SUMMER ? [[o(4.4, 6.5, -0.7), o(6, 6, -1.4), o(7.6, 5.2, -2)], [o(7.2, 7.1, -1.2), o(8.8, 7.6, -0.6), o(10.6, 7.6, 0)], [o(4.4, 6.5, -0.7), o(5.8, 7.8, -1.6), o(8, 8.8, -2.6)], [o(2, 4.8, -0.3), o(3.2, 7, -1.6), o(5.4, 8.8, -3)]] : [[o(5, 5.7, -0.8), o(6.6, 5.2, -1.4), o(8, 4.2, -2)], [o(8.5, 6.1, -1.3), o(10, 5.2, -0.8), o(11, 4.2, -0.6)], [o(12, 5.7, -1.8), o(13, 6.6, -2.4), o(14.6, 7, -3)], [o(2.2, 4.2, -0.3), o(3.4, 6.4, -1.6), o(5.6, 8, -3)]];
     const up = [o(0, -0.4, 0), o(-0.4, 3, -0.3), o(0.2, 6, -0.8), o(2.5, 9, -1.4)];
-    const bark = new THREE.Mesh(mergeGeometries([limb(main, 0.75, 0.07, 48), limb(up, 0.75, 0.15), ...twigs.map((t) => limb(t, 0.15, 0.03, 12))]),
-      addDetail(matte({ ...(SUMMER ? { color: '#b09a86', emissive: '#15141c' } : { color: '#f0cda4', emissive: '#3a2a1c' }), vertexColors: true }), TEX.boulder, { scale: SUMMER ? 1.6 : 0.9, strength: 1 }));
+    const spread = (n, r0, long, r, at, y) => Array.from({ length: n }, (_, i) => { const a = (i + 0.5 * r()) / n * 6.28, l = long * (0.7 + 0.6 * r()), b = (r() - 0.5) * 0.9; // roots: out of the trunk, over the ground, then into it
+      return limb([0.1, 0.35, 0.65, 1].map((k, j) => { const e = a + b * k * k, d = r0 * 2 + k * l, x = at.x + Math.cos(e) * d, z = at.z + Math.sin(e) * d; return V(x, y(x, z) + [r0 * 2.2, r0 * 0.7, r0 * 0.15, -0.12][j], z); }), r0, r0 * 0.25, 8); });
+    const K7 = seeded(77), trunk = limb(main, 0.75, 0.07, 48);
+    const bark = new THREE.Mesh(mergeGeometries([trunk, limb(up, 0.75, 0.15), ...twigs.map((t) => limb(t, 0.15, 0.03, 12)), ...(SUMMER ? spread(8, 0.26, 2.3, K7, OAK, base) : [])]),
+      SUMMER ? barkMat() : addDetail(matte({ color: '#f0cda4', emissive: '#3a2a1c', vertexColors: true }), TEX.boulder, { scale: 0.9, strength: 1 }));
     bark.castShadow = bark.receiveShadow = true; scene.add(bark);
+    if (SUMMER) { const m = new THREE.Mesh(ivy(trunk, [[3, 0, 20, 2.5], [8, 0, 14, 2], [13, 0, 24, 3], [18, 1, 17, 2], [21, 0, 11, 1.5]], K7), matte({ vertexColors: true, side: THREE.DoubleSide })); m.receiveShadow = true; m.name = 'ivy'; scene.add(m); }
     let beams; const twig = []; // sunlit sprigs of every near tree
     if (SUMMER) { // dense dark boughs, small sunlit sprigs round their rim
       const K = seeded(41), mass = [], heap = (c, r, n) => { const sunny = K() < 0.5 ? 1 : 0.35; for (let i = 0; i < n; i++) { // an uneven heap round c: n dark boughs inside, sunlit sprigs all over and past its rim
@@ -199,8 +254,12 @@ runLevel({
     }
     if (SUMMER) {
       for (const [x, z, h] of [[-15, -24, 6.5], [24, 6, 7]]) tall.push({ p: V(x, base(x, z) - 0.1, z), h, turn: 0, k: 1.3, tint: '#ff9a28' }); // two trees already gold
-      nearTrees(scene, tall);
-      beams = shafts(scene, [[-7, 7, 20, 0.7], [-4.6, 7.6, 19, 0.5], [-2.6, 6.6, 21, 0.8], [0.4, 6.6, 20, 0.6], [-10, 9, 21, 0.9], ...tall.filter((_, i) => i % 2).map(({ p, h }) => [p.x - Math.sign(p.x - cx(p.z)) * 2.4, p.y + h * 0.75, p.z + 1, 0.9])]);
+      nearTrees(scene, tall, true);
+      const foot = new THREE.InstancedMesh(mergeGeometries(spread(6, 0.13, 0.95, K7, V(0, 0, 0), () => 0)), bark.material, tall.length), M4 = new THREE.Matrix4(); tall.forEach(({ p, h }, i) => foot.setMatrixAt(i, M4.makeRotationY(i * 1.7).scale(V(h / 7, h / 7, h / 7)).setPosition(p.x, p.y + 0.06, p.z))); foot.computeBoundingSphere(); foot.receiveShadow = true; foot.name = 'tree feet'; scene.add(foot);
+      const from = [[-7, 7, 20, 0.7], [-4.6, 7.6, 19, 0.5], [-2.6, 6.6, 21, 0.8], [0.4, 6.6, 20, 0.6], [-10, 9, 21, 0.9], ...tall.filter((_, i) => i % 2).map(({ p, h }) => [p.x - Math.sign(p.x - cx(p.z)) * 2.4, p.y + h * 0.75, p.z + 1, 0.9])]; beams = shafts(scene, from);
+      feet.push(...from.map(([x, y, z, w]) => { let k = (y + 0.3) / 0.545; for (let i = 0; i < 4; i++) k = (y - base(x - 0.203 * k, z + 0.814 * k)) / 0.545; return [x - 0.203 * k, z + 0.814 * k, w * 1.5]; }));
+      for (const { p } of tall) wood.push([p.x, p.z, 3.2]); wood.push([OAK.x, OAK.z, 3.6]);
+      const A = bedMesh.geometry.attributes.position, W = []; for (let i = 0; i < A.count; i++) W.push(woods(A.getX(i), A.getZ(i)), landing(A.getX(i), A.getZ(i))); bedMesh.geometry.setAttribute('aWood', new THREE.Float32BufferAttribute(W, 2)); tiled(bedMesh, 28); for (const m of scene.children) if (m.material === bedMat) m.renderOrder = 1; // after the turf that hides most of it
       leafMass(scene, twig, true);
     } else for (let i = 0; i < 210; i++) {
       const z = -52 + R() * 94, x = cx(z) + (R() < 0.5 ? -1 : 1) * (9 + R() * 16), s = 0.6 + R() * 0.9;
@@ -209,15 +268,16 @@ runLevel({
     const step = SUMMER ? 18 : 12;
     for (let z = SUMMER ? -50 : -58; z < 48; z += step) for (const s of [-1, 1]) {
       const x0 = cx(z) + s * 26, x1 = cx(z + step) + s * 26;
-      if (SUMMER) { mixedTreeline(scene, V(x0, base(x0, z), z), V(x1, base(x1, z + step), z + step), { n: 14, h: [6, 10], depth: 9, cols: WOODS, r: R }); continue; }
+      if (SUMMER) { mixedTreeline(scene, V(x0, base(x0, z), z), V(x1, base(x1, z + step), z + step), { n: 14, h: [6, 10], depth: 9, cols: WOODS, bark: true, r: R }); continue; }
       forest.treeline(V(x0, base(x0, z), z), V(x1, base(x1, z + 12), z + 12), { n: 6, h: [4, 8], depth: 7, cols: ['#b5c046', '#8fa93f', '#cbc84e', '#6d9445'] });
     }
-    if (SUMMER) for (const [x0, x1, z, y] of [[cx(48) - 17, cx(48) + 17, 48, 0.5], [-46, -22, -57, -4], [9, 46, -57, -4]]) mixedTreeline(scene, V(x0, y, z), V(x1, y, z), { n: 16, h: [6, 9], depth: 5, cols: WOODS, r: R });
-    if (SUMMER) mixedTreeline(scene, V(cx(44) - 19, 0.4, 44.5), V(cx(44) + 19, 0.4, 44.5), { n: 22, h: [2, 4], depth: 2, bush: true, r: R }); // hides the feet of the trees behind you
-    if (SUMMER) for (const s of [-1, 1]) for (const z of [-52, -20, 12]) mixedTreeline(scene, V(cx(z) + s * 20, base(cx(z) + s * 20, z), z), V(cx(z + 32) + s * 20, base(cx(z + 32) + s * 20, z + 32), z + 32), { n: 16, h: [1.8, 3.8], depth: 6, cols: WOODS, bush: true, r: R });
-    if (SUMMER) for (const s of [-1, 1]) for (const [a, b] of [[-54, -4], [-4, 46]]) mixedTreeline(scene, V(cx(a) + s * 25, base(cx(a) + s * 25, a) - 0.3, a), V(cx(b) + s * 25, base(cx(b) + s * 25, b) - 0.3, b), { n: 34, h: [4, 6.5], depth: 3, bush: true, r: R }); // a tall hedge behind the trunks: no sea between them
+    if (SUMMER) for (const [x0, x1, z, y] of [[cx(48) - 17, cx(48) + 17, 48, 0.5], [-46, -22, -57, -4], [9, 46, -57, -4]]) mixedTreeline(scene, V(x0, y, z), V(x1, y, z), { n: 16, h: [6, 9], depth: 5, cols: WOODS, bark: true, r: R });
+    if (SUMMER) mixedTreeline(scene, V(cx(44) - 19, 0.4, 44.5), V(cx(44) + 19, 0.4, 44.5), { n: 22, h: [2, 4], depth: 2, bush: true, bark: true, r: R }); // hides the feet of the trees behind you
+    if (SUMMER) for (const s of [-1, 1]) for (const z of [-52, -20, 12]) mixedTreeline(scene, V(cx(z) + s * 20, base(cx(z) + s * 20, z), z), V(cx(z + 32) + s * 20, base(cx(z + 32) + s * 20, z + 32), z + 32), { n: 16, h: [1.8, 3.8], depth: 6, cols: WOODS, bush: true, bark: true, r: R });
+    if (SUMMER) for (const s of [-1, 1]) for (const [a, b] of [[-54, -4], [-4, 46]]) mixedTreeline(scene, V(cx(a) + s * 25, base(cx(a) + s * 25, a) - 0.3, a), V(cx(b) + s * 25, base(cx(b) + s * 25, b) - 0.3, b), { n: 34, h: [4, 6.5], depth: 3, bush: true, bark: true, r: R }); // a tall hedge behind the trunks: no sea between them
     if (!SUMMER) for (const z of [48, -60]) forest.treeline(V(cx(z) - 13, 0, z), V(cx(z) + 13, 0, z), { n: 12, h: [5, 8], depth: 5, cols: z > 0 ? ['#a9b844', '#7f9c40'] : ['#8fae58', '#6f9a68'] });
     if (SUMMER) vista(scene, { coast: true, turn: 0.45, lift: 6, glint: 0.4, bow: [0.085, 0] });
+    if (SUMMER) { const K = seeded(61); bellTower(scene, -9, -11, -128); for (const [w, z, y] of [[13, -124, -15], [18, -120, -18]]) mixedTreeline(scene, V(-9 - w, y, z), V(-9 + w, y, z), { n: 15, h: [6, 10], depth: 4, cols: WOODS, r: K }); }
     // wooded hills all round: sunny green near, blue with distance
     const near = C('#8fae52'), mid = C('#4a8088'), blue = C('#2f62a0');
     if (!SUMMER) for (let r = 62; r < 152; r += 8) for (let a = R() * 0.1; a < 6.28; a += (5.5 + R() * 3) / r) {
@@ -257,15 +317,17 @@ runLevel({
 
     if (SUMMER) {
       const free = (x, z) => onPath(x, z) < 0.15 && slabTop(x, z) < base(x, z), soil = C('#4f8430'), count = { daisy: 50, cosmos: 34, hibiscus: 3, sunflower: 3, leafy: 10 };
-      const grow = (kind, x, z, tall, r) => { const q = beds(kind, x, z, r); return q && { x, z, s: tall * q.s, cell: q.cell }; };
+      const grow = (kind, x, z, tall, r) => { const q = beds(kind, x, z, r, 0.92 * smoothstep(woods(x, z), 0.25, 0.6)); return q && { x, z, s: tall * q.s, cell: q.cell, lit: 0.9 * landing(x, z) }; };
       // spot(z, r) -> x; tall = largest plant; blooms keep out of the opening view
-      const plant = (z0, z1, tall, counts, spot, extra) => plantMeadow(scene, { z0, z1, ground: base, tone: () => soil, floor: 0.12, rootShade: true, full: 6.8, own: true, r: R, counts, extra, where: (kind, z, r) => { const x = spot(z, r); return free(x, z) && ((kind !== 'hibiscus' && kind !== 'sunflower') || Math.hypot(x - S0.x, z - S0.z) > 7) ? grow(kind, x, z, tall, r) : null; } });
+      const plant = (z0, z1, tall, counts, spot, extra) => plantMeadow(scene, { z0, z1, ground: base, tone: () => soil, floor: 0.12, rootShade: true, full: 6.8, own: true, wild: true, r: R, counts, extra, where: (kind, z, r) => { const x = spot(z, r); return free(x, z) && ((kind !== 'hibiscus' && kind !== 'sunflower') || Math.hypot(x - S0.x, z - S0.z) > 7) ? grow(kind, x, z, tall, r) : null; } });
       const sn = Math.sin(S0.heading), cs = Math.cos(S0.heading), cam = (deep, right, kind, s, turn) => ({ kind, s, turn, x: S0.x - 4.6 * sn + sn * deep - cs * right, z: S0.z - 4.6 * cs + cs * deep + sn * right }); // metres from the start camera
       const bankX = (side, reach) => (z, r) => cx(z) + side * (4.8 + r() ** 1.2 * reach);
       const left = (z, r) => { const q = r(); return z > 41 ? cx(z) - 20 + q * 34 : q < 0.40 ? lerp(pathX(z) + 0.8, cx(z) - 4.6, r()) : q < 0.72 ? pathX(z) - 0.8 - r() ** 1.3 * 5 : cx(z) - 6 - r() * 14; }; // thick turf between path and water, thinner up the bank
-      plant(-52, 47, 0.85, { clump: 1080 }, left); plant(-52, 38, 0.95, { clump: 560 }, (z, r) => cx(z) + 4.8 + r() ** 1.2 * 15); plant(-52, 38, 0.95, count, bankX(1, 11));
+      plant(-52, 47, 0.85, { clump: 1080 }, left); plant(-52, 38, 0.95, { clump: 700 }, (z, r) => cx(z) + 4.8 + r() ** 1.2 * 15); plant(-52, 38, 0.95, count, bankX(1, 11));
+      for (const e of [-1, 1]) plant(-52, 45, 1, { clump: 330 }, (z, r) => cx(z) + e * (13.5 + r() * 10.5)); // the shade plants under the trees
       plant(-52, 38, 0.95, count, bankX(-1, 17), [cam(3.0, -2.1, 'hibiscus', 0.9), cam(3.6, -2.7, 'hibiscus', 1), cam(4.6, -3.4, 'sunflower', 0.9, 0.5), cam(2.9, 2.0, 'hibiscus', 0.8), cam(3.7, 2.5, 'daisy', 1.2), cam(3.2, 1.6, 'cosmos', 0.9), cam(3.4, -1.7, 'cosmos', 1), cam(3.9, -1.15, 'hibiscus', 0.6), cam(4.3, 1.35, 'sunflower', 0.62, 0.4), cam(4.5, -1.6, 'sunflower', 0.7, 0.9), cam(3.6, 1.0, 'hibiscus', 0.55), ...Array.from({ length: 26 }, (_, i) => cam(3 + R() * 2, (i % 2 ? 1 : -1) * (0.3 + R() * 1.5), i % 2 ? 'daisy' : 'cosmos', 0.8 + R() * 0.5))]);
       plantMeadow(scene, { z0: -52, z1: 38, ground: base, tone: () => soil, floor: 0.12, rootShade: true, full: 8, r: R, counts: { clump: 46 }, where: (kind, z, r) => ({ x: pathX(z) + (r() - 0.5) * 0.3, z, s: 0.14 + r() * 0.12, cell: (r() * 3) | 0 }) }); // short grass on the crown of the path
+      const L = seeded(93); lensBlooms(scene, Array.from({ length: 1300 }, () => { const z = -50 + L() * 92, x = cx(z) + (L() < 0.7 ? -1 : 1) * (4.8 + L() * 8); return V(x, base(x, z), z); }).filter((p) => free(p.x, p.z) && p.y > 0.15));
     } else {
     // drifts of black-eyed susans, and white / lavender wildflower spires
     const heads = [], spire = [];

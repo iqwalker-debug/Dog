@@ -64,10 +64,10 @@ const C = (h) => new THREE.Color(h);
 let splash = null; // summer: ring and drops at (x, z)
 let water, tickScene; // tickScene(t, dt): what moves in the scenery
 if (SUMMER) { // everything you see is in pool.js
-  water = makeWater(scene, { w: 124, d: 68.9, cz: 13.5, ground: poolBed, maxDepth: 3.2, mirror: true });
+  water = makeWater(scene, { w: 124, d: 68.9, cz: 13.5, ground: poolBed, maxDepth: 3.2, mirror: true, wake: true });
   const scenery = buildPool(scene, rnd), specks = createSpecks(scene); reefWater(water);
   splash = (x, z, n = 10) => { spawnRipple(x, z, 1.4); specks.burst(x, 0.05, z, { n, speed: 1.6, up: 2.6 }); };
-  tickScene = (t, dt) => { scenery(t, dt, [dog, ...buddies], splash); specks.update(dt); };
+  tickScene = (t, dt) => { scenery(t, dt, [dog, ...buddies], splash, camera); specks.update(dt); };
 } else { // the older looks, down to the grass
 const [gold, moss, deepBed, pale, grass, litter] = ['#c4841a', '#3f5a22', '#1f5a45', '#e6d3a6', '#93ad43', '#b39a62'].map(C);
 const bedMat = makeRiverbedMaterial(C('#ffffff'));
@@ -346,7 +346,7 @@ function tick() {
     if (lineup.length === 1) {
       const g = lineup[0].group, d = g.position, ry = g.rotation.y;
       if (FACE) { // 3/4 portrait of the face, like the close-up paintings
-        const hp = new THREE.Vector3(), parts = g.children[0].children; (parts.find((c) => c.position.z > 0.6) ?? parts.find((c) => c.position.z === 0.42).children[0]).getWorldPosition(hp); // a modelled dog's neck hangs on its neck base
+        const hp = new THREE.Vector3(), parts = g.children[0].children; (parts.find((c) => c.position.z > 0.6) ?? parts[0].children[0]).getWorldPosition(hp); // a modelled dog's neck hangs on its neck base, the first part; its place comes with the model
         camera.position.set(hp.x + Math.sin(ry + 0.55) * 0.95, hp.y + 0.08, hp.z + Math.cos(ry + 0.55) * 0.95);
         camera.lookAt(hp.x, hp.y - 0.02, hp.z);
       } else {
