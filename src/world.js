@@ -13,6 +13,7 @@ import { makeAir } from './air.js';
 import { mirrorWater } from './mirror.js';
 import { makeSky, makeLeafPool, makeGrass, updateBrush } from './scenery.js';
 import { createSound, createSpecks } from './feel.js';
+import { touchButtons, BREED_KEYS } from './touch.js';
 export { addDetail, matte, TEX, placeTree };
 
 export const LEVEL_ORDER = ['swimhole', 'trail', 'bluff', 'creek', 'river', 'station', 'swimstation'];
@@ -380,15 +381,16 @@ export function runLevel(cfg) {
     if (e.code === 'KeyC') dog.setPose(dog.pose === 'sit' ? 'lie' : dog.pose === 'lie' ? 'auto' : 'sit');
     if (e.code === 'KeyL') location.search = '?level=' + nextLevel(cfg.id);
     if (e.code === 'KeyF') throwBall();
-    const dn = e.code.match(/^Digit(\d)$/);
+    const dn = e.code.match(/^Digit(\d+)$/);
     if (dn) {
-      const old = dog; dog = createDog(BREED_ORDER[(+dn[1] + 9) % 10]); dog.setGround(groundH);
+      const old = dog; dog = createDog(BREED_ORDER[(+dn[1] || 10) - 1]); dog.setGround(groundH);
       dog.group.position.copy(old.group.position); scene.remove(old.group); old.dispose(); scene.add(dog.group, dog.drops);
       if (cfg.feel) dog.onStep = onPaw;
       if (carrier === old) carrier = dog;
       toast(dog.name);
     }
   });
+  touchButtons([['Throw', 'KeyF'], ['Run', 'ShiftLeft', true], ['Sit', 'KeyC'], ['Shake', 'KeyE'], ['Dog', BREED_KEYS]]);
   addEventListener('keyup', (e) => (keys[e.code] = false));
   let drag = null;
   canvas.addEventListener('pointerdown', (e) => (drag = { x: e.clientX, y: e.clientY, dx: 0, dy: 0 }));
@@ -492,7 +494,10 @@ export function runLevel(cfg) {
       }
       if (inBounds(bx, bz) && groundH(bx, bz) - groundH(bp.x, bp.z) < 0.25) { bp.x = bx; bp.z = bz; } else b.vel.multiplyScalar(-0.3);
       const v = Math.hypot(b.vel.x, b.vel.z);
-      if (v > 0.2) b.heading = Math.atan2(b.vel.x, b.vel.z);
+      if (v > 0.2) {
+        const to = Math.atan2(b.vel.x, b.vel.z), left = Math.atan2(Math.sin(to - b.heading), Math.cos(to - b.heading)); // the short way round
+        b.heading += SUMMER ? THREE.MathUtils.clamp(left * (1 - Math.exp(-dt * 8)), -4.5 * dt, 4.5 * dt) : left; // a dog setting off turns, it does not flip round in one frame
+      }
       b.dog.group.rotation.y = b.heading;
       stepDog(b.dog, dt, v);
       // buddy drops the ball at your feet

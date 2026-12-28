@@ -13,6 +13,7 @@ import { sunBox } from './anime.js';
 import { buildPool, canGo, crowded, footing, groundHeight as poolBed, reefWater } from './pool.js';
 import { WET } from '../textures.js';
 import { addDetail, matte, TEX, terrain, scatter, makeForest, makeWater, seeded, upright } from '../world.js';
+import { touchButtons, BREED_KEYS } from '../touch.js';
 
 const canvas = document.getElementById('game');
 const hud = document.getElementById('hud');
@@ -244,8 +245,9 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyC') dog.setPose(dog.pose === 'sit' ? 'lie' : dog.pose === 'lie' ? 'auto' : 'sit');
   if (e.code === 'KeyT') location.search = '?level=trail';
   if (e.code === 'KeyL') location.search = '?level=trail';
-  const dn = e.code.match(/^Digit(\d)$/); if (dn) swapBreed(BREED_ORDER[(+dn[1] + 9) % 10]);
+  const dn = e.code.match(/^Digit(\d+)$/); if (dn) swapBreed(BREED_ORDER[(+dn[1] || 10) - 1]);
 });
+touchButtons([['Splash', 'Space'], ['Run', 'ShiftLeft', true], ['Sit', 'KeyC'], ['Shake', 'KeyE'], ['Dog', BREED_KEYS]]);
 addEventListener('keyup', (e) => (keys[e.code] = false));
 let drag = null;
 canvas.addEventListener('pointerdown', (e) => (drag = { x: e.clientX, y: e.clientY, dx: 0, dy: 0 }));
