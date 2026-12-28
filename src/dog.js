@@ -294,6 +294,7 @@ export function createDog(opts = {}) {
   const dPos = new Float32Array(DROPS * 3).fill(-999), dVel = new Float32Array(DROPS * 3), dLife = new Float32Array(DROPS);
   dropGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3));
   const drops = new THREE.Points(dropGeo, new THREE.PointsMaterial({ color: '#e8f6ff', size: 0.06, transparent: true, opacity: 0.85, depthWrite: false }));
+  if (SUMMER) drops.material.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'diffuseColor.a *= smoothstep(0.5, 0.25, length(gl_PointCoord - 0.5));\n#include <opaque_fragment>'); }; // round and soft
   drops.frustumCulled = false;
   let dropIdx = 0;
   function emitDrops(count, spread) {

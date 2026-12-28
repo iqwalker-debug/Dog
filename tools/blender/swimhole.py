@@ -103,34 +103,50 @@ def wall():
     yy, xx = np.mgrid[0:512, 0:PX]; zz = Z0 + (512 - yy) / 512 * H; wob = fbm(PX, 512, 20, 3, 77) * 0.3; wet = sm(zz, 0.42 + wob, 0.16 + wob)[..., None]; a[..., :3] *= 1 - wet * np.array([0.52, 0.36, 0.40]) # tide mark
     slime = sm(zz, 0.75 + wob, 0.1 + wob) * sm(fbm(PX, 512, 90, 6, 78), 0.45, 0.6); a[..., :3] = a[..., :3] * (1 - 0.55 * slime[..., None]) + slime[..., None] * 0.55 * np.array([0.20, 0.36, 0.12]) * (0.5 + a[..., 1:2]); return a
 
+def shore(x, z): # metres out from the waterline and the ledges under it: the same formulas as pool.js
+    sin, exp = np.sin, np.exp
+    left = -8.3 - 9 * sm(-z, -3, 20) + 1.2 * sm(z, 2, 5) - 3 * sm(z, 8, 14) + 2.6 * sm(-z, 17, 19.4) + exp(-((z - 5.2) / 1.9) ** 2) + sin(z * 0.9) * 0.25 + sin(z * 0.37 + 2) * 0.4
+    right = 21 + sin(z * 0.3) * 0.9 + sin(z * 0.83 + 1) * 0.35; south = 16.5 + sin(x * 0.4) * 0.8; north = -20.5 + 6 * sm(x, 8.5, 21) + sin(x * 0.9) * 0.4
+    e = -np.maximum.reduce([left - x, x - right, z - south, np.where(x > 8.5, np.minimum(north - z, (x - 8.5) * 1.2), -9)]); w = 0.45 * sin(x * 0.9 + z * 1.3) + 0.3 * sin(z * 2.3 - x * 0.6)
+    return e, w
+
 def reef():
-    w, h = 2048, 1536; X, Z = np.meshgrid(np.linspace(-24, 28, w), np.linspace(-21, 18, h)); ppm = w / 52
-    wx, wz = (fbm(w, h, 26, 20, s, 4) - 0.5 for s in (1, 11)); warp = lambda k: (X + wx * k, Z + wz * k)
-    def cells(size, seed, k, grow=1.0): # nearest two centres, scattered on a warped grid: distance to the first, to the border between them, and the first one's number
-        x, z = warp(k); gx, gz = x / size, z / size; ix, iz = np.floor(gx).astype(int), np.floor(gz).astype(int); f1 = np.full(X.shape, 9.0, 'f'); f2 = f1.copy(); ident = np.zeros(X.shape, 'f'); tab = np.random.default_rng(seed).random((96, 96, 3)).astype('f')
+    w, h = 2048, 1536; X, Z = np.meshgrid(np.linspace(-24, 28, w), np.linspace(-21, 18, h)); ppm = w / 52; TX = 4 - X # the picture is turned at the end; TX = where each column will lie
+    wx, wz = (fbm(w, h, 26, 20, s, 4) - 0.5 for s in (1, 11)); Zs = np.where(Z < 0, Z / 1.45, Z / 1.1) # patches are longer away from the start, so that they still read at a flat angle
+    def cells(size, seed, k): # nearest two centres, scattered on a warped grid: distance to the first, to the border between them, and the first one's number
+        x, z = X + wx * k, Zs + wz * k; gx, gz = x / size, z / size; ix, iz = np.floor(gx).astype(int), np.floor(gz).astype(int); f1 = np.full(X.shape, 9.0, 'f'); f2 = f1.copy(); ident = np.zeros(X.shape, 'f'); tab = np.random.default_rng(seed).random((96, 96, 3)).astype('f')
         for i in (-1, 0, 1):
             for j in (-1, 0, 1):
                 t = tab[(iz + j) % 96, (ix + i) % 96]; d = np.hypot(ix + i + 0.15 + 0.7 * t[..., 0] - gx, iz + j + 0.15 + 0.7 * t[..., 1] - gz); near = d < f1; f2 = np.where(near, f1, np.minimum(f2, d)); ident = np.where(near, t[..., 2], ident); f1 = np.where(near, d, f1)
         return f1 * size, (f2 - f1) * size, ident
     big, mid, fine = fbm(w, h, 7, 5, 21, 3), fbm(w, h, 40, 30, 31, 4), fbm(w, h, 260, 195, 41, 3, 0.7)
-    deep = sm(big + (mid - 0.5) * 0.35, 0.53, 0.64)                                                              # cobalt channels
-    f1, edge, ident = cells(3.9, 5, 2.6); g1, gedge, gid = cells(0.85, 6, 1.5)
-    head = sm(f1 + (mid - 0.5) * 2.2 + deep * 0.5, 1.75, 1.45) * (ident > 0.22)                                 # coral heads, flat on top
-    small = sm(g1 + (mid - 0.5) * 0.5, 0.30, 0.20) * (gid > 0.86) * (1 - head)                                   # loose rocks on the sand
+    e, wob = shore(TX, Z); ragged = (mid - 0.5) * 1.6 + (fine - 0.5) * 0.35; near = sm(e, 5.6, 2.6)               # near = 1 on the ledges of the shore
+    ledge = lambda a, b: sm(e + ragged - wob, a, b); terr = -0.55 * ledge(1.8, 2.05) - 0.78 * ledge(3.6, 3.9)
+    deep = sm(big + (mid - 0.5) * 0.35, 0.53, 0.64) * (1 - near) * (1 - 0.75 * sm(-Z, 9, 14))                                                 # cobalt channels
+    f1, edge, ident = cells(3.4, 5, 2.4); g1, gedge, gid = cells(0.85, 6, 1.5); q1, qedge, qid = cells(1.5, 8, 1.2)
+    head = np.maximum(sm(f1 + (mid - 0.5) * 2.0 + deep * 0.45, 1.65, 1.40) * (ident > 0.16), sm(q1 + (mid - 0.5) * 0.9, 0.62, 0.50) * (qid > 0.45) * near * sm(e, 0.7, 1.1)) # coral heads, flat on top; small ones crowd the ledges
+    small = sm(g1 + (mid - 0.5) * 0.5, 0.30, 0.20) * (gid > 0.84 - 0.34 * near) * (1 - head)                      # loose rocks on the sand
     crack = sm(gedge, 0.02, 0.10); knob = sm(g1, 0.42, 0.05)
-    hgt = head * (0.55 + 0.20 * knob * crack + 0.22 * fine) + small * 0.32 + 0.05 * mid + 0.05 * fine
-    dz, dx = np.gradient(hgt * ppm); lit = np.clip(0.62 + (dx * 0.35 * -1 + dz * 0.75) * 0.75 * -1, 0.12, 1.5)     # light from ahead and right
-    sh = np.zeros_like(hgt); k = hgt.copy()
+    hgt = head * (0.50 + 0.22 * knob * crack + 0.24 * fine) + small * 0.32 + 0.05 * mid + 0.05 * fine + terr
+    dz, dx = np.gradient(hgt * ppm); lit = np.clip(0.62 + (dx * 0.35 - dz * 0.75) * 0.75, 0.16, 1.55); k = hgt.copy() # light from ahead and to one side
+    sh = np.zeros_like(hgt)
     for s in range(1, 26): sh = np.maximum(sh, np.roll(hgt, (s, -s // 3), (0, 1)) - s / ppm * 0.85 - hgt) # each head throws a shadow toward the viewer
-    shadow = sm(sh, 0.0, 0.16)
-    c = lambda s: lin(hexc(s))
-    sand = c('#7ff0dc') * (1 - deep[..., None]) + c('#1d78d8') * deep[..., None]; sand = sand * (0.80 + 0.45 * mid[..., None]); lane = sm(np.abs(fbm(w, h, 12, 9, 61, 3) - 0.5), 0.035, 0.0) * (1 - 0.7 * deep); sand = sand * (1 - lane[..., None]) + c('#b6fff0') * lane[..., None]
-    tone = np.clip(ident * 0.35 + (mid - 0.5) * 2.2 + 0.25 + (fine - 0.5) * 1.1 + (knob - 0.5) * 0.35, 0, 1)[..., None]; olive, green, ochre = c('#4f8f4a'), c('#1f9a86'), c('#a9a552')
-    coral = np.where(tone < 0.5, green + (olive - green) * tone * 2, olive + (ochre - olive) * (tone * 2 - 1)); coral = coral * (0.6 + 0.4 * crack[..., None]) * (1 - deep[..., None] * np.array([0.72, 0.48, 0.05]))
-    m = np.maximum(head, small)[..., None]; col = sand * (1 - m) + coral * m; col = col * lit[..., None]; col = col * (1 - shadow[..., None] * (1 - m * 0.4) * np.array([0.93, 0.80, 0.50]))
-    rim = head * (1 - head) * 4; foam = np.clip(sm(rim + (fine - 0.5) * 0.9, 0.45, 1.0) * sm(fbm(w, h, 9, 7, 71, 2), 0.42, 0.60), 0, 1)
+    shadow = sm(sh, 0.0, 0.16); c = lambda s: lin(hexc(s))
+    sand = c('#74efe0') * (1 - deep[..., None]) + c('#1b74dc') * deep[..., None]; sand = sand * (0.80 + 0.45 * mid[..., None]); pale = (near * sm(e + ragged - wob, 4.2, 1.2))[..., None]; sand = sand * (1 - pale) + c('#d6f2c4') * (0.72 + 0.5 * mid[..., None]) * pale
+    kind = np.where(qid * near > 0.45, qid, ident); tone = np.clip(((kind * 7.3) % 1) * 0.85 + (mid - 0.5) * 1.3 + (fine - 0.5) * 0.9, 0, 1)[..., None]
+    A, B, C, D = c('#0f8f86'), c('#3f9a4c'), c('#a8a83e'), c('#dcb457')                                          # teal, green, olive, ochre: each head leans to one of them
+    coral = np.where(tone < 0.33, A + (B - A) * tone * 3, np.where(tone < 0.66, B + (C - B) * (tone * 3 - 1), C + (D - C) * np.clip(tone * 3 - 2, 0, 1)))
+    coral = coral * (0.6 + 0.4 * crack[..., None]) * (1 - deep[..., None] * np.array([0.60, 0.38, 0.05])); m = np.maximum(head, small)[..., None]
+    face = (sm(np.hypot(*np.gradient(terr * ppm)), 0.6, 1.6) * (1 - m[..., 0]))[..., None]; col = sand * (1 - face) + c('#2f7f78') * (0.5 + fine[..., None]) * face # rock shows on the steps of the ledges
+    col = (col * (1 - m) + coral * m) * lit[..., None]; col = col * (1 - shadow[..., None] * (1 - m * 0.4) * np.array([0.93, 0.80, 0.50]))
+    # foam: along the coral, along the steps, round the flower rocks, and in long lines that break over the reef
+    rim = head * (1 - head) * 4; lace = (fine - 0.5) * 1.5 + (mid - 0.5) * 0.8; ridge = lambda n, wd: sm(np.abs(n - 0.5), wd, wd * 0.25)
+    lines = ridge(fbm(w, h, 5, 11, 81, 4, 0.55), 0.020) * sm(fbm(w, h, 11, 8, 83, 2), 0.44, 0.56); rocks = sum(ridge((np.hypot(TX - a, Z - b) - r * 1.32 + (mid - 0.5) * 0.7) + 0.5, 0.20) for a, b, r in ((1.6, -9.6, 1.9), (-3.3, 3.9, 0.75)))
+    edges = ridge((e + ragged * 0.6 - wob - 1.8) * 0.5 + 0.5, 0.10) * near + ridge((e + ragged * 0.6 - wob - 3.6) * 0.5 + 0.5, 0.10) * near + ridge(e + ragged * 0.35 - 0.55 + 0.5, 0.20)
+    foam = np.clip(np.maximum.reduce([rim * sm(fbm(w, h, 9, 7, 71, 2), 0.42, 0.58), lines * 1.1, rocks, edges * 0.8]) * np.clip(0.75 + lace, 0, 1.3), 0, 1)
+    dry = e < -0.6; col[dry] = c('#8fae8a'); foam[dry] = 0                                                       # dry land never shows the reef: flat, so the file stays small
     srgb = np.where(col <= 0.0031308, col * 12.92, 1.055 * np.clip(col, 1e-6, None) ** (1 / 2.4) - 0.055)
-    return np.dstack([np.clip(srgb, 0, 1), 0.5 + 0.5 * foam]).astype('f')[:, ::-1] # turned so that pale sand lies under the start
+    return np.dstack([np.clip(srgb, 0, 1), 0.5 + 0.5 * foam]).astype('f')[:, ::-1]
 
 file = OUT + '/bake/swimhole.webp'
 keep = '--reef' in sys.argv; top = np.asarray(Image.open(file).convert('RGBA'), 'f')[:512] / 255 if keep else None
