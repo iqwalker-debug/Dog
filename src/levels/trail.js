@@ -16,6 +16,7 @@ import { GREENS, drift, storedNoise, sunBox, tiled } from './anime.js';
 import { vista } from '../vista.js';
 import { roadside, bed } from '../roadside.js';
 import { makeAdult } from '../people.js';
+import { touchButtons } from '../touch.js';
 
 const canvas = document.getElementById('game');
 const hud = document.getElementById('hud');
@@ -405,6 +406,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Digit1') location.search = '';
   if (e.code === 'KeyL') location.search = '?level=bluff';
 });
+touchButtons([['Call', 'Space'], ['Brisk', 'ShiftLeft', true], ['View', 'KeyV']]);
 addEventListener('keyup', (e) => (keys[e.code] = false));
 let drag = null;
 canvas.addEventListener('pointerdown', (e) => (drag = { x: e.clientX, y: e.clientY, dx: 0, dy: 0 }));
