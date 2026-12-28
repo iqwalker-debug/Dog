@@ -265,3 +265,8 @@ What: the river's water has its own branch in `src/mirror.js` (`REEF`, only this
 Cost: the deep bed is a plain dark mesh under opaque water, the noise is stored in a picture, and fine noise is read only where it shows.
 Lessons: a texture read inside a shader `if` picks a wrong mip along the border and draws a one-pixel line; use `textureLod`. In a glitter grid, let both distance terms run the same way, or cells stretch into spindles where they cancel. Playwright's `waitForFunction` polls with `requestAnimationFrame`, so it hangs once a test freezes that; poll with `evaluate`.
 proof: proofs/r4river.md
+
+## Trail and bluff, second pass • 2026-12-28
+What: the summer trail runs down a ridge (`GRADE`) with both sides falling away, and bends left in the first view, so the bay lies open. `vista()` takes `bow: [fall, shift]` for the horizon's curve; the sea has one patch of sun and a line of haze. `makeSky({ streaks: true })` draws thin cloud round the lone tower. The coast picture has higher cliffs, wider surf, darker woods. The bluff's big slabs have two worn steps (`steps()`), the same in the ground the dogs walk on and in the mesh.
+Lessons: a far picture looks small when the near ground hides it; tilt the ground before you paint the picture again. Give each band of a ledge its own points, or shared normals melt the edge. Sides of the coast picture hold only 5 pixels to the degree: put real trees in front of them.
+proof: proofs/r4trail-2.md
