@@ -46,7 +46,8 @@ function whiskerMaterial(map, thin) {
     sh.uniforms.uThin = thin;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; uniform float uThin; varying float vFaint;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        { float own = 0.0011*(0.35 + 1.3*color.a), want = max(own*0.6, uThin*0.5); vFaint = 0.8*clamp(own*0.75/want, 0., 1.)*smoothstep(0., 0.12, color.a + 0.03); transformed += (color.rgb*2. - 1.)*(want - own); }`);
+        { float own = 0.0011*(0.35 + 1.3*color.a), turned = 1./max(length((normalMatrix*(skinMatrix*vec4(color.rgb*2. - 1., 0.)).xyz).xy), 0.3), want = max(own*0.6, uThin*0.9*turned); /* turned: a ribbon seen from its edge is thinner than it is */ vFaint = 0.8*clamp(own*0.75/max(own*0.6, uThin*0.55), 0., 1.)*smoothstep(0., 0.12, color.a + 0.03); transformed += (color.rgb*2. - 1.)*(want - own); }`);
+    sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 q = projectionMatrix*(mvPosition + vec4(0., 0., 0.035, 0.)); gl_Position.z = q.z/q.w*gl_Position.w; } // the short hair of the cheek does not cut it into dashes');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFaint;').replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a = vFaint;');
   };
   return mat;
@@ -152,7 +153,8 @@ function furMaterial({ map, hair, tufts, warm, model }, coat, wet, go, gaze) {
         if (isCard > 0.5) { vec4 t = texture2D(uTuft, vTuft.xy); float size = log2(max(length(dx), length(dy))*1024. + 1.);
           along = 1. - 2.*vCol.a; if (t.r < mix(0.50, mix(0.20, 0.38, isLock), clamp(size*0.35, 0., 1.)) + soaked*0.12*along + (fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5)*0.07) discard; // from far away a tuft keeps its body
           grp = vCol.g - 0.5; own = fract(sin(dot(floor(vMapUv*4096. + 0.5), vec2(12.9898, 78.233)))*43758.5453) - 0.5; tone = (t.g - 0.5)*2.*clamp(1.9 - size*0.2, 0.8, 1.5);
-          vec3 h = px*dy.x - py*dx.x; T = normalize(h + 1e-6); diffuseColor.rgb = texture2D(map, vMapUv, 3.).rgb*mix(1., mix(0.93, 1.03, smoothstep(0., 0.70, along)), isLock)*(1. + (own*0.05 + grp*0.07)*isLock); } // a lock takes the mean color of the coat round its root
+          float white = smoothstep(0.35, 0.7, diffuseColor.b)*(1. - 0.85*CURL); tone *= 1. - 0.45*white*isLock; // white locks lie in layers: cool shade at the root of each, quiet strands, a bright tip
+          vec3 h = px*dy.x - py*dx.x; T = normalize(h + 1e-6); diffuseColor.rgb = texture2D(map, vMapUv, 3.).rgb*mix(vec3(1.), mix(mix(vec3(0.93), vec3(0.52,0.58,0.78), white), vec3(1.03), smoothstep(0.25*white, 0.70 + 0.25*white, along + 0.45*own*white)), isLock)*(1. + (own*0.05 + grp*0.07)*isLock); } // a lock takes the mean color of the coat round its root
         cool = 1. - smoothstep(0.02, 0.18, (diffuseColor.r - diffuseColor.b)/max(diffuseColor.r, 1e-3)); // white, grey and black coats take blue where a red one takes honey
         if (isCard < 0.5) { tone = (texture2D(uHair, vMapUv).g - 0.5)*2.*fur; diffuseColor.rgb *= mix(vec3(1.), mix(vec3(0.93,0.88,0.81), vec3(0.80,0.84,0.95), cool), fur*vTuft.x); } // the dark honey layer between the locks
         diffuseColor.rgb *= mix(vec3(1.), mix(vec3(0.52,0.45,0.42), vec3(0.72,0.75,0.82), cool), soaked*fur);`)
