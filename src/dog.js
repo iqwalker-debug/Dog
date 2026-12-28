@@ -285,7 +285,7 @@ export function createDog(opts = {}) {
     [0, 1].forEach((i) => { joints['ear' + i] = ears[i].pivot; joints['lid' + i] = eyes[i].lid; }); tailSegs.forEach((s, i) => (joints['tail' + i] = s));
     group.updateMatrixWorld(true); base.copy(rig.matrixWorld);
     for (const n in joints) inv[n] = joints[n].matrixWorld.clone().invert().multiply(base); // the pose the model was made in
-    loadBaked(key, (made) => { if (gone) return; skin = wear(made, { rig, group, joints, inv, legs, gear: B.gear?.type, coat: wool ? 'wool' : fl > 0.06 ? 'long' : 'short', S, segLen, pawR }); if (skin.clip) clip.fromArray(skin.clip); }, () => gone || late.forEach((part) => part()));
+    loadBaked(key, (made) => { if (gone) return; skin = wear(made, { rig, group, joints, inv, legs, flop: B.ears === 'flop', gear: B.gear?.type, coat: wool ? 'wool' : fl > 0.06 ? 'long' : 'short', S, segLen, pawR, gait: planted }); if (skin.clip) clip.fromArray(skin.clip); }, () => gone || late.forEach((part) => part()));
   }
 
   // ---- droplets ----
@@ -312,7 +312,7 @@ export function createDog(opts = {}) {
   const wagBase = tailRoot.rotation.x;
 
   const api = {
-    group, drops, breed: key, name: B.name,
+    gait: planted, group, drops, breed: key, name: B.name,
     get wet() { return wet; },
     get mode() { return mode; },
     splash() { splashT = 0.6; },
@@ -438,7 +438,7 @@ export function createDog(opts = {}) {
       const shut = Math.max(blinkT < 0 ? 1 : 0, baked ? 0 : bliss, baked || inWater ? 0 : SUMMER ? 0.08 : 0.12, shakeT > 0 ? 0.9 : 0);
       if (baked) eyes.forEach((e) => e.lid.scale.setScalar(THREE.MathUtils.lerp(e.lid.scale.x, shut > 0.5 ? 1 : 0.01, 1 - Math.exp(-dt * 40)))); // modelled lids are shut or inside the head
       else eyes.forEach((e) => (e.lid.rotation.x = THREE.MathUtils.lerp(e.lid.rotation.x, -1.2 + shut * 2.15, 1 - Math.exp(-dt * 25))));
-      head.rotation.x = inWater ? 0.15 + Math.sin(t * 2.6 + 0.5) * 0.04 : 0.05 + Math.sin(gait * 2) * 0.04 * run;
+      head.rotation.x = inWater ? 0.15 + Math.sin(t * 2.6 + 0.5) * 0.04 : 0.05 + (baked ? 0 : Math.sin(gait * 2) * 0.04 * run); // the skinned dogs nod with their steps, in dogmesh.js
       splashT = Math.max(0, splashT - dt);
 
       // ear springs
@@ -456,7 +456,7 @@ export function createDog(opts = {}) {
       swimB = THREE.MathUtils.lerp(swimB, inWater ? 1 : 0, 1 - Math.exp(-dt * 6));
       if (skin) {
         skin.wet.value = wet; tongue.scale.x = tongue.scale.y = tongue.visible ? 1 : 0.01;
-        skin.update({ swim: swimB, sit: sitB, lie: lieB, ground: groundFn || (() => groundY) });
+        skin.update({ dt, swim: swimB, sit: sitB, lie: lieB, sniff: sniffB, ground: groundFn || (() => groundY) });
       }
 
       for (let i = 0; i < DROPS; i++) {

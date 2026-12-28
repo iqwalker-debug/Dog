@@ -20,10 +20,11 @@ export function detailTexture(name) {
   return t;
 }
 
-if (SUMMER) THREE.ShaderChunk.lights_lambert_pars_fragment = THREE.ShaderChunk.lights_lambert_pars_fragment.replace('irradiance * BRDF_Lambert( material.diffuseColor );', `$&
-  #ifdef MATTE // the faint sheen of a MeshStandardMaterial at roughness 1, its formula with everything that cancels left out
-    reflectedLight.directDiffuse += irradiance * RECIPROCAL_PI * 0.5 / max( dotNL + saturate( dot( geometryNormal, geometryViewDir ) ), 1e-3 )
-      * F_Schlick( vec3( 0.04 ), 1.0, saturate( dot( geometryViewDir, normalize( directLight.direction + geometryViewDir ) ) ) );
+if (SUMMER) THREE.ShaderChunk.lights_lambert_pars_fragment = '#ifdef MATTE\nfloat matteA = 1.0;\n#endif\n' + THREE.ShaderChunk.lights_lambert_pars_fragment.replace('irradiance * BRDF_Lambert( material.diffuseColor );', `$&
+  #ifdef MATTE // the faint sheen of a MeshStandardMaterial at roughness 1, its formula with everything that cancels left out; matteA < 1: a wet band with its full highlight
+    vec3 mH = normalize( directLight.direction + geometryViewDir ); float mV = saturate( dot( geometryNormal, geometryViewDir ) ), mG = dotNL + mV, mD = 1.0;
+    if ( matteA < 1.0 ) { float a2 = matteA * matteA, nh = saturate( dot( geometryNormal, mH ) ), k = nh * nh * ( a2 - 1.0 ) + 1.0; mD = a2 / ( k * k ); mG = dotNL * sqrt( a2 + ( 1.0 - a2 ) * mV * mV ) + mV * sqrt( a2 + ( 1.0 - a2 ) * dotNL * dotNL ); }
+    reflectedLight.directDiffuse += irradiance * RECIPROCAL_PI * mD * 0.5 / max( mG, 1e-3 ) * F_Schlick( vec3( 0.04 ), 1.0, saturate( dot( geometryViewDir, mH ) ) );
   #endif`);
 /** Rough stone, soil, wood. Summer: the cheaper Lambert shader plus that sheen, which looks the same. The older looks keep the full material. */
 export const matte = ({ roughness = 1, ...o } = {}) => (SUMMER ? Object.assign(new THREE.MeshLambertMaterial(o), { defines: { MATTE: '' } }) : new THREE.MeshStandardMaterial({ roughness, ...o }));
@@ -69,6 +70,11 @@ export function addDetail(material, name, { scale = 0.35, strength = 0.85 } = {}
         if (bw.x > 0.0) tx += texture2D(uDetail, vDW.zy * uDetailScale).rgb * bw.x;
         if (bw.y > 0.0) tx += texture2D(uDetail, vDW.xz * uDetailScale).rgb * bw.y;
         if (bw.z > 0.0) tx += texture2D(uDetail, vDW.xy * uDetailScale).rgb * bw.z;`);
+    if (SUMMER) sh.fragmentShader = sh.fragmentShader.replace('vec3 bw = abs', `
+        #ifdef MATTE
+          matteA = mix(1.0, 0.28, wetK * step(uWetY, vDW.y)); matteA *= matteA;
+        #endif
+        vec3 bw = abs`);
     if (CINEMA && !SUMMER) sh.fragmentShader = sh.fragmentShader // the height is read two mip levels down: at full detail the slopes broke into 2x2 pixel blocks
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         { vec3 soft = texture2D(uDetail, vDW.zy*uDetailScale, 2.).rgb*bw.x + texture2D(uDetail, vDW.xz*uDetailScale, 2.).rgb*bw.y + texture2D(uDetail, vDW.xy*uDetailScale, 2.).rgb*bw.z; float hl = dot(soft, vec3(.299,.587,.114));

@@ -210,8 +210,9 @@ export function createPainterlyRenderer(canvas) {
 
   // dynamic resolution: holds 60 fps by trading inner pixels (timed on the real clock; the game's dt is capped)
   const fit = (mp) => Math.min(1, Math.sqrt(mp * 1e6 / (outer[0] * outer[1]))); // scale that draws mp megapixels
+  const phone = matchMedia('(hover: none) and (pointer: coarse)').matches, start = phone ? 1.3 : 1.8, floor = phone ? 0.6 : 0.8; // megapixels: a phone starts where it can hold 60, not above it
   let acc = 0, frames = 0, last = performance.now(), wait = 0, rest = 6, raised = false; // wait = half seconds until the next try upward
-  function restart() { resize(); scale = forced > 0 ? forced : capture ? 1 : fit(1.8); resize(); wait = rest = 6; raised = false; acc = -1; frames = 0; }
+  function restart() { resize(); scale = forced > 0 ? forced : capture ? 1 : fit(start); resize(); wait = rest = 6; raised = false; acc = -1; frames = 0; }
   function render(dt) {
     painterly.uniforms.time.value += dt;
     composer.render(dt);
@@ -221,9 +222,9 @@ export function createPainterlyRenderer(canvas) {
     if (acc > 0.5) {
       const fps = frames / acc, was = scale; label(fps);
       if (!(forced > 0) && !capture) {
-        if (fps < 55) { scale = Math.max(fit(0.8), scale * Math.max(0.8, Math.sqrt(fps / 60))); rest = raised ? Math.min(rest * 2, 120) : rest; wait = rest; raised = false; }
+        if (fps < 55) { scale = Math.max(fit(floor), scale * Math.max(0.8, Math.sqrt(fps / 60))); rest = raised ? Math.min(rest * 2, 120) : rest; wait = rest; raised = false; }
         else if (--wait <= 0 && fps > 58) { scale = Math.min(1, scale * 1.06); wait = 6; raised = true; }
-        if (scale !== was) resize();
+        if (scale !== was) { resize(); acc = -0.25; frames = 0; return; } // new buffers cost a hitch: do not time it
       }
       acc = 0; frames = 0;
     }

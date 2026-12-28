@@ -3,7 +3,7 @@
 // spray-card trees beside the path, one card each in the far lines. A file still on its way leaves its plants out, nothing waits.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { wind, foliageDepth, NATURAL } from './scenery.js';
+import { wind, brush, BRUSH_GLSL, foliageDepth, NATURAL } from './scenery.js';
 
 const BLOOM_FAR = 11, CHUNK = 9, GONE = 75, BASE = import.meta.env.BASE_URL; // metres
 const M = new THREE.Matrix4(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), Q = new THREE.Quaternion(), col = (h) => new THREE.Color(h);
@@ -18,14 +18,14 @@ function model(name, size) {
 
 const mats = {};
 /** One material per baked picture. begin: vertex code after `transformed`; shade: fragment code after the picture is read. */
-function baked(name, Type, { head = '', vary = '', begin, shade = '', soft = '0.', normal = false }) {
+function baked(name, Type, { head = '', vary = '', begin, shade = '', soft = '0.', normal = false, bends = false }) {
   if (mats[name]) return mats[name];
   const mat = mats[name] = new Type({ side: THREE.DoubleSide, alphaTest: 0.45, visible: false });
   mat.map = new THREE.TextureLoader().load(`${BASE}bake/${name}.webp`, () => { mat.visible = true; }, undefined, () => console.warn(name + '.webp'));
   mat.map.colorSpace = THREE.SRGBColorSpace; mat.map.flipY = false; mat.map.anisotropy = 4;
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uWindT = wind;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nuniform float uWindT; varying float vHue; ${vary} ${head}
+    sh.uniforms.uWindT = wind; sh.uniforms.uBrush = brush;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nuniform float uWindT; varying float vHue; ${vary} ${head} ${bends ? BRUSH_GLSL + BEND : ''}
       vec2 blow(vec3 p){ return (0.6 + 0.4*sin(uWindT*0.7 + p.x*0.15 + p.z*0.1))*vec2(sin(uWindT*1.9 + p.x*0.9 + p.z*0.6), 0.7*cos(uWindT*1.5 + p.z*0.8 + p.x*0.3)); } // the one wind over the bank`)
       .replace('#include <begin_vertex>', `vec3 transformed = position, ip = (modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz; vHue = fract(sin(dot(floor(ip.xz*2.), vec2(12.99, 78.23)))*437.58);\n${begin}`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vHue; ${vary} ${NATURAL}`)
@@ -39,17 +39,20 @@ function baked(name, Type, { head = '', vary = '', begin, shade = '', soft = '0.
   mat.customProgramCacheKey = () => 'baked' + name;
   return mat;
 }
+// a dog presses the plant aside: root still, tip furthest. h = 0 at the root, 1 at the tip; tall = metres
+const BEND = `
+      vec3 bend(vec3 p, vec3 ip, float h, float tall){ float s = length(instanceMatrix[1].xyz); vec3 b = brushed(ip.xz, tall*s)*tall*h*h; return p + vec3(b.x, -b.z*h, b.y)*mat3(instanceMatrix)/s; }`;
 const FOLD = 'transformed *= smoothstep(0.7, 1.3, distance(ip, cameraPosition));'; // a plant about to touch the lens folds away
 const FACE = 'vec2 toEye = normalize(cameraPosition.xz - ip.xz + 1e-4), side = vec2(toEye.y, -toEye.x);';
-const bloomMat = () => baked('bloom', THREE.MeshLambertMaterial, { normal: true, soft: 'smoothstep(3.4, 2.2, vViewPosition.z)*max(smoothstep(0.55, 0.8, abs(vViewPosition.x)/vViewPosition.z), smoothstep(0.32, 0.45, vViewPosition.y/vViewPosition.z))*3.2', begin: `${FOLD} transformed.xz += blow(ip + position*2.)*transformed.y*transformed.y*0.22/(0.4 + transformed.y);` });
+const bloomMat = () => baked('bloom', THREE.MeshLambertMaterial, { normal: true, bends: true, soft: 'smoothstep(3.4, 2.2, vViewPosition.z)*max(smoothstep(0.55, 0.8, abs(vViewPosition.x)/vViewPosition.z), smoothstep(0.32, 0.45, vViewPosition.y/vViewPosition.z))*3.2', begin: `${FOLD} transformed.xz += blow(ip + position*2.)*transformed.y*transformed.y*0.22/(0.4 + transformed.y); transformed = bend(transformed, ip, clamp(position.y/0.6, 0., 1.2), 0.6);` });
 // cards: aRect = left, right, bottom, top in the picture; position.x runs -1..1 across, position.y 0..1 up
 const CARD = 'attribute vec4 aRect;', CARD_UV = 'vMapUv = vec2(mix(aRect.x, aRect.y, position.x*0.5 + 0.5), mix(aRect.z, aRect.w, position.y));';
-const clumpMat = () => baked('meadow', THREE.MeshLambertMaterial, { normal: true, head: CARD + ' attribute vec3 aGround;', vary: 'varying vec4 vRoot;',
+const clumpMat = () => baked('meadow', THREE.MeshLambertMaterial, { normal: true, bends: true, head: CARD + ' attribute vec3 aGround;', vary: 'varying vec4 vRoot;',
   shade: 'diffuseColor.rgb = mix(diffuseColor.rgb, vRoot.rgb*(0.45 + 1.6*diffuseColor.g), 0.6*smoothstep(0.34, 0.02, vRoot.a));', // rooted in the color of the ground
   begin: `${CARD_UV} ${FACE}
   float yaw = sin(ip.x*37. + ip.z*53.)*0.5; side = mat2(cos(yaw), sin(yaw), -sin(yaw), cos(yaw))*side;
   transformed = vec3(side.x*position.x*0.5, position.y, side.y*position.x*0.5); ${FOLD} vRoot = vec4(aGround, position.y);
-  transformed.y *= smoothstep(${GONE}., 40., distance(ip, cameraPosition)); transformed.xz += blow(ip)*0.09*position.y*position.y;` });
+  transformed.y *= smoothstep(${GONE}., 40., distance(ip, cameraPosition)); transformed.xz += blow(ip)*0.09*position.y*position.y; transformed = bend(transformed, ip, position.y, 1.);` });
 const farTreeMat = () => baked('trees', THREE.MeshBasicMaterial, { head: CARD, begin: `${CARD_UV} ${FACE}
   transformed = vec3(side.x*position.x*0.5, position.y, side.y*position.x*0.5); transformed.xz += blow(ip*0.5)*0.008*position.y;` });
 // a crown is a heap of clump pictures, each opened toward the lens from its middle (color.g = half size / 4 m, 0 on the trunk)

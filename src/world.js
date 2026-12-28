@@ -11,7 +11,7 @@ import { addDetail, matte, TEX, WET } from './textures.js';
 import { CINEMA, LENS, SUMMER, SUN } from './cinema.js';
 import { makeAir } from './air.js';
 import { mirrorWater } from './mirror.js';
-import { makeSky, makeLeafPool, makeGrass } from './scenery.js';
+import { makeSky, makeLeafPool, makeGrass, updateBrush } from './scenery.js';
 import { createSound, createSpecks } from './feel.js';
 export { addDetail, matte, TEX, placeTree };
 
@@ -199,6 +199,7 @@ function makeBone() { // one shared mesh: a shaft and four knobs
  *  name, helpExtra, fog [color, near, far], groundH(x,z), waterY (null = no water),
  *  bounds {x0,x1,z0,z1}, start {x,z,heading}, player breed, buddies [breed...],
  *  feel (true = sounds, specks, hit pause and run zoom from feel.js),
+ *  petals(x, z) (true where a running paw kicks up petals instead of dust; needs feel),
  *  build(ctx) -> builds scenery (ctx: scene, rnd, groundH, ...), treatSpot(rnd) -> {x,z}
  */
 export function runLevel(cfg) {
@@ -354,7 +355,7 @@ export function runLevel(cfg) {
   function onPaw(p) {
     const k = Math.min(1, Math.abs(speed) / 7);
     if (inWaterAt(p)) { cue('wade', k); specks.burst(p.x, waterY, p.z, { n: 4 + Math.round(k * 8), speed: 0.5 + k, up: 1 + k * 1.6 }); }
-    else { cue('step', k); if (k > 0.5) burst(p, { n: 4, color: '#d9c79c', speed: 0.5, up: 0.9, life: 0.4 }); }
+    else { cue('step', k); if (k > 0.5 && cfg.petals?.(p.x, p.z)) burst(p, { n: 2, color: ['#ff9db0', '#ffe3e8', '#ffc83d'][(Math.random() * 3) | 0], speed: 0.9, up: 3.4, life: 0.9 }); else if (k > 0.5) burst(p, { n: 4, color: '#d9c79c', speed: 0.5, up: 0.9, life: 0.4 }); }
   }
 
   // ---- fetch ball ----
@@ -391,7 +392,7 @@ export function runLevel(cfg) {
   let drag = null;
   canvas.addEventListener('pointerdown', (e) => (drag = { x: e.clientX, y: e.clientY, dx: 0, dy: 0 }));
   addEventListener('pointermove', (e) => { if (drag) { drag.dx = e.clientX - drag.x; drag.dy = e.clientY - drag.y; } });
-  addEventListener('pointerup', () => (drag = null));
+  for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => (drag = null)); // iOS cancels a drag it takes over
   canvas.addEventListener('dblclick', () => throwBall());
 
   function throwBall() {
@@ -433,7 +434,7 @@ export function runLevel(cfg) {
     const real = Math.min(clock.getDelta(), 0.05), dt = hold > 0 ? real * 0.1 : real; // a catch slows the world for a moment
     hold -= real; t += dt;
     if (water) { water.uniforms.uTime.value = t; water.follow([dog, ...buddies.map((b) => b.dog)], dt); }
-    updateTrees(t);
+    updateTrees(t); if (SUMMER) updateBrush([dog, ...buddies.map((b) => b.dog)], dt);
     animated.forEach((a) => a(t, dt));
 
     // player

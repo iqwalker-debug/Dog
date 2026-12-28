@@ -1,0 +1,10 @@
+Software rendering (SwiftShader), river, summer look.
+Draw calls over two whole frames (one mirror drawing included), same camera: before 218 calls 329789 triangles, after 218 calls 329789 triangles.
+Median ms per frame, 300x560, 14 frames, two runs each: before 597, 599; after 572, 623.
+Boat, read from its matrix (min..max), dt 0.05 per frame:
+  nobody near    heave 0.009..0.032 m   roll -1.2..1.7 deg   pitch -0.4..0.3 deg
+  dog passing    heave -0.005..0.040    roll -2.0..3.0       pitch -0.8..0.5
+  dog lands in   heave -0.033..0.018    roll -2.4..6.1       pitch -0.8..0.6
+Console errors, page errors: none on river, trail, creek, bluff, swimhole, station, swimstation (480x300). Only headless "GPU stall due to ReadPixels" driver notes.
+Dog positions reach the shared uniform on trail (4 dogs), swimhole (3), creek (3); bend pictures were taken on river only.
+Golden river, mean picture difference (0..255): old-old 6.1, 12.3, 13.4; new-new 12.7, 13.5, 16.3; old-new 5.7 to 16.0 (scene varies per run). Paint: old-new 5.9, old-old 8.9.
