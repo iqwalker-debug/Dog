@@ -118,7 +118,7 @@ export function wear(skin, { rig, group, joints, inv, legs, flop, gear, coat, S,
   const { geo, bones } = skin.model, near = skin.model.near[gear], far = skin.model.far[gear], wet = { value: 0 }, px = { value: 1 }, J = { ...joints };
   fit(bones, J, legs);
   const inverses = bones.map((b) => {
-    if (!J[b.name]) { const o = (J[b.name] = new THREE.Object3D()); o.position.copy(b.at); rig.add(o); }
+    if (!J[b.name]) { const o = (J[b.name] = new THREE.Object3D()); o.name = b.name; o.position.copy(b.at); rig.add(o); }
     const m = b.name.startsWith('tail') ? new THREE.Matrix4().extractRotation(inv[b.name]).invert() : new THREE.Matrix4(); // only the tail is bent in the pose the model was made in
     return m.setPosition(b.at).invert();
   });
@@ -195,11 +195,18 @@ export function wear(skin, { rig, group, joints, inv, legs, flop, gear, coat, S,
         lift = clamp((((y + tilt) * cr - z * sr) * S - h) / 0.13, 0, 1); floorY = h + g.y + rig.position.y; zf = zw + 0.02;
       }
       const flat = slope - r, back = l.hip.position.z - z, k = lift * (1 - posed);
-      const toe = lerp(flat + k * (l.front ? 0.9 : 0.6), b * 0.7 + 0.5, swim), heel = lerp(flat + back * (l.front ? 0.7 : 1.1) * (1 - posed) + k * (l.front ? 1.1 : 0.45) + posed * (l.front ? lie * 0.9 : -1.2), b * 0.7 + 0.25, swim);
-      const dy = y + c.soleH * Math.cos(toe), dz = z + c.soleH * Math.sin(toe), ch = Math.cos(heel), sh = Math.sin(heel);
-      const wy = dy + c.cy * ch - c.cz * sh, wz = dz + c.cy * sh + c.cz * ch; // wrist or hock
+      const toe = lerp(flat + k * (l.front ? 0.9 : 0.6), b * 0.7 + 0.5, swim); let heel = lerp(flat + back * (l.front ? 0.7 : 1.1) * (1 - posed) + k * (l.front ? 1.1 : 0.45) + posed * (l.front ? lie * 0.9 : -1.2), b * 0.7 + 0.25, swim);
+      let dy = y + c.soleH * Math.cos(toe), dz = z + c.soleH * Math.sin(toe); const ch = Math.cos(heel), sh = Math.sin(heel);
+      let wy = dy + c.cy * ch - c.cz * sh, wz = dz + c.cy * sh + c.cz * ch; // wrist or hock
       if (l.front) v.copy(c.at[0]); else v.copy(c.at[0]).sub(hipAt).applyMatrix4(pelvis.matrix); // the hips ride on the pelvis
-      const side = v.x - c.at[0].x, ax = v.x, ay = v.y, az = v.z + (l.front ? clamp((z - c.home) * 0.25, -0.06, 0.07) : 0); // the shoulder blade glides with the stride
+      const side = v.x - c.at[0].x, ax = v.x; let ay = v.y, az = v.z + (l.front ? clamp((z - c.home) * 0.25, -0.06, 0.07) : 0); // the shoulder blade glides with the stride
+      const most = (c.l1 + c.l2) * 0.995, off = () => Math.hypot(wy - ay, wz - az) - most;
+      if (posed < 0.01 && off() > 0) { // the paw is out of reach: a leg never stretches
+        const from = heel, to = from + Math.atan2(Math.sin(Math.atan2(az - dz, ay - dy) - Math.atan2(c.cz, c.cy) - from), Math.cos(Math.atan2(az - dz, ay - dy) - Math.atan2(c.cz, c.cy) - from));
+        for (let k = 1; k <= 8 && off() > 0; k++) { heel = lerp(from, to, k / 8); wy = dy + c.cy * Math.cos(heel) - c.cz * Math.sin(heel); wz = dz + c.cy * Math.sin(heel) + c.cz * Math.cos(heel); } // first the heel comes up
+        const more = Math.max(0, off()) / (off() + most), pull = more * Math.min(1, lift * 4), py = (wy - ay) * pull, pz = (wz - az) * pull; wy -= py; dy -= py; wz -= pz; dz -= pz; // then a paw in the air follows the leg
+        const give = Math.min(Math.max(0, off()), 0.09) / (off() + most); ay += (wy - ay) * give; az += (wz - az) * give; // and over a planted one the shoulder or hip gives
+      }
       const ey = wy - ay, ez = wz - az, d = clamp(Math.hypot(ey, ez), Math.abs(c.l1 - c.l2) + 0.01, (c.l1 + c.l2) * 0.995);
       const alpha = Math.acos(clamp((c.l1 * c.l1 + d * d - c.l2 * c.l2) / (2 * c.l1 * d), -1, 1)), t1 = Math.atan2(-ez, -ey) + (l.front ? alpha : -alpha);
       const t2 = Math.atan2(az - Math.sin(t1) * c.l1 - wz, ay - Math.cos(t1) * c.l1 - wy);

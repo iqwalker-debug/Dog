@@ -306,12 +306,12 @@ for s in (-1, 1):   # a folded flap: out from the skull, over, and down along th
     if SPEC['ear'] in ('erect', 'bat', 'tipped'):   # a standing shell, open to the front; 'tipped' folds its upper half over
         lean = th
         for t in np.linspace(0, 1, 15):
-            w = wd * (1 - t ** {'bat': 4.5, 'tipped': 1.25}.get(SPEC['ear'], 1.7)) ** .8 * (1.0 + .25 * math.sin(math.pi * t)) + .003; tip_ = SPEC['ear'] == 'tipped'; fold = float(sm(np.array(t), .45, .80)) * .5 * tip_; u_ = np.linspace(0, t, 24); bow = 2.5 * sm(u_, .42, .78) * tip_      # half-tipped: the upper part bows forward and hangs
+            tip_ = SPEC['ear'] == 'tipped'; w = wd * ((1 - t) ** .95 * (.70 + .30 * float(sm(np.array(t), 0, .25))) if tip_ else (1 - t ** (4.5 if SPEC['ear'] == 'bat' else 1.7)) ** .8 * (1.0 + .25 * math.sin(math.pi * t))) + .003; fold = float(sm(np.array(t), .40, .95)) * .5 * tip_; u_ = np.linspace(0, t, 24); bow = 2.4 * sm(u_, .40, .95) * tip_      # half-tipped: the upper part bows forward and hangs
             cx, cy, cz = lean * L * t * (1 - .3 * fold), L * t * np.cos(bow).mean() - .030, L * t * np.sin(bow).mean() - .012 * t; ring = []
             for a in np.linspace(0, 2 * math.pi, 14, endpoint=False):
                 X, Z_ = math.cos(a) * w, math.sin(a) * .008 - .55 * w * (1 - (math.cos(a)) ** 2) * (1 - .8 * fold); Z_ += .25 * w
                 X, Z_ = X * math.cos(.45) + Z_ * math.sin(.45), -X * math.sin(.45) + Z_ * math.cos(.45)
-                ring.append((s * (cx + X), cy, cz + Z_))
+                ring.append((s * (cx + X), cy - tip_ * .75 * w * math.cos(a) ** 2 * float(sm(np.array(t), .15, .5)), cz + Z_))      # the edges of a half-tipped ear hang lower than its middle
             rows.append(ring[::s])
     if SPEC['ear'] == 'flop':   # leather: rises a little from its root, folds, and is laid over cheek and neck like cloth
         nR, nC = 16, 9; tt = np.linspace(0, 1, nR); v_ = np.linspace(-1, 1, nC); f_ = np.stack([np.zeros(nR), tt], 1)
@@ -410,8 +410,8 @@ SV = verts(skin); SW = weights(SV); JV = verts(jaw)
 def web_weights(o):            # straps give with the shoulders under them, but evenly: webbing bends in long curves and cannot kink
     Wt = weights(verts(o))
     if o.name[:5] == 'strap':
-        R_ = Wt.reshape(-1, 8, len(BONES)).mean(1)[:-1]
-        for _ in range(14): R_ = (np.roll(R_, 1, 0) + 2 * R_ + np.roll(R_, -1, 0)) / 4
+        R_ = Wt.reshape(-1, 8, len(BONES)).mean(1)[:-1]; R_[:, 0] += R_[:, [i for i, b in enumerate(BONES) if b[:2] in ('fu', 'fl')]].sum(1); R_[:, [i for i, b in enumerate(BONES) if b[:2] in ('fu', 'fl')]] = 0     # a strap lies on the chest and does not swing with the legs
+        for _ in range(5): R_ = (np.roll(R_, 1, 0) + 2 * R_ + np.roll(R_, -1, 0)) / 4
         R_ = np.where(R_ < np.sort(R_, 1)[:, -4][:, None], 0, R_); R_ /= R_.sum(1, keepdims=True); Wt = np.repeat(np.vstack([R_, R_[:1]]), 8, 0)
     return Wt
 for o in gear + collar: set_weights(o, web_weights(o)) if o.name[:5] in ('strap', 'plate') and len(o.data.vertices) > 120 else rigid(o, 'body')
@@ -492,7 +492,10 @@ if LOCKS:
     for _ in range(1):         # settle the outline a little so no triangle spikes
         s_, c_ = np.zeros(len(h)), np.zeros(len(h)); np.add.at(s_, E_[:, 0], h[E_[:, 1]]); np.add.at(s_, E_[:, 1], h[E_[:, 0]]); np.add.at(c_, E_[:, 0], 1); np.add.at(c_, E_[:, 1], 1); h = .55 * h + .45 * s_ / np.maximum(c_, 1)
     h *= sm(eye_rho(V0), 1.4, 2.6) * (.25 + .75 * sm(band_dist(V0), .014, .050)); EP = V0[part_id >= 2]; h *= np.where(part_id == 0, sm(np.array([((EP - p_) ** 2).sum(1).min() for p_ in V0]) ** .5, .030, .065), 1) if SPEC['ear'] == 'flop' else 1                                                        # no lock rises over the eye
-    if WOOL: h = h * np.where(part_id == 0, 1.6 - .9 * sm(head_local(V0)[:, 2], .02, .08) * (V0[:, 2] > NECK[2]), 1)      # soft clumps make the outline of a curly dog
+    if WOOL:                    # soft clumps of all sizes make the outline of a curly dog wavy; the face keeps its shape
+        r_ = np.random.default_rng(3); C_ = V0[r_.choice(len(V0), 300)]; R_ = r_.uniform(.034, .066, 300); puff = np.max([.48 * k_ * np.exp(-((V0 - c_) ** 2).sum(1) / k_ ** 2) for c_, k_ in zip(C_, R_)], 0)
+        h += (puff - .010) * sm(band_dist(V0), .014, .060) * np.where(part_id == 1, 0, np.where(part_id >= 2, .35, 1 - sm(head_local(V0)[:, 2], .02, .07) * (V0[:, 2] > NECK[2]))) * sm(V0[:, 1], g + .02, g + .12)
+        h = h * np.where(part_id == 0, 1.6 - .9 * sm(head_local(V0)[:, 2], .02, .08) * (V0[:, 2] > NECK[2]), 1)      # soft clumps make the outline of a curly dog
     V1 = V0 + N0 * h[:, None]
 else: V1 = V0
 BELTS = gear[:2] if HARNESS and LOCKS else []
@@ -573,8 +576,8 @@ def fill(img, mask, n=10):                    # bleed the islands outwards so mi
         new = ~mask & (c_ > 0); img[new] = s_[new] / c_[new][:, None]; mask |= new
     img[~mask] = img[mask].mean(0); return img
 from PIL import Image
-def save(img, name, q):       # painted at 2048, stored at 1536: a phone holds seven of these at once
-    os.makedirs(OUT + '/bake', exist_ok=True); f = f'{OUT}/bake/{name}.webp'; Image.fromarray((np.clip(img, 0, 1) * 255 + .5).astype(np.uint8)).resize((1536, 1536), Image.LANCZOS).save(f, quality=q, method=6); log(name, os.path.getsize(f) // 1024, 'KB')
+def save(img, name, q, size=1536):       # painted at 2048, stored smaller: a phone holds seven of these at once
+    os.makedirs(OUT + '/bake', exist_ok=True); f = f'{OUT}/bake/{name}.webp'; Image.fromarray((np.clip(img, 0, 1) * 255 + .5).astype(np.uint8)).resize((size, size), Image.LANCZOS).save(f, quality=q, method=6); log(name, os.path.getsize(f) // 1024, 'KB')
 
 def strokes(P, N, Fl):                        # drawn hair at two sizes; > .5 is a lit strand
     if not WOOL: return .55 * hair(P, Fl, 62, .07) + .45 * hair(P, Fl, 135, .035)
@@ -671,7 +674,7 @@ r = R // 2; px, tri, bc, P, N, w, Fl, pid = surf(r); tuft, best = np.full(len(P)
 for inside, t, own in marks_on(P, N, .022, *((.105, .0190, .50, 1.6) if WOOL else (.090, .0125, .18, .3) if LONG else (.055, .0085, .12, .2)), 10, 4):
     top = (inside > 0) & (own > best); tuft = np.where(top, .15 + .35 * own + .5 * t, tuft); best = np.where(top, own, best)
 img = place(r, px, np.stack([tuft, 0 * tuft, shade_in(P, N)], 1)); img = np.asarray(Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)).resize((R, R), Image.BICUBIC)) / 255.; img[..., 1] = pen[..., 1]
-img[:int((1 - FUR_TOP) * R)] = (.5, .5, 1); save(img, f'dog-{BREED}-n', 74)
+img[:int((1 - FUR_TOP) * R)] = (.5, .5, 1); save(img, f'dog-{BREED}-n', 78, 1024)
 
 # ---------------------------------------------------------------- 6. far version, bones, export
 def joined(name, os_):

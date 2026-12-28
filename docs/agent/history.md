@@ -230,8 +230,54 @@ What: the summer grade darkens leaves and middle tones and leaves the sky azure 
 Lessons: `p.copy(hand).add(d).setY(p.y)` keeps the hand's height, because `p` is already overwritten; it lifted leashed dogs and stretched their legs. A look problem on a dog can be a position bug: print heights before you touch the model.
 proof: proofs/summer-round-3.md
 
+## Real anatomy for the dogs • 2026-12-28
+What: `tools/blender/dogs.py` builds each dog from breed landmarks (`SM`, overridden by `at` in `tools/blender/dogs/*.py`): trunk, throat, limbs, skull and jaw, almond eyes under real lids, draped ears, hanging tufts (`fringe_locks`). `fit()` in `src/dogmesh.js` moves the joints of `src/dog.js` onto the model's bones, so the model is the only source of joint positions.
+Lessons: give each body region its own triangle budget, or the decimator eats the trunk. Loose wisps read as shards; let clumps and tufts in the shape make the outline. GLTFLoader renames a second node called `body`, and pelvis and chest had no weights until that was handled. Let a pose settle before you photograph it. Open: the frenchie's hind leg stretches at top speed.
+proof: proofs/dog-anatomy.md
+
+## Creek, round 4 • 2026-12-28
+What: the creek runs along a shelf and spills over its end; behind it stands the valley of `vista()`, raised by `lift: 6`. The far hills are gone. `leafMass()` in `src/flora.js` builds the oak from dark boughs and loose sunlit sprigs (drawn in code) and puts sprigs on the rims of the near trees. Path, turf soil and rock beds are drawn in the shaders of `creek.js`; the path there repeats the formula of `pathX`.
+Lessons: across level ground the valley hides behind the near edge; raise the rings a few degrees. A solid clump picture makes trees look like broccoli; single leaves with sky between them at the rim fix it. Thick turf cost half as much again as the whole level: read the shadow per card (`rootShade`), draw near chunks first and the ground last. Give a hand-composed tree its own random numbers, or each planting change reshapes it.
+proof: proofs/creek-round-4.md
+
+## Swimming hole, round 4 • 2026-12-28
+What: the summer level is now `src/levels/pool.js`: flower banks on three sides, the lettered wall as weathered stone with vines, and beside it a low lip where the water runs over and the painted valley opens (`vista()` with `lift`). `tools/blender/swimhole.py` makes one picture: wall on top, reef below, its alpha marking where foam gathers. Two swim rings and a ball drift off when a dog bumps them; dogs climb the flower rock. The camera steps closer before a crown fills the lens. Golden and paint keep the old scenery in `swimhole.js`.
+Lessons: a far view needs a gap in the near edge, not a taller hill. Ground is most of the frame in a pool: read pictures outside branches with `texture2D`, keep anisotropy at 2 and skip the light net in deep water; that took a third off its cost. A ground mesh over 20,000 indices is left out of the mirror, so banks looked like floating trees; `tiled()` puts it back. Never let a shader treat ground beyond a waterfall as under water: test the place, not only the height.
+proof: proofs/swimhole-round-4.md
+
+## Speed button • 2026-12-28
+What: `src/measure.js` times the whole picture, then the picture without one part at a time (dogs, plants, water, sky, ground, grade, shadows, mirror), on the player's own device.
+Lessons: time the whole picture again next to each part; one timing at the start drifts. Press it after the dogs have loaded.
+proof: proofs/speed-button.md
+
+## Summer people on the trail • 2026-12-28
+What: `tools/blender/people.py` makes three adults (`hat`: straw hat and long skirt; `pack`: shorts and backpack; `bob`: loose shirt and rolled jeans) from soft shapes and lofts, and paints one 1024 picture for all; its alpha holds the folds. `src/people.js` has `makeAdult()`: two-tone light whose border the folds shift, a dark line from pushed-out back faces, and a walk solved from planted feet. `makePerson` in `trail.js` returns it in the summer look; golden and paint keep the capsule people. The swimming hole has no people; `makeAdult({ model, ground })` would put one there.
+Lessons: one fold function must move the surface and paint the relief, or the two disagree. The player sees walkers against the sun, so turn the light toward the lens or their backs are one flat tone. Look the shadow up 0.7 m toward the sun, so trees shade a person but the body does not blotch itself. Roll a foot over the toe joint, not over the ground below it: that took the slide from 20 mm to 0. Cloth shells need two cells of thickness or the reduction tears the hem.
+proof: proofs/people.md
+
+## Summer people, second pass • 2026-12-28
+What: the short-haired adults wear loose tapering locks (`swept()`, `strays()` in `tools/blender/people.py`) over a shorter cap. The yellow shirt has a yoke seam, folds set one by one (`BACK`, `drawn()`), sleeves in two rolls and a hem the wind takes. Eyes, lashes and the shadow under the nose are drawn line by line. The skirt panels lean with a gust in `src/people.js`.
+Lessons: noise makes crumpled paper; a dozen placed fold strokes read as cloth. Paint folds in the picture and take the normals from the shape without them, or a light mesh shows facets. Flutter outward from the body's middle, not along the normal: normals pull thin tips open and push the two sides of a cloth through each other.
+proof: proofs/people-2.md
+
+## Trail and bluff, round 4 • 2026-12-28
+What: in the summer look the trail is an old railway down a hillside above a bay (`oldRailway()` in `trail.js`; it replaces the two ruts), with a crossing sign whose lamps blink when you come near. The bluff has cracked limestone, plants in its joints and a swing that wind and dogs move. `vista(scene, { coast: true })` shows the coast from `tools/blender/vista.py --coast`: three rings of land over a live sea with glitter and a bowed horizon; the creek uses it too. `src/roadside.js` holds the man-made things from `tools/blender/roadside.py`. Golden and paint are unchanged.
+Lessons: one NaN pixel from `flatShading` on a far sliver triangle became a white box through the glow blur; compute normals instead. `THREE.smoothstep` with its edges reversed gives a wrong value, use `1 - S(d, lo, hi)`. Measure a plant chunk's distance from its middle and its own ground height, or blooms on a slope never show (`middle` in `plantMeadow`). The full bake needs about 6 GB; it saves each sector, so run it again after a crash.
+proof: proofs/r4trail.md
+
+## River as a coral reef • 2026-12-28
+What: the river's water has its own branch in `src/mirror.js` (`REEF`, only this level): coral plates in emerald, olive and gold over turquoise sand and cobalt drops, foam lines, sun glitter, and no water inside the boat. `reefMap()` in `src/props.js` draws the plan of the reef; `tools/reef_bake.py` makes the coral texture. `tools/blender/river_backdrop.py` bakes the skyline, two headlands with houses and a bridge; `tools/blender/river_props.py` bakes warmer stone and a planked boat and dock. Grass seed heads, green-topped rocks and a planted hummock fill the bank. A level can raise the upright-phone camera with `lift`.
+Cost: the deep bed is a plain dark mesh under opaque water, the noise is stored in a picture, and fine noise is read only where it shows.
+Lessons: a texture read inside a shader `if` picks a wrong mip along the border and draws a one-pixel line; use `textureLod`. In a glitter grid, let both distance terms run the same way, or cells stretch into spindles where they cancel. Playwright's `waitForFunction` polls with `requestAnimationFrame`, so it hangs once a test freezes that; poll with `evaluate`.
+proof: proofs/r4river.md
+
+## Trees with dark shade and a sunlit rim • 2026-12-28
+What: `tools/blender/trees.py` grows trunks, limbs and pads of leaves for 16 far trees and bushes and 5 near kinds (`public/models/trees.glb`). `trees.webp` and `leaf.webp` now hold light, not color: red = how sunlit, green below red = bark, blue below red = blossom. `leafLight()` in `src/flora.js` turns that into color, so one picture serves a dark oak, a gold tree and a tree in shade. Treelines stand in groups of like kinds with a few strays; kind and hue come from the place (`luck()`), so a level's own random row stays as it was.
+Lessons: put the sun behind the crown in the bake: the face goes dark and only the rim lights up. Shade needs a floor and a few lit boughs, or a near tree is a black blob. Cap red over green at 1.8, or gold clips to peach. Bushes need leaves twice as large for their size, or they read as clipped hedges. A full far bake takes 6 minutes on shared cores.
+proof: proofs/r4trees.md
+
 ## Dog coats: drawn hair, soft locks, sky light • 2026-12-28
 What: `dog-BUILD-n.webp` is no longer a normal map: red holds tufts that break the light border, green holds pen strokes that follow the hair, blue holds soft shade. `LIGHT` in `src/dogmesh.js` keeps broad planes calm, gathers strokes where light meets shade, gives the shade side a lilac tint and a sky-blue rim, and draws the sheen of black coats out of hairs. `blades()` in `tools/blender/dogs.py` sets hair off the outline: pointed locks in the feathers and wool, short hairs elsewhere (vertex alpha: 1 coat, 0.5 root, 0 tip). From far away the hairs lie down. The drawn line in `src/cinema.js` skips strands that have a drop on both sides.
-Rebuild: `python tools/blender/dogs.py all public` (six builds, two to four minutes each). The hair picture is 1536 wide at quality 74; do not go down to 1024, where strokes two millimetres wide blur.
+Rebuild: `python tools/blender/dogs.py all public` (six builds, two to four minutes each). The hair picture is painted at 2048 and stored at 1024, quality 78: beside 1536 it looked only a little softer, at half the size.
 Lessons: hair thinner than a pixel turns into dots, and a depth outline then inks each dot; lay it down with distance. Bend the normal of loose hair toward the viewer, or the fringe goes black. Contrast over the whole coat reads as dirt; put it at the light border.
 proof: proofs/r4dogs.md
