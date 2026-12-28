@@ -386,3 +386,8 @@ proof: proofs/r4trail-6.md
 What: `src/touch.js` puts one round button per action at the right edge on touch screens (`?touch` shows them anywhere). A button sends the key the level already listens for, so a level only lists its actions. `Digit11` and `Digit12` reach the aussie and the Bernese, which have no key.
 Lessons: a second finger gives no `click` while the first one steers, so act on `pointerdown`. A phone player could do nothing but steer until now, and no picture showed it: go through the controls list on every screen type.
 proof: proofs/touch-buttons.md
+
+## Black lab and French bulldog redrawn • 2026-12-28
+What: `coat='short', fur='tufts'` in a breed file gives a smooth painted coat (`SHORT` in `tools/blender/dogs.py`): broad calm strokes and only short outline hairs, no locks. In the shader, `SLEEK` makes the sheen on a short coat larger and its edges cleaner. Both dogs have drawn heads (`HEAD`), and `marks()` paints light planes on the lab and mask, pink ears and fold lines on the frenchie. New breed keys: `smile`, `yoke` and `pad` (place of the harness). The golden's iris shows amber in its lower half.
+Lessons: a harness part that is measured against the whole dog climbs onto a large head; measure it against neck and body (`BODY_ONLY`). On a black coat, light brown eyes glare: use a deep brown. Sheen edges broken by fine strokes look scratched on short hair.
+proof: proofs/r4short.md

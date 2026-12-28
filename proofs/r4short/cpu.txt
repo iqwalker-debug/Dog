@@ -1,0 +1,6 @@
+base (port 4973) is 159f153, new (port 4963) is the commit in the report; ms per frame
+trail http://127.0.0.1:4973 861 957 938 921 822
+trail http://127.0.0.1:4963 895 818 886 814 862
+trail http://127.0.0.1:4963 829 889 879 896 1010
+trail http://127.0.0.1:4973 862 887 882 896 982
+mean: base 900.8, new 877.8
