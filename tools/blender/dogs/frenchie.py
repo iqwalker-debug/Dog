@@ -1,6 +1,6 @@
 # French bulldog, 29 cm (1 unit = 45 cm here): wide chest on short, bowed forelegs, a back that rises over the loin and falls to a stub tail, a square drawn head with
 # round low-set eyes, a short wide muzzle, folds drawn as a few lines, bat ears
-SPEC = dict(coat='short', fur='tufts', cards=(0, 560, 0, 0), sn=.035, bulk=.006, tail=(1, .05, .30, 0), tr=(.034, .020), ear='bat', ear_size=(.150, .052, .20), ear_at=(.082, .082, -.034), gear='harness', tris=(8380, 2600), head=1.22, muscle=.62, stop=False,
+SPEC = dict(whisk=.8, whisker='#4a3a36', fuzz=120, coat='short', fur='tufts', cards=(0, 560, 0, 0), sn=.035, bulk=.006, tail=(1, .05, .30, 0), tr=(.034, .020), ear='bat', ear_size=(.150, .052, .20), ear_at=(.082, .082, -.034), gear='harness', tris=(8380, 2600), head=1.22, muscle=.62, stop=False,
     eye=(.0800, .0130, .0620), eye_r=.0290, eye_out=-.03, eye_round=1, eye_yaw=.44, eye_open=(.74, .80, -.08), lids=(0, 0), smile=(.80, 1), yoke=(.045, .255, -.58), pad=-.125, corner=.055, jaw_at=(0, -.070, -.010), tongue=(.012, .050, .62), nose=.118, nose_size=1.06,
     at=dict(g=-.467, wither=(.140, .150), back=(.148, -.080), croup=(.138, -.200), rump=(.030, -.335), keel=(-.226, .155), stern=(-.060, .345), tuck=(-.095, -.140), chest=.208, loin=.140, hips=.146,
         shoulder=(.158, -.050, .285), elbow=(.180, -.200, .165), wrist=(.166, -.380, .200), paw=(.172, 0, .228), hip=(.086, .010, -.225), knee=(.128, -.190, -.140), hock=(.112, -.305, -.300), hpaw=(.112, 0, -.252),
