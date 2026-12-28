@@ -14,15 +14,16 @@ const load = () => (files ??= Promise.all([new GLTFLoader().loadAsync(url('model
 
 const SWAY = /* glsl */`attribute vec4 color; uniform float uTime; varying vec3 vCol;
   vec3 sway(vec3 p){ float a = atan(p.x, p.z); return p + vec3(sin(a), 0.15, cos(a))*color.g*( // out from the middle, not along the normal: thin tips and both sides of a cloth stay together
-    0.016*sin(uTime*5.2 + p.y*9. + a*3.) + 0.009*sin(uTime*7.9 + p.y*17. - a*2.)) + vec3(0.022, 0., -0.008)*color.g*sin(uTime*2.3 + p.y*6.); }`;
+    0.016*sin(uTime*5.2 + p.y*9. + a*3.) + 0.009*sin(uTime*7.9 + p.y*17. - a*2.)) + vec3(0.022, 0., -0.008)*color.g*sin(uTime*2.3 + p.y*6.)
+    + step(0.05, color.a)*color.g*(vec3(0.060, 0.016, -0.034)*sin(uTime*2.9 - color.g*3.4 + color.a*11.) + vec3(0.020, 0.012, 0.024)*sin(uTime*5.7 - color.g*5.5 + color.a*29.)); }`; // hair (alpha: its place in the wind): waves run out along each lock
 // Drawn light: one clean border between a warm lit side and a blue-violet shade. Alpha of the picture shifts that border, so folds and
 // locks come out as drawn shapes. The light is turned a little toward the lens: people are mostly seen against the sun.
 const LIGHT = /* glsl */`
   { vec3 sunC = directionalLights[0].color*RECIPROCAL_PI, L = directionalLights[0].direction, up = normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz), V = normalize(vViewPosition), D = diffuseColor.rgb;
     float shade = smoothstep(0.15, 0.8, dot(directLight.color, vec3(1.))/max(dot(directionalLights[0].color, vec3(1.)), 1e-3)), u = dot(normal, up);
     float nl = dot(normal, normalize(L + V*0.92)) + drawn*0.60, w = max(fwidth(nl), 0.02), sun = smoothstep(-w, w, nl - 0.34)*shade;
-    float open = smoothstep(-0.05, 0.05, drawn*1.2 + dot(normal, L)*0.30 + u*0.30 + 0.30), pale = smoothstep(0.45, 0.85, dot(D, vec3(0.33)));
-    vec3 dim = D*mix(vec3(0.56,0.56,0.80), vec3(0.62,0.69,0.93), pale)*mix(vec3(0.64,0.65,0.80), vec3(1.), open) + D*vec3(0.03,0.07,0.13)*saturate(u);
+    float open = smoothstep(-0.05, 0.05, drawn*1.2 + dot(normal, L)*0.30 + u*0.30 + 0.30), pale = smoothstep(0.30, 0.75, dot(D, vec3(0.33))), white = 1. - smoothstep(0.12, 0.35, 1. - min(D.r, D.b)/max(D.r, D.b));
+    vec3 dim = D*mix(mix(vec3(0.56,0.56,0.80), mix(vec3(0.82,0.72,0.74), vec3(0.68,0.75,0.95), white), pale), vec3(0.80,0.64,0.68), vCol.b)*mix(mix(vec3(0.64,0.65,0.80), vec3(0.80,0.80,0.90), pale), vec3(1.), open) + D*vec3(0.03,0.07,0.13)*saturate(u);
     vec3 col = mix(dim, D*mix(vec3(1.0,0.97,0.92), vec3(0.93,0.91,0.88), pale), sun);
     float edge = sun*(1. - sun)*4.; col = mix(col, D*vec3(0.95,0.70,0.60), edge*0.25);
     float side = smoothstep(-0.2, 0.5, dot(normal, normalize(L - V*dot(L, V)))); col += (D*0.45 + 0.05)*vec3(1.15,1.02,0.82)*smoothstep(0.60, 0.72, 1. - abs(dot(normal, V)) + drawn*0.1)*side*mix(0.35, 1., shade);
@@ -50,13 +51,13 @@ function materials(map, tint) {
   return [body, ink];
 }
 
-const DOWN = new THREE.Vector3(0, -1, 0), v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), q = new THREE.Quaternion(), M = new THREE.Matrix4(), OUT = Math.sin(0.42);
+const DOWN = new THREE.Vector3(0, -1, 0), v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), q = new THREE.Quaternion(), M = new THREE.Matrix4(), OUT = Math.sin(0.62);
 const STAND = 0.62, SOLE = 0.085, BALL = 0.098, JOINT = 0.03, HEEL = 0.055; // part of a step the foot is down; ankle height; ball (and how high its joint lies) and heel from the ankle
 
 /** An adult: model 'hat' | 'pack' | 'bob'; tint colors the top; ground(x, z) is the height under a foot. Same shape as the older makePerson. */
 export function makeAdult({ model = 'bob', tint = '#ffffff', size = 1, ground = null } = {}) {
-  const group = new THREE.Group(), rig = new THREE.Group(); group.add(rig); rig.scale.setScalar(size);
-  let J = null, home = null, hold = 0, ph = Math.random(), go = 0, t = Math.random() * 9, yaw = 0, turn = 0;
+  const group = new THREE.Group(), gaze = { x: 0, y: 0 }, rig = new THREE.Group(); group.add(rig); rig.scale.setScalar(size);
+  let J = null, home = null, hold = 0, wave = 0, act = {}, ph = Math.random(), go = 0, t = Math.random() * 9, yaw = 0, turn = 0;
   const last = new THREE.Vector3(NaN), vel = new THREE.Vector3(), legs = [-1, 1].map((s) => ({ s, k: s < 0 ? 'R' : 'L', off: s < 0 ? 0 : 0.5, at: new THREE.Vector3(NaN), from: new THREE.Vector3(), to: new THREE.Vector3(), down: true, yaw: 0 }));
   const sk = Array.from({ length: 6 }, (_, i) => ({ a: i / 6 * Math.PI * 2, x: 0, v: 0 })), hair = [{ x: 0, v: 0 }, { x: 0, v: 0 }];
   load().then(({ map, by }) => {
@@ -66,10 +67,10 @@ export function makeAdult({ model = 'bob', tint = '#ffffff', size = 1, ground = 
     for (const o of [mesh, line]) { o.name = 'person'; o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.3); o.bind(skeleton, new THREE.Matrix4()); rig.add(o); }
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.onBeforeRender = (r, s, cam) => { // from the next frame on: no line where it is thinner than a pixel, no shadow beyond the shadow box
-      const far = v.setFromMatrixPosition(cam.matrixWorld).distanceTo(group.position); line.visible = far < 16; mesh.castShadow = far < 34;
+      const far = v.setFromMatrixPosition(cam.matrixWorld).distanceTo(group.position); line.visible = far < 13; mesh.castShadow = far < 26;
       px.value = 1.15 * 2 * Math.tan(cam.fov * Math.PI / 360) / 900; skeleton.update(); // 900 lines: the line keeps its share of the page
     };
-    pose(0, 0);
+    J.head.scale.setScalar(1.12); pose(0, 0);
   }, (e) => console.warn('people not loaded', e));
 
   const spring = (o, goal, w, dt, damp = 0.5) => { o.v += (w * w * (goal - o.x) - 2 * damp * w * o.v) * dt; return (o.x += o.v * dt); };
@@ -82,10 +83,14 @@ export function makeAdult({ model = 'bob', tint = '#ffffff', size = 1, ground = 
     ph = (ph + step * dt) % 1;
     const bob = Math.cos(ph * Math.PI * 4 - 0.6), low = 0.012 + go * (0.020 + 0.018 * run);
     J.hips.position.set(Math.sin((ph - 0.06) * Math.PI * 2) * -0.022 * go, home.hips.y - low - bob * 0.014 * go, 0);
-    J.hips.rotation.set(0.03 * go + 0.05 * run, Math.sin((ph + 0.18) * Math.PI * 2) * 0.10 * go, -Math.sin((ph - 0.02) * Math.PI * 2) * 0.045 * go); J.hips.updateMatrix();
+    J.hips.rotation.set(0.03 * go + 0.05 * run, Math.sin((ph + 0.18) * Math.PI * 2) * 0.10 * go, -Math.sin((ph - 0.02) * Math.PI * 2) * 0.045 * go);
+    const rest = 1 - go; J.hips.position.x += 0.020 * rest; J.hips.rotation.z += 0.055 * rest; // standing: the weight on one leg
+    if (act.sit) { J.hips.position.set(0, act.sit / size + 0.10, 0); J.hips.rotation.set(-0.10, 0, 0); }
+    J.hips.updateMatrix();
     for (const l of legs) {
-      const p = (ph + l.off) % 1; if (isNaN(l.at.x)) { world(l.s * 0.086, 0, l.at); l.at.y = floor(l.at); l.from.copy(l.at); l.to.copy(l.at); l.yaw = group.rotation.y; }
-      const air = p >= STAND && step > 0, u = clamp((p - STAND) / (1 - STAND), 0, 1); let pitch = 0; // pitch: + toes down
+      if (act.sit) { world(l.s * 0.10, 0.40 + l.s * 0.05, l.at); l.at.y = g.y; l.from.copy(l.at); l.to.copy(l.at); l.down = true; l.yaw = group.rotation.y + l.s * 0.12; }
+      const p = act.sit ? 0.3 : (ph + l.off) % 1; if (isNaN(l.at.x)) { world(l.s * 0.086, 0, l.at); l.at.y = floor(l.at); l.from.copy(l.at); l.to.copy(l.at); l.yaw = group.rotation.y; }
+      const air = p >= STAND && step > 0 && !act.sit, u = clamp((p - STAND) / (1 - STAND), 0, 1); let pitch = 0; // pitch: + toes down
       if (air) {
         if (l.down) { l.from.copy(l.at); l.down = false; }
         const ahead = STAND * 0.5 * speed / Math.max(step, 0.3) + (1 - u) * (1 - STAND) * speed / Math.max(step, 0.3); // where the body will be, and half a stance beyond
@@ -111,9 +116,15 @@ export function makeAdult({ model = 'bob', tint = '#ffffff', size = 1, ground = 
     J.neck.rotation.set(-0.02 * go, -swing * 0.05 * go, 0); J.head.rotation.set(-0.02 + 0.012 * bob * go - breath, -swing * 0.05 * go + Math.sin(t * 0.31) * Math.sin(t * 0.17 + 2) * 0.35 + turn * 0.3, Math.sin(t * 0.23) * 0.03);
     for (const l of legs) {
       const f = Math.sin((ph + l.off + 0.18) * Math.PI * 2), amp = go * (0.34 + 0.25 * run), arm = J['arm' + l.k], fore = J['fore' + l.k], hand = J['hand' + l.k]; // the arm goes back while its own leg goes forward
-      arm.rotation.set(lerp(0.03 + f * amp, -0.42 + f * 0.04 * go, hold), 0, l.s * lerp(-0.25, -0.30, hold));
+      arm.rotation.set(lerp(0.03 + f * amp, -0.42 + f * 0.04 * go, hold), 0, l.s * (model === 'pack' ? -0.50 : -0.44));
       fore.rotation.set(lerp(-0.22 - 0.22 * go * clamp(0.5 - f, 0, 1) - 0.8 * run, -0.72 + f * 0.05 * go, hold), 0, -l.s * 0.10); hand.rotation.set(-0.08, 0, l.s * -0.06);
     }
+    // the head follows what it looks at (act.look), the chest a little; act.wave lifts the left arm
+    let gx = 0, gy = 0; if (act.look) { const dx = act.look.x - g.x, dz = act.look.z - g.z, x = cy * dx - sy * dz, z = sy * dx + cy * dz; gy = clamp(Math.atan2(x, z), -1.25, 1.25); gx = clamp(Math.atan2(g.y + 1.55 * size - act.look.y, Math.hypot(x, z)), -0.3, 0.75); }
+    const ease = 1 - Math.exp(-dt * 5); gaze.x += (gx - gaze.x) * ease; gaze.y += (gy - gaze.y) * ease; wave += ((act.wave ? 1 : 0) - wave) * ease;
+    J.chest.rotation.y += gaze.y * 0.22; J.chest.rotation.x += gaze.x * 0.12; J.neck.rotation.y += gaze.y * 0.25; J.neck.rotation.x += gaze.x * 0.3; J.head.rotation.y = lerp(J.head.rotation.y, 0, Math.min(1, Math.abs(gaze.x) * 4)) + gaze.y * 0.5; J.head.rotation.x += gaze.x * 0.5;
+    if (act.sit) for (const l of legs) { J['arm' + l.k].rotation.set(-0.22, 0, l.s * -0.46); J['fore' + l.k].rotation.set(-0.50, 0, -l.s * 0.26); J['hand' + l.k].rotation.set(-0.25, 0, 0); }
+    if (wave > 0.01) { const beat = Math.sin(t * 8.5); for (const [n, x, y, z] of [['armL', -0.45, 0, 0.55], ['foreL', -0.35, 0, 1.75 + 0.26 * beat], ['handL', 0, 0, 0.18 * beat]]) { const r = J[n].rotation; r.set(lerp(r.x, x, wave), y, lerp(r.z, z, wave)); } }
     // skirt: each panel gives way to the legs behind it, then swings back
     const waist = J.hips.position.y + 0.1, gust = 0.11 + 0.10 * Math.sin(t * 0.9) + 0.06 * Math.sin(t * 2.1 + 1); // the wind blows to the person's left and back
     for (const s of sk) {
@@ -130,9 +141,9 @@ export function makeAdult({ model = 'bob', tint = '#ffffff', size = 1, ground = 
     group,
     /** side > 0: the right hand (the trail's right as the person walks along it). */
     hand: (side, out = new THREE.Vector3()) => (J ? J[side > 0 ? 'handR' : 'handL'].localToWorld(out.set(OUT * 0.08 * (side > 0 ? -1 : 1), -0.075, 0.012)) : group.localToWorld(out.set(side > 0 ? -0.24 : 0.24, 0.95, 0.3))),
-    update(dt, speed, holdLeashes = false) {
+    update(dt, speed, holdLeashes = false, doing = {}) { // doing: look (a point in the world), wave, sit (height of the seat over the ground)
       if (!group.visible) { last.x = NaN; return; }
-      t += dt; clock.value = t; hold = holdLeashes ? 1 : 0; const p = group.position;
+      t += dt; clock.value = t; act = doing; hold = holdLeashes ? 1 : 0; const p = group.position;
       if (isNaN(last.x) || last.distanceTo(p) > 0.8) { legs.forEach((l) => { l.at.x = NaN; }); vel.set(Math.sin(group.rotation.y), 0, Math.cos(group.rotation.y)).multiplyScalar(speed); was = group.rotation.y; } // first frame, or set down elsewhere
       else if (dt > 0) vel.subVectors(p, last).setY(0).divideScalar(dt);
       yaw = dt > 0 ? Math.atan2(Math.sin(group.rotation.y - was), Math.cos(group.rotation.y - was)) / dt : 0; was = group.rotation.y; last.copy(p);
