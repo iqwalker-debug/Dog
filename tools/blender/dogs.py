@@ -1,9 +1,9 @@
 """Models, paints and exports the baked summer dogs (src/dogmesh.js draws them).
 
-  python tools/blender/dogs.py BUILD public      (needs the bpy module; two to four minutes a build)
+  python tools/blender/dogs.py all public        (needs the bpy module; two to four minutes a build; or name one BUILD)
 
 BUILD is a file in tools/blender/dogs/: one file per build, one entry in its PAINTS per breed that wears it.
-Writes public/models/dog-BUILD.glb, public/bake/dog-BREED.webp (one paint per breed) and public/bake/dog-BUILD-n.webp.
+Writes public/models/dog-BUILD.glb, public/bake/dog-BREED.webp (one paint per breed) and public/bake/dog-BUILD-n.webp (hair: tufts, pen strokes, soft shade).
 
 To add or change a breed (touch only the breed's own file and its own block in src/breeds.js):
   1. tools/blender/dogs/BUILD.py. SPEC: coat 'short', 'long' (feathers and tufts) or 'wool' (curls); W width; g sole height below the
@@ -30,6 +30,9 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 BREED, OUT = sys.argv[1], sys.argv[2]
+if BREED == 'all':       # each build in its own process, one after another
+    import subprocess
+    sys.exit(max(subprocess.run([sys.executable, __file__, f[:-3], OUT]).returncode for f in sorted(os.listdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'dogs'))) if f.endswith('.py')))
 SPEC = dict(head=.92, muscle=1, bulk=None, eye=(.0590, .0400, .0560), eye_r=.0202, eye_yaw=.46, eye_open=(.70, .50, .08), lids=(.0042, .0032), ear_at=(.080, .078, -.030), jaw_at=(0, -.050, -.020), tongue=(.026, .086, .78), face_k=(1, 1, 1, 1, 1, 1), stop=True, nose=None, nose_size=.88, fringe=1, wisps=110, lift=None, tr=(.04, .03))
 BROWN, BLUE = ('#2b130a', '#74421f'), ('#3f7fae', '#a9dcf5')      # eyes: deep, glow
 def extra(): return []        # a breed file may add shapes, replace head() or jaws(), cut grooves, and paint markings
@@ -573,8 +576,8 @@ def fill(img, mask, n=10):                    # bleed the islands outwards so mi
         new = ~mask & (c_ > 0); img[new] = s_[new] / c_[new][:, None]; mask |= new
     img[~mask] = img[mask].mean(0); return img
 from PIL import Image
-def save(img, name, q):       # painted at 2048, stored at 1536: a phone holds seven of these at once
-    os.makedirs(OUT + '/bake', exist_ok=True); f = f'{OUT}/bake/{name}.webp'; Image.fromarray((np.clip(img, 0, 1) * 255 + .5).astype(np.uint8)).resize((1536, 1536), Image.LANCZOS).save(f, quality=q, method=6); log(name, os.path.getsize(f) // 1024, 'KB')
+def save(img, name, q, size=1536):       # painted at 2048, stored smaller: a phone holds seven of these at once
+    os.makedirs(OUT + '/bake', exist_ok=True); f = f'{OUT}/bake/{name}.webp'; Image.fromarray((np.clip(img, 0, 1) * 255 + .5).astype(np.uint8)).resize((size, size), Image.LANCZOS).save(f, quality=q, method=6); log(name, os.path.getsize(f) // 1024, 'KB')
 
 def strokes(P, N, Fl):                        # drawn hair at two sizes; > .5 is a lit strand
     if not WOOL: return .55 * hair(P, Fl, 62, .07) + .45 * hair(P, Fl, 135, .035)
@@ -671,7 +674,7 @@ r = R // 2; px, tri, bc, P, N, w, Fl, pid = surf(r); tuft, best = np.full(len(P)
 for inside, t, own in marks_on(P, N, .022, *((.105, .0190, .50, 1.6) if WOOL else (.090, .0125, .18, .3) if LONG else (.055, .0085, .12, .2)), 10, 4):
     top = (inside > 0) & (own > best); tuft = np.where(top, .15 + .35 * own + .5 * t, tuft); best = np.where(top, own, best)
 img = place(r, px, np.stack([tuft, 0 * tuft, shade_in(P, N)], 1)); img = np.asarray(Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)).resize((R, R), Image.BICUBIC)) / 255.; img[..., 1] = pen[..., 1]
-img[:int((1 - FUR_TOP) * R)] = (.5, .5, 1); save(img, f'dog-{BREED}-n', 74)
+img[:int((1 - FUR_TOP) * R)] = (.5, .5, 1); save(img, f'dog-{BREED}-n', 78, 1024)
 
 # ---------------------------------------------------------------- 6. far version, bones, export
 def joined(name, os_):
