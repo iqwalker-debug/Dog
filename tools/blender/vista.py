@@ -20,7 +20,7 @@ def fbm(x, y, seed, n=4): return sum(vnoise(x * 2 ** k, y * 2 ** k, seed + k) * 
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = 12 if FAST else 24 if COAST else 40; sc.cycles.use_denoising = False; sc.cycles.max_bounces = 3; sc.cycles.transparent_max_bounces = 8
-sc.view_settings.view_transform = 'Standard'; sc.render.film_transparent = True; sc.render.image_settings.color_mode = 'RGBA'; sc.render.use_persistent_data = True
+sc.view_settings.view_transform = 'Standard'; sc.render.film_transparent = True; sc.render.image_settings.color_mode = 'RGBA'; sc.render.use_persistent_data = not COAST # the sea picture needs the memory more
 def link(o): sc.collection.objects.link(o); return o
 sc.world = bpy.data.worlds.new('w'); sc.world.use_nodes = True; bg = sc.world.node_tree.nodes['Background']; bg.inputs[0].default_value = (0.26, 0.48, 1, 1); bg.inputs[1].default_value = 0.75
 sun = link(bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN'))); sun.data.energy = 4.6; sun.data.angle = 0.01; sun.data.color = (1, 0.93, 0.76)
@@ -108,7 +108,7 @@ def houses(name, P, size, m):
     return mesh(name, V, F, m, np.array(C), smooth=False)
 
 # ---------- ring A: the valley. Height and color are painted from above, 3 m to the pixel ----------
-SPAN, CX, CY = 10000.0, 0.0, 2300.0; n = 1024 if FAST else 1536; n2 = 2048 if FAST else 2304 if COAST else 3072
+SPAN, CX, CY = 10000.0, 0.0, 2300.0; n = 1024 if FAST else 1152 if COAST else 1536; n2 = 2048 if FAST else 2304 if COAST else 3072
 def curve(P, k=30): # smooth line through (x, y, half width)
     P = np.array(P, float); Q = np.r_[[2 * P[0] - P[1]], P, [2 * P[-1] - P[-2]]]; o = []
     for i in range(1, len(Q) - 2):
@@ -225,10 +225,14 @@ a, t, q, z = slope('C', 45, 150, -43 if COAST else -38, crestC, 301); C, *_ = hi
 # ---------- trace each ring alone, then spend the pixels where the player looks ----------
 def warp(): # u 0..1 -> azimuth in degrees: 20 px to the degree ahead, thinning to 5 behind (src/vista.js inverts the same table)
     d = np.linspace(-180, 180, 7201); dens = 5 + 15 * (1 - S(np.abs(d), 62, 105)); c = np.concatenate([[0], np.cumsum((dens[1:] + dens[:-1]) / 2)]); return d, c / c[-1]
-def trace(lo, hi, rows, wide, a0, a1): # one ring, one sector, premultiplied
+def trace(lo, hi, rows, wide, a0, a1): # one ring, one sector; finished sectors are kept, so a bake that was stopped goes on where it was
+    keep = f'{OUT}/_{rows}_{a0}.npy'
+    if os.path.exists(keep): return np.load(keep)
     cam.data.longitude_min, cam.data.longitude_max, cam.data.latitude_min, cam.data.latitude_max = [math.radians(v) for v in (a0, a1, lo, hi)]; k = 2 if FAST else 1; sc.render.resolution_x, sc.render.resolution_y = wide // k, rows // k
     p = f'/tmp/_v_{os.getpid()}.png'; sc.render.filepath = p; sc.render.image_settings.color_depth = '16'; bpy.ops.render.render(write_still=True); im_ = bpy.data.images.load(p); im_.colorspace_settings.name = 'Non-Color'; w_, h_ = im_.size; px = np.empty(w_ * h_ * 4, 'f'); im_.pixels.foreach_get(px); bpy.data.images.remove(im_); os.remove(p); px = px.reshape(h_, w_, 4)[::-1]
-    return np.repeat(np.repeat(px, k, 0), k, 1)
+    px = np.repeat(np.repeat(px, k, 0), k, 1); os.makedirs(OUT, exist_ok=True); np.save(keep, px); return px
+for big in 'H SH RIM X2 Y2 H2 SH2 RIM2 wood2 turn c s a b i j key edge farm2 steep road2 gx gy strata depth wet w_ n_ k m_ q z t open_ crag'.split(): globals().pop(big, None)
+gc.collect() # the maps are painted: leave their memory to the renderer
 if COAST: # 20 px to the degree over the 150 degrees ahead, 5.2 behind; the same split stands in src/vista.js
     full = []
     for o, (lo, hi, rows) in zip((A, B, C), ROWS):

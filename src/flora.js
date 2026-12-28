@@ -58,11 +58,11 @@ const FACE = 'vec2 toEye = normalize(cameraPosition.xz - ip.xz + 1e-4), side = v
 const bloomMat = () => baked('bloom', THREE.MeshLambertMaterial, { normal: true, bends: true, soft: 'smoothstep(3.4, 2.2, vViewPosition.z)*max(smoothstep(0.55, 0.8, abs(vViewPosition.x)/vViewPosition.z), smoothstep(0.32, 0.45, vViewPosition.y/vViewPosition.z))*3.2', begin: `${FOLD} transformed.xz += blow(ip + position*2.)*transformed.y*transformed.y*0.22/(0.4 + transformed.y); transformed = bend(transformed, ip, clamp(position.y/0.6, 0., 1.2), 0.6);` });
 // cards: aRect = left, right, bottom, top in the picture; position.x runs -1..1 across, position.y 0..1 up
 const CARD = 'attribute vec4 aRect;', CARD_UV = 'vMapUv = vec2(mix(aRect.x, aRect.y, position.x*0.5 + 0.5), mix(aRect.z, aRect.w, position.y));';
-const clumpMat = (rootShade) => baked('meadow', THREE.MeshLambertMaterial, { rootShade, normal: true, bends: true, head: CARD + ' attribute vec3 aGround;', vary: 'varying vec4 vRoot;',
-  shade: 'diffuseColor.rgb = mix(diffuseColor.rgb, vRoot.rgb*(0.45 + 1.6*diffuseColor.g), 0.6*smoothstep(0.34, 0.02, vRoot.a));', // rooted in the color of the ground
+const clumpMat = (rootShade) => baked('meadow', THREE.MeshLambertMaterial, { rootShade, normal: true, bends: true, head: CARD + ' attribute vec3 aGround;', vary: 'varying vec4 vRoot; varying float vBand;',
+  shade: 'diffuseColor.rgb = mix(diffuseColor.rgb, vRoot.rgb*(0.45 + 1.6*diffuseColor.g), 0.6*smoothstep(0.34, 0.02, vRoot.a)); diffuseColor.rgb *= 1. + 0.20*vBand*vRoot.a;', // rooted in the color of the ground; slow bands of light run over the tips with the wind
   begin: `${CARD_UV} ${FACE}
   float yaw = sin(ip.x*37. + ip.z*53.)*0.5; side = mat2(cos(yaw), sin(yaw), -sin(yaw), cos(yaw))*side;
-  transformed = vec3(side.x*position.x*0.5, position.y, side.y*position.x*0.5); ${FOLD} vRoot = vec4(aGround, position.y);
+  transformed = vec3(side.x*position.x*0.5, position.y, side.y*position.x*0.5); ${FOLD} vRoot = vec4(aGround, position.y); vBand = smoothstep(0.1, 0.9, sin(ip.x*0.31 + ip.z*0.19 - uWindT*0.7 + 1.8*sin(ip.z*0.13 - ip.x*0.07 + uWindT*0.11)));
   transformed.y *= smoothstep(${GONE}., 40., distance(ip, cameraPosition)); transformed.xz += blow(ip)*0.09*position.y*position.y; transformed = bend(transformed, ip, position.y, 1.);` });
 const farTreeMat = () => baked('trees', THREE.MeshBasicMaterial, { head: CARD, begin: `${CARD_UV} ${FACE}
   transformed = vec3(side.x*position.x*0.5, position.y, side.y*position.x*0.5); transformed.xz += blow(ip*0.5)*0.008*position.y;` });
@@ -83,9 +83,9 @@ const cell = (i, x = 0.5, y0 = 0, y1 = 1) => { const u = (i % 4 + 0.5) / 4, v = 
 const TINT = ['#ffffff', '#eaf4d0', '#d2e6bc', '#fff4e0'];
 /**
  * Plant a bank. where(kind, z, r) -> { x, z, s, cell } or null, called counts[kind] times per chunk ('clump' = a meadow
- * card, cell 0..7 of meadow.webp); tone(x, z) = the color of the ground; nothing grows below floor; extra = [{ kind, x, z, s, turn }] placed by hand; rootShade = cheaper shadows for thick turf; full = metres up to which every card is drawn.
+ * card, cell 0..7 of meadow.webp); tone(x, z) = the color of the ground; nothing grows below floor; extra = [{ kind, x, z, s, turn }] placed by hand; middle = blooms show by the distance to the middle of the strip, for a path between two banks; rootShade = cheaper shadows for thick turf; full = metres up to which every card is drawn.
  */
-export function plantMeadow(scene, { z0, z1, ground, tone, floor = -0.1, counts, where, extra = [], rootShade = false, full = 26, r }) {
+export function plantMeadow(scene, { z0, z1, ground, tone, floor = -0.1, counts, where, extra = [], middle = false, rootShade = false, full = 26, r }) {
   for (let z = z0; z < z1; z += CHUNK) {
     const near = new THREE.Group(), lod = new THREE.LOD(), mid = z + CHUNK / 2, all = []; let cx = -1e4;
     for (const kind in counts) {
@@ -93,6 +93,7 @@ export function plantMeadow(scene, { z0, z1, ground, tone, floor = -0.1, counts,
       for (let i = 0; i < counts[kind]; i++) { const w = where(kind, z + r() * CHUNK, r); if (w && ground(w.x, w.z) > floor) { spots.push(w); cx = Math.max(cx, w.x); } } // cx: the waterside edge, where the distance is measured
       if (spots.length) all.push([kind, spots]);
     }
+    if (middle && all.length) { const xs = all.flatMap(([, q]) => q.map((w) => w.x)); cx = xs.reduce((p, q) => p + q) / xs.length; }
     const y0 = all.length ? ground(cx, mid) : 0; lod.position.set(cx, y0, mid); // on its own ground, or a chunk far down a hillside would count as far away
     for (const [kind, spots] of all) {
       const clump = kind === 'clump', tall = kind === 'sunflower' || kind === 'hibiscus', im = new THREE.InstancedMesh(clump ? quad(spots.map((w) => cell(w.cell, 0.485, 0.015, 0.98))) : model(kind, tall ? 1.3 : 0.7), clump ? clumpMat(rootShade) : bloomMat(), spots.length);

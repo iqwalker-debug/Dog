@@ -40,7 +40,7 @@ function groundH(x, z) {
 // summer: soil and turf in the hollows of the slabs (the shader below draws the same patches)
 const turf = (x, z) => Math.sin(x * 0.9 + 1.3 * Math.sin(z * 0.7)) * Math.sin(z * 1.1 + 1.7 * Math.sin(x * 0.5)) - 2 * (1 - S(Math.hypot(x - SW.x, z - SW.z), 2.2, 3.4));
 // limestone: blue-grey shade broken by cream leaf-dapple, with small dark pits
-const limestone = () => {
+const limestone = (joints = 1) => { // joints 0..1: how dark the cracks are
   const m = matte({ vertexColors: true });
   m.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader
@@ -54,10 +54,10 @@ const limestone = () => {
         float bd = vDW.y*2.6 + l_n(vDW.xz*0.5)*2. + l_n(vDW.xz*1.9)*0.5 + n3*0.12, sd = fract(bd) - 0.5; st *= 1. - (1. - top)*smoothstep(0.30, 0.55, l_n(lp*1.1 + 19.))*(0.55*smoothstep(-0.02, 0.0, sd)*smoothstep(0.30, 0.0, sd) - 0.22*smoothstep(-0.12, -0.03, sd)*step(sd, -0.02)); st *= 1. - 0.25*(1. - top); // beds of rock: a dark line under each ledge, light on its lip
         vec2 q = vec2(lp.x*0.8 + lp.y*0.6, lp.y*0.8 - lp.x*0.6) + (vec2(n1, l_n(lp*0.7 + 50.)) - 0.5)*1.5 + (n2 - 0.5)*0.22; float far = 1. + 0.12*length(vViewPosition);
         vec2 ce = vec2(floor(q.y*0.62), 0.), jt = vec2(fract(q.x*0.36 + l_h(ce)) - 0.5, fract(q.y*0.62) - 0.5)/vec2(0.36, 0.62); // joints: long ones, and short ones across, like broken paving
-        float jd = min(abs(jt.x), abs(abs(jt.y) - 0.806)), crk = smoothstep(0.026*far, 0.006, jd); st = mix(st, st*vec3(0.42, 0.34, 0.30), crk*smoothstep(0.30, 0.55, n2*0.5 + n1*0.5 + 0.1)); st *= 1. + 0.20*smoothstep(0.03, 0.06, jd)*smoothstep(0.13, 0.06, jd);
+        float jd = min(abs(jt.x), abs(abs(jt.y) - 0.806)), crk = smoothstep(0.026*far, 0.006, jd); st = mix(st, st*vec3(0.42, 0.34, 0.30), crk*${joints.toFixed(2)}*smoothstep(0.30, 0.55, n2*0.5 + n1*0.5 + 0.1)); st *= 1. + 0.20*smoothstep(0.03, 0.06, jd)*smoothstep(0.13, 0.06, jd);
         diffuseColor.rgb *= mix(mix(vec3(0.42,0.60,0.44), vec3(1.05,1.02,0.86), smoothstep(0.3, 0.7, n1*0.5 + n2*0.3 + l_n(lp*0.17)*0.3))*(0.72 + 0.5*n4), st, bare);
-        vec3 grass = mix(vec3(0.055,0.13,0.02), vec3(0.23,0.36,0.06), n3*0.6 + n4*0.4); diffuseColor.rgb = mix(diffuseColor.rgb, grass, bare*0.85*smoothstep(0.17, 0.02, jd)*smoothstep(0.50, 0.62, n2*0.6 + n1*0.4)); // moss in the joints
-        float trf = sin(vDW.x*0.9 + 1.3*sin(vDW.z*0.7))*sin(vDW.z*1.1 + 1.7*sin(vDW.x*0.5)) - 2.*smoothstep(3.4, 2.2, distance(vDW.xz, vec2(${SW.x.toFixed(2)}, ${SW.z.toFixed(2)}))) + (n2 - 0.5)*0.42 + (n3 - 0.5)*0.40 + (n4 - 0.5)*0.22;
+        vec3 grass = mix(vec3(0.055,0.13,0.02), vec3(0.23,0.36,0.06), n3*0.6 + n4*0.4); diffuseColor.rgb = mix(diffuseColor.rgb, grass, bare*${(0.85 * joints).toFixed(2)}*smoothstep(0.17, 0.02, jd)*smoothstep(0.50, 0.62, n2*0.6 + n1*0.4)); // moss in the joints
+        float trf = sin(vDW.x*0.9 + 1.3*sin(vDW.z*0.7))*sin(vDW.z*1.1 + 1.7*sin(vDW.x*0.5)) - 2.*smoothstep(3.4, 2.2, distance(vDW.xz, vec2(${SW.x.toFixed(2)}, ${SW.z.toFixed(2)}))) + (n2 - 0.5)*0.42 + (n3 - 0.5)*0.40 + (n4 - 0.5)*0.22; trf -= 0.7*smoothstep(0.80, 0.55, normalize(vDN).y); // turf lies on top, not down the sides
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16,0.115,0.055)*(0.6 + n4), 0.75*smoothstep(0.30, 0.48, trf)*bare); diffuseColor.rgb = mix(diffuseColor.rgb, grass, smoothstep(0.44, 0.56, trf)*bare);` : `#include <color_fragment>
         vec2 lp = vDW.xz + vDW.y*0.6, lq = vec2(lp.x*0.8 + lp.y*0.6, lp.y*0.8 - lp.x*0.6)*vec2(0.9, 1.7);
         float dap = l_n(lp*0.33)*0.45 + l_n(lq*1.3)*0.33 + l_n(lq*4.1)*0.22;
@@ -82,13 +82,15 @@ function summerWoods({ scene, terrain, rnd, tone, V, C, onBed }) {
   const tall = []; for (let i = 0; i < 15; i++) { const back = i > 8, x = back ? -38 + (i - 9) * 15 + rnd() * 5 : -40 + i * 10 + rnd() * 4, z = back ? 19 + rnd() * 4 : -21.5 - rnd() * 2; if (back || x < -14 || x > 16) tall.push({ p: V(x, z), h: 5.5 + rnd() * 2.5, turn: (rnd() - 0.5) * 1.6 }); }
   tall.push({ p: V(-6.6, -0.6), h: 8.4, turn: 2, k: 0.62 }, { p: V(-8.4, -5), h: 7.5, turn: 1, k: 0.75 }, { p: V(9.5, -9), h: 6.5, turn: 3, k: 0.8 }); // dark crowns that frame the view
   nearTrees(scene, tall);
-  const plant = (z0, z1, counts, where, extra) => plantMeadow(scene, { z0, z1, counts, ground: groundH, tone, floor: -9, rootShade: true, r: rnd, extra, where: (kind, z, r) => { const p = where(z, r); return p && Math.hypot(p.x - SW.x, p.z - SW.z) > 1.9 ? { s: 0.34 + r() * 0.3 + r() ** 4 * 0.6, cell: drift(p.x, p.z, r), ...p } : null; } });
+  const soil = C('#5f8a34'), root = (x, z) => (turf(x, z) > 0.36 ? soil : tone(x, z)); // what the feet of the plants fade into
+  const plant = (z0, z1, counts, where, extra) => plantMeadow(scene, { z0, z1, counts, ground: groundH, tone: root, floor: -9, rootShade: true, r: rnd, extra, where: (kind, z, r) => { const p = where(z, r); return p && Math.hypot(p.x - SW.x, p.z - SW.z) > 1.9 ? { s: 0.34 + r() * 0.3 + r() ** 4 * 0.6, cell: drift(p.x, p.z, r), ...p } : null; } });
   const gap = (x, z) => (groundH(x, z) > base(x, z) + 0.04 && turf(x, z) < 0.5 ? null : { x, z }), cam = (deep, right, kind, s, turn) => ({ kind, s, turn, x: -0.93 + 0.094 * deep + 0.996 * right, z: 5.08 - 0.996 * deep + 0.094 * right }); // metres from the start camera
   plant(-22, 14, { clump: 1300 }, (z, r) => gap(-45 + r() * 90, z)); // tufts and flowers between the stones
   plant(-13, 14, { clump: 2600 }, (z, r) => { const x = -14 + r() * 28; const k = turf(x, z); return k > 0.5 ? { x, z } : k > 0.28 && r() < 0.6 ? { x, z, s: 0.13 + r() * 0.16 } : null; }); // thick turf in the hollows where the play is, thinning out over its edge
   plant(-13, 14, { clump: 90, daisy: 8 }, (z, r) => ({ x: -14 + r() * 28, z, s: 0.12 + r() * 0.13 })); // tufts in the joints
   plant(-32, -20, { clump: 1000 }, (z, r) => ({ x: -46 + r() * 92, z })); plant(14, 27, { clump: 1700, daisy: 24, cosmos: 24 }, (z, r) => ({ x: -46 + r() * 92, z }));
-  plant(-13, 14, { daisy: 60, cosmos: 60, leafy: 14, hibiscus: 0, sunflower: 0 }, (z, r) => gap(-11 + r() * 18, z), [ // big blooms in the lower corners
+  plant(-13, 14, { daisy: 60, cosmos: 60, leafy: 14, hibiscus: 0, sunflower: 0 }, (z, r) => gap(-11 + r() * 18, z), [ // big blooms in the lower corners, the nearest out of focus
+    cam(1.75, -0.92, 'daisy', 1.5), cam(2.0, -1.25, 'daisy', 1.7), cam(1.9, 1.1, 'cosmos', 1.4), cam(2.2, -0.95, 'cosmos', 1.3),
     cam(2.9, -2.3, 'hibiscus', 0.9), cam(3.6, -2.8, 'hibiscus', 1), cam(4.6, -3.7, 'sunflower', 0.9, 0.5), cam(5.2, -4.1, 'sunflower', 1, 0.8), cam(4.0, -2.2, 'hibiscus', 0.8), cam(2.9, 2.4, 'hibiscus', 0.8), cam(3.5, 2.9, 'hibiscus', 0.9),
     ...Array.from({ length: 34 }, (_, i) => cam(2.6 + rnd() * 2.6, (i % 2 ? 1 : -1) * (1.9 + rnd() * 1.8), i % 3 ? 'cosmos' : 'daisy', 0.6 + rnd() * 0.4))]);
   plant(0, 5, { clump: 60 }, (z, r) => { const e = cam(2.4 + r() * 3, (r() < 0.5 ? 1 : -1) * (2 + r() * 1.8)); return { x: e.x, z: Math.min(e.z, 8.9) }; });
@@ -108,7 +110,7 @@ runLevel({
     const tone = (x, z) => gravel.clone().lerp(lime, 0.5 + 0.5 * Math.sin(x * 0.7 + z * 0.9)).lerp(green, Math.max(S(-z, 19, 23), S(z, 13, 18), S(Math.abs(x), 41, 46)) * 0.85).lerp(warm, SUMMER ? S(Math.hypot(base(x + 0.5, z) - base(x - 0.5, z), base(x, z + 0.5) - base(x, z - 0.5)), 0.9, 1.5) : 0); // bare stone where it is steep
     // gravel bed; it runs under the rocks, never through them
     const bed = terrain({
-      w: 150, d: 100, cz: -8, seg: 1.4, height: base, material: limestone(), detail: TEX.pebbles,
+      w: 150, d: 100, cz: -8, seg: 1.4, height: base, material: limestone(0.35), detail: TEX.pebbles,
       color: tone,
     });
     if (SUMMER) tiled(bed, 25);
