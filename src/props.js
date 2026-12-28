@@ -182,10 +182,10 @@ export function bedMaterial() {
 }
 
 /** Ground mesh whose columns follow the banks: fine where the shore is, coarse where nobody looks. xs(z) = x of each column, rows = z of each row. */
-export function bankMesh(scene, mat, rows, xs, height, green) {
+export function bankMesh(scene, mat, rows, xs, height, green, cover = -1.25) { // below cover the water shader hides the ground
   const P = [], G = [], I = []; let w = 0;
   rows.forEach((z, j) => { const line = xs(z); w = line.length; line.forEach((x, i) => { const y = height(x, z); P.push(x, y, z); G.push(green(x, z, y)); if (i && j) { const a = j * w + i; I.push(a - w - 1, a - 1, a - w, a - w, a - 1, a); } }); });
-  const low = [], up = []; for (let k = 0; k < I.length; k += 3) (Math.max(P[I[k] * 3 + 1], P[I[k + 1] * 3 + 1], P[I[k + 2] * 3 + 1]) < -1.25 ? low : up).push(I[k], I[k + 1], I[k + 2]);
+  const low = [], up = []; for (let k = 0; k < I.length; k += 3) (Math.max(P[I[k] * 3 + 1], P[I[k + 1] * 3 + 1], P[I[k + 2] * 3 + 1]) < cover ? low : up).push(I[k], I[k + 1], I[k + 2]);
   const g = new THREE.BufferGeometry().setIndex(up); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('green', new THREE.Float32BufferAttribute(G, 1)); g.computeVertexNormals();
   const deep = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', g.attributes.position).setIndex(low), new THREE.MeshBasicMaterial({ color: '#06305c' })); deep.name = 'deep'; deep.renderOrder = 1; deep.layers.set(1); scene.add(deep); // the reef in mirror.js covers it whole: no picture, no light, no shadow
   const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.name = 'ground'; m.renderOrder = 1; scene.add(m); return m; // after the plants and dogs, so hidden ground is never painted

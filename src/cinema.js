@@ -94,11 +94,11 @@ const SUMMER_FINAL = /* glsl */`
     vec3 A = .5*(T(uv-dir/6.)+T(uv+dir/6.)), B = A*.5 + .25*(T(uv-dir*.5)+T(uv+dir*.5)); float lb = luma(B); return lb < lo || lb > hi ? A : B; }
   void main(){
     vec2 px = 1./resolution, w = px*max(resolution.y/1080., 1.);
-    vec3 col = smoothEdge(vUv, px); float z = mix(Z(vUv), 400., flat_);
-    if (z < 22. && world(vUv).y > pool) { // drawn line on the near side of a depth step; none on what is under water
+    vec3 col = smoothEdge(vUv, px); float z = mix(Z(vUv), 400., flat_); vec3 P = world(vUv);
+    if (z < 22. && P.y > pool) { // drawn line on the near side of a depth step; none on what is under water
       float gap = max(max(Z(vUv+vec2(w.x,0)), Z(vUv-vec2(w.x,0))), max(Z(vUv+vec2(0,w.y)), Z(vUv-vec2(0,w.y)))) - z;
       col = mix(col, col*vec3(.50,.46,.66), smoothstep(.10, .35, gap/z)*smoothstep(22., 6., z)*.6*(1. - smoothstep(.0, .10, col.g - max(col.r, col.b)*.95))); } // not on leaves, where lines read as ink specks
-    float shade = 0.; if (z < 399.) { vec3 P = world(vUv); float up = P.y - mistY; // cloud shadows cross the land, not the water
+    float shade = 0.; if (z < 399.) { float up = P.y - mistY; // cloud shadows cross the land, not the water
       if (up > .02) shade = smoothstep(.52, .60, noise(P.xz*.035 + time*vec2(.030,.012))*.8 + noise(P.xz*.13 + time*.03)*.2)*smoothstep(.02, .3, up)*mix(1., .3, smoothstep(2.5, 6., up)); }
     col *= mix(vec3(1.), vec3(.60,.68,.86), shade);
     if (z < 399.) col = mix(col, vec3(.56,.76,.95), .34*(1. - exp(-max(z - 14., 0.)*.011))); // pale blue air: each row of trees a step lighter
