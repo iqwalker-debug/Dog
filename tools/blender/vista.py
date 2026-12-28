@@ -1,0 +1,214 @@
+# The far world of the trail and the bluff: a hill-country valley built whole and traced from one hilltop, then cut into three rings by distance.
+# Run: python vista.py OUTDIR [--fast] -> bake/vista.webp, 4096 x 1024, rows from the top: far valley, middle hills, near oaks (src/vista.js reads them)
+# Metres; the eye stands at (0, 0, EYE), +y is ahead of the player (-z in the game), +x to the right.
+import bpy, sys, os, math, random
+import numpy as np
+from mathutils import Vector
+from PIL import Image
+
+OUT, FAST = sys.argv[1], '--fast' in sys.argv
+EYE = 275.0; W = 4096
+ROWS = [(-13.5, 5.0, 372), (-17.0, 4.5, 344), (-38.0, 1.0, 296)]  # lowest and highest angle of each ring, and its rows of pixels
+rng = np.random.default_rng(5); R = random.Random(5)
+S = lambda x, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+def vnoise(x, y, seed): # value noise, any array shape
+    g = np.random.default_rng(seed).random((256, 256)).astype('f'); i, j = np.floor(x).astype(int), np.floor(y).astype(int); u, v = S(x - i, 0, 1), S(y - j, 0, 1); G = lambda a, b: g[a & 255, b & 255]
+    return (G(i, j) * (1 - u) + G(i + 1, j) * u) * (1 - v) + (G(i, j + 1) * (1 - u) + G(i + 1, j + 1) * u) * v
+def fbm(x, y, seed, n=4): return sum(vnoise(x * 2 ** k, y * 2 ** k, seed + k) * 0.5 ** (k + 1) for k in range(n)) / (1 - 0.5 ** n)
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = 12 if FAST else 40; sc.cycles.use_denoising = False; sc.cycles.max_bounces = 3; sc.cycles.transparent_max_bounces = 8
+sc.view_settings.view_transform = 'Standard'; sc.render.film_transparent = True; sc.render.image_settings.color_mode = 'RGBA'; sc.render.use_persistent_data = True
+def link(o): sc.collection.objects.link(o); return o
+sc.world = bpy.data.worlds.new('w'); sc.world.use_nodes = True; bg = sc.world.node_tree.nodes['Background']; bg.inputs[0].default_value = (0.26, 0.48, 1, 1); bg.inputs[1].default_value = 0.75
+sun = link(bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN'))); sun.data.energy = 4.6; sun.data.angle = 0.01; sun.data.color = (1, 0.93, 0.76)
+az, el = math.radians(100), math.radians(40); sun.rotation_euler = Vector((math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), math.sin(el))).to_track_quat('Z', 'Y').to_euler() # from the right, so that every crown and roof has a light and a dark side
+cam = link(bpy.data.objects.new('cam', bpy.data.cameras.new('cam'))); cam.location = (0, 0, EYE); cam.rotation_euler = (math.pi / 2, 0, 0); cam.data.type = 'PANO'; cam.data.panorama_type = 'EQUIRECTANGULAR'; cam.data.clip_end = 40000; sc.camera = cam
+
+# ---------- materials: light from Cycles, then blue air by distance ----------
+def mat(name, color=None, attr=None, img=None, air=9000, tone=(0.22, 0.50, 0.96), wild=0, glow=0):
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); L = nt.links.new; N = lambda k: nt.nodes.new('ShaderNode' + k)
+    out, d, mix, em, vd = N('OutputMaterial'), N('BsdfDiffuse'), N('MixShader'), N('Emission'), N('CameraData'); em.inputs[0].default_value = (*tone, 1)
+    k = N('Math'); k.operation = 'DIVIDE'; L(vd.outputs['View Distance'], k.inputs[0]); k.inputs[1].default_value = -air; e = N('Math'); e.operation = 'EXPONENT'; L(k.outputs[0], e.inputs[0])
+    if color: d.inputs[0].default_value = (*color, 1); src = None
+    if attr: a = N('VertexColor'); a.layer_name = attr; src = a.outputs[0]
+    if img: a = N('TexImage'); a.image = img; a.interpolation = 'Cubic'; src = a.outputs[0]
+    if wild: # every tree its own green
+        o, hs = N('ObjectInfo'), N('HueSaturation'); r = N('MapRange'); L(o.outputs['Random'], r.inputs[0]); r.inputs[3].default_value = 0.5 - 0.035 * wild; r.inputs[4].default_value = 0.5 + 0.02 * wild; L(r.outputs[0], hs.inputs['Hue'])
+        q = N('Math'); q.operation = 'MULTIPLY'; L(o.outputs['Random'], q.inputs[0]); q.inputs[1].default_value = 7.31; f = N('Math'); f.operation = 'FRACT'; L(q.outputs[0], f.inputs[0]); r2 = N('MapRange'); L(f.outputs[0], r2.inputs[0]); r2.inputs[3].default_value = 1 - 0.45 * wild; r2.inputs[4].default_value = 1 + 0.35 * wild; L(r2.outputs[0], hs.inputs['Value']); L(src, hs.inputs['Color']); src = hs.outputs[0]
+    if src: L(src, d.inputs[0])
+    top = d
+    if glow: ad, g = N('AddShader'), N('Emission'); g.inputs[1].default_value = glow; (L(src, g.inputs[0]) if src else g.inputs[0].__setattr__('default_value', (*color, 1))); L(d.outputs[0], ad.inputs[0]); L(g.outputs[0], ad.inputs[1]); top = ad
+    L(e.outputs[0], mix.inputs[0]); L(em.outputs[0], mix.inputs[1]); L(top.outputs[0], mix.inputs[2]); L(mix.outputs[0], out.inputs[0]); return m
+
+def mesh(name, V, F, m, col=None, uv=None, smooth=True): # V n x 3, F m x k
+    me = bpy.data.meshes.new(name); me.from_pydata([], [], []); me.vertices.add(len(V)); me.vertices.foreach_set('co', np.asarray(V, 'f').ravel()); F = np.asarray(F); k = F.shape[1]
+    me.loops.add(F.size); me.loops.foreach_set('vertex_index', F.ravel().astype('i')); me.polygons.add(len(F)); me.polygons.foreach_set('loop_start', np.arange(0, F.size, k, dtype='i')); me.update(calc_edges=True)
+    if smooth: me.polygons.foreach_set('use_smooth', np.ones(len(F), bool))
+    if col is not None: a = me.color_attributes.new('c', 'FLOAT_COLOR', 'POINT'); a.data.foreach_set('color', np.c_[col, np.ones(len(V))].astype('f').ravel())
+    if uv is not None: u = me.uv_layers.new(); u.data.foreach_set('uv', np.asarray(uv, 'f')[F.ravel()].ravel())
+    if m: me.materials.append(m)
+    return link(bpy.data.objects.new(name, me))
+def gridF(n, k, wrap=False): i, j = np.meshgrid(np.arange(n if wrap else n - 1), np.arange(k - 1), indexing='ij'); i2 = (i + 1) % n; return np.stack([i * k + j, i2 * k + j, i2 * k + j + 1, i * k + j + 1], -1).reshape(-1, 4)[:, ::-1]
+
+# ---------- trees ----------
+def ico(n):
+    import bmesh; bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=n, radius=1); V = np.array([v.co[:] for v in bm.verts]); F = np.array([[v.index for v in f.verts] for f in bm.faces]); bm.free(); return V, F
+def crown(seed, lobes, leaves, size, wide=1.0, tall=1.0, cone=False): # a 1 m tree: dark heart, leaf sprays that go from blue-green below to lime on top
+    r = np.random.default_rng(seed); iv, jf = ico(2); V, F, C, n = [], [], [], 0; L = []
+    for i in range(lobes):
+        a, q = r.random() * 6.28, r.random() ** 0.6; h = r.random()
+        if cone: c = np.array([math.cos(a) * 0.17 * (1 - h) * q, math.sin(a) * 0.17 * (1 - h) * q, 0.12 + 0.82 * h]); s = 0.17 * (1.05 - h) + 0.03
+        else: c = np.array([math.cos(a) * 0.36 * wide * q, math.sin(a) * 0.36 * wide * q, tall * (0.42 + 0.34 * h * (1 - 0.6 * q))]); s = 0.17 + 0.09 * r.random()
+        L.append((c, s))
+    for c, s in L:
+        d = 1 + 0.22 * (vnoise(iv[:, 0] * 2.3 + seed * 9 + c[0] * 40, iv[:, 1] * 2.3 + iv[:, 2] * 1.7 + 60, seed) - 0.5)
+        v = c + iv * d[:, None] * s * (0.86 if leaves else 1) * [1, 1, 0.86]; k = np.clip((v[:, 2] - 0.3) / 0.6 * 0.65 + 0.35 * (iv[:, 2] * 0.5 + 0.5), 0, 1); V.append(v); F.append(np.c_[jf, jf[:, 2]] + n); C.append(ramp(k * (0.55 if leaves else 1))); n += len(v)
+    F = [f[:, :3] for f in F]
+    if leaves: # sprays: small tilted triangles on the shell
+        p, cs = [], []
+        for c, s in L:
+            m = int(leaves * s * s / 0.05); d = r.normal(size=(m, 3)); d /= np.linalg.norm(d, axis=1)[:, None]; d[:, 2] = np.where(d[:, 2] < -0.35, -d[:, 2], d[:, 2]); q = c + d * s * (0.88 + 0.24 * r.random((m, 1))) * [1, 1, 0.86]
+            t = np.cross(d, r.normal(size=(m, 3))); t /= np.linalg.norm(t, axis=1)[:, None]; b = np.cross(d, t) + d * 0.35 * r.normal(size=(m, 1)); z = size * (0.6 + 0.8 * r.random((m, 1)))
+            p.append(np.stack([q - t * z, q + t * z, q + b * z * 1.5], 1)); k = np.clip((q[:, 2] - 0.3) / 0.6 * 0.6 + 0.42 * (d[:, 2] * 0.5 + 0.5) + 0.16 * r.normal(size=m), 0, 1.1); cs.append(np.repeat(ramp(k), 3, 0))
+        p = np.concatenate(p); V.append(p.reshape(-1, 3)); F.append(np.arange(len(p) * 3).reshape(-1, 3) + n); C.append(np.concatenate(cs)); n += len(p) * 3
+    th = np.arange(7) / 7 * 6.28; ring = lambda z, q: np.c_[np.cos(th) * q, np.sin(th) * q, np.full(7, z)]; V.append(np.r_[ring(-0.12, 0.035), ring(0.5, 0.022)]); i = np.arange(7); j = (i + 1) % 7; F.append(np.r_[np.c_[i, j, j + 7], np.c_[i, j + 7, i + 7]] + n); C.append(np.full((14, 3), (0.10, 0.07, 0.05)))
+    return np.concatenate(V), np.concatenate(F), np.concatenate(C)
+def ramp(k): # deep blue-green, green, lime
+    k = np.asarray(k)[:, None]; a, b, c, d = (np.array(q) for q in ((0.008, 0.050, 0.030), (0.030, 0.150, 0.022), (0.150, 0.340, 0.022), (0.400, 0.560, 0.040)))
+    return np.where(k < 0.35, a + (b - a) * k / 0.35, np.where(k < 0.7, b + (c - b) * (k - 0.35) / 0.35, c + (d - c) * (np.minimum(k, 1.1) - 0.7) / 0.3))
+def plant(name, kinds, P, H, m): # P n x 3 feet, H heights; one instancer per kind
+    k = rng.integers(0, len(kinds), len(P)); hold = []
+    for i, (V, F, C) in enumerate(kinds):
+        p, h = P[k == i], H[k == i]; n = len(p)
+        if not n: continue
+        a = rng.random(n) * 6.28; q = np.stack([np.stack([np.cos(a + b), np.sin(a + b), 0 * a], -1) for b in (0, math.pi / 2, math.pi, math.pi * 1.5)], 1) * h[:, None, None] * 0.7071 + p[:, None]
+        ho = mesh(name + 'spots', q.reshape(-1, 3), np.arange(n * 4).reshape(-1, 4), None); t = mesh(name, V, F, m, C, smooth=False); t.parent = ho
+        ho.instance_type = 'FACES'; ho.use_instance_faces_scale = True; ho.show_instancer_for_render = False; hold += [ho, t]
+    return hold
+
+# ---------- houses ----------
+ROOF = [(0.72, 0.13, 0.05), (0.80, 0.22, 0.07), (0.05, 0.30, 0.42), (0.62, 0.08, 0.07), (0.10, 0.20, 0.45), (0.85, 0.40, 0.12), (0.70, 0.72, 0.74)]; WALL = [(0.92, 0.88, 0.78), (0.95, 0.94, 0.90), (0.85, 0.72, 0.52), (0.70, 0.82, 0.88)]
+def houses(name, P, size, m):
+    V, F, C, n = [], [], [], 0
+    for x, y, z, turn in P:
+        w, d, h = size * R.uniform(0.8, 1.5), size * R.uniform(0.7, 0.95), size * R.uniform(0.42, 0.8); c, s = math.cos(turn), math.sin(turn); roof, wall = R.choice(ROOF), R.choice(WALL); T = lambda pts: [(x + a * c - b * s, y + a * s + b * c, z + q) for a, b, q in pts]
+        def quad(pts, col): nonlocal n; V.extend(T(pts)); F.append((n, n + 1, n + 2, n + 3)); C.extend([col] * 4); n += 4
+        W2, D2, r = w / 2, d / 2, d * 0.42
+        for sx, sy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            if sx: quad([(sx * W2, -D2, -size), (sx * W2, D2, -size), (sx * W2, D2, h), (sx * W2, -D2, h)], wall); quad([(sx * W2, -D2, h), (sx * W2, D2, h), (sx * W2, 0, h + r), (sx * W2, 0, h + r)], wall)
+            else: 
+                quad([(-W2, sy * D2, -size), (W2, sy * D2, -size), (W2, sy * D2, h), (-W2, sy * D2, h)], wall); o = 1.12; quad([(-W2 * o, sy * D2 * 1.2, h - r * 0.2), (W2 * o, sy * D2 * 1.2, h - r * 0.2), (W2 * o, 0, h + r * 1.05), (-W2 * o, 0, h + r * 1.05)], roof)
+                e = 1.012; k = max(2, int(w / size * 3))
+                for i in range(k): a = -W2 + w * (i + 0.5) / k; quad([(a - w * 0.09 / k * 2.6, sy * D2 * e, h * 0.32), (a + w * 0.09 / k * 2.6, sy * D2 * e, h * 0.32), (a + w * 0.09 / k * 2.6, sy * D2 * e, h * 0.78), (a - w * 0.09 / k * 2.6, sy * D2 * e, h * 0.78)], (0.05, 0.09, 0.16))
+    return mesh(name, V, F, m, np.array(C), smooth=False)
+
+# ---------- ring A: the valley. Height and color are painted from above, 3 m to the pixel ----------
+SPAN, CX, CY = 10000.0, 0.0, 2300.0; n = 1024 if FAST else 1536; n2 = 2048 if FAST else 3072
+def curve(P, k=30): # smooth line through (x, y, half width)
+    P = np.array(P, float); Q = np.r_[[2 * P[0] - P[1]], P, [2 * P[-1] - P[-2]]]; o = []
+    for i in range(1, len(Q) - 2):
+        for t in np.linspace(0, 1, k, endpoint=False): a, b, c, d = Q[i - 1:i + 3]; o.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    return np.array(o)
+RIVER = curve([(-2300, 700, 34), (-1500, 1050, 40), (-900, 1000, 46), (-520, 1230, 56), (-640, 1600, 70), (-300, 1800, 130), (150, 1780, 230), (420, 2350, 430), (150, 3100, 760), (700, 3900, 1150), (1300, 4900, 1500), (900, 6000, 1700)])
+ARM = curve([(420, 2350, 200), (1050, 2300, 210), (1700, 2500, 260), (2500, 2300, 160), (3600, 2500, 120)])
+ROADS = [curve(p) for p in ([(-900, 560, 0), (-560, 800, 0), (-330, 1010, 0), (-90, 1130, 0), (120, 1330, 0), (420, 1480, 0), (560, 1750, 0), (900, 1960, 0), (1400, 1950, 0), (2300, 1700, 0)], [(120, 1330, 0), (330, 1150, 0), (420, 900, 0), (800, 700, 0), (1500, 640, 0)], [(-330, 1010, 0), (-520, 900, 0), (-1100, 780, 0), (-1900, 500, 0)], [(-900, 1500, 0), (-1000, 2000, 0), (-700, 2500, 0), (-520, 3200, 0), (-1000, 4200, 0)])]
+def near(x, y, line, wide=False): # metres to a line (less its half width)
+    d = np.full(x.shape, 1e9, 'f')
+    for px, py, w in line: d = np.minimum(d, np.hypot(x - px, y - py).astype('f') - (w if wide else 0))
+    return d
+def up(a, m): return np.asarray(Image.fromarray(a.astype('f')).resize((m, m), Image.BICUBIC))
+def plane(m): c = ((np.arange(m) + 0.5) / m * SPAN).astype('f'); return np.meshgrid(CX - SPAN / 2 + c, CY - SPAN / 2 + c) # row = y
+x0, y0 = plane(512); shore0 = np.minimum(near(x0, y0, RIVER, True), near(x0, y0, ARM, True))
+def field(x, y, m):
+    shore = up(shore0, m) + 70 * (fbm(x / 330, y / 330, 11) - 0.5) + 26 * (fbm(x / 80, y / 80, 12) - 0.5)
+    for ix, iy, ir in ((760, 3350, 260), (-330, 2750, 190), (1650, 3950, 330), (330, 2130, 90), (150, 4300, 240)): shore = np.maximum(shore, ir - np.hypot(x - ix, (y - iy) * 0.7) + 90 * (fbm(x / 120, y / 120, 14) - 0.5)) # islands
+    rim = S(fbm(x / 700, y / 700, 21, 2) + 0.16 * S(x, 100, 600), 0.44, 0.58) # where the shore is a limestone cliff
+    h = np.where(shore < 0, np.maximum(shore * 0.2, -12), S(shore, 0, 26 + 170 * (1 - rim)) * (5 + 62 * rim)) + S(shore, 30, 900) * (fbm(x / 1300, y / 1300, 31, 3) - 0.42) * 190 * S(np.hypot(x, y), 500, 1500)
+    return h, shore, rim
+X, Y = plane(n); H, SH, RIM = field(X, Y, n)
+at = lambda A, x, y: A[np.clip(((y - CY) / SPAN + 0.5) * A.shape[0], 0, A.shape[0] - 1).astype(int), np.clip(((x - CX) / SPAN + 0.5) * A.shape[0], 0, A.shape[0] - 1).astype(int)]
+X2, Y2 = plane(n2); H2, SH2, RIM2 = field(X2, Y2, n2)
+wood2 = fbm(X2 / 520, Y2 / 520, 41); turn = 0.35 + 0.5 * np.round(vnoise(X2 / 1500, Y2 / 1500, 51) * 3); c, s = np.cos(turn), np.sin(turn); a, b = (X2 * c + Y2 * s) / 190, (Y2 * c - X2 * s) / 105 + 0.23 * np.floor((X2 * c + Y2 * s) / 190)
+i, j = np.floor(a).astype(int), np.floor(b).astype(int); key = (np.sin(i * 127.1 + j * 311.7 + np.round(turn * 10) * 17.3) * 43758.5453) % 1; edge = np.minimum(np.minimum(a - i, i + 1 - a) * 190, np.minimum(b - j, j + 1 - b) * 105)
+CROP = np.array([(0.34, 0.56, 0.05), (0.18, 0.42, 0.05), (0.60, 0.62, 0.09), (0.10, 0.30, 0.05), (0.80, 0.60, 0.14), (0.26, 0.52, 0.07), (0.46, 0.66, 0.08), (0.15, 0.37, 0.10)]); col = CROP[(key * 8).astype(int)] * (0.86 + 0.28 * ((key * 91) % 1))[..., None]
+stripe = 0.5 + 0.5 * np.sin(np.where((key * 37) % 1 < 0.5, a * 190, b * 105) * 6.283 / 15); col *= (1 - 0.30 * stripe * ((key * 53) % 1 < 0.6))[..., None]
+grass = np.array((0.24, 0.47, 0.05)) * (0.6 + 0.9 * fbm(X2 / 90, Y2 / 90, 61))[..., None]; farm2 = S(0.53 - wood2, 0, 0.02) * S(SH2, 45, 75); col = grass + (col - grass) * farm2[..., None]; col = np.where(((edge < 3.2) & (farm2 > 0.5))[..., None], (0.10, 0.24, 0.05), col)
+gy, gx = np.gradient(H2, SPAN / n2); steep = S(np.hypot(gx, gy), 0.34, 0.62) * S(SH2, -6, 3); strata = 0.68 + 0.32 * np.sin(H2 * 0.75 + 3 * vnoise(X2 / 30, Y2 / 30, 71)); rock = np.array((0.84, 0.70, 0.48))[None, None] * strata[..., None]
+col = col + (rock - col) * steep[..., None]; beach = S(9 - np.abs(SH2 - 8), 0, 6) * (1 - RIM2); col = col + (np.array((0.96, 0.86, 0.62)) - col) * beach[..., None]
+road2 = np.full(X2.shape, 1e9, 'f') # exact near the line only
+for line in ROADS:
+    for px, py, _ in np.concatenate([line[:-1] + (line[1:] - line[:-1]) * t for t in np.linspace(0, 1, 6, endpoint=False)]):
+        q = 26; u, v = int(((px - CX) / SPAN + 0.5) * n2), int(((py - CY) / SPAN + 0.5) * n2); w = (slice(max(v - q, 0), v + q), slice(max(u - q, 0), u + q)); road2[w] = np.minimum(road2[w], np.hypot(X2[w] - px, Y2[w] - py))
+road2 = np.where(SH2 < -4, 1e9, road2); k = S(road2, 9.5, 6.5)[..., None]; col = col + (np.array((1.0, 0.95, 0.84)) - col) * k
+depth = S(-SH2, 0, 230); foam = S(6 - np.abs(SH2 + 5 + 5 * (fbm(X2 / 24, Y2 / 24, 81) - 0.5)), 0, 3) * 0.85; water = np.array((0.05, 0.60, 0.68)) + (np.array((0.010, 0.15, 0.52)) - np.array((0.05, 0.60, 0.68))) * depth[..., None] ** 0.6
+spark = S(vnoise(X2 / 6, Y2 / 30, 91) * (0.55 + 0.6 * np.exp(-((X2 / Y2.clip(1) - 0.2) / 0.16) ** 2)), 0.62, 0.8); water = water * (0.88 + 0.24 * fbm(X2 / 30, Y2 / 130, 93))[..., None] + foam[..., None] + spark[..., None] * 0.9
+wet = SH2 < 0; pic = np.clip(np.where(wet[..., None], water, col), 0, 1)
+im = bpy.data.images.new('ground', n2, n2, float_buffer=True); im.colorspace_settings.name = 'Non-Color'; im.pixels.foreach_set(np.concatenate([pic, np.ones((n2, n2, 1))], -1).astype('f').ravel())
+land = mat('land', img=im, air=11000, glow=0.05); leafA = mat('leafA', attr='c', air=11000, wild=1); wallA = mat('wallA', attr='c', air=14000, glow=0.2)
+A = [mesh('valley', np.c_[X.ravel(), Y.ravel(), np.maximum(H, 0).ravel()], gridF(n, n)[:, ::-1], land, uv=np.c_[(X.ravel() - CX) / SPAN + 0.5, (Y.ravel() - CY) / SPAN + 0.5])]
+del pic, col, water, rock, grass, foam, spark, stripe, X, Y, x0, y0, im; import gc; gc.collect()
+small = [crown(q, 9, 0, 0, wide=w, tall=t) for q, w, t in ((1, 1, 1), (2, 1.25, 0.8), (3, 0.75, 1.1), (4, 1.1, 0.9))] + [crown(5, 9, 0, 0, cone=True)]
+N = 500000; u = rng.random(N); rr = 380 * (6400 / 380) ** (u ** 0.9); th = np.where(rng.random(N) < 0.7, rng.uniform(-1.5, 1.5, N), rng.uniform(-math.pi, math.pi, N)); tx, ty = np.sin(th) * rr, np.cos(th) * rr # even in the picture, not on the map
+ok = (np.abs(tx - CX) < SPAN * 0.49) & (np.abs(ty - CY) < SPAN * 0.49) & (at(SH2, tx, ty) > 10) & (at(road2, tx, ty) > 13) & (at(steep, tx, ty) < 0.5); tx, ty = tx[ok], ty[ok]
+farm, hedge = at(farm2, tx, ty) > 0.5, at(edge, tx, ty) < 7; take = np.where(farm, np.where(hedge, 0.22 * (at(vnoise(X2 / 200, Y2 / 200, 95), tx, ty) > 0.45), 0.003), 0.55) * (0.35 if FAST else 1); ok = rng.random(len(tx)) < take; tx, ty = tx[ok], ty[ok]; far = np.hypot(tx, ty)
+A += plant('treeA', small, np.c_[tx, ty, at(H, tx, ty) - 0.5], (9 + 8 * rng.random(len(tx))) * (1 + 0.9 * S(far, 1500, 5000)), leafA); print('trees A', len(tx))
+spots = []
+for cx, cy, sig, cnt in ((-150, 1230, 120, 60), (520, 1640, 140, 70), (900, 2020, 150, 60), (-960, 1720, 110, 34), (-560, 2900, 170, 40), (420, 960, 60, 14), (-1000, 800, 90, 20), (1900, 1800, 200, 40), (-1700, 3000, 300, 40), (0, 1700, 1500, 60), (0, -1200, 1300, 50)):
+    for _ in range(cnt):
+        x, y = R.gauss(cx, sig), R.gauss(cy, sig); X_, Y_ = np.array([x]), np.array([y])
+        if at(SH2, X_, Y_)[0] > 14 and at(road2, X_, Y_)[0] > 15 and at(steep, X_, Y_)[0] < 0.4 and math.hypot(x, y) > 420 and all((x - p[0]) ** 2 + (y - p[1]) ** 2 > 700 for p in spots): spots.append((x, y, float(at(H, X_, Y_)[0]), R.choice((0.35, 0.35 + math.pi / 2)) + R.uniform(-0.2, 0.2)))
+A.append(houses('townA', spots, 19, wallA))
+V, F = [], [] # sails and wakes on the lake
+for _ in range(400):
+    x, y = R.uniform(-900, 2300), R.uniform(1700, 4600)
+    if len(F) < 30 and at(SH2, np.array([x]), np.array([y]))[0] < -60: k, w = len(V), 6 + y / 600; V += [(x - w, y, 2), (x + w, y, 2), (x + w * 0.2, y, w * 3.2), (x + w * 0.1, y, w * 3.2), (x - w, y - 3, 0.6), (x + w, y - 3, 0.6), (x + w * 9, y + 30, 0.6), (x + w * 9, y + 55, 0.6)]; F += [(k, k + 1, k + 2, k + 3), (k + 4, k + 5, k + 6, k + 7)]
+A.append(mesh('sails', V, F, mat('sail', (0.95, 0.95, 0.92), air=14000, glow=0.4), smooth=False))
+iv, jf = ico(2); V, F = [], [] # clouds nobody sees: their shadows lie on the fields
+for q_ in range(110): c = np.array([R.uniform(-4500, 5500), R.uniform(300, 6500), 1500]); d = np.array([math.sin(az) , math.cos(az), 0]) * 1500 / math.tan(el); w = R.uniform(110, 330); V.append(iv * [w, w * 0.8, 20] + c + d); F.append(jf + q_ * len(iv))
+clouds = mesh('clouds', np.concatenate(V), np.concatenate(F), mat('cloud', (1, 1, 1))); clouds.visible_camera = clouds.visible_diffuse = False
+def ring(name, r, crest, seed, tone, air, depth=900): # far blue ridges all round, with folds and a rough edge of trees
+    m, k = 3600, 22; a = np.linspace(-math.pi, math.pi, m, endpoint=False)[:, None]; t = np.linspace(0, 1, k)[None]; cs, sn = np.cos(a), np.sin(a); top = crest(a) + 170 * (fbm(cs * 5 + 9, sn * 5 + 9, seed) - 0.5) * r / 5000 + 14 * (vnoise(cs * 210 + 300, sn * 210 + 300, seed + 9) - 0.5) * r / 5000
+    fold = fbm(cs * 16 + 20 + t * 1.5, sn * 16 + 20 - t * 1.5, seed + 3); q = r + depth * t + 1500 * (fold - 0.5) * (1 - t); z = -30 + (top + 30) * np.sin(t * math.pi / 2) ** 0.8; V = np.stack([np.sin(a) * q, np.cos(a) * q, z], -1).reshape(-1, 3)
+    c = ramp((0.15 + 1.0 * fbm(cs * 90 + 130, sn * 90 + 130 + t * 14, seed + 5)).ravel()); return mesh(name, V, gridF(m, k, True), mat(name, attr='c', air=air, tone=tone), c)
+lift = lambda deg, r: EYE + math.tan(math.radians(deg)) * r
+A += [ring('ridge1', 5600, lambda a: lift(0.55, 5600) + 60 * np.sin(a * 5 + 1) + 40 * np.sin(a * 11), 101, (0.10, 0.34, 0.80), 6500), ring('ridge2', 7400, lambda a: lift(1.5, 7400) + 110 * np.sin(a * 4 + 3) + 50 * np.sin(a * 9 + 1), 111, (0.14, 0.40, 0.88), 5200), ring('ridge3', 9800, lambda a: lift(2.4, 9800) + 170 * np.sin(a * 3 + 4.2) + 80 * np.sin(a * 8 + 2), 121, (0.26, 0.55, 0.98), 4600)]
+
+# ---------- ring B: the middle hills, low ahead so the valley shows, high at the sides ----------
+def side(a, lo, hi, w0, w1): return lo + (hi - lo) * S(np.abs(a + 0.10), w0, w1)
+def slope(name, r0, r1, bottom, crest, seed, m=2400, k=70): # a hillside that faces the eye; crest(a) = its top line in degrees
+    a = np.linspace(-math.pi, math.pi, m, endpoint=False)[:, None]; t = np.linspace(0, 1.12, k)[None]; e = bottom + (crest(a) - bottom) * np.minimum(t, 1) ** 0.85; q = r0 + (r1 - r0) * t; cs, sn = np.cos(a), np.sin(a)
+    z = EYE + q * np.tan(np.radians(e)) - np.maximum(t - 1, 0) * 900 + q * 0.035 * (fbm(sn * q / r0 * 4 + 20, cs * q / r0 * 4 + 20, seed) - 0.5) * np.minimum(t * 4, 1); return a, t, q, z
+def hillside(name, a, t, q, z, seed, leaf, kinds, tries, tree, bare, soil):
+    m, k = z.shape; cs, sn = np.cos(a), np.sin(a); u_ = q[0, 0]; x_, y_ = sn * q / u_ * 5 + 90, cs * q / u_ * 5 + 90; n1 = fbm(x_, y_, seed + 2); open_ = S(n1, bare, bare + 0.03); g = np.array((0.36, 0.55, 0.05)) * (0.7 + 0.6 * fbm(x_ * 9, y_ * 9, seed + 4))[..., None]; c = np.array((0.06, 0.17, 0.03)) + (g - np.array((0.06, 0.17, 0.03))) * open_[..., None]
+    crag = S(vnoise(x_ * 3, y_ * 3, seed + 6), 0.92, 0.96) * S(t, 0.3, 0.5); c = c + (np.array((0.92, 0.80, 0.58)) - c) * crag[..., None]
+    o = [mesh(name, np.stack([np.sin(a) * q, np.cos(a) * q, z], -1).reshape(-1, 3), gridF(m, k, True), soil, c.reshape(-1, 3))]
+    N = tries // 3 if FAST else tries; i, j = rng.integers(0, m, N), (rng.random(N) * (k * 0.95)).astype(int); ok = (rng.random(N) < np.where(open_[i, j] > 0.5, 0.05, 1)) & (crag[i, j] < 0.3); i, j = i[ok], j[ok]; aa = a[i, 0] + (rng.random(len(i)) - 0.5) * 6.283 / m; qq = (q if q.shape[0] > 1 else np.repeat(q, m, 0))[i, j]
+    print(name, len(i)); return o + plant(name + 'tree', kinds, np.c_[np.sin(aa) * qq, np.cos(aa) * qq, z[i, j] - 0.4], tree * (0.65 + 0.6 * rng.random(len(i))), leaf), open_, crag
+crestB = lambda a: side(a, -11.0, 1.2, 0.34, 1.15) + 1.0 * np.sin(a * 6 + 0.6) + 0.5 * np.sin(a * 13 + 2)
+soilB = mat('soilB', attr='c', air=16000, glow=0.02); leafB = mat('leafB', attr='c', air=16000, wild=1); a, t, q, z = slope('B', 330, 760, -18, crestB, 201)
+mid = [crown(q_, 13, 900, 0.030, wide=w, tall=t_) for q_, w, t_ in ((11, 1, 1), (12, 1.3, 0.82), (13, 0.8, 1.1), (14, 1.15, 0.95))]; B, open_, crag = hillside('B', a, t, q, z, 210, leafB, mid + [crown(15, 12, 700, 0.03, cone=True)], 16000, 14, 0.53, soilB)
+spots = []
+for _ in range(6000):
+    i, j = R.randrange(z.shape[0]), R.randrange(6, 58); p = (math.sin(a[i, 0]) * q[0, j], math.cos(a[i, 0]) * q[0, j], float(z[i, j]), -a[i, 0] + R.uniform(-0.5, 0.5))
+    if len(spots) < 60 and open_[i, j] > 0.8 and crag[i, j] < 0.1 and all(math.hypot(p[0] - s_[0], p[1] - s_[1]) > 22 for s_ in spots): spots.append(p)
+B.append(houses('townB', spots, 11, mat('wallB', attr='c', air=16000, glow=0.15)))
+# ---------- ring C: the oaks just below ----------
+crestC = lambda a: side(a, -15.0, -6.0, 0.30, 1.0) + 1.6 * np.sin(a * 9 + 1) + 0.9 * np.sin(a * 17)
+a, t, q, z = slope('C', 45, 150, -38, crestC, 301); C, *_ = hillside('C', a, t, q, z, 310, mat('leafC', attr='c', air=20000, wild=0.8), [crown(q_, 20, 5200, 0.017, wide=w, tall=t_) for q_, w, t_ in ((21, 1, 1), (22, 1.3, 0.8), (23, 0.85, 1.1))], 5200, 8.5, 0.62, mat('soilC', attr='c', air=20000))
+
+# ---------- trace each ring alone, then spend the pixels where the player looks ----------
+def warp(): # u 0..1 -> azimuth in degrees: 20 px to the degree ahead, thinning to 5 behind (src/vista.js inverts the same table)
+    d = np.linspace(-180, 180, 7201); dens = 5 + 15 * (1 - S(np.abs(d), 62, 105)); c = np.concatenate([[0], np.cumsum((dens[1:] + dens[:-1]) / 2)]); return d, c / c[-1]
+D, Uc = warp(); az_of = np.interp((np.arange(W) + 0.5) / W, Uc, D); full = []
+SS = 3600 if FAST else 7200
+for o, (lo, hi, rows) in zip((A, B, C), ROWS):
+    for q_ in A + B + C: q_.hide_render = q_ not in o
+    cam.data.longitude_min, cam.data.longitude_max, cam.data.latitude_min, cam.data.latitude_max = -math.pi, math.pi, math.radians(lo), math.radians(hi); sc.render.resolution_x, sc.render.resolution_y = SS, rows if not FAST else rows // 2
+    p = f'/tmp/_v_{os.getpid()}.png'; sc.render.filepath = p; sc.render.image_settings.color_depth = '16'; bpy.ops.render.render(write_still=True); im_ = bpy.data.images.load(p); im_.colorspace_settings.name = 'Non-Color'; w_, h_ = im_.size; px = np.empty(w_ * h_ * 4, 'f'); im_.pixels.foreach_get(px); bpy.data.images.remove(im_); os.remove(p); px = px.reshape(h_, w_, 4)[::-1]
+    if FAST: px = np.repeat(px, 2, 0)[:rows]
+    px[..., :3] *= px[..., 3:]; c = np.concatenate([np.zeros((rows, 1, 4)), np.cumsum(np.concatenate([px] * 1, 1), 1)], 1); e = np.interp(np.arange(W + 1) / W, Uc, D); f = (e + 180) / 360 * w_; i = np.clip(np.floor(f).astype(int), 0, w_ - 1); fr = (f - i)[None, :, None]; ci = c[:, i] * (1 - fr) + c[:, i + 1] * fr; r_ = (ci[:, 1:] - ci[:, :-1]) / (f[1:] - f[:-1])[None, :, None]
+    al = r_[..., 3:]; r_[..., :3] /= np.maximum(al, 1e-4); r_[..., 3] = np.clip((al[..., 0] - 0.12) / 0.76, 0, 1)
+    seen = r_[..., 3] > 0.3; first = np.argmax(seen, 0); fill = r_[first, np.arange(W), :3]; r_[..., :3] = np.where((np.arange(rows)[:, None] < first[None])[..., None], fill[None], r_[..., :3]); full.append(r_) # skyline color bled upward: no dark fringe
+full = np.concatenate(full); full = np.concatenate([full, np.repeat(full[-1:], 1024 - len(full), 0)]); os.makedirs(OUT + '/bake', exist_ok=True); out = Image.fromarray((np.clip(full, 0, 1) * 255 + 0.5).astype('uint8')); out.save(OUT + '/bake/vista.webp', quality=80, method=6, exact=True)
+print('size', os.path.getsize(OUT + '/bake/vista.webp'))

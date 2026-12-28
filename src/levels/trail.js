@@ -12,6 +12,7 @@ import { makeForest, scatter, seeded, upright } from '../world.js';
 import { mixedTreeline, nearTrees, plantMeadow } from '../flora.js';
 import { makeAir } from '../air.js';
 import { GREENS, drift, sunBox } from './anime.js';
+import { vista } from '../vista.js';
 
 const canvas = document.getElementById('game');
 const hud = document.getElementById('hud');
@@ -42,8 +43,8 @@ scene.add(sun, sun.target);
 makeSky(scene, { radius: 280, cover: 0.5 });
 
 // ---------- path + terrain ----------
-const pathPts = [];
-for (let z = 14; z >= -150; z -= 6) pathPts.push(new THREE.Vector3(6 * Math.sin(z * 0.04) + 3 * Math.sin(z * 0.11), 0, z));
+const pathPts = [], pathX = (z) => 6 * Math.sin(z * 0.04) + 3 * Math.sin(z * 0.11);
+for (let z = 14; z >= -150; z -= 6) pathPts.push(new THREE.Vector3(pathX(z), 0, z));
 const path = new THREE.CatmullRomCurve3(pathPts);
 const PATH_LEN = path.getLength();
 const samples = path.getSpacedPoints(500);
@@ -52,8 +53,10 @@ function pathDist(x, z) {
   for (const p of samples) { const d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < best) best = d; }
   return Math.sqrt(best);
 }
-const baseH = (x, z) => -z * 0.035 + 0.5 * Math.sin(x * 0.07) * Math.cos(z * 0.05) + 0.2 * Math.sin(x * 0.21 + z * 0.17);
-const groundH = (x, z, d = pathDist(x, z)) => baseH(x, z) + THREE.MathUtils.smoothstep(d, 2.5, 14) * 1.8 + Math.sin(x * 1.3 + z * 0.9) * 0.04;
+const baseH = (x, z) => z * (SUMMER ? 0.075 : -0.035) + // summer: down along a hillside, the valley open ahead and to the left
+  0.5 * Math.sin(x * 0.07) * Math.cos(z * 0.05) + 0.2 * Math.sin(x * 0.21 + z * 0.17);
+const bank = (x, z, d) => (SUMMER && x < pathX(z) ? -18 * THREE.MathUtils.smoothstep(d, 3, 44) : THREE.MathUtils.smoothstep(d, 2.5, 14) * 1.8);
+const groundH = (x, z, d = pathDist(x, z)) => baseH(x, z) + bank(x, z, d) + Math.sin(x * 1.3 + z * 0.9) * 0.04;
 
 const [dirt, dirtLight, litter, moss, under] = (SUMMER ? ['#e9c088', '#fbe3b0', '#c4ad62', '#8fa84a', '#66883e'] : ['#b89f92', '#dac4b0', '#b0896c', '#93a04c', '#6f8a3c']).map((c) => new THREE.Color(c));
 /** The painted color of the ground at a point; the meadow takes its own from here. */
@@ -149,13 +152,13 @@ const cols = (...a) => a.map((c) => new THREE.Color(c)), midLeaf = cols('#93b45a
 function summerWood() {
   wornPath();
   const at = (s, d) => onPath(s, d), line = { r: rnd, cols: GREENS }, tall = [], N = 24;
-  for (let s = -4; s < PATH_LEN; s += 8 + rnd() * 4) for (const side of [-1, 1]) if (side < 0 || s > 20) /* the cloud stands to the right of the start */ tall.push({ p: at(s, side * (9 + rnd() * 4)), h: (6.5 + rnd() * 3) * (side > 0 && s < 55 ? 0.7 : 1), turn: (rnd() - 0.5) * 1.6 });
+  for (let s = -4, i = 0; s < PATH_LEN; s += 11 + rnd() * 5, i++) for (const side of [-1, 1]) if (side < 0 ? i % 3 === 2 : s > 42) /* the cloud stands to the right of the start */ tall.push({ p: at(s, side * (9 + rnd() * 4)), h: (6.5 + rnd() * 3) * (side > 0 && s < 60 ? 0.8 : 1), turn: (rnd() - 0.5) * 1.6 });
   nearTrees(scene, tall);
-  for (let s = 0; s < PATH_LEN - 1; s += N) for (const side of [-1, 1]) {
-    const row = (d, o) => mixedTreeline(scene, at(s, side * d), at(Math.min(s + N, PATH_LEN), side * d), { ...line, ...o });
-    row(11, { n: 9, h: [1.6, 3], depth: 3, bush: true }); row(18, { n: 12, h: [5.5, 9], depth: 6 });
+  for (let s = 0; s < PATH_LEN - 1; s += N) { // woods up the hill on the right; on the left only low growth, so the valley shows over it
+    const row = (d, o) => mixedTreeline(scene, at(s, d), at(Math.min(s + N, PATH_LEN), d), { ...line, ...o });
+    row(11, { n: 9, h: [1.6, 3], depth: 3, bush: true }); row(18, { n: 12, h: [5.5, 9], depth: 6 }); row(-26, { n: 9, h: [2, 5], depth: 12, bush: true });
   }
-  mixedTreeline(scene, new THREE.Vector3(-30, 4, -172), new THREE.Vector3(30, 4, -172), { ...line, n: 24, h: [6, 9], depth: 6 });
+  vista(scene, { turn: -0.4 }); // the lake lies where the path first points
   const mid = (z) => { let b = samples[0]; for (const p of samples) if (Math.abs(p.z - z) < Math.abs(b.z - z)) b = p; return b.x; };
   plantMeadow(scene, {
     z0: -150, z1: 12, ground: (x, z) => groundH(x, z), tone: (x, z) => groundTone(x, z), floor: -9, r: rnd, counts: { clump: 480, daisy: 44, cosmos: 44, hibiscus: 3, sunflower: 3, leafy: 10 },

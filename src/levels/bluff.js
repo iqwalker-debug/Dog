@@ -3,14 +3,16 @@ import { runLevel, THREE, seeded, addDetail, TEX } from '../world.js';
 import { SUMMER } from '../cinema.js';
 import { mixedTreeline, nearTrees, plantMeadow } from '../flora.js';
 import { GREENS, drift } from './anime.js';
+import { vista } from '../vista.js';
 
 const rnd = seeded(61), S = THREE.MathUtils.smoothstep;
 // the bluff face winds; a wooded talus slope climbs to its foot
 const cliffZ = (x) => -37 + 3 * Math.sin(x * 0.055 + 1) + 1.1 * Math.sin(x * 0.17);
-const rise = (x) => (SUMMER ? S(x, 0, 30) : 1); // summer: the bluff climbs to the right and leaves the sky open ahead
+const rise = (x) => (SUMMER ? S(x, 22, 46) : 1); // summer: the bluff climbs to the right; ahead and to the left the creek bed is a shelf high over the valley
 const base = (x, z) => 0.25 * Math.sin(x * 0.15) * Math.cos(z * 0.2) + 0.12 * Math.sin(x * 0.6 + z * 0.4)
-  + S(-z, 20, 34) * 5 + S(cliffZ(x) - z, 0.6, 2.6) * 14 * rise(x)
-  + S(z, 14, 26) * 2.5 + S(Math.abs(x), 40, 56) * 3;
+  + S(-z, 20, 34) * 5 * rise(x) + S(cliffZ(x) - z, 0.6, 2.6) * 14 * rise(x)
+  + S(z, 14, 26) * 2.5 + S(SUMMER ? x : Math.abs(x), 40, 56) * 3
+  - (SUMMER ? (1 - rise(x)) * (S(-z, 2, 24) * 3.5 + S(-z, 23, 46) * 22) + S(-x, 43, 66) * 20 : 0);
 
 // boulders are part of the ground, so dogs climb over them; the first is the big slab the dogs cross in the painting
 const boulders = [{ x: 0, z: 0, r: 5.6, h: 1.35, a: 1 }];
@@ -51,17 +53,15 @@ const limestone = () => {
   return m;
 };
 
-/** Summer: flowers in every gap between the stones, low woods, and blue hills under the open sky on the left. */
+/** Summer: flowers in every gap between the stones, woods on the right and behind, and the valley ahead and on the left. */
 function summerWoods({ scene, terrain, rnd, tone, V, C, onBed }) {
   const row = (x0, z0, x1, z1, runs, o, at = V) => { for (let k = 0; k < runs; k++) { const p = (q) => at(x0 + (x1 - x0) * q / runs, z0 + (z1 - z0) * q / runs); mixedTreeline(scene, p(k), p(k + 1), { cols: GREENS, r: rnd, ...o }); } };
-  row(14, 0, 72, 0, 3, { n: 14, h: [4, 7], depth: 2.5 }, (x) => V(x, cliffZ(x) - 3.5));
-  row(-60, -31, 60, -31, 4, { n: 14, h: [4, 7], depth: 5 }); row(-54, -25, 54, -25, 4, { n: 16, h: [1.8, 3.6], depth: 3, bush: true });
-  for (const s of [-1, 1]) { row(s * 54, -34, s * 54, 34, 2, { n: 16, h: [7, 11], depth: 6 }); row(s * 48, -30, s * 48, 28, 2, { n: 14, h: [2, 4], depth: 3, bush: true }); }
-  row(-58, 33, 58, 33, 2, { n: 22, h: [7, 11], depth: 6 }); row(-50, 27, 50, 27, 2, { n: 20, h: [2, 4], depth: 3, bush: true });
-  const hills = (x, z) => 1 + S(-z, 50, 170) * (24 + 9 * Math.sin(x * 0.028 + 1) + 5 * Math.sin(x * 0.07)), hill = (x, z) => new THREE.Vector3(x, hills(x, z), z), far = C('#6fae48'), blue = C('#5a94cc');
-  terrain({ w: 420, d: 130, cz: -115, seg: 0.12, height: (x, z) => hills(x, z) - 0.6, color: (x, z) => far.clone().lerp(blue, S(-z, 60, 150)) });
-  [[-64, '#e4f4e0'], [-84, '#c4e4e4'], [-108, '#a4cdf0'], [-136, '#8cb8f4']].forEach(([z, c], i) => row(-150 - i * 15, z, 60, z, 3, { n: 30, h: [8 + i, 12 + i * 2], depth: 12, cols: [c] }, hill));
-  const tall = []; for (let i = 0; i < 15; i++) { const back = i > 8, x = back ? -38 + (i - 9) * 15 + rnd() * 5 : -40 + i * 10 + rnd() * 4, z = back ? 19 + rnd() * 4 : -21.5 - rnd() * 2; if (back || Math.abs(x + 4) > 7) tall.push({ p: V(x, z), h: 5.5 + rnd() * 2.5, turn: (rnd() - 0.5) * 1.6 }); }
+  row(40, 0, 72, 0, 2, { n: 14, h: [4, 7], depth: 2.5 }, (x) => V(x, cliffZ(x) - 3.5));
+  row(34, -31, 60, -31, 2, { n: 8, h: [4, 7], depth: 5 }); row(30, -25, 54, -25, 2, { n: 12, h: [1.8, 3.6], depth: 3, bush: true });
+  row(54, -24, 54, 34, 4, { n: 8, h: [7, 11], depth: 6 }); row(48, -24, 48, 28, 4, { n: 7, h: [2, 4], depth: 3, bush: true });
+  row(-38, 33, 58, 33, 2, { n: 18, h: [7, 11], depth: 6 }); row(-40, 27, 50, 27, 2, { n: 18, h: [2, 4], depth: 3, bush: true });
+  vista(scene);
+  const tall = []; for (let i = 0; i < 15; i++) { const back = i > 8, x = back ? -38 + (i - 9) * 15 + rnd() * 5 : -40 + i * 10 + rnd() * 4, z = back ? 19 + rnd() * 4 : -21.5 - rnd() * 2; if (back || x < -14 || x > 16) tall.push({ p: V(x, z), h: 5.5 + rnd() * 2.5, turn: (rnd() - 0.5) * 1.6 }); }
   nearTrees(scene, tall);
   const plant = (z0, z1, counts, where, extra) => plantMeadow(scene, { z0, z1, counts, ground: groundH, tone, floor: -9, r: rnd, extra, where: (kind, z, r) => { const p = where(z, r); return p && { ...p, s: 0.45 + r() * 0.4, cell: drift(p.x, p.z, r) }; } });
   const gap = (x, z) => (groundH(x, z) > base(x, z) + 0.04 ? null : { x, z }), cam = (deep, right, kind, s, turn) => ({ kind, s, turn, x: -0.93 + 0.094 * deep + 0.996 * right, z: 5.08 - 0.996 * deep + 0.094 * right }); // metres from the start camera
