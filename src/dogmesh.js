@@ -8,6 +8,7 @@ import { SUMMER } from './cinema.js';
 import { BREEDS } from './breeds.js';
 import { wind } from './scenery.js';
 
+const pack = new Set(), lens = new THREE.Vector3(0, 1e6, 0); // what a dog may look at: the other heads, and the camera
 const NEAR = 9; // metres: the full mesh inside, the light one beyond, in shadows and in the mirror
 export const NECK_BASE = [0, 0.12, 0.42]; // same as JOINT['neck'] in dogs.py
 export const isBaked = (key) => SUMMER && !!BREEDS[key].model; // a breed's own block in breeds.js names its model
@@ -100,10 +101,10 @@ const FUR = /* glsl */`
       col += wetLook*vec3(0.42,0.66,1.)*smoothstep(-0.1, 0.7, dot(M, up)) + gloss*vec3(0.9)*smoothstep(0.955, 0.985, dot(M, L)); }
     reflectedLight.directDiffuse = col*mix(sunC, vec3(dot(sunC, vec3(0.33))), 0.60); reflectedLight.indirectDiffuse = vec3(0.); }
   #endif`;
-function furMaterial({ map, hair, tufts }, coat, wet, go) {
+function furMaterial({ map, hair, tufts }, coat, wet, go, gaze) {
   const mat = new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide });
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uWet = wet; sh.uniforms.uTime = wind; sh.uniforms.uGo = go; sh.uniforms.uHair = { value: hair }; sh.uniforms.uTuft = { value: tufts };
+    sh.uniforms.uWet = wet; sh.uniforms.uTime = wind; sh.uniforms.uGo = go; sh.uniforms.uGaze = gaze; sh.uniforms.uHair = { value: hair }; sh.uniforms.uTuft = { value: tufts };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; attribute vec2 uv1; varying vec4 vCol; varying vec3 vTuft; uniform float uWet, uTime, uGo;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vCol = color; vTuft = vec3(uv1, clamp(uWet*1.7 - smoothstep(-0.55, 0.20, position.y)*0.7, 0., 1.)); // water climbs from the legs
@@ -112,8 +113,8 @@ function furMaterial({ map, hair, tufts }, coat, wet, go) {
             - normal*max(0.5 - color.a, 0.)*vTuft.z*0.016; }`); // a breeze, the wind of running, and water that makes hair cling
     sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
         if (uv.y < 0.1 && uv.x < 0.81 && (uv.x > 0.63 || uv.y < 0.044 || (uv.x > 0.415 && uv.x < 0.455))) { vec4 q = projectionMatrix*(mvPosition + vec4(0., 0., 0.045, 0.)); gl_Position.z = q.z/q.w*gl_Position.w; } // straps win over the hair that lies on them
-        if (color.a < 0.9 && uv1.y < 0.5 && modelViewMatrix[3].z < -4.) gl_Position = vec4(0., 0., 2., 1.); // the fine short hairs are thinner than a pixel from here on`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vCol; varying vec3 vTuft; uniform sampler2D uHair, uTuft;\n#define CURL ' + (coat === 'wool' ? '1.' : '0.') + '\n#define SLEEK ' + (coat === 'short' ? '1.' : '0.'))
+        if (color.a < 0.9 && uv1.y < 0.5 && modelViewMatrix[3].z < (uv.y < 0.1 ? -2.6 : -4.)) gl_Position = vec4(0., 0., 2., 1.); // the fine short hairs and the whiskers are thinner than a pixel from here on`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vCol; varying vec3 vTuft; uniform sampler2D uHair, uTuft; uniform vec2 uGaze;\n#define CURL ' + (coat === 'wool' ? '1.' : '0.') + '\n#define SLEEK ' + (coat === 'short' ? '1.' : '0.'))
       .replace('#include <map_fragment>', `#include <map_fragment>
         float isCard = step(vCol.a, 0.9), isLock = isCard*step(0.5, vTuft.y), fur = step(0.1, vMapUv.y), eye = step(vMapUv.y, 0.092)*step(0.815, vMapUv.x), gloss = step(vMapUv.y, 0.096)*step(vMapUv.x, 0.13)*step(0.048, vMapUv.y), along = 0., tone = 0., own = 0., grp = 0., soaked = vTuft.z; vec3 T = vec3(0.);
         vec2 dx = dFdx(vTuft.xy), dy = dFdy(vTuft.xy); vec3 px = dFdx(vViewPosition), py = dFdy(vViewPosition);
@@ -126,7 +127,11 @@ function furMaterial({ map, hair, tufts }, coat, wet, go) {
         if (isCard < 0.5) { tone = (texture2D(uHair, vMapUv).g - 0.5)*2.*fur; diffuseColor.rgb *= mix(vec3(1.), mix(vec3(0.93,0.88,0.81), vec3(0.80,0.84,0.95), cool), fur*vTuft.x); } // the dark honey layer between the locks
         diffuseColor.rgb *= mix(vec3(1.), mix(vec3(0.52,0.45,0.42), vec3(0.72,0.75,0.82), cool), soaked*fur);`)
       .replace('#include <lights_fragment_end>', FUR)
-      .replace('#include <opaque_fragment>', `outgoingLight = mix(outgoingLight, texture2D(map, vMapUv).rgb*0.95, eye);
+      .replace('#include <opaque_fragment>', `vec3 ball = texture2D(map, vMapUv - eye*uGaze*vec2(0.0348, -0.0348)).rgb; // the painted iris slides in its opening (0.0348: half its width on the map)
+        if (eye > 0.5) { vec2 q = (vMapUv - vec2(vMapUv.x < 0.9075 ? 0.86 : 0.955, 0.05))*vec2(28.7, -28.7); // drawn light that stays with the eye: a corner of white, sky under the lid, a glow across from the sun
+          ball = mix(ball, vec3(0.66,0.60,0.62)*(0.75 - 0.35*q.y), smoothstep(0.96, 1.08, length(q - uGaze))*smoothstep(0.05, 0.18, length(uGaze))*(1. - smoothstep(0.88, 1.0, length(q))));
+          ball += vec3(0.035,0.055,0.085)*smoothstep(0.55, 0.1, length((q - vec2(0.18, 0.46))*vec2(0.8, 1.7))) + ball*0.55*smoothstep(0.55, 0.05, length(q - vec2(0.30, -0.42))); }
+        outgoingLight = mix(outgoingLight, ball*0.95, eye);
         #include <opaque_fragment>
         if (isCard > 0.5) gl_FragColor.a = 0.5; // tells the final picture to draw no ink line round hair`);
   };
@@ -174,17 +179,17 @@ function fit(bones, J, legs) {
   legs.forEach((l, i) => { const paw = B[(l.front ? 'fp' : 'hp') + i]; l.hip.position.x = paw.x; l.hip.position.z = paw.z; });
 }
 
-const at = new THREE.Vector3(), eyeAt = new THREE.Vector3(), buf = new THREE.Vector2();
+const at = new THREE.Vector3(), eyeAt = new THREE.Vector3(), buf3 = new THREE.Vector3(), buf = new THREE.Vector2();
 /** joints: { name: Object3D } of the rig in its bind pose, with inv = { name: Matrix4 } taken then. Legs' own joints are made here. */
 export function wear(skin, { rig, group, joints, inv, legs, flop, gear, coat, S, segLen, pawR, gait }) {
-  const { geo, bones } = skin.model, near = skin.model.near[gear], far = skin.model.far[gear], wet = { value: 0 }, px = { value: 1 }, go = { value: 0 }, J = { ...joints };
+  const { geo, bones } = skin.model, near = skin.model.near[gear], far = skin.model.far[gear], wet = { value: 0 }, px = { value: 1 }, go = { value: 0 }, gaze = { value: new THREE.Vector2() }, J = { ...joints };
   fit(bones, J, legs);
   const inverses = bones.map((b) => {
     if (!J[b.name]) { const o = (J[b.name] = new THREE.Object3D()); o.name = b.name; o.position.copy(b.at); rig.add(o); }
     const m = b.name.startsWith('tail') ? new THREE.Matrix4().extractRotation(inv[b.name]).invert() : new THREE.Matrix4(); // only the tail is bent in the pose the model was made in
     return m.setPosition(b.at).invert();
   });
-  const mesh = new THREE.SkinnedMesh(geo, skin.tufts ? furMaterial(skin, coat, wet, go) : material(skin, coat, wet, px)); mesh.name = 'dog'; mesh.castShadow = mesh.receiveShadow = true;
+  const mesh = new THREE.SkinnedMesh(geo, skin.tufts ? furMaterial(skin, coat, wet, go, gaze) : material(skin, coat, wet, px)); mesh.name = 'dog'; mesh.castShadow = mesh.receiveShadow = true;
   mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, -0.1, 0.1), 1.3);
   rig.add(mesh); mesh.updateWorldMatrix(true, false); mesh.bind(new THREE.Skeleton(bones.map((b) => J[b.name]), inverses), new THREE.Matrix4());
   const range = (r) => geo.setDrawRange(r[0], r[1]);
@@ -192,6 +197,7 @@ export function wear(skin, { rig, group, joints, inv, legs, flop, gear, coat, S,
   mesh.onBeforeRender = (r, s, camera) => { // the mirror's camera looks up from under the water
     px.value = r.getDrawingBufferSize(buf).y / 1080; at.setFromMatrixPosition(mesh.matrixWorld); eyeAt.setFromMatrixPosition(camera.matrixWorld);
     mesh.skeleton.update(); // three.js may have marked it done in the last frame's shadow pass, and the skin would trail its joints
+    if (eyeAt.y >= at.y - 0.4) lens.copy(eyeAt);
     range(eyeAt.y < at.y - 0.4 || eyeAt.distanceTo(at) > NEAR ? far : near);
   };
   const flag = new THREE.Object3D(); flag.userData.fur = {}; rig.add(flag); // tells mirror.js that this body belongs in the reflection
@@ -205,7 +211,15 @@ export function wear(skin, { rig, group, joints, inv, legs, flop, gear, coat, S,
   const { clamp, lerp } = THREE.MathUtils;
   const { pelvis, chest, neck, head } = J, tails = Object.keys(J).filter((n) => n.startsWith('tail')).sort().map((n) => J[n]), tail = tails[0].parent, tailAt = tail.position.clone().sub(pelvis.position), bend = tails.map((o) => o.rotation.x), lag = tails.map(() => [0, 0]);
   const inverse = new THREE.Matrix4(), v = new THREE.Vector3(), hipAt = pelvis.position.clone(), sprung = (st, goal, dt, w) => { st.v += (w * w * (goal - st.x) - 0.6 * w * st.v) * dt; return (st.x += st.v * dt); }; // overshoots once or twice, like an ear
-  const tailUp = { x: 0, v: 0 }, tailSide = { x: 0, v: 0 }, earUp = { x: 0, v: 0 }, look = { x: 0, y: 0, toX: 0, toY: 0, t: 2 };
+  const tailUp = { x: 0, v: 0 }, tailSide = { x: 0, v: 0 }, earUp = { x: 0, v: 0 }, look = { x: 0, y: 0, toX: 0, toY: 0, t: 0, at: null, jit: 0, jx: 0, jy: 0 }, eyeMid = J.lid0.parent.position.clone().setX(0);
+  const spot = new THREE.Vector3(), aim = { x: 0, y: 0 }, toward = (p) => { head.worldToLocal(spot.copy(p)).sub(eyeMid); aim.y = Math.atan2(spot.x, spot.z); aim.x = -Math.atan2(spot.y, Math.hypot(spot.x, spot.z)); return spot.length(); }; // turn from where the head points now, + = left and down
+  pack.add(head);
+  function choose() { // the camera when it is near, else another dog, else somewhere ahead
+    look.t = 1.2 + Math.random() * 3; look.at = null; const sees = (p, far) => { const d = toward(p); return d < far && Math.abs(look.y + aim.y) < 1.25; };
+    if (Math.random() < 0.6 && sees(lens, 6)) look.at = lens;
+    else if (Math.random() < 0.6) for (const o of pack) if (o !== head && sees(buf3.setFromMatrixPosition(o.matrixWorld), 4)) { look.at = o; break; }
+    look.toY = (Math.random() - 0.5) * 1.1; look.toX = (Math.random() - 0.55) * 0.2;
+  }
   let clock = Math.random() * 9, headY = null, rumpY = 0;
 
   // trunk, neck, tail and ears follow the steps; added to what dog.js has set this frame
@@ -214,8 +228,14 @@ export function wear(skin, { rig, group, joints, inv, legs, flop, gear, coat, S,
     clock += dt; go.value += (land*(0.35*m.go + 0.65*m.run) - go.value)*(1 - Math.exp(-dt*4));
     pelvis.rotation.set(m.flex, m.yaw - m.turn * 0.7, m.roll); pelvis.updateMatrix();
     chest.scale.setScalar(1 + 0.012 * Math.sin(clock * 2.6) * land);
-    if ((look.t -= dt) < 0) { look.t = 1.5 + Math.random() * 3; const on = Math.random() < 0.65; look.toY = on ? (Math.random() - 0.5) * 1.1 : 0; look.toX = on ? (Math.random() - 0.6) * 0.2 : 0; }
-    const ease = 1 - Math.exp(-dt * 5); look.y += (look.toY * still - look.y) * ease; look.x += (look.toX * still - look.x) * ease;
+    // gaze: the eyes jump to a thing, the head follows part of the way, and the eyes stay on it while the head moves
+    if ((look.t -= dt) < 0) choose();
+    if ((look.jit -= dt) < 0) { look.jit = 0.3 + Math.random() * 0.9; look.jx = (Math.random() - 0.5) * 0.08; look.jy = (Math.random() - 0.5) * 0.05; }
+    const goal = api.watch || look.at; if (goal) toward(goal.isVector3 ? goal : buf3.setFromMatrixPosition(goal.matrixWorld)); else { aim.y = look.toY * (1 - 0.6 * m.go) + m.turn * 0.6 - look.y; aim.x = look.toX - look.x; }
+    if (goal && Math.abs(look.y + aim.y) > 1.4) { aim.x = aim.y = 0; look.at = null; } // behind its back
+    const follows = Math.max(still, 0.3 * land * (1 - sniff)), ease = 1 - Math.exp(-dt * 4), quick = 1 - Math.exp(-dt * 38), awake = 1 - sniff;
+    look.y += (clamp((look.y + aim.y) * 0.65, -0.6, 0.6) * follows - look.y) * ease; look.x += (clamp((look.x + aim.x) * 0.6, -0.3, 0.25) * follows - look.x) * ease;
+    gaze.value.x += (clamp(aim.y * 0.6 + look.jx, -0.30, 0.30) * awake - gaze.value.x) * quick; gaze.value.y += (clamp(-aim.x * 0.6 + look.jy, -0.18, 0.16) * awake - gaze.value.y) * quick;
     neck.rotation.x += m.nod; neck.rotation.y = m.turn * 0.75 + look.y * 0.4 - m.yaw * 0.3; // the head turns first
     head.rotation.x += look.x - m.nod * 0.5; head.rotation.y = m.turn * 0.4 + look.y * 0.6; head.rotation.z = -look.y * 0.15;
 
@@ -286,5 +306,6 @@ export function wear(skin, { rig, group, joints, inv, legs, flop, gear, coat, S,
     });
     quad.position.needsUpdate = quad.at.needsUpdate = true;
   }
-  return { mesh, update, wet, clip: skin.model.clip[gear], dispose() { mesh.skeleton.dispose(); mesh.material.dispose(); } };
+  const api = { mesh, update, wet, watch: null, clip: skin.model.clip[gear], dispose() { pack.delete(head); mesh.skeleton.dispose(); mesh.material.dispose(); } }; // watch: a point that holds its eyes, such as a flying ball
+  return api;
 }
