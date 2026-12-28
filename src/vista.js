@@ -29,13 +29,13 @@ function sea(radius, glint, bow) {
         vec2 w = vec2(az*70., T*260./(1. + T*3.)); float chop = sn(w + 4.*swell + uSkyT*vec2(.3, .5))*.6 + sn(w*vec2(2.7, 2.3) - uSkyT*.4)*.4; c *= mix(1., .72 + .56*chop, smoothstep(.004, .05, T)); // short dark and light strokes
         c = mix(c, vec3(.50,.82,1.), min(.95*exp(-T*260.) + .24*exp(-T*42.), .95)); // a bright line of haze where it meets the sky
         float way = exp(-off*off*(70. + 160.*T))*smoothstep(.004, .020, T)*(.22*smoothstep(.30, .10, T) + .78*smoothstep(.13, .05, T))*(.75 + .5*wind), scatter = .003 + .006*wind; way = min(way*1.25, 1.); vec2 f, i; float s = 0.;
-        i = cellOf(vec2(az*170., (T + .3*T*T)*430.), f); float k = h2(i), tw = .5 + .5*sin(uSkyT*(1.5 + 3.*k) + k*60.);
-        s += step(1. - .62*way*smoothstep(.35, .8, chop) - scatter*.10, h2(i + 7.))*tw*smoothstep(.5, .1, length(f*vec2(1., 1.6)));
+        float k, tw; if (way > .01) { i = cellOf(vec2(az*170., (T + .3*T*T)*430.), f); k = h2(i); tw = .5 + .5*sin(uSkyT*(1.5 + 3.*k) + k*60.);
+          s += step(1. - .62*way*smoothstep(.35, .8, chop), h2(i + 7.))*tw*smoothstep(.5, .1, length(f*vec2(1., 1.6))); }
         i = cellOf(vec2(az*110. + 3., (T + .2*T*T)*230.), f); k = h2(i + 31.); tw = .5 + .5*sin(uSkyT*(1. + 2.*k) + k*50.);
         s += 1.3*step(1. - .30*way - scatter*.3, h2(i + 17.))*tw*smoothstep(.34, .06, length((f + .3*(k - .5))*vec2(1., 2.)));
         i = cellOf(vec2(az*15. + .5, T*30.), f); k = h2(i + 3.); f += .5*(vec2(k, h2(i + 5.)) - .5); f = abs(f)*vec2(1., .5); tw = max(sin(uSkyT*.7 + k*40.), 0.);
         s += step(.80 - .45*way, k)*tw*(1. + 1.5*way)*max(exp(-length(f)*90.)*2., .012/(f.x*f.y*900. + .012)*smoothstep(.12, .0, max(f.x, f.y))); // now and then a star
-        c = mix(c, vec3(1.,.99,.94), clamp(s, 0., 1.)); float rip = sn(vec2(az*150., T*1000./(1. + 6.*T)) + uSkyT*vec2(.3, .6)); c += vec3(.62,.80,.74)*way*(.22 + 2.2*rip*rip*rip); // one broad patch of sun
+        c = mix(c, vec3(1.,.99,.94), clamp(s, 0., 1.)); if (way > .01) { float rip = sn(vec2(az*150., T*1000./(1. + 6.*T)) + uSkyT*vec2(.3, .6)); c += vec3(.62,.80,.74)*way*(.22 + 2.2*rip*rip*rip); } // one broad patch of sun
         gl_FragColor = vec4(sceneSky(c), 1.); }` });
   storedNoise(mat, 'sn');
   return new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, Math.tan(0.75) * radius, 96, 1, true).translate(0, -Math.tan(0.75) * radius / 2, 0), mat);

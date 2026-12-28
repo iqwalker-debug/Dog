@@ -40,7 +40,7 @@ sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 90 });
 sun.shadow.bias = -0.0008;
-if (SUMMER) { sun.intensity = SUN.power; sun.shadow.camera.far = 110; sun.shadow.normalBias = 0.04; }
+if (SUMMER) { sun.intensity = SUN.power; sun.shadow.camera.far = 110; sun.shadow.normalBias = 0.12; }
 scene.add(sun, sun.target);
 
 const SKY_TURN = 2.14; makeSky(scene, { radius: 280, cover: 0.5, streaks: true }).rotation.y = SUMMER ? SKY_TURN : 0; // summer: a lone tower stands over the bay in the first view
@@ -84,7 +84,12 @@ const ground = new THREE.PlaneGeometry(90, 180, ...(SUMMER ? [120, 240] : [180, 
 const groundMat = addDetail(matte({ vertexColors: true }), TEX.forest, { scale: 0.4, strength: 0.5 });
 if (SUMMER) { // sand stays sandy in the blue shade: light bounced off the sunlit path
   const detail = groundMat.onBeforeCompile;
-  groundMat.onBeforeCompile = (sh, r) => { detail(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb*vec3(0.50, 0.34, 0.18)*smoothstep(0.02, 0.14, vColor.r - vColor.g);'); };
+  groundMat.onBeforeCompile = (sh, r) => { detail(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb*vec3(0.50, 0.34, 0.18)*smoothstep(0.02, 0.14, vColor.r - vColor.g);')
+    .replace('#include <common>', '#include <common>\nfloat gn(vec2 p){ return 0.; }')
+    .replace('#include <color_fragment>', `#include <color_fragment>
+      float blade = gn(vec2(vDW.x*30., vDW.z*11. + vDW.y*14.)), turf = smoothstep(0.02, 0.12, vColor.g - vColor.r);
+      diffuseColor.rgb *= mix(vec3(1.), mix(vec3(0.55, 0.70, 0.50), vec3(1.50, 1.36, 0.90), smoothstep(0.25, 0.75, blade)), turf); // blades and tufts, also where no plant stands`);
+    storedNoise(sh, 'gn'); };
 }
 const groundMesh = new THREE.Mesh(ground, groundMat);
 groundMesh.receiveShadow = true;
@@ -105,14 +110,14 @@ const cols = (...a) => a.map((c) => new THREE.Color(c)), midLeaf = cols('#93b45a
 function summerWood() {
   oldRailway();
   const at = (s, d) => onPath(s, d), line = { r: rnd, cols: GREENS }, tall = [], N = 24;
-  for (let s = 48, i = 0; s < PATH_LEN; s += 38, i++) tall.push({ p: at(s, i % 2 ? 7.4 : -8), h: i % 2 ? 8 : 6, turn: 0.4 + i, k: 0.62 }, { p: at(s + 3, i % 2 ? 10 : -8), h: 7, turn: i, k: 0.7 }); // every so often a dark crown leans into one side of the frame
+  for (let s = 48, i = 0; s < PATH_LEN; s += 38, i++) tall.push({ p: at(s, i % 2 ? 7.4 : -8), h: i % 2 ? 8 : 6, turn: 0.4 + i, k: 0.62 }, ...(i % 2 ? [{ p: at(s + 3, 10), h: 7, turn: i, k: 0.7 }] : [])); // every so often a dark crown leans into one side of the frame
   for (let s = 27, i = 0; s < PATH_LEN; s += 11 + rnd() * 5, i++) for (const side of [-1, 1]) if (side < 0 ? i % 4 === 3 && s > 80 : i % 5 === 3) tall.push({ k: 1, p: at(s, side * (8 + rnd() * 5)), h: 5.5 + rnd() * 3, turn: (rnd() - 0.5) * 1.6 });
-  for (let s = 12, i = 0; s < PATH_LEN; s += 1.5 + rnd() * 1.6, i++) { const d = -(3.6 + rnd() ** 1.3 * 10); tall.push({ kind: 4, p: at(s, d), h: 1.6 + rnd() * 1.6 + (d < -6 ? rnd() * 3 : 0), turn: i, k: 0.45 + rnd() * 0.3 }); } // dark conifers up the bank
-  for (let i = 0; i < 16; i++) tall.push({ kind: 4, p: at(15.5 + i, -(3.2 + rnd() * 5)), h: 1.5 + rnd() * 2, turn: i * 2, k: 0.6 + rnd() * 0.5 }); // thick where the first view looks
+  for (let s = 12, i = 0; s < PATH_LEN; s += 5 + rnd() * 3, i++) { const d = -(3.6 + rnd() ** 1.3 * 10); tall.push({ kind: 4, p: at(s, d), h: 1.6 + rnd() * 1.6 + (d < -6 ? rnd() * 3 : 0), turn: i, k: 0.45 + rnd() * 0.3 }); } // dark conifers up the bank
+  for (let i = 0; i < 9; i++) tall.push({ kind: 4, p: at(15.5 + i * 1.7, -(3.2 + rnd() * 5)), h: 1.5 + rnd() * 2, turn: i * 2, k: 0.6 + rnd() * 0.5 }); // thick where the first view looks
   nearTrees(scene, tall);
   for (let s = 0; s < PATH_LEN - 1; s += N) { // woods up the hill on the left; on the right only low growth, so the sea shows over it
     const row = (d, o) => mixedTreeline(scene, at(s, d), at(Math.min(s + N, PATH_LEN), d), { ...line, ...o });
-    row(-5, { n: 16, h: [0.8, 1.7], depth: 5, bush: true }); row(-12, { n: 8, h: [1.2, 2.4], depth: 4, bush: true }); row(-20, s % 72 ? { n: 8, h: [2, 4], depth: 6, bush: true } : { n: 12, h: [5, 9], depth: 6 });
+    row(-5, { n: 8, h: [0.8, 1.7], depth: 5, bush: true }); row(-20, s % 72 ? { n: 8, h: [2, 4], depth: 6, bush: true } : { n: 12, h: [5, 9], depth: 6 });
     row(5.6, { n: 5, h: [0.8, 1.5], depth: 3, bush: true }); row(13, { n: 6, h: [1.6, 3.2], depth: 7, bush: true }); row(27, { n: 9, h: [2, 5], depth: 12, bush: true });
   }
   vista(scene, { coast: true, turn: -0.1, glint: 0.2, bow: [0.11, 0.3], far: [7000, 1000, 260] }); // land on the left, sea on the right, the headland where the line first points
@@ -126,11 +131,11 @@ function summerWood() {
   for (let s = 2; s < PATH_LEN; s += 0.64) for (const d of [-0.3, 0.3, -0.85, 0.85]) if (rnd() < 0.3) { const p = at(s + 0.62 - 0.4, d + (rnd() - 0.5) * 0.4); beds.push({ kind: 'clump', x: p.x, z: p.z, s: 0.15 + rnd() * 0.13, cell: rnd() < 0.7 ? 3 : 4 }); } // cornflowers and daisies between the sleepers
   const thick = (x, z) => Math.sin(x * 0.9 + 1.7 * Math.sin(z * 0.5)) * Math.sin(z * 0.8 + 1.3 * Math.sin(x * 0.7)); // -1..1: dark gaps to crowds of flowers
   plantMeadow(scene, {
-    z0: -150, z1: 20, ground: (x, z) => groundH(x, z), tone: (x, z) => groundTone(x, z), floor: -60, middle: true, rootShade: true, r: rnd, counts: { clump: 900, daisy: 80, cosmos: 74, hibiscus: 3, sunflower: 4 }, extra: beds,
+    z0: -150, z1: 20, ground: (x, z) => groundH(x, z), tone: (x, z) => groundTone(x, z), floor: -60, middle: true, rootShade: true, full: 17, r: rnd, counts: { clump: 740, daisy: 74, cosmos: 68, hibiscus: 3, sunflower: 4 }, extra: beds,
     where: (kind, z, r) => {
       if (kind === 'clump' && r() < 0.12) { const x = mid(z) + (r() - 0.5) * 0.95; return thick(x * 3, z * 1.6) < 0 ? null : { x, z, s: 0.14 + r() * 0.16, cell: drift(x, z, r) }; } // tufts between the rails
       if (kind !== 'clump' && r() < 0.16) return kind === 'daisy' || kind === 'cosmos' ? { x: mid(z) + (r() - 0.5) * 0.9, z, s: 0.22 + r() * 0.16 } : null;
-      const d = 1.0 + (kind === 'clump' ? (r() < 0.22 ? r() * 0.7 : r() ** 1.4 * 10) : 0.15 + r() ** 1.8 * 4.6), x = mid(z) + (r() < 0.5 ? -d : d), clear = pathDist(x, z), k = thick(x, z), big = r() ** 3;
+      const d = 1.0 + (kind === 'clump' ? (r() < 0.22 ? r() * 0.7 : r() ** 1.2 * 9) : 0.15 + r() ** 1.8 * 4.6), x = mid(z) + (r() < 0.5 ? -d : d), clear = pathDist(x, z), k = thick(x, z), big = r() ** 3;
       if (clear < (kind === 'clump' ? 0.98 : 1.1) || ((kind === 'sunflower' || kind === 'hibiscus') && clear < 2.2)) return null;
       if (kind !== 'clump') return k < -0.1 ? null : { x, z, s: 0.42 + big * 0.75 };
       const c = drift(x, z, r); return k < -0.35 && c > 2 ? null : { x, z, s: (0.34 + 0.35 * r() + big * 0.65) * (clear < 1.5 ? 0.5 : 1) * (k < -0.35 ? 0.7 : 1), cell: k < 0.05 && r() < 0.7 ? c % 3 : c }; // grass in the gaps, flowers in crowds, a few tall stands
