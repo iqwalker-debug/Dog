@@ -280,3 +280,8 @@ proof: proofs/r4river-2.md
 What: the summer trail runs down a ridge (`GRADE`) with both sides falling away, and bends left in the first view, so the bay lies open. `vista()` takes `bow: [fall, shift]` for the horizon's curve; the sea has one patch of sun and a line of haze. `makeSky({ streaks: true })` draws thin cloud round the lone tower. The coast picture has higher cliffs, wider surf, darker woods. The bluff's big slabs have two worn steps (`steps()`), the same in the ground the dogs walk on and in the mesh.
 Lessons: a far picture looks small when the near ground hides it; tilt the ground before you paint the picture again. Give each band of a ledge its own points, or shared normals melt the edge. Sides of the coast picture hold only 5 pixels to the degree: put real trees in front of them.
 proof: proofs/r4trail-2.md
+
+## Swimming hole water • 2026-12-28
+What: the reef picture now shows up to the wall, with ledges, sand pockets and coral heads painted on a nearly flat bed; only the wall lies in its own reflection. Foam is two reads of the light net cut by a threshold, so it stays in threads. Below `DEEP` in `pool.js` the bed is drawn unlit, and the lit shader fades into it. `bankMesh()` takes a cut depth. Shake drops are round in summer.
+Lessons: a slope seen from the side smears a picture laid on it from above; paint the steps instead. `bankMesh()` leaves out ground below its cut, which showed as flat navy with no console error: look at pictures after a merge. Measure the merged branch alone before you blame your own change for the cost.
+proof: proofs/swimhole-water.md

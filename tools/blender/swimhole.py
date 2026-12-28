@@ -122,9 +122,9 @@ def reef():
     big, mid, fine = fbm(w, h, 7, 5, 21, 3), fbm(w, h, 40, 30, 31, 4), fbm(w, h, 260, 195, 41, 3, 0.7)
     e, wob = shore(TX, Z); ragged = (mid - 0.5) * 1.6 + (fine - 0.5) * 0.35; near = sm(e, 5.6, 2.6)               # near = 1 on the ledges of the shore
     ledge = lambda a, b: sm(e + ragged - wob, a, b); terr = -0.55 * ledge(1.8, 2.05) - 0.78 * ledge(3.6, 3.9)
-    deep = sm(big + (mid - 0.5) * 0.35, 0.53, 0.64) * (1 - near) * (1 - 0.75 * sm(-Z, 9, 14))                                                 # cobalt channels
+    deep = sm(big + (mid - 0.5) * 0.35, 0.53, 0.64) * (1 - near) * (1 - 0.9 * sm(-Z, 6, 11))                                                 # cobalt channels
     f1, edge, ident = cells(3.4, 5, 2.4); g1, gedge, gid = cells(0.85, 6, 1.5); q1, qedge, qid = cells(1.5, 8, 1.2)
-    head = np.maximum(sm(f1 + (mid - 0.5) * 2.0 + deep * 0.45, 1.65, 1.40) * (ident > 0.16), sm(q1 + (mid - 0.5) * 0.9, 0.62, 0.50) * (qid > 0.45) * near * sm(e, 0.7, 1.1)) # coral heads, flat on top; small ones crowd the ledges
+    head = np.maximum(sm(f1 + (mid - 0.5) * 2.0 + deep * 0.45 - 0.35 * sm(-Z, 6, 11), 1.65, 1.40) * (ident > 0.16 - 0.1 * sm(-Z, 6, 11)), sm(q1 + (mid - 0.5) * 0.9, 0.62, 0.50) * (qid > 0.45) * near * sm(e, 0.7, 1.1)) # coral heads, flat on top; small ones crowd the ledges
     small = sm(g1 + (mid - 0.5) * 0.5, 0.30, 0.20) * (gid > 0.84 - 0.34 * near) * (1 - head)                      # loose rocks on the sand
     crack = sm(gedge, 0.02, 0.10); knob = sm(g1, 0.42, 0.05)
     hgt = head * (0.50 + 0.22 * knob * crack + 0.24 * fine) + small * 0.32 + 0.05 * mid + 0.05 * fine + terr
