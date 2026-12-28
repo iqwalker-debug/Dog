@@ -374,8 +374,8 @@ function tick() {
     if (d.sniffing > 0) d.sniffing -= dt;
     dog.sniff(d.sniffing > 0);
 
-    // target slot ahead on the path, with a little weave that grows as the leashes tangle
-    const lat = d.slot + Math.sin(t * 0.4 + d.wander) * (0.35 + round.meter * 0.6) + (d.sniffing > 0 ? Math.sign(d.slot) * 0.6 : 0);
+    // target slot ahead on the path, with a little weave; as the leashes tangle the dogs crowd in and cross
+    const lat = d.slot * (1 - round.meter * 0.5) + Math.sin(t * 0.4 + d.wander) * (0.35 + round.meter * 0.6) + (d.sniffing > 0 ? Math.sign(d.slot) * 0.6 : 0);
     onPath(s + d.ahead + Math.sin(t * 0.3 + i) * 0.4, lat, tgt);
     const want = tgt.sub(p).setY(0);
     const dist = want.length();
