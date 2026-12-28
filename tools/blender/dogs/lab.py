@@ -1,7 +1,25 @@
-# Labrador, 57 cm: broad skull, strong short neck, barrel ribs, thick otter tail, a coat so short that every muscle shows
-SPEC = dict(coat='short', sn=.146, bulk=.005, tail=(4, .11, -.35, -.06), tr=(.056, .020), ear='flop', ear_size=(.158, .054, .0060, .10), ear_at=(.084, .082, -.030), gear='harness', tris=(9000, 2600), head=1.05, nose_size=.90, face_k=(1.20, 1.08, 1.20, 1.14, 1.08, 1.10),
-    at=dict(g=-.633, bone=1.56, paw_r=1.34, keel=(-.238, .225), chest=.186, loin=.158, hips=.162, tuck=(-.158, -.175), neck_r=(.150, .122)))
+# Labrador, 57 cm: a broad drawn head with a kind eye, strong short neck, barrel ribs, a thick otter tail, a coat so short that the light runs over it in large shapes
+SPEC = dict(coat='short', fur='tufts', cards=(0, 330, 0, 0), sn=.146, bulk=.005, tail=(4, .11, -.35, -.06), tr=(.058, .030), ear='flop', ear_size=(.158, .062, .0140, .03), ear_at=(.114, .062, -.036), ear_shape=(.55, .96, 1, .84, .58, .32, .12), ear_fold=(-.032, -.002, .008, .012), ear_edge=.008, ear_tip=.010, gear='harness', tris=(9000, 2600), stop=False,
+    head=1.32, nose=.182, nose_size=1.08, corner=.060, eye=(.0560, .0330, .0590), eye_r=.0278, eye_out=-.03, eye_round=.9, eye_yaw=.46, eye_open=(.72, .74, -.26), lids=(0, 0), smile=(.70, 1), tongue=(.027, .060, .62),
+    at=dict(g=-.633, bone=1.40, paw_r=1.40, keel=(-.232, .230), chest=.172, loin=.154, hips=.162, tuck=(-.145, -.140), wither=(.214, .228), croup=(.194, -.245), rump=(.070, -.390), neck=(0, .308, .536), neck_r=(.138, .114), tail=(0, .130, -.370),
+        hip=(.080, .055, -.280), knee=(.122, -.175, -.187), hock=(.106, -.395, -.380), hpaw=(.106, 0, -.327)))
 
-def extra(): return [C('neck', (0, .150, .300), (0, .300, .500), .154, .134, .10), E('body', (0, -.075, .435), (.110, .145, .090), .2, .07), E('body', (0, -.020, .060), (.176, .185, .250), .05, .08), C('body', (0, .120, -.380), tail_pts[1], .070, .058, .06), C('tail1', tail_pts[1], tail_pts[3], .052, .036, .03)]   # filled neck, deep breast, a tail that is thick from the root
+HEAD = [(-.150, .060, -.062, .068, .000, 2, 2), (-.120, .082, -.088, .104, -.006, 2.4, 2.2), (-.080, .091, -.100, .128, -.014, 2.8, 2.3), (-.040, .093, -.102, .138, -.022, 3.0, 2.4), (.000, .091, -.100, .136, -.028, 3.0, 2.5),
+    (.026, .086, -.094, .122, -.029, 2.9, 2.6), (.044, .077, -.085, .103, -.028, 2.7, 2.7), (.058, .059, -.078, .084, -.027, 2.3, 2.9), (.072, .040, -.073, .075, -.027, 2.2, 3.1), (.090, .033, -.070, .071, -.026, 2.2, 3.3), (.120, .029, -.068, .068, -.026, 2.3, 3.5),
+    (.148, .025, -.068, .067, -.027, 2.5, 3.5), (.168, .016, -.064, .058, -.028, 2.7, 3.1), (.181, .002, -.056, .041, -.028, 2.3, 2.7), (.188, -.012, -.044, .022, -.028, 2, 2)]
+JAW_ = [(-.030, -.048, -.078, .038, -.062, 2.2, 2), (.040, -.048, -.085, .046, -.062, 2.5, 2.2), (.090, -.048, -.082, .039, -.062, 2.6, 2.3), (.130, -.049, -.078, .033, -.061, 2.6, 2.3), (.148, -.051, -.072, .024, -.061, 2.3, 2.2), (.156, -.057, -.066, .011, -.062, 2, 2)]
+LIP = ((.182, -.050), (.170, -.059), (.138, -.0620), (.104, -.0590), (.085, -.0520), (.071, -.0420))
+def head(): return [loft('head', HEAD), E('head', H(.045, .070, .042), (.028, .012, .013), .35, .036), E('head', H(.086, -.040, .002), (.038, .040, .052), 0, .045)]      # brow and cheek
+def grooves(): return [('c', None, np.array(H(0, .101, -.030)), np.array(H(0, .064, .068)), (.0075, .0100), .022)]      # the furrow of the forehead
 
-PAINTS = {'lab': dict(coat='#201f22 #242326 #29282a #2f2d2f #353335', dark='#08070a', lid='#1d1c1f', gear='#7b3fb0')}
+def extra(): return [C('neck', (0, .140, .285), (0, .270, .470), .146, .126, .10), E('neck', (0, .070, .450), (.108, .170, .100), .45, .08), E('body', (0, -.075, .430), (.112, .150, .092), .2, .07), E('body', (0, -.020, .080), (.166, .182, .235), .05, .08),      # full neck, deep breast, barrel ribs
+    E('hu', (SM['hip'][0] + .020, -.060, -.300), (.074, .150, .090), -.10, .06), C('body', (0, .120, -.340), tail_pts[1], .072, .060, .06), C('tail1', tail_pts[1], tail_pts[3], .056, .042, .03)]      # thighs, and a tail that is thick from the root
+
+LIGHT_COAL = '#282836 #38384c #4b4c64 #62647f #7e8099'
+PAINTS = {'lab': dict(coat='#15141a #1e1d25 #292831 #373644 #4b4a5c', dark='#07070c', lid='#2b2e42', gear='#7b3fb0', eyes=(('#1a0c08', '#3f2111', '#764522'),) * 2)}
+def marks(name, c):       # the planes of a black face, drawn a tone lighter: bridge and lips, cheeks, brows
+    x, y, z = c.q.T; x = np.abs(x); j = (c.rn - .5) * .018; on = c.hd * (~c.ear); oval = lambda at, r_: c.soft(1 - np.sqrt((((np.stack([x, y, z], 1) - at) / r_) ** 2).sum(1)) + j * 14, .08)
+    bridge = c.soft(z - .076 + j, .004) * c.soft(.026 - x + j * .5, .004) * (c.N[:, 1] > .1); lips = c.soft(z - .090 + j, .004) * c.soft(-.030 - y + j * .5, .004)
+    P = c.P; X = np.abs(P[:, 0]); muscle = lambda at, r_, a=0: c.soft(1 - np.sqrt((((P[:, 1] - at[0]) * math.cos(a) + (P[:, 2] - at[1]) * math.sin(a)) / r_[0]) ** 2 + (((P[:, 2] - at[1]) * math.cos(a) - (P[:, 1] - at[0]) * math.sin(a)) / r_[1]) ** 2) + j * 7, .07) * (X > .06) * c.trunk      # shoulder, ribs and thigh, seen from the side
+    body = np.max([.62 * muscle((.045, .335), (.125, .050), .35), .50 * muscle((.070, .060), (.050, .150), .06), .62 * muscle((.010, -.300), (.120, .060), -.30)], 0)
+    return [(LIGHT_COAL, body), (LIGHT_COAL, on * np.max([.75 * bridge, .60 * lips, .45 * oval((.090, -.045, .022), (.036, .026, .048)), .20 * oval((.045, .074, .054), (.019, .010, .022))], 0))]
