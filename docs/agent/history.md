@@ -345,3 +345,8 @@ proof: proofs/r4river-5.md
 What: views away from the start now hold up. Steep ground is limestone painted from the side (`rockAt()`, `steep()` in `src/levels/pool.js`), the hill beside the lip is planted and falls to the sea past its last flowers, sand has two fading lays of ripples, woods are lighter, and no spruce stands where dogs walk.
 Lessons: turn the camera round before you call a level finished. Find what a bad patch is by marching a sight line through `groundHeight()`: the "mound" was slope 30 m behind the planting, so more flowers could not hide it. A spruce skirt fills the lens.
 proof: proofs/swimhole-play.md
+
+## Swimming hole, calm water and boathouse • 2026-12-28
+What: the pool follows the river: a clear bed near the dog, a mirror where the eye skims the water (`low`, set in `reefWater()`). `reefAt()` reads the reef map blurred, so shapes are large and soft, and fades to blue with the length of water in the way. Trees use the river's light. The river's boathouse stands on the right shore; `footing()` in `pool.js` gives the dogs its steps and deck, while `groundHeight()` stays the bare ground for mesh and water.
+Lessons: the brighter leaves made for the old dark shade turned lime once the shared shade was fixed: undo a workaround when its cause is gone. Bed and water see the same sight line, so the bed can skip its reef where the mirror wins. A camera inside a house shows it from behind: list the house in `crowded()`, and lower the lens as it moves in.
+proof: proofs/swimhole-calm.md
