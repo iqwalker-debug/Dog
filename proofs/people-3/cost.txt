@@ -1,0 +1,17 @@
+Software-GPU ms per frame, phone frame, trail; base = 08d80f9 (4973), mine (4963); the machine was shared (load 6 to 8).
+Final code:
+trail http://127.0.0.1:4973 854 785 852 898 1211
+trail http://127.0.0.1:4963 897 930 872 961 1052
+trail http://127.0.0.1:4963 1138 1069 1170 806 939
+trail http://127.0.0.1:4973 1244 1193 1071 1015 846
+mean 996.9 -> 983.4 (-1.4%), median 956.5 -> 950 (-0.7%)
+
+Earlier build, same models, line and shadow drawn a little farther out:
+trail http://127.0.0.1:4973 808 773 762 825 926
+trail http://127.0.0.1:4963 850 841 854 846 869
+trail http://127.0.0.1:4963 877 1021 915 911 852
+trail http://127.0.0.1:4973 963 908 913 836 907
+mean 862.1 -> 883.6 (+2.5%), median 871.5 -> 861.5 (-1.1%)
+
+Trail at the start, final code: 189 calls, 385,422 triangles (all people together 41,600; base 36,437)
+Triangles each: hat 9,749, pack 8,604, bob 8,623. people.webp 566 KB at 1536 px (was 290 KB at 1024 px), people.glb 1,070 KB (was 687 KB)
