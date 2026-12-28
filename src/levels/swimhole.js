@@ -275,7 +275,8 @@ R.setup(scene, camera);
 if (SUMMER && R.painterly.ao) { R.painterly.ao.configuration.color.set('#1c2560'); R.painterly.ao.configuration.transparencyAware = false; } // the bed under the water is flat: no second drawing of the water to keep creases off it
 const air = SUMMER ? makeAir(scene) : null;
 const clock = new THREE.Clock();
-let heading = Math.PI, speed = 0, rippleTimer = 0, t = 0;
+let heading = Math.PI, speed = 0, rippleTimer = 0, t = 0, leap = null; // leap: in the air, { y, v }
+if (SUMMER) R.painterly.uniforms.pool.value = -0.02; // no drawn lines round what is under water
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
 
 // walkable area: the pool up to 4 m from the wall (room for the camera), plus the right-hand bank (dog climbs out where ground rises above the water)
@@ -297,12 +298,15 @@ function tick() {
   speed = THREE.MathUtils.lerp(speed, thrust * top, dt * (onLand ? 4 : 2));
   const p = dog.group.position;
   const nx = p.x + Math.sin(heading) * speed * dt, nz = p.z + Math.cos(heading) * speed * dt;
-  if (walkable(nx, nz)) { p.x = nx; p.z = nz; } else speed *= 0.5;
+  const high = SUMMER && groundHeight(nx, nz) - groundHeight(p.x, p.z) > 0.6; // the side of the jumping stone is a wall from below
+  if (walkable(nx, nz) && !high) { p.x = nx; p.z = nz; } else speed *= 0.5;
   dog.group.rotation.y = heading;
   const gy = groundHeight(p.x, p.z);
   const inWater = gy < WATERLINE;
-  const was = dog.mode; dog.update(dt, speed, inWater, gy);
-  if (was === 'land' && dog.mode === 'swim') splash?.(p.x, p.z, 26); // in it goes
+  const was = dog.mode; const high0 = p.y; dog.update(dt, speed, inWater, gy);
+  if (SUMMER && !leap && was === 'land' && dog.mode === 'swim' && high0 > 0.8) { leap = { y: high0, v: 2.8 }; speed = Math.max(speed, 5); } // off the jumping stone
+  else if (was === 'land' && dog.mode === 'swim') splash?.(p.x, p.z, 26); // in it goes
+  if (leap) { leap.v -= 9.8 * dt; leap.y += leap.v * dt; speed = Math.max(speed, 4.5); if (leap.y > 0) p.y = leap.y; else { leap = null; p.y = -0.25; for (const [a, b] of [[0, 0], [0.5, 0.2], [-0.4, 0.4]]) splash(p.x + a, p.z + b, 40); } } dog.group.rotation.x = leap ? -leap.v * 0.10 : 0;
 
   rippleTimer += dt * (0.6 + Math.abs(speed) * 0.5);
   if (inWater && rippleTimer > 0.5) { rippleTimer = 0; spawnRipple(p.x, p.z, 0.6 + Math.abs(speed) * 0.1); }
