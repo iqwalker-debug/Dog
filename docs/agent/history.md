@@ -330,3 +330,8 @@ What: `tools/blender/dogs/golden.py` draws the head and jaw as a loft: `HEAD` an
 Sway channel, for the coat: vertex alpha of the skin runs from 1 (still) to .91 (free tip of a lock, lower ear). In the vertex shader: `float sway = color.a < 0.9 ? 0. : (1. - color.a)/0.09;`. Under .9 stays loose hair (.5 root, 0 tip). `furMaterial` in `src/dogmesh.js` reads it.
 Lessons: wet fur is pulled in by 1.6 cm in the vertex shader; on the face that left eyes and nose standing off the skin, so it now stops where vertex green is 1. Look at a dry dog and a wet one. A ray that starts too far out finds the wrong leg, so give `flow()` a short `far`. One triangle without area gave NaN texels, which turned the empty part of the map black and tripled its size.
 proof: proofs/golden-shape.md
+
+## Speed pass • 2026-12-28
+What: software-GPU time down 20 to 33% on river, trail, creek and bluff with the same picture. The upscaler stops early on flat areas and is written out without arrays; glow blurs in 7 reads; N8AO's `transparencyAware` is off on every summer level; shadows are drawn every second frame on dry levels too; crowns draw their outer leaves first (`outerFirst()` in `flora.js`); river flowers read the shadow at the card corners.
+Lessons: the upscaler was the largest single cost on the trail, and no one had timed it: profile the passes, not only the meshes. Draw the same frame in both builds (seeded, faked clock) and subtract: it finds a loss the eye skips. A see-through card with alpha 1 used to switch N8AO off behind it.
+proof: proofs/speed-pass.md
