@@ -14,7 +14,7 @@ const SW = { x: -2.7, z: -2.6 }; // summer: the old playground swing, on a level
 const land = (x, z) => 0.25 * Math.sin(x * 0.15) * Math.cos(z * 0.2) + 0.12 * Math.sin(x * 0.6 + z * 0.4)
   + S(-z, 20, 34) * 5 * rise(x) + (SUMMER ? 0 : S(cliffZ(x) - z, 0.6, 2.6) * 14)
   + S(z, 14, 26) * 2.5 + S(SUMMER ? x : Math.abs(x), 40, 56) * 3
-  - (SUMMER ? (1 - rise(x)) * (S(-z, 2, 24) * 3.5 + S(-z, 23, 46) * 22) + S(-x, 43, 66) * 20 : 0);
+  - (SUMMER ? (1 - rise(x)) * (S(-z, 2, 24) * 3.5 + S(-z, 23, 46) * 22) + S(-x, 43, 66) * 20 * (1 - S(-z, 16, 30)) - S(-x - 0.4 * (-z - 24), 32, 64) * S(-z, 22, 46) * 24 : 0); // a wooded spur closes the left
 
 const base = (x, z) => { const h = land(x, z); return SUMMER ? h + (land(SW.x, SW.z) - h) * (1 - S(Math.hypot(x - SW.x, z - SW.z), 2.2, 3.6)) : h; };
 
@@ -117,6 +117,7 @@ function summerWoods({ scene, terrain, rnd, tone, V, C, onBed }) {
   row(56, -26, 56, 36, 4, { n: 13, h: [7, 12], depth: 6 }); row(61, -28, 61, 40, 2, { n: 26, h: [4, 7], depth: 3, bush: true }); // no sky between the trunks
   row(-42, 34, 58, 34, 3, { n: 15, h: [7, 12], depth: 5 }); row(-46, 39, 62, 39, 2, { n: 28, h: [4, 7], depth: 3, bush: true });
   row(-51, -20, -51, 34, 4, { n: 14, h: [8, 13], depth: 6 }); row(-57, -20, -57, 38, 2, { n: 24, h: [4, 7], depth: 3, bush: true });
+  row(-50, -22, -71, -56, 3, { n: 14, h: [9, 14], depth: 8 }); row(-46, -25, -58, -57, 2, { n: 17, h: [3, 6], depth: 7, bush: true }); row(-38, -27, -44, -57, 2, { n: 20, h: [3, 6], depth: 7, bush: true }); row(-29, -29, -39, -54, 2, { n: 24, h: [3, 6], depth: 9, bush: true }); // the far picture is coarse from here on round
   row(-42, -24, 20, -24, 3, { n: 13, h: [0.9, 2.2], depth: 2.5, bush: true }); // the near edge of the far picture stays behind these
   vista(scene, { coast: true, turn: 0.3, glint: 0.32, far: [7000, 1000, 260] });
   const tall = [], heap = [], twigs = []; for (let i = 0; i < 6; i++) { const x = -40 + i * 10 + rnd() * 4; if (x < -14 || x > 16) tall.push({ p: V(x, -21.5 - rnd() * 2), h: 5.5 + rnd() * 2.5, turn: (rnd() - 0.5) * 1.6 }); }
@@ -129,7 +130,7 @@ function summerWoods({ scene, terrain, rnd, tone, V, C, onBed }) {
   tall.push({ p: V(-6.6, -0.6), h: 8.4, turn: 2, k: 0.62 }, { p: V(-8.4, -5), h: 7.5, turn: 1, k: 0.75 }, { p: V(9.5, -9), h: 6.5, turn: 3, k: 0.8 }); // dark crowns that frame the view
   nearTrees(scene, tall); leafMass(scene, heap); leafMass(scene, twigs, true);
   const soil = C('#5f8a34'), root = (x, z) => (turf(x, z) > 0.36 ? soil : tone(x, z)); // what the feet of the plants fade into
-  const plant = (z0, z1, counts, where, extra, middle = false) => plantMeadow(scene, { z0, z1, counts, middle, ground: groundH, tone: root, floor: -9, rootShade: true, full: 18, r: rnd, extra, where: (kind, z, r) => { const p = where(z, r); return p && Math.hypot(p.x - SW.x, p.z - SW.z) > 1.9 ? { s: 0.34 + r() * 0.3 + r() ** 4 * 0.6, cell: drift(p.x, p.z, r), ...p } : null; } });
+  const plant = (z0, z1, counts, where, extra, middle = false) => plantMeadow(scene, { z0, z1, counts, middle, ground: groundH, tone: root, floor: -40, rootShade: true, full: 18, r: rnd, extra, where: (kind, z, r) => { const p = where(z, r); return p && Math.hypot(p.x - SW.x, p.z - SW.z) > 1.9 ? { s: 0.34 + r() * 0.3 + r() ** 4 * 0.6, cell: drift(p.x, p.z, r), ...p } : null; } });
   const gap = (x, z) => (groundH(x, z) > base(x, z) + 0.04 && turf(x, z) < 0.5 ? null : { x, z }), cam = (deep, right, kind, s, turn) => ({ kind, s, turn, x: -0.93 + 0.094 * deep + 0.996 * right, z: 5.08 - 0.996 * deep + 0.094 * right }); // metres from the start camera
   const field = (x0, x1, z0, z1, n, w, size = 0.55) => plant(z0, z1, { clump: n, daisy: w, cosmos: w }, (z, r) => { const x = x0 + r() * (x1 - x0); return groundH(x, z) > base(x, z) + 0.04 ? null : { x, z, s: size * (0.8 + r() * 0.9) }; }, [], true); // tall grass and flowers up to the edge of the walk
   for (const x of [-30, 0, 30]) plant(-22, 14, { clump: 430 }, (z, r) => gap(x - 15 + r() * 30, z), [], true); // tufts and flowers between the stones
@@ -156,7 +157,8 @@ runLevel({
   build({ scene, terrain, scatter, grass, forest, rnd }) {
     const C = (h) => new THREE.Color(h), V = (x, z) => new THREE.Vector3(x, base(x, z), z), pick = (a) => a[(rnd() * a.length) | 0];
     const [lime, grey, warm, gravel, green, gap] = (SUMMER ? ['#f2e8d0', '#dcd6ca', '#fbeac4', '#d8c79c', '#94cc48', '#8f8266'] : ['#e4dcc8', '#c3bfb5', '#f0e2c0', '#b5a98c', '#6f8a3a', '#5d5644']).map(C);
-    const tone = (x, z) => gravel.clone().lerp(lime, 0.5 + 0.5 * Math.sin(x * 0.7 + z * 0.9)).lerp(green, Math.max(S(-z, 19, 23), S(z, 13, 18), S(Math.abs(x), 41, 46)) * 0.85).lerp(warm, SUMMER ? S(Math.hypot(base(x + 0.5, z) - base(x - 0.5, z), base(x, z + 0.5) - base(x, z - 0.5)), 0.9, 1.5) : 0); // bare stone where it is steep
+    const shade = C('#2f6424');
+    const tone = (x, z) => gravel.clone().lerp(lime, 0.5 + 0.5 * Math.sin(x * 0.7 + z * 0.9)).lerp(green, Math.max(S(-z, 19, 23), S(z, 13, 18), S(Math.abs(x), 41, 46)) * 0.85).lerp(warm, SUMMER ? S(Math.hypot(base(x + 0.5, z) - base(x - 0.5, z), base(x, z + 0.5) - base(x, z - 0.5)), 0.9, 1.5) * S(z, -24, -18) : 0).lerp(shade, SUMMER ? S(-z, 25, 33) * S(-x, -14, 0) * 0.85 : 0); // bare stone where it is steep; wood floor on the spur
     // gravel bed; it runs under the rocks, never through them
     const bed = terrain({
       w: 150, d: 100, cz: -8, seg: 1.4, height: base, material: limestone(0.35), detail: TEX.pebbles,
