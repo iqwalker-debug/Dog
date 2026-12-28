@@ -300,3 +300,8 @@ proof: proofs/swimhole-round-5.md
 What: `vista.py --coast` lights the coast from the side and paints cracked cliffs (`crags()`); the sea has one glitter patch. The trail's left bank rises with conifers (`kind: 4` in `nearTrees`), the rails mirror the sky (`steelMat`), the ground has grass strokes where no plant stands. The bluff has a tall back meadow, trees on both far slopes and thin broken cracks. In `people.js` a person who is set down elsewhere as a foot lands no longer keeps the old foothold.
 Lessons: scene fog plus the air in `cinema.js` made trees at 40 m pale ghosts; start the fog later. Self-shadow stripes on slopes that face away from the sun need a larger `normalBias`. Cracks look like snakes when their path bends too much and runs down the sides. A rising bank near the camera costs more than any new shader.
 proof: proofs/r4trail-3.md
+
+## Speed pass • 2026-12-28
+What: software-GPU time down 20 to 33% on river, trail, creek and bluff with the same picture. The upscaler stops early on flat areas and is written out without arrays; glow blurs in 7 reads; N8AO's `transparencyAware` is off on every summer level; shadows are drawn every second frame on dry levels too; crowns draw their outer leaves first (`outerFirst()` in `flora.js`); river flowers read the shadow at the card corners.
+Lessons: the upscaler was the largest single cost on the trail, and no one had timed it: profile the passes, not only the meshes. Draw the same frame in both builds (seeded, faked clock) and subtract: it finds a loss the eye skips. A see-through card with alpha 1 used to switch N8AO off behind it.
+proof: proofs/speed-pass.md
