@@ -4,8 +4,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { runLevel, THREE, seeded, softTexture, makeRiverbedMaterial, addDetail, matte, TEX } from '../world.js';
 import { foliageMaterial, foliageDepth, leafTexture } from '../scenery.js';
 import { SUMMER } from '../cinema.js';
-import { leafMass, mixedTreeline, nearTrees, plantMeadow } from '../flora.js';
-import { beds, storedNoise, summerBed, tiled } from './anime.js';
+import { beds, leafMass, mixedTreeline, nearTrees, plantMeadow } from '../flora.js';
+import { storedNoise, summerBed, tiled } from './anime.js';
 import { vista } from '../vista.js';
 import { wetShine } from '../textures.js';
 

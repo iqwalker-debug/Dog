@@ -2,8 +2,7 @@
 import { runLevel, THREE, seeded, upright, makeRiverbedMaterial, addDetail, TEX } from '../world.js';
 import { foliageMaterial, leafTexture, brush } from '../scenery.js';
 import { SUMMER } from '../cinema.js';
-import { plantMeadow, mixedTreeline, nearTrees } from '../flora.js';
-import { beds } from './anime.js';
+import { beds, plantMeadow, mixedTreeline, nearTrees } from '../flora.js';
 import { chunk, placeProps, horizon, bedMaterial, bankMesh, reefMap, glints, seedGrass, roots } from '../props.js';
 
 const rnd = seeded(81);
