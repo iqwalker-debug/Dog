@@ -8,7 +8,7 @@ Checked by: Claude (builder r4dogs), https://claude.ai/code/session_01RTjLHdcyrt
 | # | Claim | Status | Evidence | Notes |
 |---|-------|--------|----------|-------|
 | 1 | `npm run build` passes | PASS | proofs/people-4/build.log | |
-| 2 | No dog and no leash passes through a person | PASS | proofs/people-4/gaps.txt | whole line walked at normal pace, brisk, and weaving with stops: closest 0.80 m (dog) and 0.87 m (leash); the base also had no contact here, closest 0.54 m |
+| 2 | No dog and no leash passes through a person | PASS | proofs/people-4/gaps.txt | whole line walked at normal pace, brisk, and weaving with stops: closest 0.80 m (dog) and 0.88 m (leash); the base also had no contact here, closest 0.54 m |
 | 3 | The hiker is clearly an adult: longer face, short beard, smaller eyes | PASS | proofs/people-4/before-after.jpg | |
 | 4 | The seated person shows from the track, clear of sign and post | PASS | proofs/people-4/before-after.jpg | checked 12 m and 7 m before the bench; very far off the figure is small |
 | 5 | Hair ends taper softly | PASS | proofs/people-4/after.jpg, proofs/people-4/before-after.jpg | |
