@@ -30,8 +30,8 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 BREED, OUT = sys.argv[1], sys.argv[2]
-SPEC = dict(head=.92, muscle=1, bulk=None, eye=(.0590, .0400, .0560), eye_r=.0240, eye_yaw=.46, eye_open=(.78, .58, .05), lids=(.0046, .0034), ear_at=(.080, .078, -.030), jaw_at=(0, -.050, -.020), tongue=(.024, .100), face_k=(1, 1, 1, 1, 1, 1), stop=True, nose=None, nose_size=.88, fringe=1, lift=None, tr=(.04, .03))
-BROWN, BLUE = ('#38190d', '#8a5230'), ('#3f7fae', '#a9dcf5')      # eyes: deep, glow
+SPEC = dict(head=.92, muscle=1, bulk=None, eye=(.0590, .0400, .0560), eye_r=.0240, eye_yaw=.46, eye_open=(.78, .58, .05), lids=(.0046, .0034), ear_at=(.080, .078, -.030), jaw_at=(0, -.050, -.020), tongue=(.024, .100), face_k=(1, 1, 1, 1, 1, 1), stop=True, nose=None, nose_size=.88, fringe=1, wisps=110, lift=None, tr=(.04, .03))
+BROWN, BLUE = ('#2b130a', '#74421f'), ('#3f7fae', '#a9dcf5')      # eyes: deep, glow
 def extra(): return []        # a breed file may add shapes, replace head() or jaws(), cut grooves, and paint markings
 def grooves(): return []
 def marks(name, c): return []
@@ -51,6 +51,8 @@ SM = dict(g=-.652,                                                  # the ground
     shoulder=(.114, -.030, .420), elbow=(.120, -.190, .268), wrist=(.112, -.540, .312), paw=(.112, 0, .345),
     hip=(.080, .055, -.325), knee=(.122, -.175, -.232), hock=(.106, -.405, -.425), hpaw=(.106, 0, -.372),
     neck=(0, .385, .595), neck_r=(.112, .080), tail=(0, .135, -.415), bone=1., paw_r=1.)
+dg = SPEC.get('at', {}).get('g', SM['g']) - SM['g']      # a breed that stands lower or higher: feet move with the ground, elbow and knee half as far
+for k_, part_ in (('wrist', 1), ('hock', 1), ('elbow', .5), ('knee', .5)): SM[k_] = (SM[k_][0], SM[k_][1] + dg * part_, SM[k_][2])
 SM.update(SPEC.get('at', {})); W, GROUND = 1., SM['g']; g = GROUND; P3 = lambda k: np.array(SM[k], float)
 NECK, HEAD_S = P3('neck'), SPEC['head']
 SN = SPEC['sn'] * 0.92
@@ -131,10 +133,10 @@ def skull():
     return [
         E('head', H(0, .040, -.040), (.104 * w_ + f, .070 * t_ + f, .102 + f), .10, .03), E('head', H(.034 * w_, .056 * t_, -.002), (.052 * w_ + f, .046 * t_ + f, .070 + f), .12, .03),    # the vault, with a shallow furrow between its halves
         E('head', H(0, .066 * t_, -.112), (.034, .032, .030), 0, .04),                                              # occiput
-        E('head', H(.050 * w_, .060, .046), (.026 * w_ + f, .017, .026), -.25, .022),                               # brow bone
+        E('head', H(.050 * w_, .062, .048), (.028 * w_ + f, .019, .026), -.25, .020),                               # brow bone
         E('head', H(.066 * w_, -.006, .006), (.036 * ch + f, .046 * ch + f, .066 + f), .1, .035),                    # cheek muscle and the arch under the eye
         E('head', H(0, -.030, -.055), (.074 * w_ + f, .066 + f, .080), 0, .05),
-        C('head', H(bx, .004, .055), H(bx * .80, -.004, e - .046), .0385 * mw + f, .0265 * mw + f, .022), C('head', H(0, .013, .055), H(0, .002, e - .042), .037 * md + f, .0250 * md + f, .016),     # square muzzle, flat on top
+        C('head', H(bx, .004 - .030 * (md - 1), .050), H(bx * .92, -.006, e - .044), .0375 * mw + f, .0285 * mw + f, .022), C('head', H(0, .012 - .036 * (md - 1), .050), H(0, .000 - .020 * (md - 1), e - .040), .036 * md + f, .0265 * md + f, .016),     # square muzzle, flat on top
         E('head', H(.0270 * mw, -.030 * md, .050 + SN * .55), (.0215 * mw + f, .031 * fl_ + f, .062), -.10, .018),   # upper lip
         E('head', H(.0145 * mw, -.022, e - .034), (.0185 * mw + f, .0215 + f, .022), 0, .014),                      # whisker pads
         C('head', H(.044 * mw, -.030, .085), H(.056 * w_, -.044, .030), .022 * ch, .024 * ch, .025)]                 # the lip runs back to the corner of the mouth under the cheek
@@ -169,7 +171,7 @@ def blend(P, shapes, cuts):
     for s in cuts: d = -smin(-d, prim(P, s), s[5])
     return d
 LIDS = []
-def skin_f(P): d = field(P, SHAPES, CUT); return smin(d, field(P, LIDS), .0045) if LIDS else d
+def skin_f(P): d = field(P, SHAPES, CUT); return smin(d, field(P, LIDS), .0036) if LIDS else d
 # an eye: an almond opening in the skin, a ball behind it, an upper lid that casts over it and a thinner lower one
 EYE_R, YAW = HEAD_S * SPEC['eye_r'], SPEC['eye_yaw']; EYE_DIR = np.array([math.sin(YAW), 0, math.cos(YAW)]); EYE_X = np.array([math.cos(YAW), 0, -math.sin(YAW)]); UP_H, LOW_H, TILT = SPEC['eye_open']   # heights of the opening over and under its axis, in half widths; the outer corner stands higher
 SKULL = lambda P: field(P, SHAPES, BARE)
@@ -185,7 +187,7 @@ def eye_rho(P): X, Y, z = eye_xy(P); return np.sqrt(X * X + np.abs(Y) / np.where
 # the skin where the middle of the eye lies, and its normal
 eye_mid = on_skull(np.zeros((1, 2)), np.zeros(1))[0]; e = .002
 eye_n = np.array([float((SKULL((eye_mid + d)[None]) - SKULL((eye_mid - d)[None]))[0]) for d in np.eye(3) * e]); eye_n /= np.linalg.norm(eye_n)
-CUT = CUT + [('e', None, eye_mid + EYE_DIR * EYE_R * .55, np.array([EYE_R * 1.02, EYE_R * .80, EYE_R * 1.0]), 0, .010)]  # its bed
+CUT = CUT + [('e', None, eye_mid + EYE_DIR * EYE_R * .55, np.array([EYE_R * 1.02, EYE_R * .80, EYE_R * 1.0]), 0, EYE_R * .40)]  # its bed
 for a_, b_, r_, hgt, out in ((math.radians(4), math.radians(176), SPEC['lids'][0], .0012, 1.13), (math.radians(188), math.radians(352), SPEC['lids'][1], -.0004, 1.12)):   # the lids, as strings of short capsules
     q_ = on_skull(rim(np.linspace(a_, b_, 7)) * out * EYE_R, np.full(7, hgt)); LIDS += [C('head', q_[i], q_[i + 1], r_, r_, .002) for i in range(6)]
 def grad(f, P, e=0.002):
@@ -274,12 +276,12 @@ FUR_TOP = 0.9                 # coat islands stay below this line; the tiles abo
 hl = lambda V: (V - NECK) / HEAD_S; E_X = lambda V: np.linalg.norm(np.stack([np.abs(hl(V)[:, 0]), hl(V)[:, 1], hl(V)[:, 2]], 1) - (eye_mid - NECK) / HEAD_S, axis=1)
 in_face = lambda V: (hl(V)[:, 2] > -.03) & (hl(V)[:, 1] < .12) & (hl(V)[:, 1] > -.10); in_paw = lambda V: V[:, 1] < g + .075
 skin = part(skin_f, (-.42, GROUND - .03, -1.12), (.42, .92, 1.10), .0065, COAT_TRIS,
-    [(lambda V: ~in_face(V) & ~in_paw(V), COAT_TRIS * .46), (in_paw, COAT_TRIS * .15), (lambda V: in_face(V) & (E_X(V) > .040), COAT_TRIS * .29), (lambda V: E_X(V) < .042, COAT_TRIS * .10)],
+    [(lambda V: ~in_face(V) & ~in_paw(V), COAT_TRIS * .50), (in_paw, COAT_TRIS * .15), (lambda V: in_face(V) & (E_X(V) > .040), COAT_TRIS * .27), (lambda V: E_X(V) < .042, COAT_TRIS * .13)],
     fine=(lambda V: in_face(V) | in_paw(V), lambda V: E_X(V) < .042))
 jaw_f = lambda P: field(P, JAWS); jaw = part(jaw_f, (-.16, NECK[1] - .22, NECK[2] - .10), (.16, NECK[1] + .06, NECK[2] + .32), .005, 720)
 log('skin', len(tris(skin)), 'jaw', len(tris(jaw)))
 
-NZ, NS = SPEC['nose'] or .072 + SN - .010, SPEC['nose_size']
+NZ, NS = SPEC['nose'] or .072 + SN - .006, SPEC['nose_size']
 NOSE = [E('head', H(0, .010, NZ), np.array((.0255, .0165, .0190)) * NS, 0, .008), E('head', H(.0135 * NS, .002, NZ + .002 * NS), np.array((.0145, .0165, .0185)) * NS, 0, .007), E('head', H(0, -.010 * NS, NZ + .001), np.array((.0100, .0150, .0165)) * NS, 0, .008)]   # flat top, two wings, the strip down to the lip
 NCUT = [('c', None, np.array(H(.0105 * NS, .0035, NZ + .0205 * NS)), np.array(H(.0215 * NS, -.0035 * NS, NZ + .0120 * NS)), (.0050 * NS, .0026 * NS), .003), ('c', None, np.array(H(0, .004, NZ + .0235 * NS)), np.array(H(0, -.030 * NS, NZ + .0185 * NS)), (.0016, .0016), .003)]   # comma nostrils with a slit to the side
 nose_f = lambda P: field(P, NOSE, NCUT); nose = rigid(part(nose_f, H(-.06, -.06, NZ - .05), H(.06, .05, NZ + .06), .0019, 460), 'head')
@@ -292,8 +294,8 @@ for s in (-1, 1):   # a folded flap: out from the skull, over, and down along th
     if SPEC['ear'] in ('erect', 'bat', 'tipped'):   # a standing shell, open to the front; 'tipped' folds its upper half over
         lean = th
         for t in np.linspace(0, 1, 15):
-            w = wd * ((1 - t ** 1.7) if SPEC['ear'] != 'bat' else (1 - t ** 3.2)) ** .8 * (1.0 + .25 * math.sin(math.pi * t)) + .003; fold = max(0, t - .5) if SPEC['ear'] == 'tipped' else 0
-            cx, cy, cz = lean * L * t + fold * .05, L * (t - fold * 1.75) - .030, .10 * fold * 1.6 - .012 * t; ring = []
+            w = wd * ((1 - t ** 1.7) if SPEC['ear'] != 'bat' else (1 - t ** 4.5)) ** .8 * (1.0 + .25 * math.sin(math.pi * t)) + .003; tip_ = SPEC['ear'] == 'tipped'; fold = float(sm(np.array(t), .45, .80)) * .5 * tip_; u_ = np.linspace(0, t, 24); bow = 2.5 * sm(u_, .42, .78) * tip_      # half-tipped: the upper part bows forward and hangs
+            cx, cy, cz = lean * L * t * (1 - .3 * fold), L * t * np.cos(bow).mean() - .030, L * t * np.sin(bow).mean() - .012 * t; ring = []
             for a in np.linspace(0, 2 * math.pi, 14, endpoint=False):
                 X, Z_ = math.cos(a) * w, math.sin(a) * .008 - .55 * w * (1 - (math.cos(a)) ** 2) * (1 - .8 * fold); Z_ += .25 * w
                 X, Z_ = X * math.cos(.45) + Z_ * math.sin(.45), -X * math.sin(.45) + Z_ * math.cos(.45)
@@ -326,14 +328,14 @@ for s in (-1, 1):   # eye: the front of the ball, wider than its opening so the 
         if (np.cross(V[t[:, 1]] - V[t[:, 0]], V[t[:, 2]] - V[t[:, 0]]).sum(0) * EYE_DIR * (s, 1, 1)).sum() < 0: o.data.flip_normals()
         extras.append(o)
     b = np.linspace(0, 2 * math.pi, 24, endpoint=False); up_ = np.clip(np.sin(b), 0, 1); r_ = rim(b)     # the dark edge of the lids, drawn like a pen line: broad above, fine below
-    P, Q = grid(np.stack([on_skull(r_ * k_[:, None] * EYE_R, np.full(24, h_), skin_f) for k_, h_ in ((.92 + 0 * b, .0002), (1.05 + .05 * up_, .0026), (1.14 + .13 * up_, .0014))]), True)
+    P, Q = grid(np.stack([on_skull(r_ * k_[:, None] * EYE_R, np.full(24, h_), skin_f) for k_, h_ in ((.92 + 0 * b, .0002), (1.03 + .04 * up_, .0022), (1.08 + .10 * up_, .0012))]), True)
     o = rigid(new_mesh('rim', P * (s, 1, 1), Q), 'head'); uvs(o, box(np.full((len(P), 2), .03), TILE['nose'])); t = tris(o); V = verts(o)
     if (np.cross(V[t[:, 1]] - V[t[:, 0]], V[t[:, 2]] - V[t[:, 0]]).sum(0) * EYE_DIR * (s, 1, 1)).sum() < 0: o.data.flip_normals()
     extras.append(o)
 rows = []
 for t in (0, .16, .32, .48, .62, .74, .84, .91, .965, 1):
-    w = 0.0285 * SPEC['nose_size'] * (0.85 + 0.30 * math.sin(t * 2.6)) * math.sqrt(max(1 - max(0, (t - 0.80) / 0.20) ** 2, 0.03)); z = -0.035 + 0.165 * t
-    rows.append([(math.cos(a) * w, 0.0075 * math.sin(a) * (0.4 if t == 1 else 1) - (0.004 * (1 - abs(math.cos(a))) if math.sin(a) > 0 else 0) - 0.20 * max(0, t - .55) ** 2, z) for a in np.linspace(0, 2 * math.pi, 12, endpoint=False)])
+    w = 0.0285 * SPEC['nose_size'] * (0.85 + 0.30 * math.sin(t * 2.6)) * math.sqrt(max(1 - max(0, (t - 0.80) / 0.20) ** 2, 0.03)); z = (-0.035 + 0.165 * t) * (*SPEC['tongue'], 1)[2]
+    rows.append([(math.cos(a) * w, 0.0075 * math.sin(a) * (0.4 if t == 1 else 1) - (0.004 * (1 - abs(math.cos(a))) if math.sin(a) > 0 else 0) + .003 - 0.62 * max(0, t - .72) ** 2, z) for a in np.linspace(0, 2 * math.pi, 12, endpoint=False)])
 P, Q = grid(np.array(rows), True); o = rigid(new_mesh('tongue', J['tongue'] + HEAD_S * P, Q), 'tongue'); face_out(o)
 uvs(o, box(np.stack([(P[:, 2] + .035) / .155, P[:, 0] / .07 + .5], 1), TILE['tongue'])); extras.append(o)
 
@@ -477,7 +479,7 @@ if LOCKS:
     h, _ = cast(V0, N0); h = np.where(np.isnan(h), 0.0, np.clip(h, -.01, .045)); E_ = np.vstack([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
     for _ in range(1):         # settle the outline a little so no triangle spikes
         s_, c_ = np.zeros(len(h)), np.zeros(len(h)); np.add.at(s_, E_[:, 0], h[E_[:, 1]]); np.add.at(s_, E_[:, 1], h[E_[:, 0]]); np.add.at(c_, E_[:, 0], 1); np.add.at(c_, E_[:, 1], 1); h = .55 * h + .45 * s_ / np.maximum(c_, 1)
-    h *= sm(eye_rho(V0), 1.4, 2.6)                                                        # no lock rises over the eye
+    h *= sm(eye_rho(V0), 1.4, 2.6) * (.25 + .75 * sm(band_dist(V0), .014, .050)); EP = V0[part_id >= 2]; h *= np.where(part_id == 0, sm(np.array([((EP - p_) ** 2).sum(1).min() for p_ in V0]) ** .5, .030, .065), 1) if SPEC['ear'] == 'flop' else 1                                                        # no lock rises over the eye
     V1 = V0 + N0 * h[:, None]
 else: V1 = V0
 BELTS = gear[:2] if HARNESS and LOCKS else []
@@ -492,7 +494,7 @@ if collar + BELTS:           # a collar is drawn down until it lies on the hair 
         up = up[:-1].max(1)
         for _ in range(4): up = np.maximum(up, (np.roll(up, 1) + np.roll(up, -1)) / 2)
         for _ in range(3): up = (np.roll(up, 1) + 2 * up + np.roll(up, -1)) / 4
-        up = np.maximum(up, 0) + .003 if o in BELTS else up + .004
+        up = np.maximum(up, 0) + .003 if o in BELTS else up + .0005
         put(o, (v + n[:, None] * np.append(up, up[0])[:, None, None]).reshape(-1, 3))
 put(coat, V1); N1 = N0 * .8 + vnormals(V1, T) * .2; N1 /= np.linalg.norm(N1, axis=1, keepdims=True)   # locks make the outline; the light sees the smooth body under them
 for o in [coat] + extras + gear + collar:
@@ -544,7 +546,7 @@ def wide(P, N):                              # the big hollows, for the second s
 for o in [coat, nose] + extras + gear + collar:
     Vq = verts(o); q = (Vq - NECK) / HEAD_S; vcol(o, np.stack([shade_in(V0, N0) if o is coat else np.ones(len(Vq)), sm(q[:, 2], -.02, .06) * sm(q[:, 1], -.14, -.08) if o not in gear + collar else np.zeros(len(Vq)), np.where(part_id < 2, wide(V0, N0), 1) if o is coat else np.ones(len(Vq))], 1))
 fluff = []
-if LOCKS: o, TN = tufts(230 if WOOL else 170); vcol(o, np.stack([shade_in(verts(o) + TN * .01, TN), 0 * TN[:, 0], wide(verts(o), TN)], 1)); fluff = [o]
+if LOCKS: o, TN = tufts(90 if WOOL else SPEC['wisps']); vcol(o, np.stack([shade_in(verts(o) + TN * .01, TN), 0 * TN[:, 0], wide(verts(o), TN)], 1)); fluff = [o]
 log('coat ready', len(T))
 hexc = lambda h: np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)])
 def lerp(a, b, t): return a + (b - a) * np.asarray(t)[:, None]
