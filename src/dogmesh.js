@@ -38,13 +38,14 @@ function spine(geo, bones) {
     I.setComponent(v, spare, end); Q.setComponent(v, spare, w * part); Q.setComponent(v, from, w * (1 - part));
   }
 }
+let tuftPicture;
 const texture = (p, srgb) => new THREE.TextureLoader().loadAsync(url(p)).then((t) => { t.flipY = false; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; });
 
 /** Calls ready(skin) at once when the files are there already, else when they arrive; fail() when they cannot be loaded. */
 export function loadBaked(key, ready, fail) {
   if (skins[key]?.model) return ready(skins[key]);
   (skins[key + '…'] ??= Promise.all([model(BREEDS[key].model), texture(`bake/dog-${key}.webp`, true), texture(`bake/dog-${BREEDS[key].model}-n.webp`)])
-    .then(([m, map, hair]) => (skins[key] = { model: m, map, hair }))).then(ready, (e) => { console.warn('dog model not loaded, using the built one', e); fail(); });
+    .then(async ([m, map, hair]) => (skins[key] = { model: m, map, hair, tufts: m.geo.attributes.uv1 && await (tuftPicture ??= texture('bake/dog-tufts.webp')) }))).then(ready, (e) => { console.warn('dog model not loaded, using the built one', e); fail(); });
 }
 
 // Drawn light, like a cel: one crisp border between a warm sunlit side and a cool, still luminous shade side. The border runs along the
@@ -71,6 +72,51 @@ const LIGHT = /* glsl */`
     col += (D*0.35 + 0.045)*vec3(0.30,0.60,1.15)*smoothstep(0.55, 0.85, fres + (hair.r - 0.5)*0.10*coat)*smoothstep(-0.5, 0.3, u)*(1. - sun)*(1. - side*shadow); // the sky glows along the edge of the shade side
     reflectedLight.directDiffuse = col*mix(sunC, vec3(dot(sunC, vec3(0.33))), 0.55 + 0.45*ink); reflectedLight.indirectDiffuse = vec3(0.); }
   #endif`;
+// The coat of tuft cards. The cards carry the normals of the smooth body, so sun and shade are two big soft shapes; the hairs only
+// break their border a little. Light shines through the tips at the outline, and a sheen runs across the hair as the dog turns.
+const FUR = /* glsl */`
+  #if NUM_DIR_LIGHTS > 0
+  { vec3 sunC = directionalLights[0].color*RECIPROCAL_PI, L = directionalLights[0].direction, up = normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz), V = normalize(vViewPosition), G = normalize(vNormal), D = mix(vec3(dot(diffuseColor.rgb, vec3(0.3,0.6,0.1))), diffuseColor.rgb, 0.90);
+    float raw = dot(G, V), u = dot(G, up), calm = vCol.g; G = normalize(G + V*max(0., 0.10 - raw));
+    float shadow = smoothstep(0.1, 0.8, dot(directLight.color, vec3(1.))/max(dot(directionalLights[0].color, vec3(1.)), 1e-3)); shadow = mix(1., shadow, smoothstep(0., 0.35, dot(G, L))*mix(0.85, 0.5, calm)*fur);
+    float nl = dot(G, normalize(L + V*0.35)) - 0.22 - (1. - vCol.b)*0.10, sun = smoothstep(-0.14, 0.40, nl + (tone*0.16 + own*0.04)*fur)*shadow, seam = exp(-nl*nl*12.);
+    D *= 1. + tone*fur*mix(0.24, 0.38, seam);
+    vec3 lit = D*mix(vec3(0.76,0.70,0.74), vec3(1.05,1.02,0.98), smoothstep(0., 0.6, nl));
+    vec3 dim = D*vec3(0.63,0.61,0.90)*mix(0.76, 1.08, smoothstep(-0.8, 0.6, u))*mix(vec3(0.72,0.70,0.86), vec3(1.), vCol.r) + (D*0.22 + 0.010)*vec3(0.35,0.62,1.)*smoothstep(-0.2, 0.9, u) + (D*0.18 + 0.004)*vec3(0.80,0.72,0.34)*smoothstep(0.1, 0.9, -u); // blue sky from above, warm ground from below
+    vec3 col = mix(dim, lit, sun);
+    float edge = 1. - abs(raw), side = smoothstep(-0.1, 0.6, dot(G, normalize(L - V*dot(L, V)))), behind = 0.45 + 0.55*smoothstep(0.3, -0.6, dot(L, V));
+    col += (D*1.25 + 0.05)*vec3(1.20,0.98,0.66)*smoothstep(0.55, 0.92, edge)*side*behind*fur*mix(0.35, 1., along); // sun through the hair at the outline
+    col += (D*0.30 + 0.035)*vec3(0.34,0.62,1.10)*smoothstep(0.60, 0.92, edge)*(1. - side)*smoothstep(-0.5, 0.3, u)*fur;
+    float across = dot(T, normalize(L + V)); col += (D*0.6 + 0.14)*vec3(1.,0.94,0.82)*pow(max(1. - across*across, 0.), mix(14., 40., soaked))*smoothstep(0.1, 0.7, dot(G, L))*shadow*isCard*(0.6 + tone)*mix(0.30, 0.75, soaked)*(1. - 0.5*calm); // sheen: brightest where the hair lies square to the sun
+    if (fur < 0.5) { vec3 F = normalize(vNormal), M = reflect(-V, F); float wetLook = gloss*(0.10 + 0.90*pow(1. - max(dot(F, V), 0.), 3.)); // nose: sky in the leather, and the sun as one spot
+      col += wetLook*vec3(0.42,0.66,1.)*smoothstep(-0.1, 0.7, dot(M, up)) + gloss*vec3(0.9)*smoothstep(0.955, 0.985, dot(M, L)); }
+    reflectedLight.directDiffuse = col*mix(sunC, vec3(dot(sunC, vec3(0.33))), 0.60); reflectedLight.indirectDiffuse = vec3(0.); }
+  #endif`;
+function furMaterial({ map, hair, tufts }, wet) {
+  const mat = new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide });
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uWet = wet; sh.uniforms.uHair = { value: hair }; sh.uniforms.uTuft = { value: tufts };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; attribute vec2 uv1; varying vec4 vCol; varying vec3 vTuft; uniform float uWet;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vCol = color; vTuft = vec3(uv1, clamp(uWet*1.7 - smoothstep(-0.55, 0.20, position.y)*0.7, 0., 1.)); // water climbs from the legs
+        if (color.a < 0.9) transformed -= normal*(0.5 - color.a)*vTuft.z*0.016;`); // wet hair clings
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vCol; varying vec3 vTuft; uniform sampler2D uHair, uTuft;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        float isCard = step(vCol.a, 0.9), fur = step(0.1, vMapUv.y), eye = step(vMapUv.y, 0.092)*step(0.815, vMapUv.x), gloss = step(vMapUv.y, 0.096)*step(vMapUv.x, 0.13)*step(0.048, vMapUv.y), along = 0., tone = 0., own = 0., soaked = vTuft.z; vec3 T = vec3(0.);
+        vec2 dx = dFdx(vTuft.xy), dy = dFdy(vTuft.xy); vec3 px = dFdx(vViewPosition), py = dFdy(vViewPosition);
+        if (isCard > 0.5) { vec4 t = texture2D(uTuft, vTuft.xy); float size = log2(max(length(dx), length(dy))*1024. + 1.);
+          along = 1. - 2.*vCol.a; if (t.r < mix(0.50, 0.38, clamp(size*0.35, 0., 1.)) + soaked*0.12*along + (fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5)*0.24) discard; // from far away a tuft keeps its body
+          own = fract(sin(dot(floor(vMapUv*4096. + 0.5), vec2(12.9898, 78.233)))*43758.5453) - 0.5; tone = (t.g - 0.5)*2.*clamp(1.9 - size*0.2, 0.8, 1.5);
+          vec3 h = px*dy.x - py*dx.x; T = normalize(h + 1e-6); diffuseColor.rgb *= mix(0.90, 1.05, along)*(1. + own*0.05); }
+        diffuseColor.rgb *= 1. - soaked*0.36*fur;`)
+      .replace('#include <lights_fragment_end>', FUR)
+      .replace('#include <opaque_fragment>', `outgoingLight = mix(outgoingLight, texture2D(map, vMapUv).rgb*0.95, eye);
+        #include <opaque_fragment>
+        if (fur > 0.5) gl_FragColor.a = 0.5; // tells the final picture to draw no ink line round hair`);
+  };
+  mat.customProgramCacheKey = () => 'dogfur';
+  return mat;
+}
 function material({ map, hair }, coat, wet, px) {
   const mat = new THREE.MeshLambertMaterial({ map });
   mat.onBeforeCompile = (sh) => {
@@ -122,7 +168,7 @@ export function wear(skin, { rig, group, joints, inv, legs, flop, gear, coat, S,
     const m = b.name.startsWith('tail') ? new THREE.Matrix4().extractRotation(inv[b.name]).invert() : new THREE.Matrix4(); // only the tail is bent in the pose the model was made in
     return m.setPosition(b.at).invert();
   });
-  const mesh = new THREE.SkinnedMesh(geo, material(skin, coat, wet, px)); mesh.name = 'dog'; mesh.castShadow = mesh.receiveShadow = true;
+  const mesh = new THREE.SkinnedMesh(geo, skin.tufts ? furMaterial(skin, wet) : material(skin, coat, wet, px)); mesh.name = 'dog'; mesh.castShadow = mesh.receiveShadow = true;
   mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, -0.1, 0.1), 1.3);
   rig.add(mesh); mesh.updateWorldMatrix(true, false); mesh.bind(new THREE.Skeleton(bones.map((b) => J[b.name]), inverses), new THREE.Matrix4());
   const range = (r) => geo.setDrawRange(r[0], r[1]);
