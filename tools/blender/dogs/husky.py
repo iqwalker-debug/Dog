@@ -1,6 +1,6 @@
 # Siberian husky, 56 cm: light and leggy, a wedge of a head with almond eyes, thick ears set close and high, a full ruff, the tail a brush over the back
 SPEC = dict(coat='long', fur='tufts', cards=(210, 460, 60, 40), sn=.130, tail=(5, .105, .95, .58), tr=(.040, .046), ear='erect', ear_size=(.118, .042, .075), ear_at=(.056, .070, -.030), wisps=0, lift=.010, gap=.012, clean=True, gear='collar', tris=(9000, 2600), stop=False,
-    head=1.28, nose=.1675, nose_size=1.0, corner=.060, eye=(.0490, .0335, .0610), eye_r=.0240, eye_out=-.03, eye_round=.45, eye_yaw=.50, eye_open=(.46, .56, .13), iris=.74, lids=(0, 0), tongue=(.027, .054, .62),
+    head=1.28, nose=.1675, nose_size=1.0, corner=.060, eye=(.0490, .0335, .0610), eye_r=.0240, eye_out=-.03, eye_round=.45, eye_yaw=.50, eye_open=(.53, .60, .05), iris=.76, glint=1.25, lids=(0, 0), tongue=(.027, .054, .62),
     at=dict(g=-.633, bone=1.20, paw_r=1.20, chest=.152, tuck=(-.100, -.150), loin=.122, hips=.138, neck=(0, .335, .545), neck_r=(.120, .096), croup=(.196, -.260), rump=(.070, -.405), stern=(-.045, .480), tail=(0, .150, -.385), hip=(.080, .055, -.295), knee=(.122, -.170, -.200), hock=(.106, -.386, -.392), hpaw=(.106, 0, -.340)))
 
 HEAD = [(-.150, .054, -.060, .062, .000, 2, 2), (-.115, .076, -.086, .096, -.008, 2.2, 2.2), (-.075, .086, -.098, .118, -.022, 2.3, 2.2), (-.035, .088, -.100, .124, -.034, 2.3, 2.3), (.005, .085, -.096, .117, -.036, 2.3, 2.4),
@@ -9,7 +9,7 @@ HEAD = [(-.150, .054, -.060, .062, .000, 2, 2), (-.115, .076, -.086, .096, -.008
 JAW_ = [(-.030, -.046, -.074, .032, -.060, 2.2, 2), (.040, -.044, -.079, .037, -.058, 2.5, 2.2), (.090, -.044, -.075, .030, -.057, 2.6, 2.3), (.125, -.045, -.071, .025, -.056, 2.6, 2.3), (.145, -.047, -.066, .018, -.056, 2.3, 2.2), (.152, -.052, -.060, .009, -.056, 2, 2)]
 LIP = ((.179, -.046), (.166, -.053), (.135, -.0555), (.102, -.0555), (.084, -.0530), (.070, -.0480))
 HEAD, JAW_ = ([(z if z < .06 else .06 + (z - .06) * .88, *r) for z, *r in k] for k in (HEAD, JAW_)); LIP = tuple((.06 + (z - .06) * .88, y) for z, y in LIP)      # a shorter muzzle
-def head(): return [loft('head', HEAD), E('head', H(.040, .058, .042), (.026, .010, .014), .35, .035), E('head', H(.088, -.030, -.020), (.040, .046, .056), 0, .05), E('head', H(.036, .066, -.040), (.052, .034, .034), 0, .04)]      # brow, cheek ruff, and the skull rising into the ears
+def head(): return [loft('head', HEAD), E('head', H(.036, .064, .040), (.026, .010, .014), .22, .036), E('head', H(.088, -.030, -.020), (.040, .046, .056), 0, .05), E('head', H(.036, .066, -.040), (.052, .034, .034), 0, .04)]      # brow, cheek ruff, and the skull rising into the ears
 
 def extra():
     hx = SM['hip'][0]; s = [
