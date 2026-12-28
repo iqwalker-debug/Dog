@@ -33,7 +33,7 @@ BREED, OUT = sys.argv[1], sys.argv[2]
 if BREED == 'all':       # each build in its own process, one after another
     import subprocess
     sys.exit(max(subprocess.run([sys.executable, __file__, f[:-3], OUT]).returncode for f in sorted(os.listdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'dogs'))) if f.endswith('.py')))
-SPEC = dict(gap=.007, tip=.07, clean=False, brow=(.062, .019, .026, .020), ear_tuft=0, corner=.03, eye_out=0, eye_round=0, iris=1, smile=(.42, .92), yoke=(.05, .425, -.62), pad=0, ear_tip=.030, head=.92, muscle=1, bulk=None, eye=(.0590, .0400, .0560), eye_r=.0202, eye_yaw=.46, eye_open=(.70, .50, .08), lids=(.0042, .0032), ear_at=(.080, .078, -.030), ear_shape=(.58, .84, 1, .99, .84, .60, .30), ear_fold=(-.008, .000, .005, .004), ear_edge=.007, jaw_at=(0, -.050, -.020), tongue=(.026, .086, .78), face_k=(1, 1, 1, 1, 1, 1), stop=True, nose=None, nose_size=.88, fringe=1, wisps=110, lift=None, tr=(.04, .03))
+SPEC = dict(gap=.007, tip=.07, bob=9, clean=False, glint=1, brow=(.062, .019, .026, .020), ear_tuft=0, corner=.03, eye_out=0, eye_round=0, iris=1, smile=(.42, .92), yoke=(.05, .425, -.62), pad=0, ear_tip=.030, head=.92, muscle=1, bulk=None, eye=(.0590, .0400, .0560), eye_r=.0202, eye_yaw=.46, eye_open=(.70, .50, .08), lids=(.0042, .0032), ear_at=(.080, .078, -.030), ear_shape=(.58, .84, 1, .99, .84, .60, .30), ear_fold=(-.008, .000, .005, .004), ear_edge=.007, jaw_at=(0, -.050, -.020), tongue=(.026, .086, .78), face_k=(1, 1, 1, 1, 1, 1), stop=True, nose=None, nose_size=.88, fringe=1, wisps=110, lift=None, tr=(.04, .03))
 BROWN, BLUE = ('#2b130a', '#74421f'), ('#3f7fae', '#a9dcf5')      # eyes: deep, glow
 def extra(): return []        # a breed file may add shapes, replace head() or jaws(), cut grooves, and paint markings
 def grooves(): return []
@@ -643,7 +643,7 @@ def cards(n_locks, n_strokes, n_tail, n_face):  # hair length and freedom per pl
     elif CURLS:                # wavy locks that leave the coat and turn back to it: they carry the outline; long ones at the ears, beard and tail
         face = (hd > .5) & (pid < 2); beard = (hd > .5) & (pid < 2) & (N[:, 1] < -.05) & (q[:, 1] < -.050) & (q[:, 2] > .03) & (q[:, 2] < NZ - .025); top = face & (q[:, 1] > .040) & ((q[:, 2] < .010) | (q[:, 1] > .115)); ear = (pid >= 2) & (q[:, 1] < .020)
         sets = [lay((tail_ > .5), .190, .34, .40 + 0 * tail_, n_tail, True, S7, -.2, .055), lay((hd < .5) & (pid < 2) & (tail_ <= .5) & (paw < .5) & ~((q[:, 1] > -.19) & (q[:, 1] < .06) & (q[:, 2] > -.13) & (q[:, 2] < .05)), .115 - .035 * low, .42, .30 + 0 * hd, n_locks, True, S7, -.2, .055), lay(ear, .125, .36, .45 + 0 * hd, n_strokes, True, S7, -.35, .05), lay(beard, .085, .42, .75 + 0 * hd, n_face, True, S7, -.35, .05), lay(top, .095, .44, .10 + 0 * hd, n_face * 2, True, S7, 0, .055)]
-    else: sets = [lay((tail_ > .5) & ((N * (w @ FM)).sum(1) < .35), .27 - SPEC['tip'] * B_('tail4'), .24, .12 + 0 * tail_, n_tail, True, ((-.04, -.02), (.22, .025), (.48, .04), (.75, .055), (1., .065)), 0),
+    else: sets = [lay((tail_ > .5) & (B_('tail4') < SPEC['bob']) & ((N * (w @ FM)).sum(1) < .35), .27 - SPEC['tip'] * B_('tail4'), .24, .12 + 0 * tail_, n_tail, True, ((-.04, -.02), (.22, .025), (.48, .04), (.75, .055), (1., .065)), 0),
         lay((fe > .30) & (tail_ <= .5) & ~((N[:, 1] > .25) & (B_('hu') < .5)), long_ * 1.3, .27, hangs, n_locks, True, S5),
         lay((fe < .45) & (pid == 0) & (tail_ < .3) & (paw < .5) & (q[:, 2] < .060), np.where(hd > .5, .040, .062 - .018 * low), .62, 0 * fe, n_strokes, False, ((-.03, -.01), (.5, .07), (1., .17))),      # fine short hairs: they break the outline of skull, back and legs
         lay(((pid >= 2) & (q[:, 1] < .012)) | ((hd > .5) & (pid == 0) & (q[:, 2] > -.045) & (q[:, 2] < .034) & (q[:, 1] < -.030) & (q[:, 1] > -.098)), np.where(pid >= 2, .105, .080), .32, np.where(pid >= 2, .65, .35), n_face, True, S5)]      # hair behind the mouth and along the lower edge of the ears
@@ -804,6 +804,10 @@ trunk_ = 1 - np.clip(hdw + (pid >= 1), 0, 1); streak = hair(P + 7, Fl, 17, .15) 
 v = v + (.08 * streak + .185 * broad + .10 * fine if CURLS else .06 * streak + (.20 - .13 * hdw) * broad + (.26 - .14 * hdw) * fine if SHORT and TUFTS else .20 * streak + (.075 + .030 * hdw) * broad + .115 * fine if TUFTS else .26 * streak) + .08 * cloud + trunk_ * (.10 * sm(-Nb[:, 1], -.1, .7) - .16 * sm(Nb[:, 1], .45, .95)) - (1 - trunk_) * .10 * sm(Nb[:, 1], .3, .9) * (q[:, 2] < .10)
 for name, pt in PAINTS.items():
     vv = np.clip(v + pt.get('muzzle', 0) * (hdw * sm(q[:, 2], .08, .16) + (pid == 1)), 0, 1); tone = lambda k: np.stack([np.interp(vv, [0, .22, .45, .72, 1], ramp_of(k)[:, i]) for i in range(3)], 1); COLS = tone(pt['coat'])
+    if 'shine' in pt:        # black hair is never one black: broad blue-grey shapes, and long soft strands of sky that gather in groups, in the shade too
+        mid, high = (hexc(h) for h in pt['shine']); group = sm(noise(P * (5, 7, 4) + 11), .42, .62) * (1 - .55 * hdw); shape = sm(noise(P * (6, 9, 4) + 3) + .10 * broad + .05 * fine, .50, .58); COLS = lerp(COLS, mid, .70 * shape); long_ = 0 * v
+        for inside, t, own in marks_on(P, N, .021, .230, .0042, .05, .22, 8, 31): long_ = np.maximum(long_, sm(inside, 0, .0022) * sm(t, 0, .25) * (1 - sm(t, .70, 1)) * (own > .35) * (.55 + .45 * own))
+        COLS = lerp(COLS, high, long_ * (.25 + .75 * group))
     if 'ears' in pt: COLS = lerp(COLS, COLS * np.array(pt['ears']), (1 if TUFTS else .7) * (pid >= 2))      # ears a little deeper than the coat
     if TUFTS: COLS = COLS * (1 - under[:, None] * (.38, .50, .58))      # the shade line under the ears
     c_ = places(P, N, w, pid, rn); c_.G = Nb       # G: the true normal; N is smoothed for the light
@@ -840,7 +844,7 @@ def tiles(img, lid, GEAR, eyes):                          # eye, nose, webbing, 
         s_, u, v_ = sheet(tile); X, Y = (u * 2 - 1) * 1.15, (v_ * 2 - 1) * 1.15; r = np.hypot(X, Y - .02) * (.88 if ring else 1); iris = hexc(deep)      # in half widths of the opening: iris .76, pupil .33, and the shade of the upper lid across the top
         if ring:             # drawn like the eyes of the characters: a large iris, dark above under the lid, glowing below, one clear light
             r = np.hypot(X, Y + .02) / SPEC['iris']; I = mix(np.broadcast_to(iris, u.shape + (3,)), hexc(glow), sm(-Y, -.45, .05)); I = mix(I, hexc(ring[0]), sm(-Y, -.12, .28) * sm(r, .30, .48)); I = mix(I, iris * .55, sm(r, .86, .96)); c = mix(I, hexc('#0b0605'), 1 - sm(r, .37, .44))
-            c = mix(c, c * .48, sm(Y, .30, .36)); c = mix(c, hexc('#1a0e0a'), sm(r, .95, 1.02)); c = mix(c, hexc('#fffdf8'), 1 - sm(np.hypot(X + .25, Y - .20), .105, .135)); img[s_] = c; continue
+            c = mix(c, c * .48, sm(Y, .30, .36)); c = mix(c, hexc('#1a0e0a'), sm(r, .95, 1.02)); c = mix(c, hexc('#fffdf8'), 1 - sm(np.hypot(X + .25, Y - .20) / SPEC['glint'], .105, .135)); img[s_] = c; continue
         c = flat(u, '#3a2a26'); I = mix(np.broadcast_to(iris, c.shape), hexc(glow), sm(-Y, -.38, .40) * sm(r, .30, .55)); I = mix(I, iris * .30, sm(r, .68, .78))
         if ring: I = mix(I, hexc(ring[0]), sm(r, .48, .56) * (1 - sm(r, .62, .72)) * sm(-Y, -.25, .30) * .9)
         c = c; c = mix(c, I, 1 - sm(r, .74, .80)); c = mix(c, hexc('#070405'), 1 - sm(r, *((.42, .48) if ring else (.35, .41))))

@@ -88,7 +88,7 @@ const FUR = /* glsl */`
     float ink = cool*(1. - smoothstep(0.05, 0.16, dot(D, vec3(0.33)))); // white, grey and black coats: blue shade, and blue-violet shapes of sky on the black
     dim = mix(dim, D*mix(vec3(0.56,0.63,0.90), vec3(0.66,0.67,0.78), 1. - smoothstep(0.018, 0.045, dot(D, vec3(0.33))))*mix(0.80, 1.10, smoothstep(-0.8, 0.6, u)), cool);
     dim = mix(dim, dot(dim, vec3(0.3,0.6,0.1))*vec3(0.80,0.72,1.20), deep*0.30)*mix(0.72, 1., vCol.r);
-    vec3 col = mix(dim, lit, sun); col += ink*fur*vec3(0.050,0.066,0.135)*smoothstep(-0.03, 0.05, dot(G, normalize(up*0.7 + L*0.5 + V*0.4)) - mix(0.80, 0.70, SLEEK) + tone*mix(0.28, 0.04, SLEEK) + (own*0.10 + grp*0.16)*isLock)*mix(mix(0.20, 0.45, SLEEK), 1., sun);
+    vec3 col = mix(dim, lit, sun); col += ink*fur*mix(vec3(0.022,0.029,0.056), vec3(0.050,0.066,0.135), sun)*smoothstep(-0.03, 0.06, dot(G, normalize(up*0.6 + L*(0.5*sun) + V*mix(0.8, 0.4, sun))) - mix(0.75, 0.80, sun) + 0.10*SLEEK + tone*mix(0.29, 0.04, SLEEK) + (own*0.11 + grp*0.18)*isLock); // sky on black hair, quieter in the shade
     float edge = 1. - abs(raw), side = smoothstep(-0.1, 0.6, dot(G, normalize(L - V*dot(L, V)))), behind = 0.45 + 0.55*smoothstep(0.3, -0.6, dot(L, V));
     col += (D*1.25 + 0.05)*vec3(1.20,0.98,0.66)*smoothstep(0.55, 0.92, edge)*side*behind*fur*mix(0.35, 1., along)*(1. - 0.85*(isCard - isLock)); // sun through the hair at the outline
     col += (D*0.30 + 0.035)*vec3(0.34,0.62,1.10)*smoothstep(0.60, 0.92, edge)*(1. - side)*smoothstep(-0.5, 0.3, u)*fur;

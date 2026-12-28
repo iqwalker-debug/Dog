@@ -1,0 +1,6 @@
+tr {"calls":165,"tris":339164} []
+gn {"calls":740,"tris":3918555} []
+gb {"calls":740,"tris":3918555} []
+pb {"calls":257,"tris":1215389} []
+pp {"calls":258,"tris":1271666} []
+?look=golden trail, new against 9407c40: max pixel difference 0

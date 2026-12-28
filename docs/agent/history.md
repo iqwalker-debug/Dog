@@ -376,6 +376,10 @@ What: `coat='wool', fur='tufts'` in a breed file now gives curls (`CURLS` in `to
 Lessons: clumps under about 5 cm read as stripes; make them large and few. A card that swings too far to the side turns into a zigzag. Clamp marking masks to a hard edge or black, rust and white blur into each other. Check which folder a port serves before timing: a neighbour's server gave a false 20 percent gain.
 proof: proofs/r4doodles.md
 
+## Black coats and friendlier faces • 2026-12-28
+What: `shine=(mid, high)` in a breed's paint lays blue-grey shapes and long strands into black hair; the sheen in `furMaterial` now also draws a quiet shape in the shade. Bernese and collie have rounder eyes, raised inner brows and a bigger catch light (`SPEC['glint']`). `SPEC['bob']` keeps loose locks off the tail end, so a tip can be one shape.
+Lessons: a second sheen line in the shader cost 2 % on the trail; one line that blends its direction and strength by `sun` cost nothing. An eye opening above about .70 shows stray squares over the eye. Keep the shine grey: navy strands look like plates.
+proof: proofs/r4breeds-3.md
 
 ## Trail and bluff, sixth pass: level horizon, no jumps • 2026-12-28
 What: the bend of sea and coast (`BOW` in `vista.js`) is now slight by default (0.012), centred, and scaled by the frame's shape, so an upright phone bends no more than a wide screen. Friends (`world.js`) and the pack (`trail.js`) turn at most 4.5 rad/s instead of taking the direction of travel at once. The tail wag in `dog.js` is summed frame by frame. The last two are for the summer look only.
@@ -391,3 +395,8 @@ proof: proofs/touch-buttons.md
 What: `coat='short', fur='tufts'` in a breed file gives a smooth painted coat (`SHORT` in `tools/blender/dogs.py`): broad calm strokes and only short outline hairs, no locks. In the shader, `SLEEK` makes the sheen on a short coat larger and its edges cleaner. Both dogs have drawn heads (`HEAD`), and `marks()` paints light planes on the lab and mask, pink ears and fold lines on the frenchie. New breed keys: `smile`, `yoke` and `pad` (place of the harness). The golden's iris shows amber in its lower half.
 Lessons: a harness part that is measured against the whole dog climbs onto a large head; measure it against neck and body (`BODY_ONLY`). On a black coat, light brown eyes glare: use a deep brown. Sheen edges broken by fine strokes look scratched on short hair.
 proof: proofs/r4short.md
+
+## Bernedoodle and husky faces • 2026-12-28
+What: the three doodles share a rounder eye with a raised inner corner and a higher fringe; the bernedoodle also has slanted brow strokes and light lids. The husky's eyes slant a little less and its inner brow is higher.
+Lessons: on a black face a dark upper lid reads as a frown; paint it lighter than the coat. After a change in `dogs.py`, bake every breed once into a scratch folder and compare, or old bakes hide the change.
+proof: proofs/r4breeds-4.md

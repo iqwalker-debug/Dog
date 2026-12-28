@@ -1,6 +1,6 @@
 # Border collie and blue merle aussie, 52 cm: one lean, feathered body with a drawn head (see golden.py), two paints
 SPEC = dict(coat='long', fur='tufts', cards=(250, 440, 54, 50), sn=.130, tail=(5, .10, -.55, -.12), tr=(.034, .034), ear='tipped', ear_size=(.172, .056, .10), ear_at=(.062, .068, -.034), wisps=0, lift=.008, gap=.012, clean=True, gear='', tris=(9000, 2600), stop=False,
-    head=1.22, nose=.186, nose_size=.90, corner=.060, eye=(.0470, .0345, .0610), eye_r=.0238, eye_out=-.03, eye_round=.5, eye_yaw=.50, eye_open=(.66, .62, -.10), iris=.78, lids=(0, 0), tongue=(.024, .046, .62),
+    head=1.22, nose=.186, nose_size=.90, corner=.060, eye=(.0470, .0345, .0610), eye_r=.0238, eye_out=-.03, eye_round=.95, eye_yaw=.50, eye_open=(.66, .74, -.19), iris=.90, glint=1.45, lids=(0, 0), tongue=(.024, .046, .62),
     at=dict(g=-.681, bone=1.20, paw_r=1.22, tuck=(-.090, -.175), loin=.116, hips=.134, chest=.144, neck_r=(.114, .088)))
 
 HEAD = [(-.150, .050, -.058, .060, .000, 2, 2), (-.115, .073, -.084, .092, -.006, 2.3, 2.2), (-.075, .083, -.096, .110, -.016, 2.6, 2.2), (-.035, .085, -.097, .115, -.026, 2.7, 2.3), (.005, .082, -.092, .108, -.031, 2.6, 2.4),
@@ -8,7 +8,7 @@ HEAD = [(-.150, .050, -.058, .060, .000, 2, 2), (-.115, .073, -.084, .092, -.006
     (.142, .018, -.058, .039, -.025, 2, 3.2), (.168, .010, -.055, .036, -.025, 2.1, 3), (.184, -.001, -.049, .028, -.026, 2.1, 2.6), (.191, -.012, -.040, .016, -.027, 2, 2)]
 JAW_ = [(-.030, -.046, -.073, .030, -.059, 2.2, 2), (.040, -.044, -.077, .034, -.057, 2.5, 2.2), (.090, -.044, -.072, .026, -.056, 2.6, 2.3), (.130, -.044, -.067, .021, -.055, 2.6, 2.3), (.151, -.045, -.062, .015, -.054, 2.3, 2.2), (.158, -.050, -.057, .008, -.054, 2, 2)]
 LIP = ((.185, -.044), (.172, -.050), (.140, -.0520), (.106, -.0530), (.086, -.0515), (.072, -.0470))
-def head(): return [loft('head', HEAD), E('head', H(.038, .056, .043), (.024, .010, .014), .35, .032), E('head', H(.082, -.034, -.014), (.036, .044, .052), 0, .045), E('head', H(.040, .064, -.036), (.044, .030, .034), 0, .04)]      # brow, cheek, and the skull rising into the ears
+def head(): return [loft('head', HEAD), E('head', H(.038, .066, .038), (.024, .009, .014), .35, .040), E('head', H(.082, -.034, -.014), (.036, .044, .052), 0, .045), E('head', H(.040, .064, -.036), (.044, .030, .034), 0, .04)]      # brow, cheek, and the skull rising into the ears
 
 def extra():
     ex, _, ez = SM['elbow']; hx = SM['hip'][0]; s = [
@@ -23,7 +23,7 @@ INK = '#121318 #18191f #1f2027 #282a32 #383b46'
 RUST = '#8a4219 #a95722 #c4702f #d98c47 #ecac6c'
 AMBER = ('#200e08', '#54290f', '#a8662c')
 PAINTS = {
-    'collie': dict(coat=INK, dark='#100d12', lid='#4a5068', eyes=(AMBER,) * 2),
+    'collie': dict(coat=INK, shine=('#2b2f3a', '#626b7e'), dark='#100d12', lid='#4a5068', eyes=(AMBER,) * 2),
     'aussie': dict(coat='#5b667e #717d96 #8995ad #a3aec3 #bfc8d8', dark='#14121a', lid='#4a5068', eyes=(AMBER, ('#1b4a78', '#3f92c8', '#a6e0f6'))),
 }
 PATCHES = [(.17, .13, .25, .120), (.17, .00, .12, .075), (.15, .15, -.20, .115), (.15, .00, -.33, .080), (-.17, .06, .20, .115), (-.17, .10, -.02, .090), (-.15, .00, -.30, .125), (0, .24, -.06, .070), (0, .08, -.56, .075)]   # x, y, z, radius: they run together
@@ -35,7 +35,8 @@ def marks(name, c):       # white blaze, muzzle, collar, shirt front, forelegs, 
     ring = trunk * soft(up - .078 + .09 * sm(-N[:, 2], -.2, .7) * (P[:, 1] > .2), .006) * soft(P[:, 2] - .28, .02); px = np.abs(P[:, 0])
     shirt = trunk * soft(P[:, 2] - .43 + c.jig * .8 - .5 * np.maximum(0, P[:, 1] - .18) + .10 * soft(.06 - P[:, 1], .1), .008) * soft(.40 - P[:, 1])
     white = ('white', np.maximum.reduce([blaze, chin, c.pid == 1, ring, shirt, c.legs(.30 if not aus else .22) * (P[:, 2] > .1), c.legs(.13), c.tail * soft(sel(c.w, 'tail4') + .5 * sel(c.w, 'tail3') - .45 + c.jig * 2, .06)]))
-    if not aus: return [white]
+    rho = eye_rho(c.P); over = on * sm(rho, 1.12, 1.30) * (1 - sm(rho, 1.45, 2.1)) * (.45 + .55 * sm(eye_xy(c.P)[1], -.4, .5)); lid = ('#39415a #434c66 #4d5773 #5a6582 #6a7693', .75 * over)
+    if not aus: return [lid, white]
     Q = P + np.stack([noise(P * 8 + k) - .5 for k in (3, 17, 41)], 1) * .15 + c.jig[:, None] * .4   # bend space, so no patch is round
     near = np.max([r - np.linalg.norm(Q - (x_, y_, z_), axis=1) for x_, y_, z_, r in PATCHES], 0); turn_ = np.array([(.64, .48, -.60), (-.77, .40, -.50), (0, .78, .62)]); drops = .5 * noise(Q @ turn_ * 17 + 9) + .5 * noise(Q @ turn_.T * 23 + 4) - .64 + c.jig * .4
     dark = np.maximum(soft(near, .005), soft(drops, .02) * soft(near + .09, .02)) * c.body; side = on * soft(-x - .012 + j) * soft(y - .022 + j, .006)      # one dark side of the face

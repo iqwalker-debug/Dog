@@ -1,0 +1,5 @@
+187290 public/bake/dog-bernese.webp
+174344 public/bake/dog-bernedoodle.webp
+181304 public/bake/dog-collie.webp
+158108 public/bake/dog-aussie.webp
+187456 public/bake/dog-golden.webp
