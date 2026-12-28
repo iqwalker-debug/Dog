@@ -1,0 +1,8 @@
+Keys sent by each button (+ down, - up), iPhone 13 emulation:
+river +KeyC -KeyC +Digit2 -Digit2 +ShiftLeft +KeyF -KeyF +KeyE -KeyE errors []
+trail +Space -Space +ShiftLeft +KeyV -KeyV errors []
+swimhole +Digit2 -Digit2 +Space -Space +KeyC -KeyC errors []
+
+Two fingers: one steers by dragging, the second presses Run. The dog's x,z before and 2.5 s later, still steering:
+creek  [-1.08, 26.76] -> [-0.97, 23.49], keys: ShiftLeft, no early end of the drag
+river  [-8.59, 22.42] -> [-7.69, 18.90], keys: ShiftLeft, no early end of the drag

@@ -381,3 +381,8 @@ proof: proofs/r4doodles.md
 What: the bend of sea and coast (`BOW` in `vista.js`) is now slight by default (0.012), centred, and scaled by the frame's shape, so an upright phone bends no more than a wide screen. Friends (`world.js`) and the pack (`trail.js`) turn at most 4.5 rad/s instead of taking the direction of travel at once. The tail wag in `dog.js` is summed frame by frame. The last two are for the summer look only.
 Lessons: a bend that is off centre reads as a tilted sea. A dog that seems to jump may have stood still and flipped round: log the heading, not only the place. Never write `sin(time * speed)` when the speed can change; after 100 s a small change moves the phase by whole turns.
 proof: proofs/r4trail-6.md
+
+## Buttons for phones • 2026-12-28
+What: `src/touch.js` puts one round button per action at the right edge on touch screens (`?touch` shows them anywhere). A button sends the key the level already listens for, so a level only lists its actions. `Digit11` and `Digit12` reach the aussie and the Bernese, which have no key.
+Lessons: a second finger gives no `click` while the first one steers, so act on `pointerdown`. A phone player could do nothing but steer until now, and no picture showed it: go through the controls list on every screen type.
+proof: proofs/touch-buttons.md
