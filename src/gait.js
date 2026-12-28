@@ -117,7 +117,7 @@ export function createGait({ legs, rig, group, B, S, segLen, pawR }) {
         const s = state[i], p = frac(phase + cur.off[i]), due = moving && p >= duty;
         under(home, l, pos.x, pos.z, yaw);
         if (!s.planted) s.planted = home.clone().setY(ground(home.x, home.z));
-        const drift = Math.hypot(s.planted.x - home.x, s.planted.z - home.z);
+        const hx = home.x, hz = home.z, drift = Math.hypot(s.planted.x - home.x, s.planted.z - home.z);
         // a paw far away (teleport) starts over
         if (!s.swing && drift > B.legH * 3) s.planted.copy(home).setY(ground(home.x, home.z));
         // swing when the stride says so, when the leg is overstretched, or (standing) when the paw is not under the dog
@@ -133,6 +133,8 @@ export function createGait({ legs, rig, group, B, S, segLen, pawR }) {
           foot = home.lerpVectors(sw.from, to, ease(sw.t)); foot.y += Math.sin(sw.t * Math.PI) * stepH;
           if (sw.t >= 1) { s.planted.copy(to); s.swing = null; swinging--; if (moving) api.onStep?.(s.planted); }
         }
+        const far = Math.hypot(foot.x - hx, foot.z - hz) / (B.legH * 1.4); // a dog pulled away fast drags its paw: a leg never stretches
+        if (far > 1) { foot.x = hx + (foot.x - hx) / far; foot.z = hz + (foot.z - hz) / far; }
         solve(l, foot, weight);
       });
       record(t0);

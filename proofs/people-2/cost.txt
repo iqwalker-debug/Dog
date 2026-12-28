@@ -1,0 +1,28 @@
+before = 277de56 on 4969, after = this work on 4968
+ "calls": 128,
+ "tris": 248718,
+  [ "shadow person/SkinnedMesh/MeshDepthMaterial", 3, 16115
+  [ "main person/SkinnedMesh/MeshLambertMaterial", 3, 16115
+  [ "main person/SkinnedMesh/MeshBasicMaterial", 2, 10886
+ "calls": 125,
+ "tris": 224677.5,
+  [ "shadow person/SkinnedMesh/MeshDepthMaterial", 3, 16804
+  [ "main person/SkinnedMesh/MeshLambertMaterial", 3, 16804
+  [ "main person/SkinnedMesh/MeshBasicMaterial", 2, 11230.5
+
+CPU ms per frame of the software GPU, alternating, shared machine
+trail http://127.0.0.1:4969 1077 1037 1062
+trail http://127.0.0.1:4968 1145 1052 1188
+
+289906 wt/r4people/public/bake/people.webp
+703624 wt/r4people/public/models/people.glb
+[  96s] hat 5657 triangles 5409 vertices
+[  96s] pack 5480 triangles 6333 vertices
+[  96s] bob 5667 triangles 6836 vertices
+
+two more runs, order swapped
+trail http://127.0.0.1:4968 1125 1059 971
+trail http://127.0.0.1:4969 1102 1043 943
+trail http://127.0.0.1:4968 1048 959 1053
+trail http://127.0.0.1:4969 1032 1082 1079
+median of all nine: before 1062, after 1053
