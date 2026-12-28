@@ -305,3 +305,8 @@ proof: proofs/r4trail-3.md
 What: the summer sky dome is drawn round the camera (`makeSky`), so clouds stay for the whole trail. Bluff: `rockFace()` is one modelled face with strata, every tree card is footed on the ground, meadows reach the walk limits, and a wooded spur closes the left. Trail: slopes curve away instead of ending in a cut, and `conifers()` in `src/trees.js` gives four shapes.
 Lessons: a start view hides most faults; put the dog at every limit and look back. A row of cards between two points floats on curved ground: foot each card. `mistY` also limits the cloud shadow and draws a hard line at that height; keep it below the ground. The far picture is sharp only ahead, so close its sides with trees and dark ground, not bare slope.
 proof: proofs/r4trail-4.md
+
+## River and creek, fourth pass: the play views, and the light for all levels • 2026-12-28
+What: open shade in `flora.js` and `cinema.js` is a readable blue-green with sun flecks, and tree lines step into blue air from about 34 m. Creek: the player stays within 13 m of the water, models with bark stand at 17 to 22 m, bushes hide their feet, the turf grows where the player can go. River: the reach behind the start ends in a planted meadow, the wall breaks up into boulders (`GAPS`), half the foam, still patches in the water, towers with floors and balconies.
+Lessons: judge the views after walking, turned round and at every limit; the start view hides the worst. A far picture and flat tree cards need a limit on where the player can walk, not more detail. Flowers in the creek's mirror cost 16 draw calls and 5 percent for something nobody sees. A comment in the middle of a shader line silently removes the rest of the line.
+proof: proofs/r4river-4.md
