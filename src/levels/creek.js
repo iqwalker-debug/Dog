@@ -122,7 +122,7 @@ function shafts(scene, from) {
     vertexShader: `varying vec2 vQ; varying float vI, vFar; const vec3 D = vec3(-0.203,-0.545,0.814); void main(){ vI = floor(uv.y*0.5); vQ = vec2(sign(uv.x), uv.y - vI*2.);
       vec3 p = position + D*vQ.y*(position.y + 0.3)/0.545, c = cameraPosition - p; p += normalize(cross(D, c))*uv.x*(1. + 0.5*vQ.y); vFar = distance(p, cameraPosition); gl_Position = projectionMatrix*viewMatrix*vec4(p, 1.); }`,
     fragmentShader: `varying vec2 vQ; varying float vI, vFar; uniform float uTime; void main(){ float x = vQ.x, e = 1. - x*x, rays = 0.55 + 0.45*sin(x*7. + vI*2.3 + 0.25*uTime)*sin(x*3.1 - vI + 0.17*uTime);
-      gl_FragColor = vec4(vec3(1.,0.90,0.62)*0.24*e*e*rays*smoothstep(0., 0.25, vQ.y)*smoothstep(1., 0.45, vQ.y)*smoothstep(2., 6., vFar)*smoothstep(70., 30., vFar), 1.); }` }));
+      gl_FragColor = vec4(vec3(1.,0.90,0.62)*0.32*e*(0.35 + 0.65*e)*rays*smoothstep(0., 0.25, vQ.y)*smoothstep(1., 0.45, vQ.y)*smoothstep(2., 6., vFar)*smoothstep(70., 30., vFar), 1.); }` }));
   m.frustumCulled = false; m.renderOrder = 5; m.layers.set(1); scene.add(m); return m; // layer 1: not in the mirror
 }
 const WOODS = ['#ffffff', '#b4c4a0', '#8ea58c', '#a4b890', '#ffe08a', '#c2d2b0']; // dark and light trees side by side, a gold one now and then

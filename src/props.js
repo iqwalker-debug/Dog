@@ -6,7 +6,7 @@ import { wind, brush, BRUSH_GLSL } from './scenery.js';
 
 const url = (f) => import.meta.env.BASE_URL + f;
 const picture = (f, color = true, repeat = false) => {
-  const t = new THREE.TextureLoader().load(url(f)); t.anisotropy = repeat ? 2 : 8; // the tiled ground pictures fill the screen: 8 made the ground most of the frame
+  const t = new THREE.TextureLoader().load(url(f)); t.anisotropy = repeat ? 2 : 4; // the tiled ground pictures fill the screen: 8 made the ground most of the frame
   if (color) t.colorSpace = THREE.SRGBColorSpace;
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;

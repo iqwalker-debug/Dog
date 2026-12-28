@@ -384,6 +384,7 @@ const clock = new THREE.Clock();
 let s = 6, lateral = 0, speed = 0, t = 0;
 const wp = new THREE.Vector3(), tan = new THREE.Vector3(), hand = new THREE.Vector3(), collar = new THREE.Vector3(), tgt = new THREE.Vector3(), look = new THREE.Vector3();
 
+let odd = false;
 function tick() {
   const dt = Math.min(clock.getDelta(), 0.05); t += dt;
 
@@ -469,7 +470,7 @@ function tick() {
   });
 
   // shadows follow the walker
-  if (SUMMER) sunBox(sun, wp, yaw, 22); else { sun.position.copy(wp).add(tgt.set(...TO_SUN)); sun.target.position.copy(wp); }
+  if (SUMMER) { sunBox(sun, wp, yaw, 22); R.renderer.shadowMap.autoUpdate = false; R.renderer.shadowMap.needsUpdate = (odd = !odd); /* every second frame */ } else { sun.position.copy(wp).add(tgt.set(...TO_SUN)); sun.target.position.copy(wp); }
 
   if (signs.lamps) signs.lamps(t, wp); // the crossing blinks when you come near
   updateTrees(t); if (SUMMER) updateBrush(pack.map((d) => d.dog), dt); if (air) air(t, camera, wp);
