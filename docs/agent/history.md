@@ -208,3 +208,9 @@ proof: proofs/dog-motion.md
 What: `brush` in `src/scenery.js` holds up to 4 dogs, each with a point trailing about 0.5 s behind; `brushed()` leans summer plants off that line in the vertex shader. On Golden River the boat and dock are damped springs (`rock()` in `src/levels/river.js`) that `deckH` follows, so paws stay on deck. Running paws kick up petals off the path; butterflies rise near a running dog.
 Lessons: one vec4 per dog carries both place and trail, and how far along the trail a plant stands is the time since the dog passed, so the swing back needs no stored state. Capture motion by holding `requestAnimationFrame`; a screenshot takes several frames.
 proof: proofs/touch.md
+
+## Layered sky panorama • 2026-12-28
+What: `tools/sky_bake.c` was rewritten. It paints the sky in layers: blue, cirrus strokes, rows of small heaps, banks, towers with nearer heaps against them, torn shreds. Each cloud is a relief of balls in five sizes; light is marched over it, heads toward the sun bubble white, the others stay calm blue. The picture covers 180 degrees and repeats, 4096x2048. The drawn sun star stands lower than the light (`STAR` in `src/cinema.js`), so a phone sees it.
+Check: `tools/sky_bake.sh 900 900 out.jpg -28 20 42 -4` previews the hero tower in a minute; the full bake takes five.
+Lessons: detail everywhere reads as noise; keep most of a cloud calm and put the small lobes only where the sun hits. Paint in true degrees, because `skyUV` stretches the low sky. Check who owns a port before you trust a capture.
+proof: proofs/sky-panorama.md

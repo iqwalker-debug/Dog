@@ -50,7 +50,7 @@ const TOWERS = /* glsl */`
   }`;
 
 /** Cerulean summer sky with cotton clouds. cover 0..1 = how much cloud. */
-// Summer: one baked panorama (tools/sky_bake.c). GLSL users add `...skyUniforms` and SKY_GLSL; the texture holds display colors, sceneSky() undoes
+// Summer: one baked panorama (tools/sky_bake.c), 180 degrees wide and repeated behind the viewer, so 4096 pixels stay sharp on a phone. GLSL users add `...skyUniforms` and SKY_GLSL; the texture holds display colors, sceneSky() undoes
 // the renderer's exposure and neutral tone map so they reach the screen as baked.
 export const summerSky = SUMMER ? new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'sky/summer.jpg') : null;
 if (SUMMER) { summerSky.colorSpace = THREE.SRGBColorSpace; summerSky.wrapS = THREE.RepeatWrapping; summerSky.anisotropy = 8; }
@@ -58,11 +58,10 @@ export const skyUniforms = { tSky: { value: summerSky }, uSkyT: wind, uSkyExp: {
 export const SKY_GLSL = /* glsl */`
   uniform sampler2D tSky; uniform float uSkyT, uSkyExp;
   vec2 skyUV(vec3 dir){ // clouds sway 5 degrees each way over 14 minutes; the second branch keeps mip levels right across the seam
-    float u = atan(dir.x, -dir.z)*.15915494 + .5 + .014*sin(uSkyT*.0075), w = fract(u + .5) - .5;
+    float u = atan(dir.x, -dir.z)*.31830989 + .5 + .028*sin(uSkyT*.0075), w = fract(u + .5) - .5;
     u = fract(u); float e = degrees(asin(clamp(dir.y, -1., 1.))); e *= e > 0. ? 1.26 - e*.0029 : 1.; // low sky squeezed a little, so a whole tower fits the view
     return vec2(fwidth(u) <= fwidth(w) + 1e-5 ? u : w, (e + 4.)/94.); }
-  vec3 sceneSky(vec3 c){ // first: white cloud keeps its light, its grey turns to the open blue of the sky
-    float grey = smoothstep(.62, .16, (c.b - c.r)/(c.b + .01)), dim = grey*smoothstep(.92, .42, c.g); c *= mix(vec3(1.), vec3(.74,.93,1.12), dim);
+  vec3 sceneSky(vec3 c){
     float p = min(max(c.r, max(c.g, c.b)), .985); if(p > .76){ float q = .0576/(1. - p) + .52, g = 1./(.15*(q - p) + 1.); c = max((min(c, p) - p*(1. - g))/g, 0.)*q/p; }
     float m = min(c.r, min(c.g, c.b)); return (c + (m < .04 ? .4*sqrt(m) - m : .04))/uSkyExp; }`;
 
