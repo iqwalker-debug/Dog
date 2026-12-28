@@ -1,0 +1,7 @@
+r4cpu.cjs, 12 turns, software-GPU ms per frame, frames stepped by hand, scale 1; machine shared, load 5.7
+original build (4941)      median 1157  runs 1073 1033 1280 1185 1255 1060 1090 1053 1260 1128 1373 1275
+speed pass fd41dd6 (4962)  median  996  runs 845 1060 955 1030 1030 1103 923 970 988 933 1003 1010
+this commit (5312)         median 1112  runs 898 1258 1048 1275 1028 1213 1088 1303 1135 1060 973 1280
+
+draw calls / triangles per frame, 640x360
+start 120.5 / 192864; east 89.5 / 84993; shore 127 / 190878; left bank to the sea 164.5 / 245327; woods west 109 / 186718

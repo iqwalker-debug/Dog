@@ -340,3 +340,8 @@ proof: proofs/speed-pass.md
 What: the river is a mirror wherever the eye skims it (`low` in `mirror.js`, from about 7 m out) and shows its reef only near and below; reef plates are twice as large, lighter turquoise. The far bank has two wooded points (`bankR`), a boathouse with a landing (`tools/blender/river_house.py`), boats, a second dock and an uneven wood. `beds()` in `flora.js` grows meadows in drifts of one color with open grass between, used by river and creek. A tall hedge behind the creek's trunks hides the sea.
 Lessons: blend by view angle, not by distance and noise: mixing reef and mirror pixel by pixel is what made the marbling. Skipping the reef where the mirror wins pays for the new bank. Draw the mirror 7 percent wider than the view, or its edge smears while you turn. An empty `BatchedMesh` that shares a material with one that has colors turned the other white from some places only.
 proof: proofs/r4river-5.md
+
+## Swimming hole, play views • 2026-12-28
+What: views away from the start now hold up. Steep ground is limestone painted from the side (`rockAt()`, `steep()` in `src/levels/pool.js`), the hill beside the lip is planted and falls to the sea past its last flowers, sand has two fading lays of ripples, woods are lighter, and no spruce stands where dogs walk.
+Lessons: turn the camera round before you call a level finished. Find what a bad patch is by marching a sight line through `groundHeight()`: the "mound" was slope 30 m behind the planting, so more flowers could not hide it. A spruce skirt fills the lens.
+proof: proofs/swimhole-play.md
