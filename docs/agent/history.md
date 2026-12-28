@@ -345,3 +345,8 @@ proof: proofs/r4river-5.md
 What: views away from the start now hold up. Steep ground is limestone painted from the side (`rockAt()`, `steep()` in `src/levels/pool.js`), the hill beside the lip is planted and falls to the sea past its last flowers, sand has two fading lays of ripples, woods are lighter, and no spruce stands where dogs walk.
 Lessons: turn the camera round before you call a level finished. Find what a bad patch is by marching a sight line through `groundHeight()`: the "mound" was slope 30 m behind the planting, so more flowers could not hide it. A spruce skirt fills the lens.
 proof: proofs/swimhole-play.md
+
+## Trail and bluff, fifth pass: trees, a varied line, the rock face • 2026-12-28
+What: `conifers()` in `src/trees.js` grows bent fans of needles from the trunk (three shapes). The trail passes a wood, a flower cutting, a halt and an open bend (`WOOD`, `CUT`, `HALT` in `trail.js`, metres along the line). At the halt, stop and press Space: the dogs sit and the signal clears. `rockFace()` on the bluff has rounded beds, cracks and planted ledges. `vista.py --coast` gives the woods old and young stands, patches of tone and blue air.
+Lessons: tiers of cards that face the lens read as a pagoda; boughs fixed to the trunk at odd heights read as a tree. Crowns that fill the screen cost more than anything else: sort trees nearest first, keep them off the lens, and let shadow cards make their shade. The walk ends at s 154, so a test spot beyond it repeats the last view.
+proof: proofs/r4trail-5.md
