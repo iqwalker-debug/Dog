@@ -1,0 +1,13 @@
+creek, start view, node stat.cjs
+port 4941
+ "calls": 132,
+ "tris": 328655,
+port 4961
+ "calls": 183.5,
+ "tris": 351294,
+GPU process CPU ms per frame, three runs each
+creek http://127.0.0.1:4941 1305 1297 1278
+creek http://127.0.0.1:4961 1273 1229 1299
+port 4961:
+largest over 8 spots x 4 directions: draw calls 179.5 triangles 342401
+port 4941 = build of the tip before this work, 4961 = this work
