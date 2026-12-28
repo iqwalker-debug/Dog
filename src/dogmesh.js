@@ -85,14 +85,16 @@ const FUR = /* glsl */`
     vec3 lit = D*mix(vec3(0.90,0.85,0.85), vec3(1.06,1.03,0.98), smoothstep(0., 0.5, nl));
     float deep = smoothstep(0.55, 1., 1. - vCol.r); // the shade keeps the color of the fur; only its deepest places go blue
     vec3 dim = D*vec3(0.65,0.59,0.57)*mix(0.86, 1.06, smoothstep(-0.8, 0.6, u)) + (D*0.10 + 0.006)*vec3(0.35,0.62,1.)*smoothstep(0., 0.9, u) + D*0.10*vec3(0.90,0.70,0.34)*smoothstep(0.1, 0.9, -u);
+    float ink = cool*(1. - smoothstep(0.05, 0.16, dot(D, vec3(0.33)))); // white, grey and black coats: blue shade, and blue-violet shapes of sky on the black
+    dim = mix(dim, D*vec3(0.56,0.63,0.90)*mix(0.80, 1.10, smoothstep(-0.8, 0.6, u)), cool);
     dim = mix(dim, dot(dim, vec3(0.3,0.6,0.1))*vec3(0.80,0.72,1.20), deep*0.30)*mix(0.72, 1., vCol.r);
-    vec3 col = mix(dim, lit, sun);
+    vec3 col = mix(dim, lit, sun); col += ink*fur*vec3(0.050,0.066,0.135)*smoothstep(-0.03, 0.05, dot(G, normalize(up*0.7 + L*0.5 + V*0.4)) - 0.80 + tone*0.28 + (own*0.10 + grp*0.16)*isLock)*mix(0.45, 1., sun);
     float edge = 1. - abs(raw), side = smoothstep(-0.1, 0.6, dot(G, normalize(L - V*dot(L, V)))), behind = 0.45 + 0.55*smoothstep(0.3, -0.6, dot(L, V));
     col += (D*1.25 + 0.05)*vec3(1.20,0.98,0.66)*smoothstep(0.55, 0.92, edge)*side*behind*fur*mix(0.35, 1., along)*(1. - 0.85*(isCard - isLock)); // sun through the hair at the outline
     col += (D*0.30 + 0.035)*vec3(0.34,0.62,1.10)*smoothstep(0.60, 0.92, edge)*(1. - side)*smoothstep(-0.5, 0.3, u)*fur;
-    float across = dot(T, normalize(L + V)); col += (D*0.6 + 0.14)*vec3(1.,0.94,0.82)*pow(max(1. - across*across, 0.), mix(14., 40., soaked))*smoothstep(0.1, 0.7, dot(G, L))*shadow*isLock*mix(0.10, 0.6, soaked);
+    float across = dot(T, normalize(L + V)); col += (D*0.6 + mix(0.14, 0.03, ink))*mix(vec3(1.,0.94,0.82), vec3(0.60,0.72,1.12), cool)*pow(max(1. - across*across, 0.), mix(14., 40., soaked))*smoothstep(0.1, 0.7, dot(G, L))*shadow*isLock*mix(0.10, 0.6, soaked);
     float ring = dot(G, normalize(up + V*0.45)) - 0.80 + (own*0.10 + grp*0.12 + tone*0.03 + (along - 0.4)*0.16)*isLock;
-    col += (D*1.3 + 0.34)*vec3(1.,0.93,0.76)*fur*(1. - calm)*(isCard > 0.5 ? 0.35*isLock : 0.25)*smoothstep(0.085, 0.035, abs(ring))*mix(0.22, 1., sun); // sheen: one band round the body, broken by the locks, like the ring of light on drawn hair
+    col += (D*1.3 + mix(0.34, 0.20, ink))*mix(vec3(1.,0.93,0.76), vec3(0.66,0.74,1.10), cool)*fur*(1. - calm)*(isCard > 0.5 ? 0.35*isLock : 0.25)*smoothstep(0.085, 0.035, abs(ring))*mix(0.22, 1., sun); // sheen: one band round the body, broken by the locks, like the ring of light on drawn hair
     col += (0.10 + D*0.3)*vec3(0.9,0.95,1.)*pow(max(dot(G, normalize(L + V)), 0.), 24.)*soaked*fur*shadow; // wet hair shines
     if (fur < 0.5) { vec3 F = normalize(vNormal), M = reflect(-V, F); float wetLook = gloss*(0.10 + 0.90*pow(1. - max(dot(F, V), 0.), 3.)); // nose: sky in the leather, and the sun as one spot
       col += wetLook*vec3(0.42,0.66,1.)*smoothstep(-0.1, 0.7, dot(M, up)) + gloss*vec3(0.9)*smoothstep(0.955, 0.985, dot(M, L)); }
@@ -115,12 +117,14 @@ function furMaterial({ map, hair, tufts }, wet, go) {
       .replace('#include <map_fragment>', `#include <map_fragment>
         float isCard = step(vCol.a, 0.9), isLock = isCard*step(0.5, vTuft.y), fur = step(0.1, vMapUv.y), eye = step(vMapUv.y, 0.092)*step(0.815, vMapUv.x), gloss = step(vMapUv.y, 0.096)*step(vMapUv.x, 0.13)*step(0.048, vMapUv.y), along = 0., tone = 0., own = 0., grp = 0., soaked = vTuft.z; vec3 T = vec3(0.);
         vec2 dx = dFdx(vTuft.xy), dy = dFdy(vTuft.xy); vec3 px = dFdx(vViewPosition), py = dFdy(vViewPosition);
+        float cool = 0.;
         if (isCard > 0.5) { vec4 t = texture2D(uTuft, vTuft.xy); float size = log2(max(length(dx), length(dy))*1024. + 1.);
           along = 1. - 2.*vCol.a; if (t.r < mix(0.50, mix(0.20, 0.38, isLock), clamp(size*0.35, 0., 1.)) + soaked*0.12*along + (fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5)*0.07) discard; // from far away a tuft keeps its body
           grp = vCol.g - 0.5; own = fract(sin(dot(floor(vMapUv*4096. + 0.5), vec2(12.9898, 78.233)))*43758.5453) - 0.5; tone = (t.g - 0.5)*2.*clamp(1.9 - size*0.2, 0.8, 1.5);
           vec3 h = px*dy.x - py*dx.x; T = normalize(h + 1e-6); diffuseColor.rgb = texture2D(map, vMapUv, 3.).rgb*mix(1., mix(0.93, 1.03, smoothstep(0., 0.70, along)), isLock)*(1. + (own*0.05 + grp*0.07)*isLock); } // a lock takes the mean color of the coat round its root
-        else { tone = (texture2D(uHair, vMapUv).g - 0.5)*2.*fur; diffuseColor.rgb *= mix(vec3(1.), vec3(0.93,0.88,0.81), fur*vTuft.x); } // the dark honey layer between the locks
-        diffuseColor.rgb *= mix(vec3(1.), vec3(0.52,0.45,0.42), soaked*fur);`)
+        cool = 1. - smoothstep(0.02, 0.18, (diffuseColor.r - diffuseColor.b)/max(diffuseColor.r, 1e-3)); // white, grey and black coats take blue where a red one takes honey
+        if (isCard < 0.5) { tone = (texture2D(uHair, vMapUv).g - 0.5)*2.*fur; diffuseColor.rgb *= mix(vec3(1.), mix(vec3(0.93,0.88,0.81), vec3(0.80,0.84,0.95), cool), fur*vTuft.x); } // the dark honey layer between the locks
+        diffuseColor.rgb *= mix(vec3(1.), mix(vec3(0.52,0.45,0.42), vec3(0.72,0.75,0.82), cool), soaked*fur);`)
       .replace('#include <lights_fragment_end>', FUR)
       .replace('#include <opaque_fragment>', `outgoingLight = mix(outgoingLight, texture2D(map, vMapUv).rgb*0.95, eye);
         #include <opaque_fragment>
