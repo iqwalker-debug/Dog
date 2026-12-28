@@ -8,6 +8,7 @@ export const SUMMER = CINEMA && new URLSearchParams(location.search).get('look')
 export const LENS = 50; // degrees tall: a longer lens than the watercolor's 70, so the dogs fill more of the frame
 export const SUN = SUMMER ? { offset: [12.17, 32.68, -48.82], color: '#fff4e2', power: 4.1 } // 60 m out at azimuth 14, elevation 33 degrees
   : { offset: [-15, 15, -30], color: '#ffc98a', power: 3.6 }; // offset = toward the sun, ahead and left of the start view
+const STAR = [7.6, 25.4, -53.8]; // summer: the drawn star hangs a little lower and nearer the cloud tower (azimuth 8, elevation 25), so an upright phone sees it
 
 if (CINEMA && !SUMMER) THREE.ShaderChunk.lights_fragment_end += /* glsl */`
   { float rim = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0) * saturate(normal.y*0.7 + 0.45); // low sun catches every outline
@@ -115,8 +116,8 @@ const SUMMER_FLARE = /* glsl */`uniform sampler2D tGlow; uniform vec2 sunUv; var
     if (vSun > 0.) {
       vec2 asp = vec2(resolution.x/resolution.y, 1.), d = (vUv-sunUv)*asp, c = (vUv-.5)*asp, s = (sunUv-.5)*asp; float r = length(d), an = atan(d.y, d.x); vec2 u = d/max(r, 1e-4);
       float q = r*resolution.y*.25, ray = pow(abs(cos(an*3.+.4)), min(90., .1*q*q))*.9 + pow(abs(cos(an*7.+1.1)), min(60., .018*q*q))*.4; // never thinner than a small-buffer pixel
-      vec3 fl = vec3(1.,.99,.96)*(1.6*exp(-pow(r/.013, 2.)) + .5*exp(-r/.028) + ray*exp(-r/.085)*.75);     // the star
-      fl += vec3(.62,.80,1.)*(.30*exp(-r/.22) + .14*exp(-r/.6) + .30*pow(noise(u*9. + 7.), 4.)*exp(-r/.8));           // soft halo and long faint rays
+      vec3 fl = vec3(1.,.99,.96)*(1.6*exp(-pow(r/.012, 2.)) + .4*exp(-r/.024) + ray*exp(-r/.060)*.7);     // the star
+      fl += vec3(.62,.80,1.)*(.20*exp(-r/.18) + .06*exp(-r/.6) + .30*pow(noise(u*9. + 7.), 4.)*exp(-r/.8));           // soft halo and long faint rays
       float k = (an + 1.15)*20.; fl += clamp(vec3(1.-abs(k+.7), 1.-abs(k), 1.-abs(k-.7)), 0., 1.)*vec3(1.,.8,1.)*.26*exp(-r/.6); // one ray split into a rainbow
       fl += vec3(.35,1.,.75)*disc(c, s*.42, .030, .35)*.10 + vec3(1.,.45,.55)*disc(c, s*.20, .016, .5)*.13 + vec3(.45,.65,1.)*disc(c, -s*.18, .055, .25)*.055
           + vec3(1.,.40,.75)*disc(c, -s*.34, .024, .4)*.10 + vec3(.55,1.,.55)*disc(c, -s*.46, .085, .15)*.035; // ghosts lie on the line through the page centre
@@ -146,7 +147,7 @@ export class CinemaPass extends Pass {
     u.near.value = cam.near; u.far.value = cam.far;
     u.unproj.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse);
     if (!u.flat_.value) { // where the sun is on the page
-      this.sun.set(...this.toSun).normalize().multiplyScalar(100).add(cam.position).project(cam);
+      this.sun.set(...(this.toSun === SUN.offset && SUMMER ? STAR : this.toSun)).normalize().multiplyScalar(100).add(cam.position).project(cam);
       u.sunUv.value.set(this.sun.x * 0.5 + 0.5, this.sun.y * 0.5 + 0.5); u.sunOn.value = this.sun.z < 1 ? 1 : 0;
     }
     renderer.setRenderTarget(this.a); this.bright.render(renderer);
