@@ -11,6 +11,7 @@ Checked by: Claude agent r4anat, https://claude.ai/code/session_01RTjLHdcyrtB5Xn
 | 2 | The golden's shade is honey again, not grey-brown | PASS | proofs/r4breeds-7/color.txt, proofs/r4breeds-7/compare.jpg | five patches: saturation 0.74 (b948351 0.62, 68f9e53 0.46), hue 28 (31, 22) |
 | 3 | With the sun behind, golden, red doodle and frenchie show two tones in the shade and a bright rim | PASS | proofs/r4breeds-7/compare.jpg | by eye, builder only |
 | 4 | Golden, red doodle and frenchie faces hold one soft shade shape, without islands | PASS | proofs/r4breeds-7/compare.jpg | by eye, builder only |
+| 4b | Bernese, collie, husky, aussie, bernedoodle and white doodle faces hold one shade shape | PASS | proofs/r4breeds-7/other-faces.jpg | by eye, builder only |
 | 5 | The frenchie's mask stays under the eyes, both eyes open | PASS | proofs/r4breeds-7/compare.jpg | by eye, builder only |
 | 6 | Whiskers are thin, see-through, three a side at small sizes | PASS | proofs/r4breeds-7/compare.jpg | by eye, builder only |
 | 7 | River, trail, bluff, creek and swimhole run without page errors | PASS | proofs/r4breeds-7/levels.txt | |
@@ -23,7 +24,6 @@ Checked by: Claude agent r4anat, https://claude.ai/code/session_01RTjLHdcyrtB5Xn
 
 ## Skipped
 - 3840x2160 screenshots: too slow on the software GPU
-- Aussie, husky and bernedoodle in the new close-up views: the capture ran out of time
 
 ## Mocks and stand-ins
 - Headless Chromium with software rendering; cost is CPU time of the software GPU
