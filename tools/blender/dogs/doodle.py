@@ -1,7 +1,7 @@
 # Goldendoodle, 57 cm: the frame of a golden under large soft curls; a round topknot that falls over the brow, a short square muzzle with a beard,
 # long hanging ears, legs like columns, a plume
 SPEC = dict(coat='wool', fur='tufts', cards=(300, 70, 60, 26), wisps=0, sn=.150, nose=.172, nose_size=1.02, tail=(4, .10, .60, .22), tr=(.034, .040), ear='flop', ear_size=(.190, .070, .0170, .08), ear_at=(.108, .060, -.040), ear_shape=(.46, .78, .92, 1, 1.02, .92, .66), ear_fold=(-.030, .000, .010, .014), ear_tip=.012, ear_edge=.008, gear='harness', tris=(9600, 2600),
-    head=1.24, corner=.060, stop=False, eye=(.0500, .0370, .0620), eye_r=.0262, eye_out=-.03, eye_round=.95, glint=1.35, whisk=.8, fuzz=160, eye_yaw=.44, eye_open=(.66, .74, -.21), lids=(0, 0), tongue=(.027, .060, .58),
+    head=1.24, corner=.060, stop=False, eye=(.0500, .0370, .0620), eye_r=.0262, eye_out=-.03, eye_round=.95, glint=1.35, whisk=.8, fuzz=160, eye_yaw=.44, eye_open=(.70, .68, .02), smile=(.75, 1), lids=(0, 0), tongue=(.027, .060, .58),
     at=dict(g=-.655, bone=1.16, paw_r=1.24, tuck=(-.110, -.170), loin=.128, hips=.140, chest=.150, neck=(0, .335, .560), neck_r=(.116, .092)))
 
 # the head, drawn as in golden.py: a rounder skull and a shorter, deeper muzzle
@@ -9,7 +9,7 @@ HEAD = [(-.150, .060, -.060, .062, .000, 2, 2), (-.120, .084, -.084, .094, -.004
     (.028, .092, -.090, .108, -.024, 2.5, 2.6), (.046, .078, -.082, .092, -.025, 2.4, 2.7), (.060, .060, -.076, .077, -.025, 2.2, 2.9), (.074, .044, -.072, .067, -.026, 2.1, 3.1), (.090, .036, -.070, .062, -.026, 2.1, 3.3), (.118, .033, -.069, .060, -.027, 2.2, 3.3),
     (.144, .027, -.068, .056, -.028, 2.3, 3.2), (.160, .015, -.063, .046, -.029, 2.4, 2.8), (.170, .000, -.054, .034, -.029, 2.2, 2.5), (.176, -.012, -.044, .020, -.029, 2, 2)]
 JAW_ = [(-.030, -.050, -.080, .034, -.064, 2.2, 2), (.040, -.052, -.092, .042, -.068, 2.4, 2.1), (.080, -.053, -.096, .040, -.070, 2.4, 2.1), (.110, -.054, -.094, .034, -.070, 2.3, 2.1), (.130, -.056, -.086, .024, -.069, 2.2, 2.1), (.142, -.062, -.074, .011, -.068, 2, 2)]
-LIP = ((.171, -.049), (.160, -.057), (.130, -.0605), (.100, -.0600), (.084, -.0575), (.072, -.0540))
+LIP = ((.171, -.049), (.160, -.057), (.130, -.0605), (.100, -.0585), (.084, -.0520), (.072, -.0430))
 def head(): return [loft('head', HEAD), E('head', H(0, .098, -.028), (.104, .052, .092), .08, .045), E('head', H(.042, .096, .040), (.046, .022, .030), .35, .026),      # the topknot, and its fringe over the brow
     E('head', H(.092, -.038, -.004), (.036, .052, .052), 0, .045)]                                                                                                      # hair of the cheek
 def bare(q): return (np.abs(q[:, 0]) < .030) & (q[:, 1] > .055) & (q[:, 2] > .0)      # no lock grows on the blaze: a white one would fall over the brow
@@ -42,7 +42,7 @@ PALE = '#c99a62 #e2bc86 #f2d6aa #fae8c8 #fef5e0'
 RUST = '#7a4220 #9a5a2c #b8753e #d0935a #e4b484'
 def marks(name, c):       # a pale face; the bernedoodle black, white and rust: brows, cheeks and legs rust; muzzle, blaze, chest, paws and tail tip white
     ax, y, z = np.abs(c.q[:, 0]), c.q[:, 1], c.q[:, 2]; soft = c.soft; j = (c.rn - .5) * .024 + (noise(c.P * 38) - .5) * .010; on = c.hd * (~c.ear)
-    muzzle = on * soft(z - .078 + j, .005) * soft(.050 - y + j, .005); cheek = on * soft(.046 - np.hypot(np.hypot(ax - .088, y + .040), (z - .030) * .8) + j, .008); u, v_ = (ax - .043) * .90 - (y - .092) * .44, (ax - .043) * .44 + (y - .092) * .90; brow = on * soft(1 - np.hypot(u / .0160, (v_ + 8 * u * u) / .0100) + j * 16, .30) * sm(z, .01, .04)      # a brush stroke that falls outward
+    muzzle = on * soft(z - .078 + j, .005) * soft(.050 - y + j, .005); cheek = on * soft(.046 - np.hypot(np.hypot(ax - .088, y + .040), (z - .030) * .8) + j, .008); u, v_ = (ax - .047) * .98 + (y - .094) * .17, (y - .094) * .98 - (ax - .047) * .17; brow = on * soft(1 - np.hypot(u / .0160, (v_ + 14 * u * u) / .0100) + j * 16, .30) * sm(z, .01, .04)      # a short level arch: one that falls outward looks sad
     if name == 'doodle': return [(PALE, .70 * np.maximum.reduce([muzzle, .55 * cheek, brow]))]
     if name != 'bernedoodle': return []
     rho = eye_rho(c.P); over = on * sm(rho, 1.12, 1.30) * (1 - sm(rho, 1.45, 2.1)) * (.45 + .55 * sm(eye_xy(c.P)[1], -.4, .5)); lid = ('#3c3f52 #474b5f #52576d #5f657c #6f768e', .75 * over)      # soft light on the lid: a dark one frowns
