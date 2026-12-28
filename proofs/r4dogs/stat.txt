@@ -1,0 +1,9 @@
+river
+ "calls": 111.5,
+ "tris": 402246.5,
+bluff
+ "calls": 134,
+ "tris": 398784,
+trail
+ "calls": 192,
+ "tris": 412686,
