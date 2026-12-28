@@ -300,3 +300,8 @@ proof: proofs/swimhole-round-5.md
 What: `vista.py --coast` lights the coast from the side and paints cracked cliffs (`crags()`); the sea has one glitter patch. The trail's left bank rises with conifers (`kind: 4` in `nearTrees`), the rails mirror the sky (`steelMat`), the ground has grass strokes where no plant stands. The bluff has a tall back meadow, trees on both far slopes and thin broken cracks. In `people.js` a person who is set down elsewhere as a foot lands no longer keeps the old foothold.
 Lessons: scene fog plus the air in `cinema.js` made trees at 40 m pale ghosts; start the fog later. Self-shadow stripes on slopes that face away from the sun need a larger `normalBias`. Cracks look like snakes when their path bends too much and runs down the sides. A rising bank near the camera costs more than any new shader.
 proof: proofs/r4trail-3.md
+
+## Trail and bluff, fourth pass: the views a player reaches • 2026-12-28
+What: the summer sky dome is drawn round the camera (`makeSky`), so clouds stay for the whole trail. Bluff: `rockFace()` is one modelled face with strata, every tree card is footed on the ground, meadows reach the walk limits, and a wooded spur closes the left. Trail: slopes curve away instead of ending in a cut, and `conifers()` in `src/trees.js` gives four shapes.
+Lessons: a start view hides most faults; put the dog at every limit and look back. A row of cards between two points floats on curved ground: foot each card. `mistY` also limits the cloud shadow and draws a hard line at that height; keep it below the ground. The far picture is sharp only ahead, so close its sides with trees and dark ground, not bare slope.
+proof: proofs/r4trail-4.md
