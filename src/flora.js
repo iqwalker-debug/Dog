@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { wind, brush, BRUSH_GLSL, foliageDepth, NATURAL } from './scenery.js';
 
-const BLOOM_FAR = 11, CHUNK = 9, GONE = 75, BASE = import.meta.env.BASE_URL; // metres
+const SOFT = 0.08, BLOOM_FAR = 11, CHUNK = 9, GONE = 75, BASE = import.meta.env.BASE_URL; // metres
 const M = new THREE.Matrix4(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), Q = new THREE.Quaternion(), col = (h) => new THREE.Color(h);
 
 /** Puts the outer leaves of a crown first in the drawing order: they hide the inner ones, which are then never painted. Same picture. */
@@ -27,7 +27,7 @@ function model(name, size, file = 'plants') {
 
 const mats = {};
 /** One material per baked picture. begin: vertex code after `transformed`; shade: fragment code after the picture is read. */
-function baked(name, Type, { head = '', vary = '', begin, shade = '', soft = '0.', normal = false, bends = false, light = false, rootShade = false }) {
+function baked(name, Type, { head = '', vary = '', begin, shade = '', soft = '0.', normal = false, bends = false, light = false, rootShade = false, oneDepth = false }) {
   const key = name + (rootShade ? '-root' : ''); if (mats[key]) return mats[key];
   const mat = mats[key] = new Type({ side: THREE.DoubleSide, alphaTest: 0.45, visible: false });
   mat.map = new THREE.TextureLoader().load(`${BASE}bake/${name}.webp`, () => { mat.visible = true; }, undefined, () => console.warn(name + '.webp'));
@@ -37,6 +37,7 @@ function baked(name, Type, { head = '', vary = '', begin, shade = '', soft = '0.
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nuniform float uWindT; varying float vHue; ${vary} ${head} ${bends ? BRUSH_GLSL + BEND : ''}
       vec2 blow(vec3 p){ return (0.6 + 0.4*sin(uWindT*0.7 + p.x*0.15 + p.z*0.1))*vec2(sin(uWindT*1.9 + p.x*0.9 + p.z*0.6), 0.7*cos(uWindT*1.5 + p.z*0.8 + p.x*0.3)); } // the one wind over the bank`)
       .replace('#include <begin_vertex>', `vec3 transformed = position, ip = (modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz; vHue = fract(sin(dot(floor(ip.xz*2.), vec2(12.99, 78.23)))*437.58);\n${begin}`);
+    if (oneDepth) sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec4 mid = projectionMatrix*viewMatrix*vec4(ip + vec3(0., 3., 0.), 1.); if (mid.w > 1.) gl_Position.z = mid.z/mid.w*gl_Position.w;'); // a card stands wholly before or behind its neighbour: two that cross show a straight seam that slides as you walk
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vHue; ${vary} ${light ? RAMP : NATURAL}`)
       .replace('#include <map_fragment>', `diffuseColor *= texture2D(map, vMapUv, ${soft}); // soft: out of focus at the lens, in the corners of the frame only
         vec2 fw = fwidth(vMapUv)*vec2(textureSize(map, 0)); diffuseColor.a *= 1. + 0.25*clamp(log2(max(max(fw.x, fw.y), 1.)), 0., 4.); // thin leaves stay full in the small mipmaps`)
@@ -65,15 +66,17 @@ const BEND = `
       vec3 bend(vec3 p, vec3 ip, float h, float tall){ float s = length(instanceMatrix[1].xyz); vec3 b = brushed(ip.xz, tall*s)*tall*h*h; return p + vec3(b.x, -b.z*h, b.y)*mat3(instanceMatrix)/s; }`;
 const FOLD = 'transformed *= smoothstep(0.7, 1.3, distance(ip, cameraPosition));'; // a plant about to touch the lens folds away
 const FACE = 'vec2 toEye = normalize(cameraPosition.xz - ip.xz + 1e-4), side = vec2(toEye.y, -toEye.x);';
-const bloomMat = () => baked('bloom', THREE.MeshLambertMaterial, { normal: true, bends: true, soft: 'smoothstep(3.4, 2.2, vViewPosition.z)*max(smoothstep(0.55, 0.8, abs(vViewPosition.x)/vViewPosition.z), smoothstep(0.32, 0.45, vViewPosition.y/vViewPosition.z))*3.2', begin: `${FOLD} transformed.xz += blow(ip + position*2.)*transformed.y*transformed.y*0.22/(0.4 + transformed.y); transformed = bend(transformed, ip, clamp(position.y/0.6, 0., 1.2), 0.6);` });
+const bloomMat = () => baked('bloom', THREE.MeshLambertMaterial, { normal: true, bends: true, soft: 'smoothstep(3.4, 2.2, vViewPosition.z)*max(smoothstep(0.55, 0.8, abs(vViewPosition.x)/vViewPosition.z), smoothstep(0.32, 0.45, vViewPosition.y/vViewPosition.z))*3.2', begin: `${FOLD} transformed *= smoothstep(${BLOOM_FAR}., ${BLOOM_FAR - 1.5}, distance(modelMatrix[3].xyz, cameraPosition) + 1.4*vHue); // each bloom grows as you come near, at its own moment: the bed never pops in
+  transformed.xz += blow(ip + position*2.)*transformed.y*transformed.y*0.22/(0.4 + transformed.y); transformed = bend(transformed, ip, clamp(position.y/0.6, 0., 1.2), 0.6);` });
 // cards: aRect = left, right, bottom, top in the picture; position.x runs -1..1 across, position.y 0..1 up
 const CARD = 'attribute vec4 aRect;', CARD_UV = 'vMapUv = vec2(mix(aRect.x, aRect.y, position.x*0.5 + 0.5), mix(aRect.z, aRect.w, position.y));';
-const clumpMat = (rootShade) => baked('meadow', THREE.MeshLambertMaterial, { rootShade, normal: true, bends: true, head: CARD + ' attribute vec3 aGround;', vary: 'varying vec4 vRoot; varying float vBand;',
+const clumpMat = (rootShade) => baked('meadow', THREE.MeshLambertMaterial, { rootShade, normal: true, bends: true, head: CARD + ' attribute vec3 aGround; attribute vec2 aKeep;', vary: 'varying vec4 vRoot; varying float vBand;',
   shade: 'diffuseColor.rgb = mix(diffuseColor.rgb, vRoot.rgb*(0.45 + 1.6*diffuseColor.g), 0.6*smoothstep(0.34, 0.02, vRoot.a)); diffuseColor.rgb *= 1. + 0.20*vBand*vRoot.a;', // rooted in the color of the ground; slow bands of light run over the tips with the wind
   begin: `${CARD_UV} ${FACE}
   float yaw = sin(ip.x*37. + ip.z*53.)*0.5; side = mat2(cos(yaw), sin(yaw), -sin(yaw), cos(yaw))*side;
   transformed = vec3(side.x*position.x*0.5, position.y, side.y*position.x*0.5); ${FOLD} vRoot = vec4(aGround, position.y); vBand = smoothstep(0.1, 0.9, sin(ip.x*0.31 + ip.z*0.19 - uWindT*0.7 + 1.8*sin(ip.z*0.13 - ip.x*0.07 + uWindT*0.11)));
-  transformed.y *= smoothstep(${GONE}., 40., distance(ip, cameraPosition)); transformed.xz += blow(ip)*0.09*position.y*position.y; transformed = bend(transformed, ip, position.y, 1.);` });
+  transformed.y *= smoothstep(${GONE}., 40., distance(ip, cameraPosition))*smoothstep(0., ${SOFT}, clamp(aKeep.y/distance(modelMatrix[3].xz, cameraPosition.xz), aKeep.y/65., ${1 + SOFT}) - aKeep.x); // the last cards of a thinning chunk sink instead of vanishing
+  transformed.xz += blow(ip)*0.09*position.y*position.y; transformed = bend(transformed, ip, position.y, 1.);` });
 // trees.webp and leaf.webp hold light, not color: red = how sunlit, green below red = bark, blue below red = blossom (tools/blender/trees.py).
 // This ramp paints it: blue-black shade, deep green, green, lime where the sun lands. vColor = hue of the tree; its green = how light it stands.
 const RAMP = /* glsl */`vec3 leafLight(vec3 p, float lift, vec3 hue, float h) {
@@ -81,7 +84,7 @@ const RAMP = /* glsl */`vec3 leafLight(vec3 p, float lift, vec3 hue, float h) {
     vec3 c = mix(vec3(.020,.066,.096), vec3(.034,.128,.092), smoothstep(.03, .22, L)); c = mix(c, vec3(.130,.262,.040), smoothstep(.22, .46, L)); c = mix(c, vec3(.58,.68,.12), smoothstep(.42, .80, L));
     c *= mix(vec3(1.), tint, .35 + .65*smoothstep(.1, .5, L)); c = mix(c, vec3(.040,.036,.052) + vec3(.50,.36,.25)*L, bark);
     return mix(c, (h < .5 ? vec3(1.,.30,.46) : vec3(1.,.86,.80))*(.12 + .9*L), bloom); }`;
-const farTreeMat = () => baked('trees', THREE.MeshBasicMaterial, { light: true, head: CARD, begin: `${CARD_UV} ${FACE}
+const farTreeMat = () => baked('trees', THREE.MeshBasicMaterial, { light: true, oneDepth: true, head: CARD, begin: `${CARD_UV} ${FACE}
   transformed = vec3(side.x*position.x*0.5, position.y, side.y*position.x*0.5); transformed.xz += blow(ip*0.5)*0.008*position.y;`,
   shade: `if (diffuseColor.g < 0.6*diffuseColor.r) { vec2 b = vMapUv*vec2(900., 150.) + 0.8*sin(vMapUv.yx*vec2(700., 900.)); diffuseColor.rgb *= 0.55 + 0.75*abs(sin(b.x + 1.3*sin(b.y))); } // furrows, where the picture holds a flat trunk
     diffuseColor.rgb = leafLight(diffuseColor.rgb, 1., vColor, vHue);` });
@@ -122,6 +125,7 @@ export function plantMeadow(scene, { z0, z1, ground, tone, floor = -0.1, counts,
         im.setMatrixAt(i, M.compose(o, Q.setFromEuler(clump ? E.set(0, 0, 0) : E.set((r() - 0.5) * 0.2, w.turn ?? r() * 6.28, (r() - 0.5) * 0.2)), S.setScalar(w.s))); im.setColorAt(i, col(clump ? TINT[(r() * 4) | 0] : '#ffffff'));
       });
       if (clump) im.geometry.setAttribute('aGround', new THREE.InstancedBufferAttribute(new Float32Array(spots.flatMap((w) => tone(w.x, w.z).toArray())), 3));
+      if (clump) im.geometry.setAttribute('aKeep', new THREE.InstancedBufferAttribute(new Float32Array(spots.flatMap((_, i) => [i / spots.length, full])), 2)); // place in the thinning order
       if (clump) im.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.5, 0), 0.75); // the card's true reach; also keeps it out of the water mirror
       im.computeBoundingSphere(); im.receiveShadow = true; im.castShadow = tall; // small plants stay out of the shadow pass
       if (clump) { // the meadow thins with distance, where the cards overlap most, and sinks into its ground

@@ -479,6 +479,7 @@ export function runLevel(cfg) {
           if (inLane(target, 1.9)) { const side = ((bp.x - p.x) * cs - (bp.z - p.z) * sn < 0 ? -1 : 1) * 2.2; target.set(p.x + cs * side + sn * 1.5, p.y, p.z - sn * side + cs * 1.5); }
         }
       }
+      if (cfg.way) cfg.way(bp, target);
       b.sniff = Math.max(0, b.sniff - dt); b.dog.sniff(b.sniff > 0 && ballState !== 'down');
       const want = target.sub(bp).setY(0), dist = want.length();
       const chasing = ballState === 'down' || carrier === b.dog;
