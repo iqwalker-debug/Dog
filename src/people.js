@@ -13,7 +13,8 @@ const load = () => (files ??= Promise.all([new GLTFLoader().loadAsync(url('model
 }));
 
 const SWAY = /* glsl */`attribute vec4 color; uniform float uTime; varying vec3 vCol;
-  vec3 sway(vec3 p, vec3 n){ return p + n*color.g*0.014*sin(uTime*5.2 + p.y*9. + atan(p.x, p.z)*3.) + vec3(0.012, 0., 0.)*color.g*sin(uTime*2.3 + p.y*6.); }`;
+  vec3 sway(vec3 p){ float a = atan(p.x, p.z); return p + vec3(sin(a), 0.15, cos(a))*color.g*( // out from the middle, not along the normal: thin tips and both sides of a cloth stay together
+    0.016*sin(uTime*5.2 + p.y*9. + a*3.) + 0.009*sin(uTime*7.9 + p.y*17. - a*2.)) + vec3(0.022, 0., -0.008)*color.g*sin(uTime*2.3 + p.y*6.); }`;
 // Drawn light: one clean border between a warm lit side and a blue-violet shade. Alpha of the picture shifts that border, so folds and
 // locks come out as drawn shapes. The light is turned a little toward the lens: people are mostly seen against the sun.
 const LIGHT = /* glsl */`
@@ -21,7 +22,7 @@ const LIGHT = /* glsl */`
     float shade = smoothstep(0.15, 0.8, dot(directLight.color, vec3(1.))/max(dot(directionalLights[0].color, vec3(1.)), 1e-3)), u = dot(normal, up);
     float nl = dot(normal, normalize(L + V*0.92)) + drawn*0.60, w = max(fwidth(nl), 0.02), sun = smoothstep(-w, w, nl - 0.34)*shade;
     float open = smoothstep(-0.05, 0.05, drawn*1.2 + dot(normal, L)*0.30 + u*0.30 + 0.30), pale = smoothstep(0.45, 0.85, dot(D, vec3(0.33)));
-    vec3 dim = D*mix(vec3(0.56,0.56,0.80), vec3(0.62,0.69,0.93), pale)*mix(vec3(0.70,0.72,0.86), vec3(1.), open) + D*vec3(0.03,0.07,0.13)*saturate(u);
+    vec3 dim = D*mix(vec3(0.56,0.56,0.80), vec3(0.62,0.69,0.93), pale)*mix(vec3(0.64,0.65,0.80), vec3(1.), open) + D*vec3(0.03,0.07,0.13)*saturate(u);
     vec3 col = mix(dim, D*mix(vec3(1.0,0.97,0.92), vec3(0.93,0.91,0.88), pale), sun);
     float edge = sun*(1. - sun)*4.; col = mix(col, D*vec3(0.95,0.70,0.60), edge*0.25);
     float side = smoothstep(-0.2, 0.5, dot(normal, normalize(L - V*dot(L, V)))); col += (D*0.45 + 0.05)*vec3(1.15,1.02,0.82)*smoothstep(0.60, 0.72, 1. - abs(dot(normal, V)) + drawn*0.1)*side*mix(0.35, 1., shade);
@@ -30,7 +31,7 @@ function materials(map, tint) {
   const body = new THREE.MeshLambertMaterial({ map }), ink = new THREE.MeshBasicMaterial({ map, side: THREE.BackSide }), uTint = { value: new THREE.Color(tint) };
   const both = (sh) => {
     Object.assign(sh.uniforms, { uTime: clock, uTint, uPx: px });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + SWAY).replace('#include <begin_vertex>', 'vec3 transformed = sway(position, normal); vCol = color.rgb;');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + SWAY).replace('#include <begin_vertex>', 'vec3 transformed = sway(position); vCol = color.rgb;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uTint; varying vec3 vCol;')
       .replace('#include <map_fragment>', '#include <map_fragment>\nfloat drawn = (diffuseColor.a - 0.75)*4.; diffuseColor.a = 1.; diffuseColor.rgb *= mix(vec3(1.), uTint, vCol.r);');
   };
@@ -114,11 +115,11 @@ export function makeAdult({ model = 'bob', tint = '#ffffff', size = 1, ground = 
       fore.rotation.set(lerp(-0.22 - 0.22 * go * clamp(0.5 - f, 0, 1) - 0.8 * run, -0.72 + f * 0.05 * go, hold), 0, -l.s * 0.10); hand.rotation.set(-0.08, 0, l.s * -0.06);
     }
     // skirt: each panel gives way to the legs behind it, then swings back
-    const waist = J.hips.position.y + 0.1;
+    const waist = J.hips.position.y + 0.1, gust = 0.11 + 0.10 * Math.sin(t * 0.9) + 0.06 * Math.sin(t * 2.1 + 1); // the wind blows to the person's left and back
     for (const s of sk) {
       const dx = Math.sin(s.a), dz = Math.cos(s.a); let need = 0;
       for (const l of legs) for (const [p, r] of [[l.knee, 0.125], [v.copy(l.ankle).lerp(l.knee, 0.55), 0.115]]) { const far = Math.hypot(p.x, p.z), h = Math.min(far, (p.x * dx + p.z * dz) * 1.25) + r, d = waist - p.y; need = Math.max(need, Math.atan2(h, d) - Math.atan2(0.095 + 0.22 * d, d)); }
-      spring(s, need + go * (0.03 - 0.05 * dz) + 0.035 * Math.sin(t * 1.9 + s.a * 2) + 0.03 * Math.sin(t * 3.1 - s.a), 13, dt); if (s.x < need) { s.x = need; s.v = Math.max(s.v, 0); }
+      spring(s, need + go * (0.03 - 0.05 * dz) + gust * Math.max(-0.3, 0.9 * dx - 0.35 * dz) + 0.045 * Math.sin(t * 2.4 + s.a * 2) + 0.05 * Math.sin(t * 3.6 - s.a), 13, dt); if (s.x < need) { s.x = need; s.v = Math.max(s.v, 0); }
       J['skirt' + sk.indexOf(s)].quaternion.setFromAxisAngle(v.set(-dz, 0, dx), s.x);
     }
     spring(hair[0], (0.05 + 0.10 * run) * go + bob * 0.05 * go + 0.03 * Math.sin(t * 1.3), 9, dt, 0.35); spring(hair[1], hair[0].x * 1.4 + 0.05 * Math.sin(t * 1.9 + 1), 7, dt, 0.3);
