@@ -23,6 +23,7 @@ watercolor after the paintings in `reference/` stay behind flags. Picture qualit
 - `src/world.js` - shared engine for dog-controlled levels: sky, water, terrain, forest, player,
   buddy AI, treats, fetch
 - `src/feel.js` - code-made sounds, splash/dust specks; a level opts in with `feel: true` (river)
+- `src/levels/pool.js` - the summer swimming hole (scenery, reef water, toys); `swimhole.js` runs it and holds the older looks
 - `src/levels/*.js` - one file per level; `station.js` + `swimstation.js` are painted stations
   (the painting is the scene, only the dogs are 3D: the route to reference quality on weak GPUs)
 - `src/trees.js` (EZ-Tree oaks), `src/textures.js` (Poly Haven CC0 detail), `public/stations/`
