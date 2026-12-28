@@ -37,7 +37,7 @@ export function makeNoise(c) {
 export function createSound() {
   let c = null, master, noise, muted = false;
   try { muted = localStorage.getItem('dog-muted') === '1'; } catch { /* storage blocked: start unmuted */ }
-  const btn = Object.assign(document.createElement('button'), { type: 'button', style: 'position:fixed;right:14px;bottom:12px;width:44px;height:44px;border:0;border-radius:22px;background:#0006;color:#fff;font-size:20px;cursor:pointer' });
+  const btn = Object.assign(document.createElement('button'), { type: 'button', id: 'sound', style: 'position:fixed;right:14px;bottom:12px;width:44px;height:44px;border:0;border-radius:22px;background:#0006;color:#fff;font-size:20px;cursor:pointer' });
   document.body.appendChild(btn);
   const show = () => { btn.textContent = muted ? '🔇' : '🔊'; btn.title = muted ? 'Sound off (M)' : 'Sound on (M)'; btn.setAttribute('aria-label', muted ? 'Turn sound on' : 'Turn sound off'); };
   const setMuted = (m) => {

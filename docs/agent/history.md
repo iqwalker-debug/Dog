@@ -468,3 +468,7 @@ proof: proofs/r4river-9.md
 What: `wild()` in `pool.js` takes the shared `beds()` and turns half of the plain grass into the color of its drift or a tall head. In the south-west corner a ramp of flat stones (`JUMP`, kind 'slab') leads 1.2 m over deep water; `footing` carries the dog, and `leap` in `swimhole.js` flies it off the end. Its side is a wall from below. Two cloths (`banners`) say JUMP! and WOOF, so each far end of the pool has a landmark. Coral and weed have a lit and a blue side, shiver, and take on the color of the water at foot and edge. The `pool` height of the picture filter is now set here too: no drawn line below the water.
 Lessons: `full` decides if a far shore has flowers at all: at 13 m a bank 20 m off is bare. A rim color must be the color behind it, or it draws an outline. Hang nothing over a path: the camera follows 5 m behind the dog and looks through it. Time the view that changed, not only the start. Shared plant colors can shift under a level: look at every shore after a merge.
 proof: proofs/swimhole-shore.md
+
+## Phone: two buttons and More • 2026-12-28
+What: `touch.js` shows the first two actions of a level and "More", which opens the other actions with Speed, 4K and sound. The buttons are clear glass with a white line, not gray discs. Put the two actions a player needs most first in `touchButtons([...])`.
+proof: proofs/touch-more.md
