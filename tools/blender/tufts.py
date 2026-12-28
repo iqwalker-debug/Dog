@@ -33,10 +33,10 @@ def atlas(size=1024, over=2):
         g = Image.composite(g, g.filter(ImageFilter.GaussianBlur(W // 16)), a); x0, y1 = (c % 4) * W, (c // 4 + 1) * H; A.paste(a, (x0, y1 - H)); G.paste(g, (x0, y1 - H))
     A, G = (np.asarray(i.resize((size, size), Image.LANCZOS), float) / 255 for i in (A, G)); return np.stack([A, G, A * 0], -1)
 
-def plant(P, N, F, L, wide, hang, keep, project, count, lock, rows, seed=5):
+def plant(P, N, F, L, wide, hang, keep, project, count, lock, rows, group=.75, seed=5):
     """P, N, F: candidate roots, smooth normals, unit hair direction (many more than needed, in random order). L: length there. wide: width / length.
     hang 0..1: how freely the hair leaves the body. keep(points): may a card pass there. project(points): nearest point and normal of the skin.
-    rows: (place along the hair, height over the skin / length). Returns root indices, vertices, triangles, atlas coordinates, place along the hair."""
+    rows: (place along the hair, height over the skin / length). Returns root indices, vertices, triangles, atlas coordinates, place along the hair, tone of the group per card."""
     def thin(k):                 # darts: no two roots nearer than a share of their length
         grid, out, D = {}, [], k * L; key = np.floor(P / D.max()).astype(int)
         for i in range(len(P)):
@@ -50,13 +50,18 @@ def plant(P, N, F, L, wide, hang, keep, project, count, lock, rows, seed=5):
         if len(I) > count: lo = k
         else: hi = k
     r = np.random.default_rng(seed); n = len(I); P, N, F, L, wide, hang = P[I], N[I], F[I], L[I] * r.uniform(.8, 1.2, n), wide[I], hang[I]
+    C = []                       # groups: locks near each other bend to one tip and share a tone, so the coat reads as a few large shapes
+    for i in r.permutation(n):
+        if not C or (((P[C] - P[i]) ** 2).sum(1) > (L[i] * group) ** 2).all(): C.append(i)
+    C = np.array(C); d = P[:, None] - P[C][None]; a = (d * F[C][None]).sum(2); near = ((d ** 2).sum(2) - .75 * a * a + 1e3 * ((N[:, None] * N[C][None]).sum(2) < .3)).argmin(1); tip = P[C] + F[C] * L[C][:, None] * 1.3; tone = r.random(len(C))[near]
+    aim = tip[near] - P; aim -= N * (aim * N).sum(1, keepdims=True); aim /= np.maximum(np.linalg.norm(aim, axis=1, keepdims=True), 1e-6); ok = (aim * F).sum(1) > .3; F = np.where(ok[:, None], F * .5 + aim * .5, F); F /= np.linalg.norm(F, axis=1, keepdims=True)
     roll = r.normal(0, .18, n); up = r.random(n) < (.30 if lock else .15); roll[up] += r.choice([-1, 1], up.sum()) * r.uniform(.4, 1.0, up.sum())      # some stand on edge, so the outline shows them too
     turn = r.normal(0, .09, n)[:, None]; S = np.cross(N, F); F = F * np.cos(turn) + S * np.sin(turn); S = np.cross(N, F); W = S * np.cos(roll)[:, None] + N * np.sin(roll)[:, None]
     lift = r.uniform(.7, 1.4, n)[:, None]; bend = (r.normal(0, .07, n) * lock)[:, None]; l = L[:, None]; h = hang[:, None]; w = W * (wide * L * .5)[:, None]; mid = []
     for t, b in rows:            # each lock is one S curve; it leaves the skin more toward its tip
         free = P + F * l * t + S * l * bend * np.sin(max(t, 0) * 5.); q, m = project(free); k = h * max(t, 0); out = N * (1 - k) + m * k; mid.append(q * (1 - k) + free * k + out * b * l * lift * (1 + h * .6))
-    ok = np.all([keep(x) for x in mid[1:]], 0); m_ = len(rows); V = np.stack([v for x in mid for v in (x - w, x + w)], 1)[ok]; I = I[ok]; n = len(I)
+    ok = np.all([keep(x) for x in mid[1:]], 0); m_ = len(rows); V = np.stack([v for x in mid for v in (x - w, x + w)], 1)[ok]; I = I[ok]; tone = tone[ok]; n = len(I)
     q, m = project(V.reshape(-1, 3)); need = np.repeat([b * .6 for t, b in rows], 2) * L[ok][:, None] + .0012 * np.repeat(np.arange(m_) > 0, 2); V = V + (m * np.clip(need.ravel() - ((V.reshape(-1, 3) - q) * m).sum(1), 0, .05)[:, None]).reshape(V.shape)      # no corner sinks into the round body
     cell = r.integers(0, 4, n); flip = r.random(n) < .5; u0 = cell / 4 + .004; u1 = u0 + .242; v0 = .004 if lock else .504; s = np.array([t for t, b in rows]); s = (s - s[0]) / (s[-1] - s[0])
     UV = np.stack([np.stack([np.where(flip != side, u1, u0), np.full(n, v0 + .492 * t)], 1) for t in s for side in (False, True)], 1); k = np.arange(n)[:, None] * 2 * m_
-    return I, V.reshape(-1, 3), np.concatenate([k + 2 * i + np.array(t) for i in range(m_ - 1) for t in ((0, 1, 3), (0, 3, 2))]), UV.reshape(-1, 2), np.tile(np.repeat(.5 * (1 - s), 2), n)
+    return I, V.reshape(-1, 3), np.concatenate([k + 2 * i + np.array(t) for i in range(m_ - 1) for t in ((0, 1, 3), (0, 3, 2))]), UV.reshape(-1, 2), np.tile(np.repeat(.5 * (1 - s), 2), n), tone

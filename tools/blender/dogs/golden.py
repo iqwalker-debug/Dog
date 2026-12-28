@@ -34,12 +34,12 @@ def extra():              # what the long coat adds to the body: a ruff from che
     s.append(C('tail4', tail_pts[5] + dn * .020, tail_pts[5] + d * .095 + dn * .012, .040, .008, .03))
     return s
 
-PALE = dict(golden='#c2985d #dcb87d #ecd09d #f5e0b9 #fcefd5', redGolden='#a5643a #c58650 #dca46c #ebbd89 #f7d6ab', creamGolden='#c6a473 #dfbe8e #eed7ac #f6e6c6 #fcf1da')
+PALE = dict(golden='#c79f66 #e2c08a #f0d8ac #f8e8c8 #fdf4e0', redGolden='#a5643a #c58650 #dca46c #ebbd89 #f7d6ab', creamGolden='#c6a473 #dfbe8e #eed7ac #f6e6c6 #fcf1da')
 PAINTS = {
-    'golden': dict(coat='#a5743c #c49153 #dbad70 #eac38a #f6d9ab', muzzle=.10, ears=(.93, .86, .78), eyes=(('#4f260f', '#cf8233'),) * 2, dark='#2a1610', lid='#cf9f60', gear='#b7e34a'),
+    'golden': dict(coat='#8f5a24 #b0732f #c98f45 #dda85f #efca92', muzzle=.10, ears=(.90, .80, .68), eyes=(('#4f260f', '#cf8233'),) * 2, dark='#2a1610', lid='#cf9f60', gear='#b7e34a'),
     'redGolden': dict(coat='#8a4c31 #aa6642 #c37f56 #d69a70 #eabb96', muzzle=.05, ears=(.93, .86, .78), eyes=(('#4f260f', '#cf8233'),) * 2, dark='#2a120c', lid='#b8744a', gear='#26272b'),
     'creamGolden': dict(coat='#b98a52 #d3a967 #e6c38a #f1d7a8 #fae9c8', muzzle=.10, ears=(.93, .86, .78), eyes=(('#4f260f', '#cf8233'),) * 2, dark='#2e1c16', lid='#dcb478', gear='#d8364a'),
 }
 
 def marks(name, c):       # paler feathers, belly and muzzle
-    return [(PALE[name], np.clip(.90 * c.feather * c.body * (1 - .45 * sel(c.w, 'neck')) + .5 * c.hd * sm(c.q[:, 2], .06, .14) + .55 * c.body * sm(-c.N[:, 1], -.1, .8) + .45 * c.trunk * sm(c.N[:, 2], .25, .85) * sm(-c.P[:, 1], -.20, -.02), 0, .92))]
+    return [(PALE[name], np.clip(.95 * c.feather * (1 - .75 * sel(c.w, 'tail') * sm(c.N[:, 1], -.1, .5)) * c.body * (1 - .45 * sel(c.w, 'neck')) + .5 * c.hd * sm(c.q[:, 2], .06, .14) + .55 * c.body * sm(-c.N[:, 1], -.1, .8) + .45 * c.trunk * sm(c.N[:, 2], .25, .85) * sm(-c.P[:, 1], -.20, -.02), 0, .92))]

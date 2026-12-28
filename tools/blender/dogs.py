@@ -536,6 +536,8 @@ if TUFTS:                    # the light sees one soft body: normals smoothed ov
     E_ = np.vstack([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); k_ = (1 - .75 * CW[:, [BONES.index(b) for b in ('head', 'jaw')]].sum(1))[:, None] * (part_id < 2)[:, None]
     for _ in range(14): s_ = N1.copy(); np.add.at(s_, E_[:, 0], N1[E_[:, 1]]); np.add.at(s_, E_[:, 1], N1[E_[:, 0]]); s_ /= np.linalg.norm(s_, axis=1, keepdims=True); N1 = N1 + (s_ - N1) * k_
     N1 /= np.linalg.norm(N1, axis=1, keepdims=True)
+    q = head_local(V1) - (0, .0, -.045); ax_ = np.array([0, -.035, .145]); t_ = np.clip(q @ ax_ / (ax_ @ ax_), 0, 1); R_ = q - t_[:, None] * ax_; R_ /= np.maximum(np.linalg.norm(R_, axis=1, keepdims=True), 1e-9)      # the head is lit as one round form, like a drawn face: no islands of shade on brow and muzzle
+    HEADW = np.clip(CW[:, [i for i, b in enumerate(BONES) if b.startswith(('head', 'jaw', 'ear'))]].sum(1), 0, 1); N1 = N1 + (R_ - N1) * .9 * HEADW[:, None]; N1 /= np.linalg.norm(N1, axis=1, keepdims=True)
 for o in [coat] + extras + gear + collar:
     for f_ in o.data.polygons: f_.use_smooth = True
 set_weights(coat, CW)
@@ -572,9 +574,9 @@ def cards(n_locks, n_strokes):  # hair length and freedom per place, then tufts.
         I, *rest = tufts.plant(P[i], N[i], f, L, np.full(len(i), wide), hang, keep, project, count, lock, rows); return i[I], *rest, 2 * len(rows)
     long_ = .115 + .045 * fe + .055 * tail_ + .035 * B_('hu') - .030 * low * (1 - tail_); long_ = np.where(pid >= 2, .070, long_); short = (.140 - .060 * low - .090 * paw) * (1 - hd) + (.064 - .032 * sm(q[:, 2], .0, .1)) * hd
     sets = [lay((fe > .30) | (rim > .5), long_, .46, np.clip(fe * 1.1 + .3 * tail_ - .10, .15, .85), n_locks, True, ((-.05, -.02), (.33, .05), (.68, .10), (1., .13))), lay((fe < .35) & (pid == 0) & (hd < .3) & (low + paw < .5), short, .50, 0 * fe, n_strokes, True, ((-.03, .010), (.5, .030), (1., .070)))]
-    at = 0; V, F, UV_, along, idx = [], [], [], [], []
-    for I, v, f, u, al, k in sets: V.append(v); F.append(f + at); UV_.append(u); along.append(al); idx.append(np.repeat(I, k)); at += len(v)
-    V, UV_, along, idx = map(np.concatenate, (V, UV_, along, idx)); F = np.concatenate(F); o = new_mesh('cards', V, F); Ns = N[idx]; o.data.normals_split_custom_set_from_vertices(toB(Ns).tolist()); uvs(o, uv[idx]); second(o, UV_); set_weights(o, w[idx]); log('locks', len(sets[0][0]), 'strokes', len(sets[1][0]), 'triangles', len(F)); return o, Ns, along, hd[idx]
+    at = 0; V, F, UV_, along, idx, grp = [], [], [], [], [], []
+    for I, v, f, u, al, gr, k in sets: grp.append(np.repeat(gr, k)); V.append(v); F.append(f + at); UV_.append(u); along.append(al); idx.append(np.repeat(I, k)); at += len(v)
+    V, UV_, along, idx = map(np.concatenate, (V, UV_, along, idx)); F = np.concatenate(F); o = new_mesh('cards', V, F); Ns = N[idx]; o.data.normals_split_custom_set_from_vertices(toB(Ns).tolist()); uvs(o, uv[idx]); second(o, UV_); set_weights(o, w[idx]); log('locks', len(sets[0][0]), 'strokes', len(sets[1][0]), 'triangles', len(F)); return o, Ns, along, np.concatenate(grp)
 def second(o, UV=None):       # the second coordinates: where on the tuft picture; nought on everything that is not a card
     l = o.data.uv_layers.new(name='Tuft'); vi = np.empty(len(o.data.loops), int); o.data.loops.foreach_get('vertex_index', vi); l.data.foreach_set('uv', (np.zeros((len(vi), 2)) if UV is None else np.asarray(UV, float)[vi]).ravel())
 
@@ -587,7 +589,8 @@ def raster(R):
         if abs(det) < 1e-9: continue
         dx, dy = X + .5 - c[0], Y + .5 - c[1]; u = ((b[1] - c[1]) * dx + (c[0] - b[0]) * dy) / det; v = ((c[1] - a[1]) * dx + (a[0] - c[0]) * dy) / det; e = .8 / math.sqrt(abs(det)); k = (u > -e) & (v > -e) & (u + v < 1 + e)
         px.append(Y[k] * R + X[k]); tri.append(np.full(k.sum(), i)); B = np.clip(np.stack([u[k], v[k], 1 - u[k] - v[k]], 1), 0, 1); bc.append(B / B.sum(1, keepdims=True))
-    px, tri, bc = map(np.concatenate, (px, tri, bc)); px, first = np.unique(px, return_index=True); return px, tri[first], bc[first]
+    px, tri, bc = map(np.concatenate, (px, tri, bc)); o_ = np.argsort(CW[T[:, 0]][:, [i for i, b in enumerate(BONES) if b[:2] in ('fp', 'hp')]].sum(1)[tri] > .5, kind='stable'); px, tri, bc = px[o_], tri[o_], bc[o_]       # where two islands touch, a paw never paints on a face
+    px, first = np.unique(px, return_index=True); return px, tri[first], bc[first]
 def mixv(A, tri, bc): return (A[T[tri]] * bc[..., None]).sum(1)
 def hash3(I): return np.modf(np.abs(np.sin(I[:, 0] * 127.1 + I[:, 1] * 311.7 + I[:, 2] * 74.7) * 43758.5453))[0]
 def noise(P):
@@ -610,6 +613,7 @@ for o in [coat, nose] + extras + gear + collar:
 fluff = []
 if TUFTS:
     for o in [coat, nose] + extras + gear + collar: second(o)
+    c_ = np.empty(len(V1) * 4, np.float32); a_ = coat.data.color_attributes['Col'].data; a_.foreach_get('color', c_); c_ = c_.reshape(-1, 4); c_[:, 1] = HEADW; fe_ = feather(V1, N1, CW, part_id) * (1 - HEADW); c_[:, 3] = 1 - .08 * sm(fe_, .1, .5); a_.foreach_set('color', c_.ravel())       # green: the whole head; alpha .92: skin under long hair, the dark layer between the locks
     o, TN, along, face_ = cards(*SPEC['cards']); vcol(o, np.stack([shade_in(verts(o) + TN * .01, TN), face_, wide(verts(o), TN), along], 1)); fluff = [o]
 else: o, TN, along = blades(.0275 if WOOL else .0225 if LONG else .024); vcol(o, np.stack([shade_in(verts(o) + TN * .01, TN), 0 * TN[:, 0], wide(verts(o), TN), along], 1)); fluff = [o]
 log('coat ready', len(T))
@@ -737,6 +741,7 @@ def joined(name, os_):
 SMOOTH = joined('smooth', [coat, nose] + extras); BODY = joined('body', [SMOOTH] + fluff)
 def far(o, n, name): c = joined(name, [o]); apply(c, 'DECIMATE', ratio=n / len(tris(o))); return c
 final = [BODY, far(SMOOTH, FAR_TRIS, 'bodyFar')]
+if TUFTS: a_ = final[1].data.color_attributes['Col'].data; c_ = np.empty(len(a_) * 4, np.float32); a_.foreach_get('color', c_); c_[3::4] = 1; a_.foreach_set('color', c_)       # no locks far away, so no dark layer
 for nm, os_, n in (('gear', gear, 420), ('collar', collar, 160)):
     if os_: o = joined(nm, os_); final += [o, far(o, n, nm + 'Far')]
 arm = bpy.data.armatures.new('rig'); ao = bpy.data.objects.new('rig', arm); bpy.context.collection.objects.link(ao); only(ao); bpy.ops.object.mode_set(mode='EDIT')
