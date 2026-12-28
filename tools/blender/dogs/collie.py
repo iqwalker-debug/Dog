@@ -1,38 +1,44 @@
-# Border collie mix and blue merle aussie: one lean, feathered body, two paints
-# Border collie mix and blue merle aussie, 52 cm: one lean, feathered body, two paints
-SPEC = dict(coat='long', sn=.161, tail=(5, .10, -.55, -.12), tr=(.034, .022), ear='tipped', ear_size=(.176, .060, .06), ear_at=(.064, .080, -.036), fringe=.8, wisps=0, gear='', tris=(8600, 2600), head=.98,
-    face_k=(.96, 1, .90, .97, .94, .86), at=dict(g=-.681, bone=1.16, paw_r=1.10, tuck=(-.080, -.175), loin=.112, hips=.130, chest=.142, neck_r=(.112, .080)))
+# Border collie and blue merle aussie, 52 cm: one lean, feathered body with a drawn head (see golden.py), two paints
+SPEC = dict(coat='long', fur='tufts', cards=(250, 440, 54, 50), sn=.130, tail=(5, .10, -.55, -.12), tr=(.034, .034), ear='tipped', ear_size=(.172, .056, .10), ear_at=(.062, .068, -.034), wisps=0, lift=.008, gap=.012, clean=True, gear='', tris=(9000, 2600), stop=False,
+    head=1.22, nose=.186, nose_size=.90, corner=.060, eye=(.0470, .0345, .0610), eye_r=.0238, eye_out=-.03, eye_round=.5, eye_yaw=.50, eye_open=(.66, .62, -.10), iris=.78, lids=(0, 0), tongue=(.024, .046, .62),
+    at=dict(g=-.681, bone=1.20, paw_r=1.22, tuck=(-.090, -.175), loin=.116, hips=.134, chest=.144, neck_r=(.114, .088)))
+
+HEAD = [(-.150, .050, -.058, .060, .000, 2, 2), (-.115, .073, -.084, .092, -.006, 2.3, 2.2), (-.075, .083, -.096, .110, -.016, 2.6, 2.2), (-.035, .085, -.097, .115, -.026, 2.7, 2.3), (.005, .082, -.092, .108, -.031, 2.6, 2.4),
+    (.030, .074, -.084, .093, -.031, 2.4, 2.5), (.048, .062, -.076, .077, -.029, 2.2, 2.6), (.064, .045, -.069, .062, -.026, 2.1, 2.8), (.084, .032, -.064, .051, -.025, 2, 3), (.110, .025, -.061, .043, -.025, 2, 3.2),
+    (.142, .018, -.058, .039, -.025, 2, 3.2), (.168, .010, -.055, .036, -.025, 2.1, 3), (.184, -.001, -.049, .028, -.026, 2.1, 2.6), (.191, -.012, -.040, .016, -.027, 2, 2)]
+JAW_ = [(-.030, -.046, -.073, .030, -.059, 2.2, 2), (.040, -.044, -.077, .034, -.057, 2.5, 2.2), (.090, -.044, -.072, .026, -.056, 2.6, 2.3), (.130, -.044, -.067, .021, -.055, 2.6, 2.3), (.151, -.045, -.062, .015, -.054, 2.3, 2.2), (.158, -.050, -.057, .008, -.054, 2, 2)]
+LIP = ((.185, -.044), (.172, -.050), (.140, -.0520), (.106, -.0530), (.086, -.0515), (.072, -.0470))
+def head(): return [loft('head', HEAD), E('head', H(.038, .056, .043), (.024, .010, .014), .35, .032), E('head', H(.082, -.034, -.014), (.036, .044, .052), 0, .045), E('head', H(.040, .064, -.036), (.044, .030, .034), 0, .04)]      # brow, cheek, and the skull rising into the ears
 
 def extra():
     ex, _, ez = SM['elbow']; hx = SM['hip'][0]; s = [
-        C('neck', (0, .150, .300), (0, .300, .500), .138, .106, .10), E('neck', (0, .140, .480), (.132, .195, .112), .55, .08), E('body', (0, -.080, .470), (.092, .165, .080), .20, .07),   # mane and bib
-        E('body', (0, -.170, .130), (.060, .075, .200), .10, .07), E('body', (0, -.115, -.050), (.050, .070, .170), -.18, .07),
-        E('hu', (hx + .010, -.100, -.408), (.056, .180, .072), -.12, .05), E('fl', (ex - .002, -.300, .244), (.017, .115, .032), .06, .025), E('head', H(.074, -.040, -.040), (.034, .062, .040), 0, .04)] + fringe_locks(.9, .4, 1, .9)
-    for i, h in enumerate((.026, .050, .062, .056, .034)):
-        d = tail_pts[i + 1] - tail_pts[i]; d = d / np.linalg.norm(d); dn = np.array([0, d[2], -d[1]]); s += [C(f'tail{i}', tail_pts[i] + dn * h * .75, tail_pts[i + 1] + dn * h, .026, .026, .03), C(f'tail{i}', tail_pts[i] + dn * h * .3, tail_pts[i + 1] + dn * h * .4, .032, .032, .03)]
-    return s + [C('tail4', tail_pts[5] + dn * .022, tail_pts[5] + d * .085 + dn * .012, .032, .006, .03)]
+        C('neck', (0, .150, .300), (0, .290, .480), .144, .118, .11), E('neck', (0, .130, .480), (.132, .195, .116), .52, .08), E('body', (0, -.075, .465), (.104, .160, .090), .20, .08),      # mane and shirt front
+        E('head', H(0, -.080, -.050), (.074, .052, .074), 0, .06), E('body', (.060, .030, .290), (.082, .155, .175), 0, .10),
+        E('body', (0, -.160, .130), (.074, .078, .200), .10, .08), E('body', (0, -.115, -.050), (.062, .074, .175), -.18, .08),
+        E('hu', (hx + .012, -.100, -.400), (.064, .180, .078), -.12, .06), E('fl', (ex - .002, -.300, .240), (.016, .110, .024), .08, .04), E('hl', (hx + .022, -.300, -.345), (.024, .068, .038), .15, .05)]
+    for i, r in enumerate((.034, .052, .062, .058, .044)): s.append(E(f'tail{i}', (tail_pts[i] + tail_pts[i + 1]) / 2 - (0, r * .25, 0), (r * .8, r, r * 1.2), 0, .05))
+    return s + [C('tail4', tail_pts[5], tail_pts[5] + (tail_pts[5] - tail_pts[4]) * .9, .040, .008, .03)]
 
+INK = '#121318 #18191f #1f2027 #282a32 #383b46'
+RUST = '#8a4219 #a95722 #c4702f #d98c47 #ecac6c'
+AMBER = ('#200e08', '#54290f', '#a8662c')
 PAINTS = {
-    'collie': dict(coat='black', dark='#0a090b', lid='#1d1a1d'),
-    'aussie': dict(coat='#747c8c #868e9e #979fae #a8afbc #bcc2cd', dark='#121013', lid='#4d515d', eyes=(BROWN, BLUE)),
+    'collie': dict(coat=INK, dark='#100d12', lid='#4a5068', eyes=(AMBER,) * 2),
+    'aussie': dict(coat='#5b667e #717d96 #8995ad #a3aec3 #bfc8d8', dark='#14121a', lid='#4a5068', eyes=(AMBER, ('#1b4a78', '#3f92c8', '#a6e0f6'))),
 }
-RUST = '#7a3f20 #97542c #b0683a #c37c4b #d69465'
-SLATE = '#3b3e4a #434653 #4b4e5c #555967 #626675'     # not darker: the light turns near-black coats into sheen
-PATCHES = [(.17, .13, .25, .125), (.17, .00, .15, .085), (.15, .15, -.22, .120), (.15, .00, -.33, .080), (-.17, .06, .20, .120), (-.17, .10, .04, .095), (-.15, .00, -.30, .130), (0, .24, -.10, .080), (0, .08, -.56, .075)]   # x, y, z, radius: they run together
+PATCHES = [(.17, .13, .25, .120), (.17, .00, .12, .075), (.15, .15, -.20, .115), (.15, .00, -.33, .080), (-.17, .06, .20, .115), (-.17, .10, -.02, .090), (-.15, .00, -.30, .125), (0, .24, -.06, .070), (0, .08, -.56, .075)]   # x, y, z, radius: they run together
 
-def marks(name, c):
-    P, q, jig, soft = c.P, c.q, c.jig, c.soft; aus = name == 'aussie'
-    head = soft(c.hd - .5 + jig * 5, .10); trunk = (1 - head) * (~c.ear) * (1 - c.tail)       # a drawn edge where head meets collar, not a smear
-    up = (P[:, 1] - .115) * .811 + (P[:, 2] - .42) * .585 + jig * .6 + (noise(P * 7 + 5) - .5) * .30 + (noise(P * 19 + 2) - .5) * .07      # how far up the neck, with a ragged edge
-    collar = trunk * soft(up - (.095 if aus else .075), .012) * soft(P[:, 2] - .28, .02)
-    bib = trunk * soft(P[:, 2] - .42 + jig * 1.4 - .55 * np.maximum(0, P[:, 1] - .18), .02) * soft(.40 - P[:, 1])
-    fore = c.legs(.24 if aus else .33) * (P[:, 2] > .1)
-    tip = c.tail * soft(c.tip + .45 * sel(c.w, 'tail3') - .3 + jig * 3, .08)
-    white = ('white', np.maximum.reduce([c.muzzle(.115), c.pid == 1, c.blaze(.017, .20), c.hd * soft(.014 + .040 * sm(q[:, 2], .055, .125) + jig * .4 - np.abs(q[:, 0]), .005) * sm(q[:, 2], .04, .07), collar, bib, fore, c.legs(.17), tip]))
+def marks(name, c):       # white blaze, muzzle, collar, shirt front, forelegs, hind feet and tip of the tail; the aussie also has dark patches on blue grey, copper cheeks, brows and legs
+    P, N, soft = c.P, c.N, c.soft; x, y, z = c.q.T; ax = np.abs(x); j = c.jig * .22; aus = name == 'aussie'; on = soft(c.hd - .5 + c.jig * 3, .05) * (~c.ear); trunk = (1 - on) * (~c.ear) * (1 - c.tail)       # a drawn edge between head and mane, not a smear
+    blaze = on * np.maximum(soft(np.interp(z, [-.030, .00, .05, .075, .095, .115, .140], [.0005, .005, .010, .016, .028, .048, .080]) - ax + j * .5, .003) * soft(z + .030 + j, .006), soft(z - .100 + .028 * sm(-y, .010, .050) + j * .6, .003) * soft(-.004 - y, .004)); chin = on * soft(-.058 - y + j, .004) * soft(z - .02 + j, .003)
+    up = (P[:, 1] - .115) * .811 + (P[:, 2] - .42) * .585 + c.jig * .5       # how far up the neck
+    ring = trunk * soft(up - (.090 if aus else .070) + .09 * sm(-N[:, 2], -.2, .7) * (P[:, 1] > .2), .006) * soft(P[:, 2] - .28, .02); px = np.abs(P[:, 0])
+    shirt = trunk * soft(P[:, 2] - .43 + c.jig * .8 - .5 * np.maximum(0, P[:, 1] - .18) + .10 * soft(.06 - P[:, 1], .1), .008) * soft(.40 - P[:, 1])
+    white = ('white', np.maximum.reduce([blaze, chin, c.pid == 1, ring, shirt, c.legs(.30 if not aus else .22) * (P[:, 2] > .1), c.legs(.13), c.tail * soft(sel(c.w, 'tail4') + .5 * sel(c.w, 'tail3') - .45 + c.jig * 2, .06)]))
     if not aus: return [white]
-    Q = P + np.stack([noise(P * 8 + k) - .5 for k in (3, 17, 41)], 1) * .17 + jig[:, None] * .5   # bend space, so no patch is round
-    near = np.max([r - np.linalg.norm(Q - (x_, y_, z_), axis=1) for x_, y_, z_, r in PATCHES], 0)
-    blot, mist = soft(near, .008) * (1 - head), soft(near + .040 + .10 * (noise(P * 13 + 9) - .5), .012) * (1 - head)   # dark patches in a wider, paler cloud
-    side = head * soft(-q[:, 0] - .012) * soft(q[:, 1] - .035 + jig * .3, .012)                # one dark side of the face
-    rust = np.maximum(head * soft(.026 - q[:, 1] + jig * .3, .012), c.legs(.33) * .95)
-    return [('#5d6474 #69707f #767d8d #868d9b #979eab', mist), (SLATE, np.maximum.reduce([blot, side, c.ear * .9])), (RUST, rust), white]
+    Q = P + np.stack([noise(P * 8 + k) - .5 for k in (3, 17, 41)], 1) * .15 + c.jig[:, None] * .4   # bend space, so no patch is round
+    near = np.max([r - np.linalg.norm(Q - (x_, y_, z_), axis=1) for x_, y_, z_, r in PATCHES], 0); drops = noise(P * 21 + 9) - .74 + c.jig * .8
+    dark = np.maximum(soft(near, .005), soft(drops, .02) * soft(near + .09, .02)) * c.body; side = on * soft(-x - .012 + j) * soft(y - .022 + j, .006)      # one dark side of the face
+    u, v = (ax - .040) * .87 - (y - .070) * .50, (ax - .040) * .50 + (y - .070) * .87; brow = on * soft(1 - np.hypot(u / .0155, (v + 9 * u * u) / .0062) + j * 14, .18) * soft(z)
+    cheek = on * soft(.004 - y + j + .10 * np.minimum(0, .035 - ax) * (z > .05), .005) * soft(z + .060 + j, .006)
+    return [('#444d66 #555f79 #69748e #7f8aa3 #98a2b8', soft(near + .035 + c.jig, .006) * c.body), (INK, np.maximum.reduce([dark, side, 1. * c.ear])), (RUST, np.maximum.reduce([brow, cheek, c.legs(.34)])), white]
