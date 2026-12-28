@@ -1,0 +1,5 @@
+trail page errors after breed keys 4, 5, 1: 0 
+bluff page errors after breed keys 4, 5, 1: 0 
+river page errors after breed keys 4, 5, 1: 0 
+creek page errors after breed keys 4, 5, 1: 0 
+swimhole page errors after breed keys 4, 5, 1: 0 

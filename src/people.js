@@ -15,6 +15,7 @@ const load = () => (files ??= Promise.all([new GLTFLoader().loadAsync(url('model
 const SWAY = /* glsl */`attribute vec4 color; uniform float uTime; varying vec3 vCol;
   vec3 sway(vec3 p){ float a = atan(p.x, p.z); return p + vec3(sin(a), 0.15, cos(a))*color.g*( // out from the middle, not along the normal: thin tips and both sides of a cloth stay together
     0.016*sin(uTime*5.2 + p.y*9. + a*3.) + 0.009*sin(uTime*7.9 + p.y*17. - a*2.)) + vec3(0.022, 0., -0.008)*color.g*sin(uTime*2.3 + p.y*6.)
+    + step(color.a, 0.05)*color.g*(0.5 + 0.5*sin(uTime*1.7 - p.y*5. + a*1.4))*(vec3(sin(a), 0.1, cos(a))*0.026 + vec3(0.034, 0.006, -0.014)) // cloth fills and falls, only outward
     + step(0.05, color.a)*color.g*(vec3(0.060, 0.016, -0.034)*sin(uTime*2.9 - color.g*3.4 + color.a*11.) + vec3(0.020, 0.012, 0.024)*sin(uTime*5.7 - color.g*5.5 + color.a*29.)); }`; // hair (alpha: its place in the wind): waves run out along each lock
 // Drawn light: one clean border between a warm lit side and a blue-violet shade. Alpha of the picture shifts that border, so folds and
 // locks come out as drawn shapes. The light is turned a little toward the lens: people are mostly seen against the sun.
@@ -44,7 +45,7 @@ function materials(map, tint) {
   ink.onBeforeCompile = (sh) => { // the line: the back faces, pushed out about one pixel, in a dark tone of the color they surround
     both(sh); // it lies 3 cm behind, so creases do not fill with ink
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uPx;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nmvPosition.xyz += normalize(normalMatrix*objectNormal)*clamp(-mvPosition.z*uPx, 0.0012, 0.009); gl_Position = projectionMatrix*mvPosition; vec4 back = projectionMatrix*vec4(mvPosition.xy, mvPosition.z - 0.03, 1.); gl_Position.z = back.z/back.w*gl_Position.w; ');
+      .replace('#include <project_vertex>', '#include <project_vertex>\nmvPosition.xyz += normalize(normalMatrix*objectNormal)*clamp(-mvPosition.z*uPx, 0.0012, 0.009)*(1. - 0.9*step(0.05, color.a)*color.g); /* no line round the ends of the hair */ gl_Position = projectionMatrix*mvPosition; vec4 back = projectionMatrix*vec4(mvPosition.xy, mvPosition.z - 0.03, 1.); gl_Position.z = back.z/back.w*gl_Position.w; ');
     sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = outgoingLight*vec3(0.20,0.17,0.26) + vec3(0.010,0.010,0.028);\n#include <opaque_fragment>');
   };
   body.customProgramCacheKey = () => 'person'; ink.customProgramCacheKey = () => 'person-ink';
@@ -54,7 +55,7 @@ function materials(map, tint) {
 const DOWN = new THREE.Vector3(0, -1, 0), v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), q = new THREE.Quaternion(), M = new THREE.Matrix4(), OUT = Math.sin(0.62);
 const STAND = 0.62, SOLE = 0.085, BALL = 0.098, JOINT = 0.03, HEEL = 0.055; // part of a step the foot is down; ankle height; ball (and how high its joint lies) and heel from the ankle
 
-/** An adult: model 'hat' | 'pack' | 'bob'; tint colors the top; ground(x, z) is the height under a foot. Same shape as the older makePerson. */
+/** An adult: model 'hat' | 'pack' | 'bob' | 'bun'; tint colors the top; ground(x, z) is the height under a foot. Same shape as the older makePerson. */
 export function makeAdult({ model = 'bob', tint = '#ffffff', size = 1, ground = null } = {}) {
   const group = new THREE.Group(), gaze = { x: 0, y: 0 }, rig = new THREE.Group(); group.add(rig); rig.scale.setScalar(size);
   let J = null, home = null, hold = 0, wave = 0, act = {}, ph = Math.random(), go = 0, t = Math.random() * 9, yaw = 0, turn = 0;
@@ -70,7 +71,7 @@ export function makeAdult({ model = 'bob', tint = '#ffffff', size = 1, ground = 
       const far = v.setFromMatrixPosition(cam.matrixWorld).distanceTo(group.position); line.visible = far < 13; mesh.castShadow = far < 26;
       px.value = 1.15 * 2 * Math.tan(cam.fov * Math.PI / 360) / 900; skeleton.update(); // 900 lines: the line keeps its share of the page
     };
-    J.head.scale.setScalar(1.12); pose(0, 0);
+    J.head.scale.setScalar({ pack: 1.05, bun: 1.07 }[model] ?? 1.12); pose(0, 0);
   }, (e) => console.warn('people not loaded', e));
 
   const spring = (o, goal, w, dt, damp = 0.5) => { o.v += (w * w * (goal - o.x) - 2 * damp * w * o.v) * dt; return (o.x += o.v * dt); };
@@ -116,7 +117,7 @@ export function makeAdult({ model = 'bob', tint = '#ffffff', size = 1, ground = 
     J.neck.rotation.set(-0.02 * go, -swing * 0.05 * go, 0); J.head.rotation.set(-0.02 + 0.012 * bob * go - breath, -swing * 0.05 * go + Math.sin(t * 0.31) * Math.sin(t * 0.17 + 2) * 0.35 + turn * 0.3, Math.sin(t * 0.23) * 0.03);
     for (const l of legs) {
       const f = Math.sin((ph + l.off + 0.18) * Math.PI * 2), amp = go * (0.34 + 0.25 * run), arm = J['arm' + l.k], fore = J['fore' + l.k], hand = J['hand' + l.k]; // the arm goes back while its own leg goes forward
-      arm.rotation.set(lerp(0.03 + f * amp, -0.42 + f * 0.04 * go, hold), 0, l.s * (model === 'pack' ? -0.50 : -0.44));
+      arm.rotation.set(lerp(0.03 + f * amp, -0.42 + f * 0.04 * go, hold), 0, l.s * (model === 'pack' || model === 'bun' ? -0.50 : -0.44));
       fore.rotation.set(lerp(-0.22 - 0.22 * go * clamp(0.5 - f, 0, 1) - 0.8 * run, -0.72 + f * 0.05 * go, hold), 0, -l.s * 0.10); hand.rotation.set(-0.08, 0, l.s * -0.06);
     }
     // the head follows what it looks at (act.look), the chest a little; act.wave lifts the left arm
