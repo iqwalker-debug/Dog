@@ -380,6 +380,7 @@ for s in (-1, 1):   # eye: the front of the ball, wider than its opening so the 
         a, b = np.meshgrid(np.linspace(0, 1, 5), np.linspace(0, 2 * math.pi, 18, endpoint=False), indexing='ij'); XY = rim(b.ravel()) * a.ravel()[:, None] * big; X, Y = XY.T
         P, Q = grid(np.stack([X, Y, 0 * X], -1).reshape(5, 18, 3), True)
         V = eye_mid + SPEC['eye_out'] * EYE_R * EYE_DIR + EYE_R * (X[:, None] * EYE_X + Y[:, None] * np.array([0, 1., 0])) + (high + EYE_R * ((.16 - .30 * X * X - .42 * Y * Y) if LIDS else (.10 - .34 * X * X - .36 * Y * Y)))[:, None] * EYE_DIR
+        if nm == 'lid' and not LIDS: V = on_skull(XY * 1.06 * EYE_R, .0060 - .0032 * np.minimum(1, np.hypot(X, Y) / 1.14) ** 2); V = V + np.maximum(0, SPEC['eye_out'] * EYE_R + .0024 + EYE_R * (.10 - .38 * X * X - .40 * Y * Y) - (V - eye_mid) @ EYE_DIR)[:, None] * EYE_DIR      # a shut lid follows the skull, stays in front of the ball and hides the dark edge of the open eye
         o = rigid(new_mesh(nm, V * (s, 1, 1), Q), bone); uvs(o, box(np.stack([X * s, Y], 1) / 1.15 * .5 + .5, TILE[tile])); t = tris(o); V = verts(o)
         if (np.cross(V[t[:, 1]] - V[t[:, 0]], V[t[:, 2]] - V[t[:, 0]]).sum(0) * EYE_DIR * (s, 1, 1)).sum() < 0: o.data.flip_normals()
         extras.append(o)
