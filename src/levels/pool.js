@@ -19,7 +19,8 @@ export const inland = (x, z) => Math.max(left(z) - x, x - right(z), z - south(x)
 
 export function groundHeight(x, z) {
   const d = inland(x, z), wob = Math.sin(x * 1.3 + z * 0.8) * 0.05 + Math.sin(x * 0.5 - z * 0.7) * 0.08;
-  let h = d < 0 ? -1.75 * sm(-d, -0.6, 4.6) + wob * sm(-d, 0, 1) : 0.12 + 1.5 * (1 - Math.exp(-d / 3.5)) + d * 0.07 + wob;
+  let h = d < 0 ? -0.60 * sm(-d, -0.1, 1.4) - 1.15 * sm(-d, 1.4, 11) + wob * sm(-d, 0, 1) : // nearly flat: the ledges on it are painted, and a slope seen from the side would smear them
+    0.12 + 1.5 * (1 - Math.exp(-d / 3.5)) + d * 0.07 + wob;
   for (const [ix, iz, r, top] of ISLES) h = Math.max(h, lerp(-1.9, top, sm(r * 1.5 - Math.hypot(x - ix, z - iz), 0, r * 1.1)));
   if (x < WALL.x + 0.3) h = lerp(h, 2.05, sm(-z, 17.4, 20.3) * sm(d, 0, 1.4)); // the bank climbs to meet the wall
   const back = -20.35 - z; // behind the wall: a flower slope; behind the lip: nothing but air
@@ -34,14 +35,14 @@ const meadowAt = (x, z) => { if (ISLES.some(([a, b, q]) => Math.hypot(x - a, z -
 
 /** Clear water over the reef: less body, less mirror than on the river, and foam that gathers along the coral. */
 export function reefWater(water) {
-  const m = water.mesh.material; m.uniforms.uReef = { value: picture }; const swap = (a, b) => { if (!m.fragmentShader.includes(a)) console.warn('reefWater', a); m.fragmentShader = m.fragmentShader.replace(a, b); };
-  swap('void main(){', `uniform sampler2D uReef;\n  void main(){`);
-  swap('thick *= wade;', 'thick *= 0.30*wade; fres *= mix(0.74, 0.45, smoothstep(0.80, 0.25, fres));');
-  swap('// a soft line at the edge', `{ vec2 rp = p + s*3.; float k = ${reefUV('rp')}*2. - 1.; k *= smoothstep(-0.25, 0.35, sin(uTime*0.7 + p.x*0.5 + p.y*0.9 + n1*5.)); k = max(k, 0.95*smoothstep(0.55, 0.05, abs(p.y + 20.1 + 0.4*n1))*step(-4., p.x)*step(p.x, 9.)); if (k > 0.2) foam = max(foam, 0.9*smoothstep(0.34, 0.50, k*(0.05 + 0.6*n9 + 0.6*w_d(p*17. - uTime*0.2).x))); }\n    // a soft line at the edge`);
+  const m = water.mesh.material; m.uniforms.uReef = { value: picture }; m.uniforms.uNet = { value: net }; const swap = (a, b) => { if (!m.fragmentShader.includes(a)) console.warn('reefWater', a); m.fragmentShader = m.fragmentShader.replace(a, b); };
+  swap('void main(){', `uniform sampler2D uReef, uNet;\n  void main(){`);
+  swap('thick *= wade;', 'thick *= 0.16*wade; { float wall = smoothstep(-9., -17., p.y)*smoothstep(1., -3., p.x); fres *= mix(0.20, 0.72, wall); } // the reef shows almost to the lip; only the wall lies in its own reflection');
+  swap('// a soft line at the edge', `{ vec2 rp = p + s*3. + 0.12*vec2(sin(uTime*0.23 + p.y*0.5), sin(uTime*0.31 + p.x*0.4)); float k = ${reefUV('rp')}*2. - 1.; k *= 0.72 + 0.38*sin(uTime*0.5 + p.x*0.6 + p.y*0.8 + n1*6.); k *= 1. + 1.2*smoothstep(4., 14., dist); k = max(k, 0.9*smoothstep(0.55, 0.05, abs(p.y + 20.1 + 0.4*n1))*step(-4., p.x)*step(p.x, 9.)); if (k > 0.06) { float web = max(textureLod(uNet, p*0.62 + s*4., log2(1. + dist*0.12)).r, textureLod(uNet, p.yx*1.5 - s*4., log2(1. + dist*0.3)).r*0.8); foam = max(foam, 0.95*smoothstep(0.30, 0.62, k*0.62 + web*0.75 - 0.18 + 0.20*smoothstep(5., 18., dist))*smoothstep(0.06, 0.25, k)); } }\n    // a soft line at the edge`);
 }
 // the reef picture covers x -24..28, z -21..18
 const reefUV = (p, ch = 'a') => `texture2D(uReef, vec2((${p}.x + 24.)/52., 0.75*(1. - (${p}.y + 21.)/39.))).${ch}`;
-let picture = null;
+let picture = null, net = null;
 
 export function buildPool(scene, rnd) {
   picture = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'bake/swimhole.webp', () => { wall.visible = true; }, undefined, () => console.warn('swimhole.webp'));
@@ -51,7 +52,8 @@ export function buildPool(scene, rnd) {
   // ground: sand and turf on the banks, pebbles in the shallows, the painted reef from knee depth down
   const time = { value: 0 }, steps = (a, b, d) => Array.from({ length: Math.round((b - a) / d) }, (_, i) => a + i * d), mat = new THREE.MeshLambertMaterial({ color: '#c9c4bd' });
   const tile = (f, color) => { const t = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}bake/${f}.webp`); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (color) t.colorSpace = THREE.SRGBColorSpace; return t; };
-  const maps = { uReef: { value: picture }, uBed: { value: tile('bed', true) }, uSand: { value: tile('sand', true) }, uNet: { value: tile('net') }, uTime: time };
+  net = tile('net');
+  const maps = { uReef: { value: picture }, uBed: { value: tile('bed', true) }, uSand: { value: tile('sand', true) }, uNet: { value: net }, uTime: time };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, maps);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float green; varying float vGreen; varying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGreen = green; vW = (modelMatrix*vec4(position, 1.)).xyz;');
@@ -63,7 +65,7 @@ export function buildPool(scene, rnd) {
         float wY = vW.z < -20.9 ? max(vW.y, 0.5) : vW.y, n2 = bn(vW.xz*2.7), dist = distance(vW, cameraPosition), lit = 0.; // beyond the lip it is dry
         vec2 uv = vW.xz/2.4, dx = dFdx(uv), dy = dFdy(uv);
         float deep = smoothstep(-0.22, -0.75, wY + (n2 - 0.5)*0.3), meadow = smoothstep(0.38, 0.56, vGreen + (n2 - 0.5)*0.5); vec3 c = ${reefUV('vW.xz', 'rgb')}; // read outside the branches: cheaper than handing over the slopes
-        c = mix(vec3(0.10, 0.62, 0.56)*(0.55 + 0.9*n2), c, smoothstep(-0.7, -1.45, wY + (n2 - 0.5)*0.5))*0.72;
+        c *= 0.80*mix(1., 0.45 + 2.6*texture2D(uBed, uv*0.8).g, smoothstep(16., 5., dist)); // up close, the grain of the river pebbles
         if (deep < 1.) {
           float stony = smoothstep(-0.02, -0.20, wY + (n2 - 0.5)*0.16); vec3 sand = textureGrad(uSand, uv, dx, dy).rgb, shore = sand; if (stony > 0.) shore = mix(sand, textureGrad(uBed, uv, dx, dy).rgb, stony);
           totalEmissiveRadiance += shore*vec3(0.42, 0.30, 0.12)*smoothstep(0.02, 0.2, wY)*(1. - meadow); // warm light bounced off dry sand
@@ -91,9 +93,11 @@ export function buildPool(scene, rnd) {
     const warm = new THREE.Color(1.4, 1.3, 1.15), turn = () => R() * 6.28, rock = (x, z, s, dy = 0, c = warm) => add('rock' + ((R() * 5) | 0), x, Math.max(groundHeight(x, z), -0.5) + dy, z, { turn: turn(), tilt: (R() - 0.5) * 0.3, s: [s, s * (0.75 + R() * 0.4), s], c, big: true });
     for (let x = GAP[0] - 0.3; x < GAP[1] + 1; x += 0.55 + R() * 1.1) rock(x, -20.5 + (R() - 0.5) * 0.5, 0.16 + R() * R() * 0.4, -0.08);          // the lip
     for (const [x, z, s] of [[-2.1, -20.2, 0.75], [-1.3, -19.8, 0.45], [-3.1, -19.5, 0.4], [-15.7, -19.6, 0.95], [-16.6, -18.6, 0.8], [9, -20.2, 1.1], [10.4, -19.4, 0.8], [8.1, -19.6, 0.5]]) rock(x, z, s); // where wall and lip end
-    for (const [x, z, r, h] of ISLES) for (let i = 0; i < 11; i++) { const a = i * 0.58 + R() * 0.3, q = r * (0.80 + R() * 0.2), s = r * (0.40 + R() * 0.2); add('rock' + (i % 5), x + Math.cos(a) * q, h * 0.25 - s * 0.5, z + Math.sin(a) * q, { turn: turn(), s: [s, s * 1.1, s], c: warm, big: true }); if (i % 2) add('rock' + (i % 4), x + Math.cos(a) * r * 1.05, -1.5, z + Math.sin(a) * r * 1.05, { turn: turn(), s: [r * 0.75, 1.1, r * 0.75], c: warm, big: true }); } // and their feet, down to the reef
+    for (const [x, z, r, h] of ISLES) for (let i = 0; i < 11; i++) { const a = i * 0.58 + R() * 0.3, q = r * (0.80 + R() * 0.2), s = r * (0.40 + R() * 0.2); add('rock' + (i % 5), x + Math.cos(a) * q, h * 0.25 - s * 0.5, z + Math.sin(a) * q, { turn: turn(), s: [s, s * 1.1, s], c: warm, big: true }); if (i % 2) add('rock4', x + Math.cos(a) * r * 1.05, -1.5, z + Math.sin(a) * r * 1.05, { turn: turn(), s: [r * 0.75, 1.1, r * 0.75], c: warm, big: true }); } // and their feet, down to the reef
     const edge = [...steps(-19, 16, 0.8).map((z) => [left(z), z, -1]), ...steps(-13, 16, 1.1).map((z) => [right(z), z, 1]), ...steps(-9, 20, 1.2).map((x) => [x, south(x), 0]), ...steps(10, 21, 0.9).map((x) => [x, north(x), 0])];
     for (const [x, z, side] of edge) { if ((side > 0 && Math.abs(z - 2) < 6 && R() < 0.75) || (side < 0 && z > 1)) continue; const n = R() < 0.35 ? 3 : 1; for (let i = 0; i < n; i++) rock(x + (R() - 0.5) * 0.9, z + (R() - 0.5) * 0.9, i ? 0.14 + R() * 0.16 : 0.18 + R() ** 2 * 0.6); }
+    const coral = ['#e0b060', '#d9a878', '#c98a80', '#ecd0a4', '#cfae94'].map((c) => new THREE.Color(c).multiplyScalar(2.6)); // stones and coral lumps on the ledges, their colors lie under the water's
+    for (let i = 0; i < 60; i++) { const e = 0.7 + R() * 3.6, side = i % 5, z = side < 3 ? 6.5 - R() * 20 : -10 + R() * 24, x = side < 3 ? left(z) + e : right(z) - e, s = 0.10 + R() * R() * 0.32; add('rock4', x, groundHeight(x, z) - s * 0.15, z, { turn: turn(), tilt: (R() - 0.5) * 0.4, s: [s * 1.3, s * 0.8, s], c: coral[(R() * 5) | 0] }); }
     for (let i = 0; i < 60; i++) { const s = R() * 3, z = -12 + R() * 27, x = i % 2 ? left(z) + 0.4 - R() * 0.9 : right(z) - 0.4 + R() * 1.6; add('pebbles', x, groundHeight(x, z) + 0.01, z, { turn: turn(), s: 0.6 + s * 0.25, c: new THREE.Color('#d8d2c4') }); }
   });
 
