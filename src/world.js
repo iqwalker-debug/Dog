@@ -482,7 +482,11 @@ export function runLevel(cfg) {
       const chasing = ballState === 'down' || carrier === b.dog;
       const maxV = b.sniff > 0 && !chasing ? 0 : chasing ? 5.5 : Math.min(4, dist * 0.9);
       b.vel.lerp(dist > 0.6 ? want.normalize().multiplyScalar(maxV) : tmp.set(0, 0, 0), 1 - Math.exp(-dt * 3));
-      const bx = bp.x + b.vel.x * dt, bz = bp.z + b.vel.z * dt;
+      let bx = bp.x + b.vel.x * dt, bz = bp.z + b.vel.z * dt;
+      for (const o of [dog, ...buddies.map((q) => q.dog)]) if (o !== b.dog) { // bodies do not pass through each other
+        const ox = bx - o.group.position.x, oz = bz - o.group.position.z, l = Math.hypot(ox, oz) || 1e-3, push = Math.max(0, 1.2 - l) * Math.min(1, dt * 8) / l;
+        bx += ox * push; bz += oz * push;
+      }
       if (inBounds(bx, bz) && groundH(bx, bz) - groundH(bp.x, bp.z) < 0.25) { bp.x = bx; bp.z = bz; } else b.vel.multiplyScalar(-0.3);
       const v = Math.hypot(b.vel.x, b.vel.z);
       if (v > 0.2) b.heading = Math.atan2(b.vel.x, b.vel.z);
