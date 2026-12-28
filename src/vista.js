@@ -12,11 +12,11 @@ for (let i = 0; i < 720; i++) across.push(across[i] + 5 + 15 * (1 - S(Math.abs(i
 const VALLEY = { file: 'vista', H: 1024, rows: [[-13.5, 5, 0, 372], [-17, 4.5, 372, 716], [-38, 1, 716, 1012]], u: (i) => across[i * 10] / across[720] };
 const COAST = { file: 'coast', H: 1536, rows: [[-22, 5, 0, 594], [-32, 3.5, 594, 1094], [-42, -3, 1094, 1524]], u: (i) => { const d = i * 5 - 180; return (d < -75 ? (d + 180) / 105 * 548 : d <= 75 ? 548 + (d + 75) * 20 : 3548 + (d - 75) / 105 * 548) / 4096; } };
 
-const BOW = `if (gl_Position.w > 0.) { float q = gl_Position.x/gl_Position.w; gl_Position.y -= .085*min(q*q, 2.)*gl_Position.w; }`; // the horizon curves down to both sides of the frame, as through a wide lens
+const BOW = ([k, q0]) => `if (gl_Position.w > 0.) { float q = gl_Position.x/gl_Position.w + ${q0.toFixed(3)}; gl_Position.y -= ${k.toFixed(3)}*min(q*q, 3.)*gl_Position.w; }`; // the horizon curves down to both sides of the frame, as through a wide lens
 /** The open sea: no picture, so it stays sharp at any size. glint = azimuth of the sun's path on it. */
-function sea(radius, glint) {
+function sea(radius, glint, bow) {
   const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, uniforms: { ...skyUniforms, uGlint: { value: glint } },
-    vertexShader: `varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); ${BOW} }`,
+    vertexShader: `varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); ${BOW(bow)} }`,
     fragmentShader: `varying vec3 vP; uniform float uGlint; ${SKY_GLSL}
       float sn(vec2 p){ return 0.; }
       float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5453); }
@@ -27,15 +27,15 @@ function sea(radius, glint) {
         vec3 c = mix(vec3(.045,.36,.80), vec3(.006,.115,.42), smoothstep(.0, .10, T)); c = mix(c, vec3(.004,.085,.27), smoothstep(.10, .34, T));
         c *= .74 + .52*swell; c = mix(c, vec3(.05,.42,.72), .35*smoothstep(.55, .85, wind)*(1. - near*.6)); // currents and gusts
         vec2 w = vec2(az*70., T*260./(1. + T*3.)); float chop = sn(w + 4.*swell + uSkyT*vec2(.3, .5))*.6 + sn(w*vec2(2.7, 2.3) - uSkyT*.4)*.4; c *= .72 + .56*chop; // short dark and light strokes
-        c = mix(c, vec3(.50,.82,1.), .85*exp(-T*170.)); // a bright line where it meets the sky
-        float way = exp(-off*off*18.)*(.35 + .65*smoothstep(.0, .05, T))*smoothstep(.36, .12, T), scatter = .10 + .10*wind; vec2 f, i; float s = 0.;
+        c = mix(c, vec3(.50,.82,1.), min(.85*exp(-T*170.) + .42*exp(-T*32.), .9)); // a bright line of haze where it meets the sky
+        float way = exp(-off*off*42.)*smoothstep(.002, .022, T)*(.25*smoothstep(.26, .08, T) + .75*smoothstep(.12, .045, T))*(.75 + .5*wind), scatter = .012 + .015*wind; way = min(way*1.25, 1.); vec2 f, i; float s = 0.;
         i = cellOf(vec2(az*170., (T + .3*T*T)*430.), f); float k = h2(i), tw = .5 + .5*sin(uSkyT*(1.5 + 3.*k) + k*60.);
         s += step(1. - .62*way*smoothstep(.35, .8, chop) - scatter*.10, h2(i + 7.))*tw*smoothstep(.5, .1, length(f*vec2(1., 1.6)));
         i = cellOf(vec2(az*110. + 3., (T + .2*T*T)*230.), f); k = h2(i + 31.); tw = .5 + .5*sin(uSkyT*(1. + 2.*k) + k*50.);
-        s += 1.3*step(1. - .30*way - scatter*.12, h2(i + 17.))*tw*smoothstep(.34, .06, length((f + .3*(k - .5))*vec2(1., 2.)));
+        s += 1.3*step(1. - .30*way - scatter*.3, h2(i + 17.))*tw*smoothstep(.34, .06, length((f + .3*(k - .5))*vec2(1., 2.)));
         i = cellOf(vec2(az*15. + .5, T*30.), f); k = h2(i + 3.); f += .5*(vec2(k, h2(i + 5.)) - .5); f = abs(f)*vec2(1., .5); tw = max(sin(uSkyT*.7 + k*40.), 0.);
         s += step(.80, k)*tw*max(exp(-length(f)*90.)*2., .012/(f.x*f.y*900. + .012)*smoothstep(.12, .0, max(f.x, f.y))); // now and then a star
-        c = mix(c, vec3(1.,.99,.94), clamp(s, 0., 1.)); c += vec3(.10,.22,.26)*way*smoothstep(.0, .02, T);
+        c = mix(c, vec3(1.,.99,.94), clamp(s, 0., 1.)); c += vec3(.34,.52,.50)*way*(.5 + 1.3*chop*chop); // one broad patch of sun
         gl_FragColor = vec4(sceneSky(c), 1.); }` });
   storedNoise(mat, 'sn');
   return new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, Math.tan(0.75) * radius, 96, 1, true).translate(0, -Math.tan(0.75) * radius / 2, 0), mat);
@@ -43,20 +43,20 @@ function sea(radius, glint) {
 
 /**
  * far = metres to each ring as the parallax feels it; turn = radians to swing the view to the right; lift = degrees to raise it, for a view past a low edge;
- * coast = the sea picture; glint = where the sun's path lies on that sea, radians from straight ahead (-z). Three draw calls, four with the sea.
+ * coast = the sea picture; glint = where the sun's path lies on that sea, radians from straight ahead (-z); bow = how far the horizon sinks at the frame's side, and how far left its top lies (parts of half a frame). Three draw calls, four with the sea.
  */
-export function vista(scene, { far = [9000, 1400, 420], turn = 0, radius = 250, lift = 0, coast = false, glint = 0.2 } = {}) {
+export function vista(scene, { far = [9000, 1400, 420], turn = 0, radius = 250, lift = 0, coast = false, glint = 0.2, bow = [0.085, 0] } = {}) {
   const pic = coast ? COAST : VALLEY, c = new THREE.Vector3();
   const map = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}bake/${pic.file}.webp`, () => rings.forEach((m) => { m.visible = true; }), undefined, () => console.warn(pic.file + '.webp'));
   map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
   const mat = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, color: new THREE.Color().setScalar(0.8) }); // 0.8 = 1 / exposure: shown as painted
-  if (coast) mat.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>\n${BOW}`); };
+  if (coast) mat.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>\n${BOW(bow)}`); };
   const hang = (m, r, follow, order) => { // round the camera, behind everything solid
     m.frustumCulled = false; m.renderOrder = order; m.name = 'vista'; m.userData.treatAsOpaque = true; // as in props.js horizon
     m.onBeforeRender = (_, __, cam) => { c.setFromMatrixPosition(cam.matrixWorld); m.position.set(c.x * follow, c.y + Math.tan(THREE.MathUtils.degToRad(lift)) * r, c.z * follow); m.updateMatrixWorld(); };
     scene.add(m); return m;
   };
-  if (coast) hang(sea(radius + 6, glint), radius + 6, 1, -10);
+  if (coast) hang(sea(radius + 6, glint, bow), radius + 6, 1, -10);
   const rings = pic.rows.map(([lo, hi, top, bottom], k) => {
     const P = [], U = [], I = [], r = radius - k * 6;
     for (let i = 0; i <= SEG; i++) for (let j = 0; j < 4; j++) {

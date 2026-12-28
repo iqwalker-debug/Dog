@@ -275,3 +275,8 @@ proof: proofs/r4trees.md
 What: coral plates and a winding blue channel now start at the bank (`reefMap()` in `src/props.js`). Lace foam lies on the rims of the plates and along the bank. Cloud reflections close to the player are half as strong and broken up. 700 fine glints replace 220 stars, with a few stars left. The lower left bank has stones, tufts, `roots()` and leaf shade.
 Lessons: `src/levels/pool.js` edits the text of the water shader in `src/mirror.js`; keep the lines it looks for and read the console of the swimming hole after every change. Reuse the noise a pixel already has before you read more.
 proof: proofs/r4river-2.md
+
+## Trail and bluff, second pass • 2026-12-28
+What: the summer trail runs down a ridge (`GRADE`) with both sides falling away, and bends left in the first view, so the bay lies open. `vista()` takes `bow: [fall, shift]` for the horizon's curve; the sea has one patch of sun and a line of haze. `makeSky({ streaks: true })` draws thin cloud round the lone tower. The coast picture has higher cliffs, wider surf, darker woods. The bluff's big slabs have two worn steps (`steps()`), the same in the ground the dogs walk on and in the mesh.
+Lessons: a far picture looks small when the near ground hides it; tilt the ground before you paint the picture again. Give each band of a ledge its own points, or shared normals melt the edge. Sides of the coast picture hold only 5 pixels to the degree: put real trees in front of them.
+proof: proofs/r4trail-2.md

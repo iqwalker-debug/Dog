@@ -25,11 +25,14 @@ for (let i = 0; i < 5000 && boulders.length < 360; i++) {
   if (!(SUMMER && Math.hypot(SW.x - x, SW.z - z) < r + 2.6) && boulders.every((b) => Math.hypot(b.x - x, b.z - z) > (b.r + r) * 0.93)) boulders.push({ x, z, r, h: r > 1.6 ? 0.45 + r * 0.17 * (0.6 + rnd()) : r * (0.45 + rnd() * 0.3), a: rnd() * 6.28 });
 }
 // uneven outline, a shoulder no steeper than a dog can climb, then a worn, slightly tilted top
-const rim = (b, q) => b.r * (1 + 0.09 * Math.sin(2 * q + b.a) + 0.06 * Math.sin(3 * q + b.a * 2.3) + 0.03 * Math.sin(7 * q + b.a * 5));
+const rim = (b, q) => b.r * (1 + 0.09 * Math.sin(2 * q + b.a) + 0.06 * Math.sin(3 * q + b.a * 2.3) + 0.03 * Math.sin(7 * q + b.a * 5) + (SUMMER ? 0.16 * (Math.abs(Math.sin(2.5 * q + b.a * 3)) - 0.64) : 0)); // summer: broken corners
+const wob = (b, q) => 0.75 + 0.28 * Math.sin(2 * q + b.a * 3) + 0.14 * Math.sin(5 * q + b.a * 7); // where the upper step starts
+// summer, big slabs: two worn steps with ledges between; no riser steeper than a dog can climb
+const steps = (u, w) => (u < 0.3 ? u * 1.2 : u < w ? 0.36 + 0.07 * (u - 0.3) / (w - 0.3) : u < w + 0.3 ? 0.43 + (u - w) * 1.3 : 0.82 + 0.18 * (u - w - 0.3) / (1.7 - w));
 function rockH(b, x, z) {
-  const dx = x - b.x, dz = z - b.z, u = Math.min(2, (rim(b, Math.atan2(dz, dx)) - Math.hypot(dx, dz)) * 1.5 / b.h);
+  const dx = x - b.x, dz = z - b.z, q = Math.atan2(dz, dx), u = Math.min(2, (rim(b, q) - Math.hypot(dx, dz)) * 1.5 / b.h);
   if (u <= 0) return 0;
-  return b.h * (1 - (1 - u / 2) ** 2) * (1 + 0.16 * (dx * Math.cos(b.a) + dz * Math.sin(b.a)) / b.r + 0.07 * Math.sin(x * 1.7 + b.a) * Math.cos(z * 1.4 - b.a));
+  return b.h * (SUMMER && b.r > 1.6 ? steps(u, wob(b, q)) : 1 - (1 - u / 2) ** 2) * (1 + 0.16 * (dx * Math.cos(b.a) + dz * Math.sin(b.a)) / b.r + 0.07 * Math.sin(x * 1.7 + b.a) * Math.cos(z * 1.4 - b.a));
 }
 function groundH(x, z) {
   let h = 0;
@@ -54,7 +57,7 @@ const limestone = (joints = 1) => { // joints 0..1: how dark the cracks are
         float bd = vDW.y*2.6 + l_n(vDW.xz*0.5)*2. + l_n(vDW.xz*1.9)*0.5 + n3*0.12, sd = fract(bd) - 0.5; st *= 1. - (1. - top)*smoothstep(0.30, 0.55, l_n(lp*1.1 + 19.))*(0.55*smoothstep(-0.02, 0.0, sd)*smoothstep(0.30, 0.0, sd) - 0.22*smoothstep(-0.12, -0.03, sd)*step(sd, -0.02)); st *= 1. - 0.25*(1. - top); // beds of rock: a dark line under each ledge, light on its lip
         vec2 q = vec2(lp.x*0.8 + lp.y*0.6, lp.y*0.8 - lp.x*0.6) + (vec2(n1, l_n(lp*0.7 + 50.)) - 0.5)*1.5 + (n2 - 0.5)*0.22; float far = 1. + 0.12*length(vViewPosition);
         vec2 ce = vec2(floor(q.y*0.62), 0.), jt = vec2(fract(q.x*0.36 + l_h(ce)) - 0.5, fract(q.y*0.62) - 0.5)/vec2(0.36, 0.62); // joints: long ones, and short ones across, like broken paving
-        float jd = min(abs(jt.x), abs(abs(jt.y) - 0.806)), crk = smoothstep(0.026*far, 0.006, jd); st = mix(st, st*vec3(0.42, 0.34, 0.30), crk*${joints.toFixed(2)}*smoothstep(0.30, 0.55, n2*0.5 + n1*0.5 + 0.1)); st *= 1. + 0.20*smoothstep(0.03, 0.06, jd)*smoothstep(0.13, 0.06, jd);
+        float jd = min(abs(jt.x), abs(abs(jt.y) - 0.806)), crk = smoothstep(0.036*far, 0.008, jd); st = mix(st, st*vec3(0.20, 0.16, 0.17), crk*${joints.toFixed(2)}*smoothstep(0.30, 0.55, n2*0.5 + n1*0.5 + 0.1)); st *= 1. + 0.20*smoothstep(0.03, 0.06, jd)*smoothstep(0.13, 0.06, jd);
         diffuseColor.rgb *= mix(mix(vec3(0.42,0.60,0.44), vec3(1.05,1.02,0.86), smoothstep(0.3, 0.7, n1*0.5 + n2*0.3 + l_n(lp*0.17)*0.3))*(0.72 + 0.5*n4), st, bare);
         vec3 grass = mix(vec3(0.055,0.13,0.02), vec3(0.23,0.36,0.06), n3*0.6 + n4*0.4); diffuseColor.rgb = mix(diffuseColor.rgb, grass, bare*${(0.85 * joints).toFixed(2)}*smoothstep(0.17, 0.02, jd)*smoothstep(0.50, 0.62, n2*0.6 + n1*0.4)); // moss in the joints
         float trf = sin(vDW.x*0.9 + 1.3*sin(vDW.z*0.7))*sin(vDW.z*1.1 + 1.7*sin(vDW.x*0.5)) - 2.*smoothstep(3.4, 2.2, distance(vDW.xz, vec2(${SW.x.toFixed(2)}, ${SW.z.toFixed(2)}))) + (n2 - 0.5)*0.42 + (n3 - 0.5)*0.40 + (n4 - 0.5)*0.22; trf -= 0.7*smoothstep(0.80, 0.55, normalize(vDN).y); // turf lies on top, not down the sides
@@ -78,6 +81,7 @@ function summerWoods({ scene, terrain, rnd, tone, V, C, onBed }) {
   row(34, -31, 60, -31, 2, { n: 8, h: [4, 7], depth: 5 }); row(30, -25, 54, -25, 2, { n: 12, h: [1.8, 3.6], depth: 3, bush: true });
   row(54, -24, 54, 34, 4, { n: 8, h: [7, 11], depth: 6 }); row(48, -24, 48, 28, 4, { n: 7, h: [2, 4], depth: 3, bush: true });
   row(-38, 33, 58, 33, 2, { n: 18, h: [7, 11], depth: 6 }); row(-40, 27, 50, 27, 2, { n: 18, h: [2, 4], depth: 3, bush: true });
+  row(-48, -20, -48, 26, 4, { n: 9, h: [5, 9], depth: 6 }); row(-44.5, -20, -44.5, 26, 4, { n: 8, h: [1.4, 3], depth: 3, bush: true }); // woods on the left, where the far picture is coarse
   vista(scene, { coast: true, turn: 0.3, glint: 0.32, far: [7000, 1000, 260] });
   const tall = []; for (let i = 0; i < 15; i++) { const back = i > 8, x = back ? -38 + (i - 9) * 15 + rnd() * 5 : -40 + i * 10 + rnd() * 4, z = back ? 19 + rnd() * 4 : -21.5 - rnd() * 2; if (back || x < -14 || x > 16) tall.push({ p: V(x, z), h: 5.5 + rnd() * 2.5, turn: (rnd() - 0.5) * 1.6 }); }
   tall.push({ p: V(-6.6, -0.6), h: 8.4, turn: 2, k: 0.62 }, { p: V(-8.4, -5), h: 7.5, turn: 1, k: 0.75 }, { p: V(9.5, -9), h: 6.5, turn: 3, k: 0.8 }); // dark crowns that frame the view
@@ -117,8 +121,20 @@ runLevel({
 
     // rock shells sampled from the same height the dogs walk on, all in one mesh
     const pos = [], col = [], idx = [], c = new THREE.Color();
+    const ledges = (b) => { // each band has its own points, so the lips stay sharp; dark under every lip
+      const n = b.r > 4 ? 44 : 26, tint = pick([lime, grey, warm]), at = (j, q) => { const w = wob(b, q), R = rim(b, q), u = [0, 2, w + 0.3, w, 0.3, 0][j]; return j ? R - u * b.h / 1.5 : 0; };
+      for (let j = 0; j < 6; j++) {
+        const o = pos.length / 3, shade = [[0, 0], [0, 0], [0.05, 0.75], [0.3, 0], [0.05, 0.9], [0.9, 1]][j];
+        for (const e of [0, 1]) for (let i = 0; i <= n; i++) {
+          const q = i / n * 6.2832, foot = j + e > 5, d = foot ? rim(b, q) * 1.02 : Math.max(at(j + e, q), 0), x = b.x + Math.cos(q) * d, z = b.z + Math.sin(q) * d;
+          pos.push(x, base(x, z) + (foot ? -0.3 : j + e === 5 ? 0 : rockH(b, x, z)), z); c.copy(tint).lerp(gap, shade[e]); col.push(c.r, c.g, c.b);
+          if (i < n) { const p = o + i, r = o + n + 1 + i; if (!e) { if (j) idx.push(p, p + 1, r); idx.push(p + 1, r + 1, r); } }
+        }
+      }
+    };
     const rings = [0.25, 0.5, 0.68, 0.8, 0.89, 0.96, 1, 1.02];
     for (const b of boulders) {
+      if (SUMMER && b.r > 1.6) { ledges(b); continue; }
       const n = b.r > 5 ? 72 : b.r > 1.6 ? (SUMMER ? 22 : 32) : SUMMER ? 11 : 16, o = pos.length / 3, tint = pick([lime, grey, warm]);
       pos.push(b.x, base(b.x, b.z) + rockH(b, b.x, b.z), b.z); col.push(tint.r, tint.g, tint.b);
       rings.forEach((k, j) => {
