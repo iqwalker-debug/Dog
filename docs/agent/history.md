@@ -432,3 +432,8 @@ What: `wild()` in `tools/blender/plants.py` bakes 12 plant cards of mixed height
 Wake: `wakeTrail(scene, y, ground)` in `src/mirror.js` lays a ribbon through the places a dog passed, so the V widens, curves with the turn and fades. River and creek have it. For the swimming hole, pass `wake: true` to `makeWater`.
 Lessons: a card with one striking flower group shows as a repeat at once; use many small heads and few large ones. Leaflets need an outline that reads at 200 pixels, or a fern turns into a net. Fade ripples out before the edge of their ribbon, or the edge shows as a straight line. A ring under a swimming dog breaks the V: a dog that trails makes no rings.
 proof: proofs/r4river-8.md
+
+## Swimming hole: colored reef, rough stones, depth, wake • 2026-12-28
+What: `src/levels/stones.js` makes the stones, coral and weed: `stoneYard()` gives two batches, 'stones' above the water and 'reef' below it. The reef has its own simple light, no shadow, and grows as you come near (`REACH`). `REEF_SKIN` holds the hues, the light net and the blue of deep water, shared with the bed in `pool.js`. In `reefAt` the bed height sets the color: pale sand, teal, blue. The banks use the shared `turfed` ground and wild cards, the dogs the shared wake; `wakes()` in `mirrorWater` moves it every frame, because the pool redraws its mirror only every fourth. The face showroom took a neck joint by its exact z, which the dog models change; it now takes the first part.
+Lessons: bump from `dFdx` shows 2x2 blocks wherever the color behind it jumps, so blend, never switch. Time two builds in turn, flip the order each round and take 36 rounds or more: with fewer, the same build differed by 3 % from itself.
+proof: proofs/swimhole-reef.md
