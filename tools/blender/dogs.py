@@ -308,7 +308,7 @@ for s in (-1, 1):   # a folded flap: out from the skull, over, and down along th
         X_ = u_.reshape(nR, nC); X_[0] = np.minimum(X_[1], X_[2]) - .034
         for i in range(1, nR): X_[i] = np.maximum(X_[i], X_[i - 1] - (.10 + .9 * out_) * (yy[i - 1] - yy[i])) if i > 1 else X_[i]
         for _ in range(4): X_[2:-1] = (X_[1:-2] + 2 * X_[2:-1] + X_[3:]) / 4; X_[1:, 1:-1] = (X_[1:, :-2] + 2 * X_[1:, 1:-1] + X_[1:, 2:]) / 4
-        X_ += th * .7 + np.interp(tt, [0, .10, .25, 1], [-.004, .005, .006, .002])[:, None] - (.007 * v_ ** 2 * np.interp(tt, [0, .3, .8, 1], [2.2, 1, .2, 0])[:, None])     # full in the middle, both edges lie against the head
+        X_ += th * .7 + np.interp(tt, [0, .10, .25, 1], [-.004, .008, .010, .006])[:, None] - (.007 * v_ ** 2 * np.interp(tt, [0, .3, .8, 1], [2.2, 1, .2, 0])[:, None])     # full in the middle, both edges lie against the head
         for i in range(nR):
             ring = []
             for a in np.linspace(0, 2 * math.pi, 10, endpoint=False):
@@ -449,7 +449,7 @@ def groom():
     if LONG: size = (.0165 + .0095 * fe) * (1 - .35 * ishead)
     ok = ~((ishead > .5) & ((eye_rho(P) < 2.) | (np.linalg.norm(q - (0, -.004, NZ), axis=1) < .040))); ok &= ~((pid == 1) & (N[:, 1] > .3)); ok &= ~((w[:, [i for i, b in enumerate(BONES) if b[1] == 'p']].sum(1) > .5) & (P[:, 1] < g + .028))
     ok &= ~((ishead > .5) & (q[:, 2] > .045) & (q[:, 1] < -.030)); ok &= ~((ishead > .6) & (pid == 0) & (N[:, 1] < -.75) & (np.abs(q[:, 0]) < .04) & (q[:, 2] > .05))
-    if LONG: ok &= ~((ishead > .5) & (pid < 2) & (q[:, 2] > -.045)) & ~((isleg > .5) & (fe < .35)) & ~((pid >= 2) & (SPEC['ear'] != 'flop')) & (pid != 1)
+    if LONG: ok &= ~((ishead > .5) & (pid < 2) & (q[:, 2] > -.045)) & ~((isleg > .5) & (fe < .35)) & (pid == 0)
     keep, kp, kr = [], np.zeros((0, 3)), np.zeros(0)
     for i in np.nonzero(ok)[0]:
         if len(keep) and (((kp[:len(keep)] - P[i]) ** 2).sum(1) < (0.41 * (kr[:len(keep)] + size[i])) ** 2).any(): continue
@@ -474,11 +474,10 @@ if LOCKS:
             h = tree.ray_cast(o_, d_, reach_)
             if h[0] is not None: hit[i] = up - h[3]; idx[i] = h[2]
         return hit, idx
-    h, _ = cast(V0, N0); h = np.where(np.isnan(h), 0.0, np.clip(h, -.01, .045)); E_ = np.vstack([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
+    h, _ = cast(V0, N0); h = np.where(np.isnan(h), 0.0, np.clip(h, -.01, .045)) * (.7 if WOOL else 1); E_ = np.vstack([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
     for _ in range(1):         # settle the outline a little so no triangle spikes
         s_, c_ = np.zeros(len(h)), np.zeros(len(h)); np.add.at(s_, E_[:, 0], h[E_[:, 1]]); np.add.at(s_, E_[:, 1], h[E_[:, 0]]); np.add.at(c_, E_[:, 0], 1); np.add.at(c_, E_[:, 1], 1); h = .55 * h + .45 * s_ / np.maximum(c_, 1)
-    if WOOL: h *= .7
-    h *= sm(eye_rho(V0), 1.4, 2.6) * (1 - .8 * (part_id >= 2) * LONG)                                                        # no lock rises over the eye
+    h *= sm(eye_rho(V0), 1.4, 2.6)                                                        # no lock rises over the eye
     V1 = V0 + N0 * h[:, None]
 else: V1 = V0
 BELTS = gear[:2] if HARNESS and LOCKS else []
@@ -493,7 +492,7 @@ if collar + BELTS:           # a collar is drawn down until it lies on the hair 
         up = up[:-1].max(1)
         for _ in range(4): up = np.maximum(up, (np.roll(up, 1) + np.roll(up, -1)) / 2)
         for _ in range(3): up = (np.roll(up, 1) + 2 * up + np.roll(up, -1)) / 4
-        if o in BELTS: up = np.maximum(up, 0) + .003
+        up = np.maximum(up, 0) + .003 if o in BELTS else up + .004
         put(o, (v + n[:, None] * np.append(up, up[0])[:, None, None]).reshape(-1, 3))
 put(coat, V1); N1 = N0 * .8 + vnormals(V1, T) * .2; N1 /= np.linalg.norm(N1, axis=1, keepdims=True)   # locks make the outline; the light sees the smooth body under them
 for o in [coat] + extras + gear + collar:
@@ -574,7 +573,7 @@ def place(R, px, val, ch=3): img = np.zeros((R * R, ch)); m = np.zeros(R * R, bo
 def features(col, P, N, w, pid, dark):        # lip line, mouth, claws, eye rims, toe creases: the same drawing on every dog
     q = head_local(P); hd = (w[:, BONES.index('head')] > .5) & (pid == 0); paw = w[:, [i for i, b in enumerate(BONES) if b[1] == 'p' and b[0] in 'fh']].sum(1) > .5
     col = lerp(col, dark, np.where(hd, .90 * (1 - sm(eye_rho(P), 1.05, 1.22)), 0))
-    lip = hd & (q[:, 2] > .055) & (np.abs(q[:, 0]) < .075); col = lerp(col, dark, np.where(lip, .85 * sm(-N[:, 1], .42, .75), 0)); col = lerp(col, hexc('#7c2f3a'), np.where(lip & (np.abs(q[:, 0]) < .038), sm(-N[:, 1], .8, .95), 0))
+    lip = hd & (q[:, 2] > .055) & (np.abs(q[:, 0]) < .075); col = lerp(col, dark, np.where(lip, .72 * sm(-N[:, 1], .66, .90) + .5 * sm(-N[:, 1], .25, .5) * (1 - sm(np.abs(q[:, 1] + .060 - .010 * sm(q[:, 2], .12, .22)), .002, .006)), 0)); col = lerp(col, hexc('#7c2f3a'), np.where(lip & (np.abs(q[:, 0]) < .038), sm(-N[:, 1], .8, .95), 0))
     inner = (pid == 1) & (q[:, 2] > .03); col = lerp(col, hexc('#8a3440'), np.where(inner, sm(N[:, 1], .55, .8), 0)); col = lerp(col, dark, np.where(inner, .8 * sm(N[:, 1], .15, .4) * (1 - sm(N[:, 1], .55, .75)), 0))
     zc = np.where(P[:, 2] > 0, FP[2], HP[2]); f = np.where(P[:, 2] > 0, 1, .92) * SM['paw_r'] * (1 + LF * 2.1); dx = np.abs(P[:, 0]) - np.where(P[:, 2] > 0, FP[0], HP[0])
     crease = np.min([np.abs(dx - c * f) for c in (-.0235, 0, .0235)], 0); fwd = P[:, 2] - zc
