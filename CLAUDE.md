@@ -64,7 +64,8 @@ Never call work done without a proof report. Proxies like "it compiles" or a sel
 - `?level=swimhole|trail|bluff|creek|river|station|swimstation`; L cycles levels, T/1 swap
 - K, the on-screen button or `?res=4k`: a 3840x2160 canvas (remembered; the drawn size still follows the frame rate)
 - `?look=golden`, `?look=paint` older looks; `?scale=0.5` render scale; `?capture` screenshots; `?ao=0`; `?hour=12..17.5` (stations);
-  `?gait=old`; F3 FPS, render scale and gait cost
+  `?gait=old`; F3 FPS, render scale and gait cost;
+  the Speed button times the whole picture and each part of it (`src/measure.js`)
 - `?showroom[=breed][&face][&pose=lie]` dog line-up and close-ups; keys 1-0 swap breed,
   C cycles poses, V switches POV on the trail, F starts fetch
 
