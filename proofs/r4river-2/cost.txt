@@ -1,0 +1,10 @@
+CPU ms per frame, software GPU, 402x760 at 2x. 4977 = project branch 3d6e0eb, 4965 = this work just before its last commit lowered two foam strengths
+river http://127.0.0.1:4977 1300 1299 1324
+river http://127.0.0.1:4965 1331 1335 1352
+river http://127.0.0.1:4977 1276 1317 1324
+river http://127.0.0.1:4965 1113 1262 1396
+draw calls and triangles, 4977 then 4965
+ "calls": 111.5,
+ "tris": 395351.5,
+ "calls": 109,
+ "tris": 375178,

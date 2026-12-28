@@ -270,3 +270,8 @@ proof: proofs/r4river.md
 What: `tools/blender/trees.py` grows trunks, limbs and pads of leaves for 16 far trees and bushes and 5 near kinds (`public/models/trees.glb`). `trees.webp` and `leaf.webp` now hold light, not color: red = how sunlit, green below red = bark, blue below red = blossom. `leafLight()` in `src/flora.js` turns that into color, so one picture serves a dark oak, a gold tree and a tree in shade. Treelines stand in groups of like kinds with a few strays; kind and hue come from the place (`luck()`), so a level's own random row stays as it was.
 Lessons: put the sun behind the crown in the bake: the face goes dark and only the rim lights up. Shade needs a floor and a few lit boughs, or a near tree is a black blob. Cap red over green at 1.8, or gold clips to peach. Bushes need leaves twice as large for their size, or they read as clipped hedges. A full far bake takes 6 minutes on shared cores.
 proof: proofs/r4trees.md
+
+## River, second pass: coral up to the bank • 2026-12-28
+What: coral plates and a winding blue channel now start at the bank (`reefMap()` in `src/props.js`). Lace foam lies on the rims of the plates and along the bank. Cloud reflections close to the player are half as strong and broken up. 700 fine glints replace 220 stars, with a few stars left. The lower left bank has stones, tufts, `roots()` and leaf shade.
+Lessons: `src/levels/pool.js` edits the text of the water shader in `src/mirror.js`; keep the lines it looks for and read the console of the swimming hole after every change. Reuse the noise a pixel already has before you read more.
+proof: proofs/r4river-2.md
