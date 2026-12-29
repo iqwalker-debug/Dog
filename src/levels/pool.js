@@ -47,7 +47,8 @@ export function footing(x, z) {
 const inHouse = (x, z) => { const u = x - HOUSE.x, v = Math.abs(z - HOUSE.z); return (u > -3.7 && u < -2.9 && v > 0.95 && v < 4.6) || (u > -3.7 && u < -1 && v > 3.9 && v < 4.7) || (u > -5.4 && u < -3.3 && v > 0.95 && v < 1.4); }; // rails
 /** With the dog in the water before the deck, the lens would look through the rails: it swings along the deck's front instead, away from the steps. Moves cam, returns 1 if it did. */
 export function pastRails(p, cam) {
-  const front = HOUSE.x - 4.1, v = p.z - HOUSE.z; if (p.x > HOUSE.x - 3.3 || cam.x < front || Math.abs(v) > 4.9 || Math.abs(cam.z - HOUSE.z) > 6.3 || (Math.abs(v) < 0.95 && Math.abs(cam.z - HOUSE.z) < 1)) return 0;
+  const front = HOUSE.x - 4.1, v = p.z - HOUSE.z, w = cam.z - HOUSE.z; if (p.x > HOUSE.x - 3.3 || cam.x < front || Math.abs(v) > 4.9 || (Math.abs(v) < 0.95 && Math.abs(w) < 1)) return 0;
+  let over = false; for (let k = 0.1; k <= 1; k += 0.1) over ||= lerp(p.x, cam.x, k) > HOUSE.x - 3.9 && Math.abs(lerp(v, w, k)) < 5.3; if (!over) return 0; // the line from dog to lens crosses the deck
   cam.x = front; cam.z = p.z + (v < 0 ? -1 : 1) * Math.sqrt(Math.max(14 - (front - p.x) ** 2, 1)); return 1;
 }
 const meadowAt = (x, z) => { if (ISLES.some(([a, b, q]) => Math.hypot(x - a, z - b) < q)) return 1; const d = inland(x, z), beach = 3.2 * Math.exp(-(((z - 2) / 6) ** 2)) * (x > 10 ? 1 : 0); return z < -20.4 ? 1 : sm(d, 0.5 + beach, 1.5 + beach); }; // a sandy beach on the right, where the dogs climb out
