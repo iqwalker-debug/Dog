@@ -473,6 +473,11 @@ proof: proofs/swimhole-shore.md
 What: `touch.js` shows the first two actions of a level and "More", which opens the other actions with Speed, 4K and sound. The buttons are clear glass with a white line, not gray discs. Put the two actions a player needs most first in `touchButtons([...])`.
 proof: proofs/touch-more.md
 
+## Swimming hole: painted stone, worn steps, cloths on poles • 2026-12-29
+What: `public/bake/rock.webp` from `tools/rock.py` replaces `reef.webp` in the pool: brush lumps, torn threads and slow patches. Every channel of `reef.webp` is a cell pattern, and that was the net on boulders, bed and foam. Boulders have cut planes, a lit and a shaded side, a few long cracks, lichen, moss and a wet foot. The boathouse steps and the wall's right end are blocks from `stones.js`. The cloths have poles, ropes and folds. Flowers use the shared `beds` only, so a change in `flora.js` reaches the pool.
+Lessons: hang nothing where the follow camera backs into it at a limit. Look at the limits from the dog's side in both shapes; flowers used to end just behind the bank.
+proof: proofs/swimhole-stone.md
+
 ## Summer people, fifth pass: faces from afar, parted legs, jobs • 2026-12-29
 What: `parted()` in `tools/blender/people.py` keeps a gap between the legs of shorts, jeans and trousers. `face_paint` draws larger eyes with a strong lash line, a brow, blush, a small open smile and the shade of fringe or brim; `wash()` and more `placed()` folds break up the shirts. In `src/people.js` the face takes one tone (its normal is turned forward in the shader), the picture is read a little sharper (`-0.9`), `LIDS` draws the blink, and `doing` knows `pick` and `photo`; `hat` carries flowers, `pack` a phone. In `trail.js` `spots` gives the flower picker and the photographer own places along the line; the third rests at the halt.
 Lessons: two shapes that touch become one skin, and a skin between two legs tears in the walk: count the triangles across the middle. A hand waves with its palm: twist it about the line of the arm. Features at 7 m are a matter of size and dark lines, not of detail. A knee through a skirt: draw the leg a little further back in depth (`under()`), as the ink line already is.
