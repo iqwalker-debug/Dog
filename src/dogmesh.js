@@ -152,7 +152,7 @@ function furMaterial({ map, hair, tufts, warm, model }, coat, wet, go, gaze, shu
     sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
         vSink = uWetY - (modelMatrix*vec4(transformed, 1.)).y; // how far under water
         if (uv.y < 0.1 && uv.x < 0.81 && (uv.x > 0.63 || uv.y < 0.044 || (uv.x > 0.415 && uv.x < 0.455))) { vec4 q = projectionMatrix*(mvPosition + vec4(0., 0., 0.045, 0.)); gl_Position.z = q.z/q.w*gl_Position.w; } // straps win over the hair that lies on them
-        if (color.a < 0.9 && uv1.y < 0.5 && modelViewMatrix[3].z < -6.5) gl_Position = vec4(0., 0., 2., 1.); // the fine short hairs are thinner than a pixel from here on`);
+        if (color.a < 0.9 && uv1.y < 0.5 && modelViewMatrix[3].z < -4.) gl_Position = vec4(0., 0., 2., 1.); // the fine short hairs are thinner than a pixel from here on`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vCol; varying vec3 vTuft; varying vec4 vFace; varying float vSink; uniform float uWarm; uniform sampler2D uHair, uTuft; uniform vec2 uGaze; uniform float uShut;\n#define CURL ' + (coat === 'wool' ? '1.' : '0.') + '\n#define SLEEK ' + (coat === 'short' ? '1.' : '0.'))
       .replace('#include <map_fragment>', `#include <map_fragment>
         float isCard = step(vCol.a, 0.9), isLock = isCard*step(0.5, vTuft.y), fur = step(0.1, vMapUv.y), eye = step(vMapUv.y, 0.092)*step(0.815, vMapUv.x), gloss = step(vMapUv.y, 0.096)*step(vMapUv.x, 0.13)*step(0.048, vMapUv.y), along = 0., tone = 0., own = 0., grp = 0., soaked = vTuft.z; vec3 T = vec3(0.);
