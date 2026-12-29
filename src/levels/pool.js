@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bankMesh, placeProps } from '../props.js';
 import { seeded } from '../world.js';
-import { beds, mixedTreeline, nearTrees, plantMeadow, turfed } from '../flora.js';
+import { beds, drifts, mixedTreeline, nearTrees, plantMeadow, turfed } from '../flora.js';
 import { vista } from '../vista.js';
 import { SUN } from '../cinema.js';
 import { REEF_SKIN, stoneYard } from './stones.js';
@@ -219,7 +219,7 @@ export function buildPool(scene, rnd) {
 
   // flowers
   const sand = new THREE.Color('#f1ddb2'), meadow = new THREE.Color('#5fa03a'), tone = (x, z) => sand.clone().lerp(meadow, meadowAt(x, z));
-  const plant = (z0, z1, counts, spot, extra, floor = 0.06, full = 26) => plantMeadow(scene, { z0, z1, counts, ground: groundHeight, tone, floor, r: R, extra, rootShade: true, wild: true, own: true, full, where: (kind, z, r) => { const p = spot(kind, z, r), q = p && beds(kind, p[0], p[1] ?? z, r); return q && { x: p[0], z: p[1] ?? z, s: q.s * (p[2] || 1), cell: q.cell, lit: p[3] }; } });
+  const plant = (z0, z1, counts, spot, extra, floor = 0.06, full = 26) => plantMeadow(scene, { z0, z1, counts, ground: groundHeight, tone, floor, r: R, extra, rootShade: true, wild: true, own: true, full, where: (kind, z, r) => { const p = spot(kind, z, r), q = p && (kind === 'clump' ? drifts(p[0], p[1] ?? z, r) : beds(kind, p[0], p[1] ?? z, r)); return q && { x: p[0], z: p[1] ?? z, s: q.s * (p[2] || 1), cell: q.cell, hue: q.hue, lit: p[3] }; } });
   const sprouts = scene.children.length; { const top = new Map(tufts.map((q) => [q.x + ' ' + q.z, q.y])); plantMeadow(scene, { z0: -21, z1: 19, counts: { clump: 0 }, ground: (x, z) => top.get(x + ' ' + z) ?? -0.2, tone, floor: -9, r: D, extra: tufts, middle: true, full: 22, wild: true, rootShade: true, where: () => null }); } for (const o of scene.children.slice(sprouts)) o.traverse((q) => q.layers.set(1)); // not in the mirror; small plants in the stones, reeds along the edge
   const cam = (deep, side, kind, s, turn) => ({ kind, s, turn, x: -6 + side, z: 8.4 - deep, cell: [0, 1, 2, 3, 5][(R() * 5) | 0] }); // metres from the start camera
   plant(-20, 16, { clump: 400, daisy: 24, cosmos: 64, hibiscus: 7, sunflower: 7, leafy: 12 }, (kind, z, r) => { const d = 0.35 + r() ** 1.5 * 13; return kind === 'sunflower' && d < 2 ? null : [left(z) - d, z]; }, [
