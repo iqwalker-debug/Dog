@@ -88,9 +88,11 @@ ${SUMMER && hard ? 'float rk(vec2 p){ return l_n(p); }' + STONE : ''}`)
         vec2 feet = textureLod(uFeet, (vDW.xz - vec2(${FEET.x}., ${FEET.z}.))/vec2(${FEET.w}., ${FEET.d}.), 0.).rg;
         vec2 lp = vDW.xz + vDW.y*0.6; float n1 = l_n(lp*0.7), n2 = l_n(lp*2.9 + 7.), n3 = 0., n4 = 0., trf = 0., top = smoothstep(0.62, 0.93, normalize(vDN).y), bare = 1. - smoothstep(0.03, 0.16, vColor.g - vColor.r), tl = turfLod(vDW.xz), jd = 1.;
         vec3 st = vec3(1.); if (bare > 0.) { n3 = l_n(lp*11.); n4 = l_n(lp*31.); // rock is worked out only where rock shows, and meadow only where something grows
+        ${hard ? 'if (vDW.z <= -23.) {' : '{'} // the rocks further up get their paint below
         st = mix(vec3(0.56,0.60,0.74), vec3(1.10,1.00,0.84), smoothstep(0.25, 0.68, n1*0.55 + n2*0.30 + n3*0.15)); st = mix(st, vec3(1.02,0.76,0.48), 0.55*smoothstep(0.58, 0.82, l_n(lp*0.45 + 31.)*0.7 + n2*0.3)); // cool shade, cream light, ochre stains
         st *= 0.70 + 0.30*n4 + 0.32*n3;
         if (top < 1.) { float bd = vDW.y*2.6 + l_n(vDW.xz*0.5)*2. + l_n(vDW.xz*1.9)*0.5 + n3*0.12 + smoothstep(-22., -24., vDW.z)*(n2*1.6 + n1*2.), sd = fract(bd) - 0.5; st *= 1. - (1. - top)*smoothstep(0.30, 0.55, l_n(lp*1.1 + 19.))*(vDW.z < -23. ? 0.45 : 1.)*(0.55*smoothstep(-0.02, 0.0, sd)*smoothstep(0.30, 0.0, sd) - 0.22*smoothstep(-0.12, -0.03, sd)*step(sd, -0.02)); st *= 1. - 0.25*(1. - top); } // beds of rock: a dark line under each ledge, light on its lip
+        }
         vec2 q = vec2(lp.x*0.8 + lp.y*0.6, lp.y*0.8 - lp.x*0.6) + (vec2(n1, l_n(lp*0.7 + 50.)) - 0.5)*0.7 + (n2 - 0.5)*0.30 + (n3 - 0.5)*0.10; float far = 1. + 0.12*length(vViewPosition);
         vec2 ce = vec2(floor(q.y*0.62), 0.), jt = vec2(fract(q.x*0.36 + l_h(ce)) - 0.5, fract(q.y*0.62) - 0.5)/vec2(0.36, 0.62); // joints: long ones, and short ones across, like broken paving
         jd = min(abs(jt.x), abs(abs(jt.y) - 0.806)); float crag = smoothstep(-22., -24., vDW.z), broken = smoothstep(0.46, 0.60, l_n(q*1.3 + 9.)*0.7 + n2*0.3)*(1. - crag), crk = smoothstep(0.017*far*(0.5 + n3), 0.002, jd)*broken*top; if (crag > 0.) { vec2 cp = vec2(vDW.x + vDW.z*0.7, vDW.y*0.8 + vDW.z*0.3)*0.55 + (vec2(n2, n1) - 0.5)*0.5; crk = max(crk, crag*smoothstep(0.030, 0.006, abs(l_n(cp) - 0.5))*smoothstep(0.35, 0.55, l_n(cp*0.6 + 17.))); } // the fallen rock has a few wandering cracks, no paving
@@ -214,7 +216,7 @@ function summerWoods({ scene, terrain, rnd, tone, V, C, onBed }) {
   for (const x of [-30, 0, 30]) plant(-22, 14, { clump: 430 }, (z, r) => gap(x - 15 + r() * 30, z), [], true); // tufts and flowers between the stones
   for (const x of [-32, 0, 32]) { field(x - 16, x > 9 ? 60 : x + 16, x > 9 ? -37 : -31, -18, x > 9 ? 1050 : 420, x > 9 ? 0.80 : 0.5); field(x - 16, x + 16, 12.5, 30, 1000); }
   for (const x of [-42, 42]) field(x - 8, x + 8, -22, 14, 520);
-  plant(-13, 14, { clump: 2300 }, (z, r) => { const x = -14 + r() * 28; const k = turf(x, z); return k > 0.5 ? { x, z } : k > 0.28 && r() < 0.6 ? { x, z, s: 0.13 + r() * 0.16 } : null; }); // thick turf in the hollows where the play is, thinning out over its edge
+  plant(-13, 14, { clump: 2100 }, (z, r) => { const x = -14 + r() * 28; const k = turf(x, z); return k > 0.5 ? { x, z } : k > 0.28 && r() < 0.6 ? { x, z, s: 0.13 + r() * 0.16 } : null; }); // thick turf in the hollows where the play is, thinning out over its edge
   plant(-13, 14, { clump: 220 }, (z, r) => ({ x: -14 + r() * 28, z, s: 0.12 + r() * 0.13 })); // tufts in the joints
   for (const o of tall) if (Math.abs(o.p.x) < 12 && o.p.z < 12 && o.p.z > -12) plant(o.p.z - 2.6, o.p.z + 2.6, { clump: 100 }, (z, r) => { const x = o.p.x + (r() - 0.5) * 5.2; return Math.hypot(x - o.p.x, z - o.p.z) > 0.5 ? { x, z, s: 0.4 + r() * 0.35 } : null; });
   plant(-13, 14, { clump: 0, hibiscus: 0, sunflower: 0 }, (z, r) => gap(-11 + r() * 18, z), [ // big blooms in the lower corners
@@ -305,7 +307,7 @@ runLevel({
     const rocks = new THREE.Mesh(g, addDetail(limestone(), TEX.boulder, { scale: 0.4, strength: 0.8 })); rocks.castShadow = rocks.receiveShadow = true; scene.add(rocks); rocks.name = 'ground'; /* dogs walk on it: it never melts */ if (SUMMER) tiled(rocks, 15);
 
     if (SUMMER) { // gravel and small stones on every bare place, up to the lens
-      const L = seeded(77), n = 2600; scatter(new THREE.IcosahedronGeometry(1, 0), matte({ flatShading: true }), n, (i) => {
+      const L = seeded(77), n = 1900; scatter(new THREE.OctahedronGeometry(1), matte({ flatShading: true }), n, (i) => {
         let x, z, k = 0; do { const c = i % 5 < 2 ? [-1.6, -0.6, 4.6] : i % 5 === 2 ? [2 + 9 * L(), 12.5, 3] : CRAGS[(L() * CRAGS.length) | 0], a = L() * 6.28, d = c[2] * Math.sqrt(L()); x = c[0] + Math.cos(a) * d; z = c[1] + Math.sin(a) * d; } while (k++ < 6 && grown(x, z) > 0.5 && walkD(x, z) > 0.8);
         const s = 0.014 + 0.042 * L() ** 3; return { p: new THREE.Vector3(x, groundH(x, z) + s * 0.25, z), s: new THREE.Vector3(s * (1 + 0.6 * L()), s * 0.7, s), c: [lime, grey, warm, C('#8f8f94')][(L() * 4) | 0].clone().multiplyScalar(0.4 + 0.42 * L()) }; }); }
     // rounded cobbles packed between the rocks

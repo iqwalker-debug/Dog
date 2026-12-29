@@ -85,7 +85,7 @@ const GLOW = `
 const SWATH = `float swath(vec2 p){ p += 1.6*vec2(sin(p.y*0.31), sin(p.x*0.27)); return 0.5 + 0.30*sin(p.x*0.17 + p.y*0.38 + 1.7*sin(p.x*0.07 - p.y*0.05)) + 0.20*sin(p.x*0.53 - p.y*0.24 + 2.*sin(p.y*0.11)); }`;
 const clumpMat = (rootShade, wild) => baked(wild ? 'wild' : 'meadow', THREE.MeshLambertMaterial, { rootShade, normal: true, bends: true, head: CARD + ' attribute vec3 aGround; attribute vec4 aKeep; attribute vec3 aLie; ' + SWATH, vary: 'varying vec4 vRoot; varying float vBand, vTint, vSwath;',
   shade: 'diffuseColor.rgb = mix(diffuseColor.rgb, vRoot.rgb*(0.45 + 1.6*diffuseColor.g), 0.6*smoothstep(0.34, 0.02, vRoot.a)); diffuseColor.rgb *= 1. + 0.20*vBand*vRoot.a;' + (wild ? GLOW + '\nif (diffuseColor.g > max(diffuseColor.r, diffuseColor.b)) diffuseColor.rgb *= mix(vec3(0.62,0.80,0.86), vec3(1.18,1.07,0.84), vSwath)*(vTint < -1.5 ? 0.42 + 0.75*smoothstep(0.02, 0.42, vRoot.a) : 1.);' : ''), // rooted in the color of the ground; slow bands of light run over the tips with the wind
-  begin: `${CARD_UV} ${FACE} vTint = aKeep.w; vSwath = swath(ip.xz); float wide = aLie.z; float py = position.y${wild ? '*(aRect.z - aRect.w)*4.145' : ''}; // a low plant has a low card: fewer empty pixels to read
+  begin: `${CARD_UV} ${FACE} vTint = aKeep.w; vSwath = swath(ip.xz); float wide = mix(aLie.z, min(aLie.z, 1.3), smoothstep(9., 28., distance(ip, cameraPosition))); float py = position.y${wild ? '*(aRect.z - aRect.w)*4.145' : ''}; // a low plant has a low card: fewer empty pixels to read
  
   float yaw = sin(ip.x*37. + ip.z*53.)*0.5; side = mat2(cos(yaw), sin(yaw), -sin(yaw), cos(yaw))*side;
   transformed = vec3(side.x*position.x*0.5*wide, py - (wide - 1.)*0.05 + dot(aLie.xy, side*position.x*0.5*wide), side.y*position.x*0.5*wide); ${FOLD} vRoot = vec4(aGround, py); vBand = smoothstep(0.1, 0.9, sin(ip.x*0.31 + ip.z*0.19 - uWindT*0.7 + 1.8*sin(ip.z*0.13 - ip.x*0.07 + uWindT*0.11)));
@@ -128,9 +128,9 @@ const TINT = ['#ffffff', '#eaf4d0', '#d2e6bc', '#fff4e0'];
  * card, cell 0..7 of meadow.webp); tone(x, z) = the color of the ground; nothing grows below floor; extra = [{ kind, x, z, s, turn }] placed by hand; middle = blooms show by the distance to the middle of the strip, for a path between two banks; rootShade = cheaper shadows for thick turf; full = metres up to which every card is drawn; own = each card thins by its own distance, not its chunk's: a wide bank stays thick round the dog; wild = cell 0..11 of wild.webp instead (see beds); a spot's lit = sun patch it stands in, hue = 0..1 picks the colour of its spikes (0.2 blue, 0.5 violet, 0.7 rose, 0.9 pale blue).
  */
 export function plantMeadow(scene, { z0, z1, ground, tone, floor = -0.1, counts, where, extra = [], middle = false, rootShade = false, full = 26, own = false, wild = false, r }) {
-  const lie = ({ x, z, s, cell }) => { // grass lies across its neighbours, over twice as wide as it was drawn, and follows the slope; at the edge of the green and beside a step it keeps to itself
+  const lie = ({ x, z, s, cell }) => { // grass lies across its neighbours, almost twice as wide as it was drawn near the lens, and follows the slope; at the edge of the green and beside a step it keeps to itself
     if (!wild || (cell !== 6 && cell !== 7)) return [0, 0, 1]; const e = 0.9 * s, h = ground(x, z), at = [[e, 0], [-e, 0], [0, e], [0, -e]].map(([i, j]) => [ground(x + i, z + j), tone(x + i, z + j)]), k = (a, b) => THREE.MathUtils.clamp((a[0] - b[0]) / (2 * e), -0.4, 0.4);
-    return at.every(([y, c]) => y > floor && Math.abs(y - h) < 0.7 * e && c.g > c.r * 1.08) ? [k(at[0], at[1]), k(at[2], at[3]), 2.1] : [0, 0, 1.05]; };
+    return at.every(([y, c]) => y > floor && Math.abs(y - h) < 0.7 * e && c.g > c.r * 1.08) ? [k(at[0], at[1]), k(at[2], at[3]), 1.9] : [0, 0, 1.05]; };
   for (let z = z0; z < z1; z += CHUNK) {
     const near = new THREE.Group(), lod = new THREE.LOD(), mid = z + CHUNK / 2, all = []; let cx = -1e4;
     for (const kind in counts) {
