@@ -170,7 +170,7 @@ function furMaterial({ map, hair, tufts, warm, model }, coat, wet, go, gaze, shu
           ball = mix(ball, vec3(0.66,0.60,0.62)*(0.75 - 0.35*q.y), smoothstep(0.96, 1.08, length(q - uGaze))*smoothstep(0.05, 0.18, length(uGaze))*(1. - smoothstep(0.88, 1.0, length(q))));
           ball += vec3(0.035,0.055,0.085)*smoothstep(0.55, 0.1, length((q - vec2(0.18, 0.46))*vec2(0.8, 1.7))) + ball*0.55*smoothstep(0.55, 0.05, length(q - vec2(0.30, -0.42))); }
         outgoingLight = mix(outgoingLight, ball*0.95, eye);
-        { float lum = dot(outgoingLight, vec3(0.3, 0.6, 0.1)); outgoingLight = mix(outgoingLight, vec3(0.02, 0.24, 0.35)*(0.40 + 1.9*lum), smoothstep(-0.01, 0.05, vSink)*clamp(0.32 + 0.8*vSink, 0., 0.70)); // under water a dog takes the color of the water, more with depth
+        { float lum = dot(outgoingLight, vec3(0.3, 0.6, 0.1)); outgoingLight = mix(outgoingLight, outgoingLight*vec3(0.22, 0.62, 0.70) + vec3(0., 0.13, 0.24)*(0.45 + 1.1*lum), smoothstep(-0.01, 0.05, vSink)*clamp(0.45 + 1.3*vSink, 0., 0.95)); // under water a dog takes the color of the water, more with depth
           outgoingLight += vec3(0.12, 0.19, 0.21)*smoothstep(0.016, 0.004, abs(vSink + 0.006 + 0.008*sin(vViewPosition.x*31.))); } // and the water draws a bright line round it
         #include <opaque_fragment>
         if (isCard > 0.5 || soaked*fur > 0.4) gl_FragColor.a = 0.5; // tells the final picture to draw no ink line round hair`);
