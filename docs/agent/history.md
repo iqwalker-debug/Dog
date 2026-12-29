@@ -522,3 +522,8 @@ proof: proofs/r4river-10.md
 What: curls are painted as clumps with a lit upper side (`dogs.py`, `curl_at`); each short hair takes its tone from a point a little up or down the coat, so a clump ends in hair tips. Lock cards (`tufts.py`) are one calm mass with short hairs, no line from root to tip. The rim uses the true turn of the skin, not the round light normal of the head, which had bleached whole brows. `uCream` keeps cream coats out of the blue shade. Whiskers are off (`whisk=0`).
 Lessons: the water is drawn over the dog and takes the red, so the coat gives the red back first (`vSink` in `dogmesh.js`). A calm lock shows every tone step against the coat: match its base color first. A jaw loft thinner than about 5 mm makes loose lumps in the air. Clumps with a hard edge look like cobbles.
 proof: proofs/r4breeds-10.md
+
+## Doodles: round curls in shape and paint • 2026-12-29
+What: `curl_at` in `dogs.py` places round clumps of four sizes, large first, and blends neighbours, so height, light side and tone run into each other. The same field lifts the skin and paints it. Most tufts on back, topknot and tail stand on edge (`tufts.py`) and show at the outline. `SOFT` in `dogmesh.js` widens the light edge: fully on curls, partly on the goldens.
+Lessons: judge a coat at 3 to 6 m first; calm paint alone made the doodles look carved. Turning the light side strongly inside a clump makes blotches, a slight turn is enough. Tufts on edge need less rim light, or they look like pale horns.
+proof: proofs/r4breeds-11.md

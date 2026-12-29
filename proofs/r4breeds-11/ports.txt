@@ -1,0 +1,10 @@
+4981 0a97a5a models/dog-golden.glb same
+4981 0a97a5a models/dog-doodle.glb same
+4981 0a97a5a bake/dog-doodle.webp same
+4981 0a97a5a bake/dog-bernedoodle.webp same
+assets/index-Cl9WUfsp.js
+4982 HEAD models/dog-golden.glb same
+4982 HEAD models/dog-doodle.glb same
+4982 HEAD bake/dog-doodle.webp same
+4982 HEAD bake/dog-bernedoodle.webp same
+assets/index-gEOLUTHS.js
