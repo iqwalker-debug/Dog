@@ -5,13 +5,10 @@ import { ImprovedNoise } from 'three/examples/jsm/math/ImprovedNoise.js';
 import { seeded } from '../world.js';
 import { SUN } from '../cinema.js';
 
-/** GLSL. reefHue(): which coral grows here. drowned(): a color as seen through the water in the way. netLight(): the net of light on a bed. They need uCoral, uNet and uTime. */
-export const REEF_SKIN = /* glsl */`
-      vec3 reefHue(vec3 p){ vec4 a = textureLod(uCoral, p.xz*0.048 + p.y*0.07, 2.5), b = textureLod(uCoral, p.zx*0.080 + p.y*0.11 + 0.4, 2.5); // patches a hand to a metre wide
-        vec3 c = mix(vec3(0.10,0.52,0.48), vec3(0.46,0.50,0.14), smoothstep(0.38, 0.52, a.r)); c = mix(c, vec3(0.90,0.42,0.12), smoothstep(0.50, 0.58, b.r)); // teal, olive, orange
-        c = mix(c, vec3(0.88,0.36,0.40), smoothstep(0.46, 0.52, a.g)); return mix(c, vec3(0.56,0.38,0.78), smoothstep(0.50, 0.56, b.g)*(1. - smoothstep(0.50, 0.58, b.r))); } // pink, violet
-      float netLight(vec2 p, float dist){ vec2 q = p*0.42; float lod = log2(1. + dist*0.25); return smoothstep(10., 5., dist)*min(textureLod(uNet, q + vec2(0.013, 0.021)*uTime, lod).r, textureLod(uNet, q.yx*1.13 + vec2(-0.017, 0.011)*uTime, lod).r); }
-      vec3 drowned(vec3 c, float y, float vy){ return mix(vec3(0.01,0.27,0.40), c, exp(0.11*min(y, 0.)/max(vy, 0.05))); }`;
+/** GLSL. drowned(): a color as seen through the water in the way. netLight(): the net of light on a bed. They need uReef, uNet and uTime. */
+export const REEF_SKIN = /* glsl */`uniform sampler2D uReef; // the painted coral garden of tools/coral.py, 8 m wide
+      float netLight(vec2 p, float dist){ vec2 q = p*0.42; float lod = log2(1. + dist*0.25); return smoothstep(10., 5., dist)*smoothstep(0.22, 0.75, min(textureLod(uNet, q + vec2(0.013, 0.021)*uTime, lod).r, textureLod(uNet, q.yx*1.13 + vec2(-0.017, 0.011)*uTime, lod).r)); } // few thin lines, no haze
+      vec3 drowned(vec3 c, float y, float vy){ return mix(vec3(0.01,0.27,0.40), c, exp(0.075*min(y, 0.)/max(vy, 0.05))); }`;
 
 const N3 = new ImprovedNoise(), nz = (v, k, o = 0) => N3.noise(v.x * k + o, v.y * k + o * 1.7, v.z * k - o);
 const soft = (g, f) => { const P = g.attributes.position, a = new Float32Array(P.count), v = new THREE.Vector3(); for (let i = 0; i < P.count; i++) a[i] = f(v.fromBufferAttribute(P, i)); g.setAttribute('soft', new THREE.BufferAttribute(a, 1)); g.deleteAttribute('uv'); return g; };
@@ -36,6 +33,13 @@ function block(seed) {
   for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); const k = Math.pow(Math.abs(v.x) ** 7 + Math.abs(v.y) ** 7 + Math.abs(v.z) ** 11, -1 / 8) * (1 + 0.05 * nz(v, 1.3, o) + 0.035 * nz(v, 3.1, o)); P.setXYZ(i, v.x * k, v.y * k - (v.y > 0.9 ? 0.10 * (1 - v.z * v.z) * (1 - 0.4 * v.x) : 0), v.z * Math.min(k, 1.0)); }
   g.computeVertexNormals(); return soft(g, () => 0);
 }
+/** Table coral: a wide plate with a wandering rim on a short foot, radius 1. */
+function table(seed) {
+  const r = seeded(seed), p = [r() * 6.28, r() * 6.28, r() * 6.28], g0 = new THREE.LatheGeometry([[0.001, 0.26], [0.5, 0.22], [0.92, 0.33], [1, 0.27], [0.62, 0.08], [0.22, -0.1], [0.24, -1.2]].reverse().map((q) => new THREE.Vector2(...q)), 20); g0.deleteAttribute('uv'); g0.deleteAttribute('normal');
+  const g = mergeVertices(g0), P = g.attributes.position;
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), a = Math.atan2(z, x), q = Math.hypot(x, z), k = 1 + q * (0.16 * Math.sin(2 * a + p[0]) + 0.13 * Math.sin(3 * a + p[1]) + 0.09 * Math.sin(7 * a + p[2])); P.setXYZ(i, x * k, P.getY(i) + q * q * 0.08 * Math.sin(5 * a + p[1]), z * k); }
+  g.computeVertexNormals(); return soft(g, () => 0);
+}
 /** Staghorn coral: a bush of blunt branches, 1 high. soft = 0 at the root .. 1 at the tips. */
 function staghorn(seed) {
   const r = seeded(seed), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), parts = [];
@@ -57,17 +61,17 @@ function weed(seed) {
   return soft(g, (v) => 2 + THREE.MathUtils.clamp(v.y, 0, 1));
 }
 
-/** add(kind, x, y, z, { s, turn, c }) puts one down; kind 'stone' | 'slab' (level top at 0.55 of its height) | 'step' (a stair block) | 'stag' | 'weed'. finish() gives the mesh. Stones above s = 0.4 are finer. */
+/** add(kind, x, y, z, { s, turn, c }) puts one down; kind 'stone' | 'slab' (level top at 0.55 of its height) | 'step' (a stair block) | 'table' (coral) | 'stag' | 'weed'. finish() gives the mesh. Stones above s = 0.4 are finer. */
 export function stoneYard(maps, sky, wet) {
   const list = [], r = seeded(17), geo = {}, E = new THREE.Euler(), Q = new THREE.Quaternion();
   for (let i = 0; i < 4; i++) { geo['big' + i] = boulder(21 + i, 5); geo['far' + i] = boulder(21 + i, 3); geo['small' + i] = boulder(41 + i, 2); }
-  for (let i = 0; i < 2; i++) { geo['stag' + i] = staghorn(61 + i); geo['weed' + i] = weed(71 + i); }
+  for (let i = 0; i < 2; i++) { geo['stag' + i] = staghorn(61 + i); geo['weed' + i] = weed(71 + i); geo['table' + i] = table(51 + i); }
   geo.slab0 = boulder(83, 8, 0.55);
   geo.step0 = block(5); geo.step1 = block(8);
   // sunk = the reef: it has its own simple light, no lamps and no shadow map
   const make = (sunk) => { const mat = sunk ? new THREE.MeshBasicMaterial() : new THREE.MeshLambertMaterial(); mat.defines = sunk ? { SUNK: '', FINE: '6.' } : { FINE: '9.' }; mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, maps);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n#define REACH (3. + cameraPosition.y*3.4)\nattribute float soft; uniform float uTime; varying float vSoft; varying vec3 vW, vN, vHue; uniform sampler2D uCoral, uNet; ${REEF_SKIN}`)
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n#define REACH (3. + cameraPosition.y*3.4)\nattribute float soft; uniform float uTime; varying float vSoft; varying vec3 vW, vN, vHue;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vSoft = soft; mat4 place = modelMatrix;
         #ifdef USE_BATCHING
@@ -78,7 +82,7 @@ export function stoneYard(maps, sky, wet) {
           if (soft > 0.) transformed.xz += 0.045*transformed.y*vec2(sin(uTime*1.9 + place[3].x*3. + transformed.y*9.), cos(uTime*1.6 + place[3].z*3. + transformed.y*7.)); // the picture shivers under the moving water
           transformed *= smoothstep(REACH, REACH*0.72, distance(place[3].xyz, cameraPosition)); // grows as you come near, under a water that turns from mirror to glass
         #endif
-        vW = (place*vec4(transformed, 1.)).xyz; vN = mat3(place)*normal; vHue = soft == 0. && vW.y < 0.1 ? reefHue(vW) : vec3(0.);`);
+        vW = (place*vec4(transformed, 1.)).xyz; vN = mat3(place)*normal; vHue = place[3].xyz*0.137;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       uniform sampler2D uCoral, uNet; uniform float uTime; varying float vSoft; varying vec3 vW, vN, vHue; float bump = 0.; ${REEF_SKIN}`)
       .replace('#include <map_fragment>', `float wY = vW.y, dist = distance(vW, cameraPosition), vy = (cameraPosition.y - vW.y)/dist, under = smoothstep(0.03, -0.10, wY), glow = 0.; vec3 n = normalize(vN), c, tint = diffuseColor.rgb;
@@ -98,7 +102,7 @@ export function stoneYard(maps, sky, wet) {
             dry = mix(dry, mix(vec3(0.74,0.76,0.60), vec3(0.86,0.58,0.20), step(0.5, fract(a.b*7.)))*(0.55 + 0.5*sunny), 0.60*smoothstep(0.56, 0.62, b.r)*smoothstep(0.60, 0.70, a.b)); // lichen, pale and orange
             float moss = smoothstep(0.66, 0.84, n.y + 0.55*(a.r - 0.45) + 0.55*(a.b - 0.45))*smoothstep(0.14, 0.40, wY); dry = mix(dry, mix(vec3(0.12,0.24,0.05), vec3(0.40,0.52,0.11), smoothstep(0.2, 0.75, b.r + 0.35*(sunny - 0.5))), moss); bump *= 1. - 0.6*moss; // moss where it is flat
             float cobble = step(1.3, tint.r), band = smoothstep(0.20, 0.04, wY + 0.16*(a.r - 0.45))*(1. - 0.8*cobble); dry = mix(dry, dry*vec3(0.36,0.39,0.42), band); dry = mix(dry, vec3(0.13,0.17,0.05)*(0.5 + b.r), 0.7*(1. - cobble)*smoothstep(0.09, 0.0, wY + 0.10*(b.r - 0.5))); c = dry; } // the dark wet band, weed at its foot
-          if (under > 0.) { vec3 hueAt = vHue, live = hueAt*(0.30 + 1.7*a.r)*(0.45 + 1.2*b.r); live = mix(live, mix(vec3(0.20,0.24,0.14), vec3(0.50,0.44,0.28), b.r), smoothstep(0.52, 0.36, a.b)*0.85); /* bare rough stone between the colonies */ live *= (1. - 0.55*crack)*(0.75 + 0.5*max(n.y, 0.)); live += 0.25*hueAt*smoothstep(0.55, 0.8, b.b); c = under < 1. ? mix(c, live, under) : live; glow = 0.22*under; } } // coral grows on every stone below
+          if (under > 0.) { vec4 grown = textureLod(uReef, q*0.21 + vHue.xy, log2(max(dist*0.5, 1.))); vec3 live = mix(mix(vec3(0.16,0.24,0.20), vec3(0.42,0.44,0.30), b.r), grown.rgb*1.15, step(0.1, grown.a)); /* heads of coral, bare stone between them */ c = under < 1. ? mix(c, live, under) : live; glow = 0.22*under; } } // coral grows on every stone below
         c *= tint; if (wY < 0. && dist < 10.) { c *= 1. + 2.0*netLight(vW.xz + 0.3*vW.y, dist)*max(n.y + 0.25, 0.); }
         #ifdef SUNK
         c *= mix(vec3(0.62,0.74,0.95), vec3(1.42,1.34,1.18), vSoft > 0. ? smoothstep(-0.35, 0.75, dot(n, SUN_AT)) : max(dot(n, SUN_AT), 0.));
@@ -110,7 +114,7 @@ export function stoneYard(maps, sky, wet) {
       .replace('#include <opaque_fragment>', `outgoingLight += diffuseColor.rgb*glow; if (wY < 0.) outgoingLight = drowned(outgoingLight*mix(1., 0.9, under), wY, vy);
         #ifdef SUNK
         { float t = vSoft >= 2. ? vSoft - 2. : vSoft, rim = 1. - abs(dot(normalize(vN), (cameraPosition - vW)/dist));
-          outgoingLight = mix(outgoingLight, mix(vec3(0.02,0.20,0.36), vec3(0.34,0.60,0.56), smoothstep(-1.5, -0.35, wY)), vSoft > 0. ? 0.30 + 0.24*(1. - t) + 0.20*rim*rim : 0.6*rim*rim*rim*smoothstep(-0.05, -0.4, wY)); } // the color of the water lies over them, most at the foot and along the edges
+          outgoingLight = mix(outgoingLight, mix(vec3(0.02,0.20,0.36), vec3(0.34,0.60,0.56), smoothstep(-1.5, -0.35, wY)), vSoft > 0. ? 0.10 + 0.30*(1. - t) + 0.12*rim*rim : 0.6*rim*rim*rim*smoothstep(-0.05, -0.4, wY)); } // the color of the water lies over them, most at the foot and along the edges
         #endif
         \n#include <opaque_fragment>`);
   };
