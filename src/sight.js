@@ -11,7 +11,7 @@ export const SIGHT_VERT = /* glsl */`uniform vec4 uDog; uniform vec2 uLens; vary
   float lane(vec2 p){ vec2 a = cameraPosition.xz, d = uDog.xz - a; return distance(p, a + d*clamp(dot(p - a, d)/max(dot(d, d), 0.01), 0., 0.88)); } // metres from the line between lens and dog, seen from above
   ${CROWN}
   float stoop(vec3 p, float tall){ vec2 a = cameraPosition.xz, d = uDog.xz - a; float k = clamp(dot(p.xz - a, d)/max(dot(d, d), 0.01), 0., 1.); // a plant right in that line stands only as high as the line passes over it
-    return mix(1., clamp((mix(cameraPosition.y, uDog.y - 0.12, k) - p.y - 0.08)/tall, 0.15, 1.), uDog.w*smoothstep(0.75, 0.35, distance(p.xz, a + d*k))*smoothstep(1., 0.9, k)); }`;
+    return mix(1., clamp((mix(cameraPosition.y, uDog.y - 0.24, k) - p.y - 0.08)/tall, 0.15, 1.), uDog.w*smoothstep(0.95, 0.50, distance(p.xz, a + d*k))*smoothstep(1., 0.9, k)); }`;
 export const SIGHT_FRAG = /* glsl */`uniform vec4 uDog; uniform vec2 uLens; uniform float uHemY; varying vec3 vSee; varying float vRoot_;
   float grain_(){ return fract(52.98*fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00584)))) + 0.004; }
   float cell_(vec2 p){ vec2 i = floor(p), f = fract(p); f *= f*(3. - 2.*f); vec4 h = fract(sin(vec4(dot(i, vec2(127.1,311.7))) + vec4(0., 127.1, 311.7, 438.8))*43758.5); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }
