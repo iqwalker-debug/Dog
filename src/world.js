@@ -546,7 +546,7 @@ export function runLevel(cfg) {
       camPos.set(p.x - Math.sin(heading) * back, base + 1.5 + up * (0.7 + (cfg.lift || 0)), p.z - Math.cos(heading) * back);
       if (groundH(camPos.x, camPos.z) + 0.6 > camPos.y) camPos.y = groundH(camPos.x, camPos.z) + 0.6;
       camLook.set(p.x + Math.sin(heading) * 8, base + (SUMMER ? 0.95 : 0.3), p.z + Math.cos(heading) * 8); // summer looks up a little, into the clouds
-      if (SUMMER) clearWay(camPos, camLook, camera, p, base, heading, back, groundH, t > dt ? dt : 9);
+      if (SUMMER) clearWay(camPos, camLook, camera, p, base, heading, back, groundH, t > dt ? dt : 9, cfg.posts);
       camera.position.lerp(camPos, t > dt ? 1 - Math.exp(-dt * 4) : 1); // start behind the dog, not gliding in from the origin
       if (SUMMER) camera.position.y = Math.max(camera.position.y, groundH(camera.position.x, camera.position.z) + 0.4); // on its way too
       camera.lookAt(camLook);

@@ -37,10 +37,11 @@ export function openSight(scene, dogs) {
 }
 
 let reach = 1, lift = 0;
-/** Keeps want (where the chase camera would like to be) and look out of a hillside behind the dog: over it where a small lift is enough, else nearer to the dog, a little at a time; and the dog stays in the picture. base = the dog's feet or the water, back = metres behind it. */
-export function clearWay(want, look, camera, p, base, heading, back, groundH, dt) {
+/** Keeps want (where the chase camera would like to be) and look out of a hillside behind the dog: over it where a small lift is enough, else nearer to the dog, a little at a time; and the dog stays in the picture. base = the dog's feet or the water, back = metres behind it; posts = [x, z, radius] of trunks as thick as a room. */
+export function clearWay(want, look, camera, p, base, heading, back, groundH, dt, posts = []) {
   const sn = Math.sin(heading), cs = Math.cos(heading), rise = want.y - base, need = (r) => { let up = 0; for (let k = 0.1; k <= 1.01; k += 0.15) up = Math.max(up, (groundH(p.x - sn * back * r * k, p.z - cs * back * r * k) + 0.25 + 0.35 * k - base - 0.4 - (rise - 0.4) * k) / k); return up; }; // metres the line from dog to lens must rise to pass over the ground
-  let free = 1; while (free > 0.45 && need(free) > 1.6) free -= 0.1;
+  const shut = (r) => posts.some(([x, z, wide]) => { const u = x - p.x, v = z - p.z, k = -(u * sn + v * cs); return k > 0 && k < back * r + wide && Math.abs(u * cs - v * sn) < wide; }); // a trunk too thick to melt stands between dog and lens, or round the lens
+  let free = 1; while (free > 0.35 && shut(free)) free -= 0.05; while (free > 0.45 && need(free) > 1.6) free -= 0.1;
   const e = 1 - Math.exp(-dt * 4); reach += (free - reach) * e; lift += (Math.min(need(free), 3) - lift) * e;
   want.set(p.x - sn * back * reach, base + rise + lift, p.z - cs * back * reach);
   keepIn(look, camera, p);

@@ -182,6 +182,7 @@ runLevel({
   groundH, waterY: 0,
   waterOpts: { w: 70, ...(SUMMER ? { d: 108, cz: 2.5 } : { d: 150, cz: -5 }), ground: base, maxDepth: 1.3, clear: 0.42, color: '#2a8f86', deep: '#0e5560', trees: '#7f9a35' },
   bounds: { x0: -40, x1: 40, z0: -48, z1: SUMMER ? 35 : 38 },
+  posts: [[OAK.x, OAK.z, 1.5]], // the lens stays on the dog's side of the old oak
   blocked: (x, z) => Math.hypot(x - OAK.x, z - OAK.z) < 1.3 || (SUMMER && Math.abs(x - cx(z)) > 13), // summer: the woods close the valley, their far rows are flat cards
   start: S0,
   player: 'golden', buddies: ['doodle', 'frenchie'],
