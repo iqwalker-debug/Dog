@@ -35,7 +35,7 @@ function block(seed) {
 }
 /** Table coral: a wide plate with a wandering rim on a short foot, radius 1. */
 function table(seed) {
-  const r = seeded(seed), p = [r() * 6.28, r() * 6.28, r() * 6.28], g0 = new THREE.LatheGeometry([[0.001, 0.26], [0.5, 0.22], [0.92, 0.33], [1, 0.27], [0.62, 0.08], [0.22, -0.1], [0.24, -1.2]].reverse().map((q) => new THREE.Vector2(...q)), 20); g0.deleteAttribute('uv'); g0.deleteAttribute('normal');
+  const r = seeded(seed), p = [r() * 6.28, r() * 6.28, r() * 6.28], g0 = new THREE.LatheGeometry([[0.001, 0.26], [0.5, 0.22], [0.92, 0.33], [1, 0.27], [0.62, 0.08], [0.22, -0.1], [0.24, -1.2]].reverse().map((q) => new THREE.Vector2(...q)), 15); g0.deleteAttribute('uv'); g0.deleteAttribute('normal');
   const g = mergeVertices(g0), P = g.attributes.position;
   for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), a = Math.atan2(z, x), q = Math.hypot(x, z), k = 1 + q * (0.16 * Math.sin(2 * a + p[0]) + 0.13 * Math.sin(3 * a + p[1]) + 0.09 * Math.sin(7 * a + p[2])); P.setXYZ(i, x * k, P.getY(i) + q * q * 0.08 * Math.sin(5 * a + p[1]), z * k); }
   g.computeVertexNormals(); return soft(g, () => 0);

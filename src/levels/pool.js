@@ -89,13 +89,13 @@ const SKY = 'mix(vec3(0.62, 0.86, 1.05), vec3(0.06, 0.26, 0.85), smoothstep(0.05
 const DEEP = -0.62, SUNLIT = 'vec3(0.98, 1.02, 1.24)'; // DEEP: below this the bed is drawn unlit; SUNLIT: what sky and sun of swimhole.js give flat ground
 // The reef seen from above.
 const REEF = /* glsl */`uniform sampler2D uMap, uCoral, uNet; uniform float uTime; ${REEF_SKIN}
-      vec3 reefAt(vec2 p, float dist){ // the painted garden, 8 m wide; rock.webp and the map say where it is thick, so it never shows as a repeat
+      vec3 reefAt(vec2 p, float dist){ // the painted garden, 8 m wide; rock.webp and the depth say where it is thick, so it never shows as a repeat
         float vy = (cameraPosition.y - vW.y)/dist; if (vy < 0.13) return vec3(0.02,0.30,0.40); // the water is a mirror there (low in reefWater)
-        float d2 = textureLod(uCoral, p.yx*0.047, 0.).r, near = smoothstep(9., 4., dist); vec4 r = textureLod(uMap, vec2((p.x + 24.)/52., 0.6*(1. - (p.y + 21.)/39.)), 4.6), g = textureLod(uReef, p*0.125, log2(max(dist*sqrt(dist)*0.06, 1.))); float d = textureLod(uCoral, p*0.2, log2(max(dist*sqrt(dist)*0.05, 1.))).r;
+        float d2 = textureLod(uCoral, p.yx*0.047, 2.).r; vec4 g = textureLod(uReef, p*0.125, log2(max(dist*sqrt(dist)*0.06, 1.))); float d = 0.45; if (dist < 13.) d = mix(d, textureLod(uCoral, p*0.2, log2(max(dist*sqrt(dist)*0.05, 1.))).r, smoothstep(13., 9., dist));
         float deepness = (d2 - 0.42)*0.7 + (d - 0.45)*0.18 - vW.y, pale = smoothstep(0.62, 0.30, deepness), abyss = smoothstep(1.10, 1.70, deepness); // pale sand at the edge, turquoise, then blue; the border is ragged but follows the bed
-        float much = smoothstep(0.24, 0.50, deepness)*mix(1.0, 0.52, abyss) + (d2 - 0.45)*0.9 + (r.r - 0.45)*0.25, here = step(0.04, g.a)*smoothstep(-0.02, 0.02, much - 1. + g.a), gap = step(g.a, 0.04)*smoothstep(0.45, 0.85, much); // thick on the shelf, thin in the deep: heads of a low rank are left out
+        float much = smoothstep(0.24, 0.50, deepness)*mix(1.0, 0.52, abyss) + (d2 - 0.45)*0.9 + 0.03, here = step(0.04, g.a)*smoothstep(-0.02, 0.02, much - 1. + g.a), gap = step(g.a, 0.04)*smoothstep(0.45, 0.85, much); // thick on the shelf, thin in the deep: heads of a low rank are left out
         vec3 sand = mix(vec3(0.05,0.42,0.52), vec3(0.20,0.66,0.62), d2*0.6 + d*0.6 - 0.05)*(0.75 + 0.5*d); sand = mix(sand, vec3(0.40,0.62,0.46)*(0.50 + 0.80*d), pale); vec3 blue = mix(vec3(0.02,0.25,0.47), vec3(0.01,0.13,0.34), d2)*(0.75 + 0.6*d);
-        vec3 bed = mix(mix(sand, blue, max(abyss, smoothstep(0.50, 0.75, r.b + (d2 - 0.42)*0.6)*(1. - pale))), g.rgb, gap*0.85), top = g.rgb*(0.90 + 0.35*d); top = mix(top, top*vec3(0.55,0.80,1.15), 0.7*abyss); // the deep takes the warm colors
+        vec3 bed = mix(mix(sand, blue, max(abyss, smoothstep(0.42, 0.62, d2)*(1. - pale))), g.rgb, gap*0.85), top = g.rgb*(0.90 + 0.35*d); top = mix(top, top*vec3(0.55,0.80,1.15), 0.7*abyss); // the deep takes the warm colors
         vec3 c = mix(bed, top, here); if (dist < 10.) c *= 1. + 1.5*netLight(p, dist); // the net of light
         return drowned(c, vW.y, vy); } // the more water in the way, the bluer
       vec3 rockAt(vec3 p, vec3 n, float dist, float under){ // the sides of the pool: worn layers of limestone, painted from the side, so nothing stretches
@@ -140,7 +140,7 @@ export function buildPool(scene, rnd) {
           c *= 1. - 0.35*damp; totalEmissiveRadiance += ${SKY}*f; }
         diffuseColor.rgb = c;`)
       .replace('#include <emissivemap_fragment>', `
-        lit = smoothstep(-0.06, -0.25, wY)*smoothstep(-0.58, -0.35, wY)*smoothstep(17., 6., dist); // the light net
+        lit = smoothstep(-0.06, -0.25, wY)*(1. - deep)*smoothstep(10., 5., dist); // the light net, where the reef does not bring its own
         if (lit > 0.03) { vec2 q = vW.xz*0.55 + 0.05*n2; float lod = log2(1. + dist*0.25); totalEmissiveRadiance += vec3(0.72, 0.95, 0.88)*0.4*lit*smoothstep(0.25, 0.8, min(textureLod(uNet, q + vec2(0.013, 0.021)*uTime, lod).r, textureLod(uNet, q.yx*1.13 + vec2(-0.017, 0.011)*uTime, lod).r)); }`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `outgoingLight = mix(outgoingLight, diffuseColor.rgb*${SUNLIT}, smoothstep(-0.40, -0.60, wY));\n#include <opaque_fragment>`);
     storedNoise(sh, 'bn'); turfed(sh);
@@ -188,9 +188,9 @@ export function buildPool(scene, rnd) {
   }
   for (let i = 0; i < 88; i++) { const e = 0.9 + D() * 5, side = i % 6, z = side < 3 ? 9 - D() * 24 : side === 5 ? south(-6 + D() * 24) - e : -11 + D() * 24, x = side < 3 ? left(z) + e : side === 5 ? -6 + D() * 24 : right(z) - e, y = groundHeight(x, z); if (y > -0.42 || inland(x, z) > -0.6) continue; // gardens on the ledges
     const s = 0.10 + D() * D() * 0.4; if (i % 3 === 1) table(x, z, s * 1.2); else if (i % 3) stone(x, z, s, 0, Math.min(y + s * 0.2, -0.32 - s)); for (let k = 0; k < 2; k++) { const X = x + (D() - 0.5) * 0.9, Z = z + (D() - 0.5) * 0.9, g = groundHeight(X, Z); if (g < -0.42) grow(X, Z, g - 0.04, Math.min(1, -g / 0.8)); } }
-  for (let i = 0; i < 46; i++) { const z = 5.5 - D() ** 1.4 * 15, x = left(z) + 1.0 + D() ** 1.3 * 8.5, y = groundHeight(x, z), s = 0.14 + D() * D() * 0.42; if (y > -0.48 || (Math.hypot(x + 6, z - 2) < 0.8)) continue; // the coral garden where the swim starts: a head, tables beside it, branches between
+  for (let i = 0; i < 40; i++) { const z = 5.5 - D() ** 1.4 * 15, x = left(z) + 1.0 + D() ** 1.3 * 8.5, y = groundHeight(x, z), s = 0.14 + D() * D() * 0.42; if (y > -0.48 || (Math.hypot(x + 6, z - 2) < 0.8)) continue; // the coral garden where the swim starts: a head, tables beside it, branches between
     stone(x, z, s, 0, Math.min(y + s * 0.1, -0.24 - s)); for (let k = 0; k < 2; k++) { const a = D() * 6.28, q = s + 0.12 + D() * 0.3; table(x + Math.cos(a) * q, z + Math.sin(a) * q, 0.12 + D() * D() * 0.36); }
-    for (let k = 0; k < 2; k++) { const X = x + (D() - 0.5) * (s + 0.5) * 2, Z = z + (D() - 0.5) * (s + 0.5) * 2, g = groundHeight(X, Z); if (g < -0.45) grow(X, Z, g - 0.04, Math.min(1, -g / 0.8)); } }
+    if (i % 2) { const X = x + (D() - 0.5) * (s + 0.5) * 2, Z = z + (D() - 0.5) * (s + 0.5) * 2, g = groundHeight(X, Z); if (g < -0.45) grow(X, Z, g - 0.04, Math.min(1, -g / 0.8)); } }
   for (let i = 0; i < 76; i++) { const near = i < 30, z = near ? 1.5 + D() * 6 : -12 + D() * 27, x = near ? left(z) - 1.1 + D() * 1.7 : i % 2 ? left(z) + 0.4 - D() * 0.9 : right(z) - 0.4 + D() * 1.6, s = 0.05 + D() * D() * 0.13; yard.add('stone', x, groundHeight(x, z), z, { s: [s * 1.25, s * 0.8, s], c: new THREE.Color(2.1, 1.9, 1.65).multiplyScalar(0.75 + D() * 0.4) }); } // cobbles on the beaches
   for (const [a, b, rows] of [[11.2, 12.2, 4], [12.2, 13.3, 2]]) for (let k = -1; k < rows; k++) { const y = (k + 0.5) * 0.36, m = k % 2 ? 0.42 : 0.6; for (const [u, v] of [[a, a + (b - a) * m], [a + (b - a) * m, b]]) yard.add('step', WALL.x + (u + v) / 2, y, WALL.z - 0.32, { s: [0.28, 0.19, (v - u) / 2 - 0.005], turn: Math.PI / 2 + (D() - 0.5) * 0.05, tilt: 0, c: pick(['#efe6d6', '#fff4e2', '#ddd6cc']) }); } // the wall steps down to the lip in blocks
   for (let k = 0; k < 5; k++) { let v = -1.17; const cut = k % 2 ? [0.62, 0.95, 0.77] : [0.88, 0.60, 0.86]; for (const w of cut) { yard.add('step', HOUSE.x - 3.45 - k * 0.32 + (D() - 0.5) * 0.04, 1.29 - k * 0.28 - 0.20, HOUSE.z + v + w / 2, { s: [0.24, 0.20, w / 2 - 0.006], turn: (D() - 0.5) * 0.03, tilt: (D() - 0.5) * 0.025, c: new THREE.Color(1.26, 1.16, 1.0).multiplyScalar(0.84 + D() * 0.16) }); v += w; } } // the boathouse steps: courses of worn blocks in place of the white boxes of the model
