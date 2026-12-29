@@ -41,6 +41,24 @@ function sea(radius, glint, bow) {
   return new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, Math.tan(0.75) * radius, 96, 1, true).translate(0, -Math.tan(0.75) * radius / 2, 0), mat);
 }
 
+/** Water at the foot of a rock (vertex attribute aD: metres to the rock, alpha): green over the shelf, then deep blue like the far sea, with surf that runs up and draws back. */
+export function surfMat() {
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: { ...skyUniforms },
+    vertexShader: 'attribute vec2 aD; varying vec2 vD, vP; void main(){ vD = aD; vP = position.xz; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); }',
+    fragmentShader: `varying vec2 vD, vP; ${SKY_GLSL}
+      float sn(vec2 p){ return 0.; }
+      void main(){
+        float t = uSkyT, n = sn(vP*.45 + t*vec2(.05, .08)), f = sn(vP*1.9 - t*vec2(.12, .2)), d = vD.x + (n - .5)*2.4 + (f - .5)*.9;
+        vec3 c = mix(vec3(.02,.33,.46), vec3(.006,.13,.38), smoothstep(.0, 6., d)); c = mix(c, vec3(.004,.085,.27), smoothstep(5., 15., d)); c *= .70 + .40*n + .34*f;
+        if (d < 13.) { float g = sn(vP*6.5 + n*4. + t*.15);
+        float run = .5 + .5*sin(t*.55 + n*7. + vP.x*.12), wash = smoothstep(.5 + 1.1*run, .0, d + (g - .5)*1.6 + (f - .4)*1.2); // the surf on the rock
+        float lace = smoothstep(.20, .02, abs(sn(vP*1.3 + n*2. + vec2(0., t*.12)) - .5) + .06*g)*smoothstep(7., 1.5, d); // old foam drawn into threads
+        float w = fract((d - t*.5)/6.5 + .25*n), crest = smoothstep(.16, .02, abs(w - .5) + .22*(g - .3))*smoothstep(13., 6., d)*smoothstep(1.5, 4., d)*smoothstep(.42, .60, sn(vP*.21 + 7.)); // low breakers coming in
+        c = mix(c, vec3(.80,.92,.97)*(.82 + .25*g), clamp(wash + .55*lace + .8*crest, 0., 1.)); }
+        gl_FragColor = vec4(sceneSky(c), vD.y); }` });
+  storedNoise(mat, 'sn'); return mat;
+}
+
 /**
  * far = metres to each ring as the parallax feels it; turn = radians to swing the view to the right; lift = degrees to raise it, for a view past a low edge;
  * coast = the sea picture; glint = where the sun's path lies on that sea, radians from straight ahead (-z); bow = how far the horizon sinks at the frame's side, and how far left its top lies (parts of half a frame); air = 0..1, how much cooler and hazier the greens grow toward the horizon. Three draw calls, four with the sea.

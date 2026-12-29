@@ -1,0 +1,81 @@
+# GPU-process ms per frame, 4968 = cd38175 (branch before this pass), 4966 = 2b1f897 (this pass). Other agents' programs ran at the same time
+trail rounds 80 median 863.0 -> 847.0 -1.9% | 95% range -2.9 to 0.1% | mean -0.9% | median of the paired ratios -1.3%
+bluff rounds 80 median 734.0 -> 732.0 -0.3% | 95% range -1.9 to 1.4% | mean +0.4% | median of the paired ratios -0.5%
+ 03:25:07 up 1 day,  9:05,  0 user,  load average: 5.61, 7.22, 7.68
+trail http://127.0.0.1:4968 median 854 min 754 | 844 830 886 838 864 874 804 864 900 868 862 848 850 770 838 754 770 872 876 854
+trail http://127.0.0.1:4966 median 860 min 794 | 874 812 866 850 894 846 868 826 846 900 860 794 896 814 826 818 884 838 896 866
+trail http://127.0.0.1:4966 median 856 min 756 | 862 860 856 802 800 830 822 870 884 840 836 872 860 870 872 756 840 822 862 848
+trail http://127.0.0.1:4968 median 874 min 804 | 860 866 898 888 884 878 874 860 878 804 876 868 850 866 886 824 874 854 898 846
+bluff http://127.0.0.1:4968 median 720 min 642 | 722 680 642 694 720 662 710 686 734 720 756 750 714 744 746 724 728 678 748 716
+bluff http://127.0.0.1:4966 median 730 min 652 | 708 688 712 652 728 662 684 674 702 730 750 752 786 728 802 774 744 766 758 738
+bluff http://127.0.0.1:4966 median 732 min 670 | 724 684 670 696 722 732 696 710 776 762 706 716 752 768 750 760 760 700 758 758
+bluff http://127.0.0.1:4968 median 740 min 630 | 740 714 704 700 748 754 630 722 780 756 692 742 742 758 732 694 764 678 764 738
+ 03:39:01 up 1 day,  9:19,  0 user,  load average: 3.95, 4.30, 5.52
+trail http://127.0.0.1:4968 median 870 min 792 | 876 870 906 894 928 868 898 872 900 880 792 804 802 806 870 866 870 832 816 840
+trail http://127.0.0.1:4966 median 854 min 790 | 896 884 904 882 884 842 814 838 888 854 808 790 854 794 836 816 856 844 850 856
+trail http://127.0.0.1:4966 median 844 min 702 | 830 796 844 862 794 844 862 702 870 852 760 856 882 834 752 836 860 838 846 768
+trail http://127.0.0.1:4968 median 846 min 720 | 840 840 876 888 866 830 778 720 832 802 874 848 766 860 880 752 872 846 838 848
+bluff http://127.0.0.1:4968 median 744 min 612 | 766 744 756 716 762 726 750 742 734 732 756 754 696 760 744 612 782 714 784 722
+bluff http://127.0.0.1:4966 median 722 min 670 | 738 700 714 670 678 696 728 718 712 710 768 734 744 722 766 754 796 770 680 692
+bluff http://127.0.0.1:4966 median 740 min 672 | 730 728 740 700 744 724 736 732 772 742 672 772 734 732 770 774 728 746 778 744
+bluff http://127.0.0.1:4968 median 744 min 616 | 764 730 726 706 740 706 616 748 676 766 760 778 786 756 702 744 704 760 772 678
+ 03:53:02 up 1 day,  9:33,  0 user,  load average: 3.69, 3.94, 4.59
+ALLDONE
+
+# checks at 2b1f897 (old = cd38175). lighthouse/halt/cliff/swing: pixels of 331776. 'swing' counts every mesh named props, so also the bench and whirligig
+== landmarks
+trail a trail_a_0start {"halt":153,"lighthouse":285} s 6.0
+trail a trail_a_1WS300 {"halt":189,"lighthouse":267} s 27.8
+trail a trail_a_2D25 {"halt":162,"lighthouse":301} s 28.1
+trail a trail_a_3WS300 {"halt":24,"lighthouse":386} s 49.1
+trail a trail_a_4A40 {"halt":210,"lighthouse":413} s 49.5
+trail a trail_a_5WS300 {"halt":1737,"lighthouse":437} s 69.7
+trail a trail_a_6D25 {"halt":1698,"lighthouse":405} s 70.0
+trail a trail_a_7WS150 {"halt":4063,"lighthouse":287} s 81.2
+bluff right bluff_right_0start {"cliff":43784,"swing":11558} at -0.5,0.5
+bluff right bluff_right_1W90 {"cliff":45178,"swing":0} at 0.4,-8.7
+bluff right bluff_right_2D24 {"cliff":24287,"swing":0} at 0.5,-9.0
+bluff right bluff_right_3W90 {"cliff":9960,"swing":0} at 9.7,-7.8
+bluff right bluff_right_4D24 {"cliff":0,"swing":979} at 10.0,-7.7
+bluff right bluff_right_5W90 {"cliff":0,"swing":2538} at 8.7,0.6
+bluff right bluff_right_6D24 {"cliff":0,"swing":3772} at 8.5,0.8
+== pops
+trail start done
+trail late done
+bluff mead done
+bluff turn done
+trail_start mean 9.89 [(np.float64(46.7), 3, (660, 276)), (np.float64(27.2), 4, (612, 252)), (np.float64(21.6), 6, (276, 324)), (np.float64(20.7), 38, (756, 396)), (np.float64(17.8), 30, (204, 372)), (np.float64(16.6), 1, (12, 252))]
+trail_late mean 8.2 [(np.float64(16.4), 7, (252, 420)), (np.float64(13.5), 32, (180, 348)), (np.float64(12.7), 29, (12, 396)), (np.float64(12.7), 11, (36, 348)), (np.float64(12.2), 1, (12, 348)), (np.float64(11.5), 39, (204, 300))]
+bluff_mead mean 10.81 [(np.float64(28.8), 24, (12, 372)), (np.float64(25.5), 18, (540, 348)), (np.float64(22.8), 19, (540, 420)), (np.float64(21.0), 35, (612, 372)), (np.float64(16.7), 34, (588, 396)), (np.float64(16.6), 39, (564, 396))]
+bluff_turn mean 27.38 [(np.float64(101.5), 1, (36, 12)), (np.float64(100.9), 19, (756, 84)), (np.float64(96.3), 39, (84, 60)), (np.float64(84.7), 17, (684, 108)), (np.float64(81.5), 16, (660, 108)), (np.float64(75.4), 18, (708, 108))]
+== phone
+foot of the rock {"x":9.5,"y":1.1,"z":8.7,"drinks":0,"treats":12,"hud":"0/12"}
+on the rock {"x":3.06,"y":1.88,"z":8.7,"drinks":0,"treats":12,"hud":"1/12"} highest 1.96
+at the bowl {"x":0.6,"y":0.57,"z":12.63,"drinks":21,"treats":12,"hud":"1/12"}
+against the bench (15.2) {"x":2.56,"y":0.71,"z":14.59,"drinks":31,"treats":12,"hud":"1/12"}
+http://127.0.0.1:4968 [{"verts":240,"rocks":170,"nearest":1.1,"within095":0}]
+http://127.0.0.1:4966 [{"verts":240,"rocks":170,"nearest":1.1,"within095":0}]
+trail 4968 "calls": 196.5 "tris": 462859.5 
+trail 4966 "calls": 200.5 "tris": 464266.5 
+bluff 4968 "calls": 162 "tris": 460933 
+bluff 4966 "calls": 162 "tris": 458882 
+trail {"lampColorsNear":2,"lampColorsFar":1,"walked":2.2,"farthestDog":3.59,"pawGap":[-9.44,-9.31,-9.57,-9.44]}
+called away from the halt {"s":60,"clear":false,"poses":["stand","stand","stand","stand"]}
+at the halt, not called {"s":104,"clear":false,"poses":["lie","stand","sit","lie"]}
+called {"s":104,"clear":true,"poses":["sit","sit","sit","sit"]}
+30 m on {"s":136,"clear":false,"poses":["stand","sit","stand","stand"]}
+go(199) lands at 154
+walking {"s":133.8,"clear":false,"poses":["stand","stand","stand","stand"]}
+trail b trail_b_0start {"halt":0,"lighthouse":769} s 110.0
+trail b trail_b_1WS300 {"halt":0,"lighthouse":1062} s 131.8
+trail b trail_b_2D25 {"halt":0,"lighthouse":1051} s 132.1
+trail b trail_b_3WS200 {"halt":0,"lighthouse":1404} s 145.7
+trail golden pixels that differ 0 mean 90.0
+trail paint pixels that differ 0 mean 81.3
+bluff golden pixels that differ 0 mean 94.1
+bluff paint pixels that differ 0 mean 115.7
+ALLDONE
+
+# swing, picked by where it stands (the first run read the new whirligig batch by mistake and printed 0)
+swing {"seats":2,"windOnly":0.13,"afterDog":0.66}
+trail {"lampColorsNear":2,"lampColorsFar":1,"walked":2.1,"farthestDog":3.58,"pawGap":[-9.38,-9.13,-9.53,-9.4]}

@@ -10,10 +10,10 @@ import { addDetail, matte, TEX } from '../textures.js';
 import { SKY_GLSL, skyUniforms, makeSky, makeGrass, leafTexture, updateBrush } from '../scenery.js';
 import { CINEMA, SUMMER, SUN } from '../cinema.js';
 import { makeForest, scatter, seeded, upright } from '../world.js';
-import { drifts, leafMass, lensBlooms, mixedTreeline, nearTrees, plantMeadow, turfed } from '../flora.js';
+import { drifts, leafMass, lensBlooms, mixedTreeline, nearTrees, plantMeadow, treeMat, turfed } from '../flora.js';
 import { makeAir } from '../air.js';
 import { GREENS, STONE, storedNoise, sunBox, tiled } from './anime.js';
-import { vista } from '../vista.js';
+import { surfMat, vista } from '../vista.js';
 import { roadside, bed } from '../roadside.js';
 import { placeProps, seedGrass } from '../props.js';
 import { makeAdult } from '../people.js';
@@ -37,7 +37,7 @@ const TO_SUN = SUMMER ? SUN.offset : CINEMA ? [-10, 17, -24] : [-8, 34, 6];
 // ---------- light: shadows follow the walker so the canopy dapples the path ----------
 scene.add(SUMMER ? new THREE.HemisphereLight('#bccbff', '#c8ba94', 3.4) : new THREE.HemisphereLight('#e2e2ea', '#c8c08a', 2.1));
 const sun = new THREE.DirectionalLight('#ffe6b8', 4.2);
-if (CINEMA) { sun.color.set(SUN.color); R.painterly.toSun = TO_SUN; R.painterly.uniforms.mistY.value = SUMMER ? -200 : -50; }
+if (CINEMA) { sun.color.set(SUN.color); R.painterly.toSun = TO_SUN; R.painterly.uniforms.mistY.value = SUMMER ? -200 : -50; if (SUMMER) R.painterly.uniforms.beyond.value = -165; }
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 90 });
@@ -100,19 +100,38 @@ groundMesh.receiveShadow = true;
 scene.add(groundMesh); if (SUMMER) tiled(groundMesh, 30);
 
 // summer: past the end of the line the hillside runs out into a cape with a lighthouse, the landmark of the whole walk
-const CAPE = { x: 1, z: -199, y: -45.5 };
-const capeH = (x, z) => {
-  const k = THREE.MathUtils.smoothstep, far = Math.hypot((x - CAPE.x) / 25, (z - CAPE.z) / 30), n = Math.sin(x * 0.31 + z * 0.17) * 0.6 + Math.sin(z * 0.43 - x * 0.23) * 0.4, u = far + 0.10 * n + 0.05 * Math.sin(x * 0.9 + z * 0.7);
-  const neck = Math.abs(x + 4 + 0.1 * (z + 170)) / 26 + 0.12 * n, top = Math.max(CAPE.y - 4.5 * u * u - 46 * k(u, 0.86, 1.22), -55 + 2.4 * n - 44 * k(neck, 0.5, 1.4) - 60 * k(-z, 196, 205)), step = 2.6, q = top / step + 0.3 * n, f = q - Math.floor(q), rough = k(CAPE.y - 7 - top, 0, 4);
-  const cliff = top + rough * ((Math.floor(q) + k(f, 0.55, 0.95) - 0.3 * n) * step - top); // the sides break in ledges
-  return THREE.MathUtils.lerp(groundH(x, z) - 0.15, cliff, k(-z, 158, 178)); // up to -158 it lies just under the hill, which ends there
+const HEAD = { sea: -86, from: 158, long: 98 }, CAPE = { x: 0, z: -230, y: 0 };
+const headAxis = (z) => { const t = (-z - HEAD.from) / HEAD.long; return -4 + 15 * Math.max(t, 0) ** 1.3 + 2.5 * Math.sin(t * 6.5); };
+const capeH = (x, z) => { // a long low headland: a turf back that sinks toward the sea and rises once more under the lighthouse, broken sides, coves
+  const k = THREE.MathUtils.smoothstep, t = (-z - HEAD.from) / HEAD.long, dx = x - headAxis(z), right = dx > 0, n = Math.sin(x * 0.31 + z * 0.17) * 0.6 + Math.sin(z * 0.43 - x * 0.23) * 0.4, m = Math.sin(x * 0.83 + 1.3 * Math.sin(z * 0.37)) * Math.sin(z * 0.71 + 1.1 * Math.sin(x * 0.53));
+  const wide = (12 + 30 * (1 - k(t, 0, 0.42)) + 6 * k(t, 0.45, 0.7)) * Math.sqrt(Math.max(1 - k(t, 0.74, 1.0), 0)) + (right ? 3.4 * Math.sin(z * 0.24 + 0.5) + 1.8 * Math.sin(z * 0.57) : 3.8 * Math.sin(z * 0.19 + 2.2) + 1.6 * Math.sin(z * 0.63 + 1));
+  const d = wide - Math.abs(dx) + 1.6 * m, turf = -54.5 - 11 * k(t, 0, 0.42) + 3.5 * k(t, 0.5, 0.72) - 7 * k(t, 0.8, 1) - (right ? 0.20 : 0.13) * Math.abs(dx) + 0.8 * n + 0.35 * m;
+  const steep = 5 + 5 * (0.5 + 0.5 * Math.sin(z * 0.13 + (right ? 0 : 2))), top = THREE.MathUtils.lerp(turf, HEAD.sea - 7, k(-d, -4 - steep * 0.35, steep)), side = k(turf - 1.6 - top, 0, 3);
+  const step = 3.4 + 0.9 * Math.sin(x * 0.11 - z * 0.09), q = top / step + 0.45 * n + 0.2 * m, f = q - Math.floor(q); // the sides break in ledges, here thick, there thin, never level for long
+  return THREE.MathUtils.lerp(groundH(x, z) - 0.15, top + side * 0.8 * ((Math.floor(q) + k(f, 0.5, 0.95) - 0.45 * n - 0.2 * m) * step - top) + side * 0.5 * m, k(-z, HEAD.from, HEAD.from + 20)); // up to -158 it lies just under the hill, which ends there
 };
+CAPE.x = headAxis(CAPE.z); CAPE.y = capeH(CAPE.x, CAPE.z);
 if (SUMMER) {
-  const g = new THREE.PlaneGeometry(92, 74, 92, 74).rotateX(-Math.PI / 2).translate(0, 0, -191), P = g.attributes.position, col = [], [grass, lime, grey, damp] = ['#6a9a3a', '#d8c8a4', '#a29a94', '#5e5f62'].map((c) => new THREE.Color(c)), c = new THREE.Color();
+  const W = 104, L = 104, g = new THREE.PlaneGeometry(W, L, W, L).rotateX(-Math.PI / 2).translate(0, 0, -154 - L / 2), P = g.attributes.position, [grass, lime] = ['#6a9a3a', '#d8c8a4'].map((c) => new THREE.Color(c)), c = new THREE.Color(), k = THREE.MathUtils.smoothstep;
   for (let i = 0; i < P.count; i++) P.setY(i, capeH(P.getX(i), P.getZ(i)));
-  g.computeVertexNormals(); const N = g.attributes.normal;
-  for (let i = 0; i < P.count; i++) { const y = P.getY(i), bed = Math.sin(y * 1.9) * Math.sin(y * 0.7 + 1); c.copy(lime).lerp(grey, 0.5 + 0.5 * bed).lerp(damp, THREE.MathUtils.smoothstep(-y, 62, 92) * 0.7).lerp(grass, THREE.MathUtils.smoothstep(N.getY(i), 0.62, 0.80)); col.push(c.r, c.g, c.b); }
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); const m = new THREE.Mesh(g, groundMat); m.name = 'cape'; scene.add(m);
+  g.computeVertexNormals(); const pos = [...P.array], nor = [...g.attributes.normal.array], col = [], idx = [];
+  for (let i = 0; i < P.count; i++) { c.copy(lime).lerp(grass, k(nor[i * 3 + 1], 0.60, 0.80) * k(P.getY(i), HEAD.sea + 4, HEAD.sea + 9)); col.push(c.r, c.g, c.b); }
+  { const I = g.index.array; for (let i = 0; i < I.length; i += 3) if (Math.max(P.getY(I[i]), P.getY(I[i + 1]), P.getY(I[i + 2])) > HEAD.sea - 1.5) idx.push(I[i], I[i + 1], I[i + 2]); }
+  // rocks that broke off: heaps of them at the foot, some out in the surf
+  const r = seeded(43), wet = [], rock = new THREE.IcosahedronGeometry(1, 1).attributes.position, v = new THREE.Vector3(), q = new THREE.Quaternion();
+  for (let i = 0, made = 0; i < 4000 && made < 120; i++) {
+    const x = (r() - 0.5) * 90, z = -176 - r() * 80, h = capeH(x, z), out = made % 5 === 0, s = 0.7 + 2.6 * r() ** 2.5; if (out ? h > HEAD.sea - 3 || ![[4, 0], [-4, 0], [0, 4], [0, -4], [7, 3], [-7, 3]].some(([a, b]) => capeH(x + a, z + b) > HEAD.sea + 1) : Math.abs(h - HEAD.sea) > 2.6) continue; made++;
+    const cuts = Array.from({ length: 7 }, () => [new THREE.Vector3(r() - 0.5, r() - 0.4, r() - 0.5).normalize(), 0.45 + r() * 0.35]), o = pos.length / 3, y = Math.max(h, HEAD.sea - 0.4 * s) + 0.15 * s, tall = 0.7 + r() * 0.8; q.setFromEuler(new THREE.Euler(r(), r() * 6, r()));
+    for (let j = 0; j < rock.count; j++) { v.fromBufferAttribute(rock, j); let R = 1; for (const [n, d] of cuts) { const u = v.dot(n); if (u > 0.05) R = Math.min(R, d / u); } v.multiplyScalar(R * s).applyQuaternion(q); pos.push(x + v.x * 1.2, y + v.y * tall, z + v.z); v.normalize(); nor.push(v.x, v.y, v.z); col.push(lime.r, lime.g, lime.b); idx.push(o + j); }
+    wet.push([x, z, s]);
+  }
+  const land = new THREE.BufferGeometry().setIndex(idx); land.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); land.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); land.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const mat = groundMat.clone(); mat.fog = false; mat.onBeforeCompile = groundMat.onBeforeCompile; const m = new THREE.Mesh(land, mat); m.name = 'cape'; scene.add(m);
+  { // the sea round it: surf on the rocks, fading out into the painted sea
+    const x0 = -56, z0 = -276, w = 116, d = 104, e = 2, n = w / e + 1, shore = [...wet], SP = [], D = [], I = []; for (let x = -50; x <= 50; x += 1.5) for (let z = -178; z >= -258; z -= 1.5) if (capeH(x, z) > HEAD.sea && [[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].some(([a, b]) => capeH(x + a, z + b) <= HEAD.sea)) shore.push([x, z, 0.8]);
+    for (let j = 0; j <= d / e; j++) for (let i = 0; i <= w / e; i++) { const x = x0 + i * e, z = z0 + j * e, off = capeH(x, z) > HEAD.sea && z > -258 ? 0 : shore.reduce((a, s) => Math.min(a, Math.hypot(s[0] - x, s[1] - z) - s[2]), 40); SP.push(x, HEAD.sea, z); D.push(off, (1 - k(off, 7, 17)) * k(x, x0, x0 + 14) * k(-x, -(x0 + w), -(x0 + w) + 10)); if (i && j) { const u = j * n + i; I.push(u - n - 1, u - 1, u, u - n - 1, u, u - n); } }
+    const sg = new THREE.BufferGeometry().setIndex(I); sg.setAttribute('position', new THREE.Float32BufferAttribute(SP, 3)); sg.setAttribute('aD', new THREE.Float32BufferAttribute(D, 2)); const water = new THREE.Mesh(sg, surfMat()); water.name = 'surf'; water.userData.treatAsOpaque = true; scene.add(water);
+  }
   // the lighthouse: a white tower with a red band, gallery, lantern and dome, the keeper's house beside it
   const parts = [], paint = (geo, f) => { const q = geo.index ? geo.toNonIndexed() : geo; q.deleteAttribute('uv'); const p = q.attributes.position, out = []; for (let i = 0; i < p.count; i++) { c.set(f(p.getX(i), p.getY(i), p.getZ(i), i)); out.push(c.r, c.g, c.b); } q.setAttribute('color', new THREE.Float32BufferAttribute(out, 3)); parts.push(q); };
   const wear = (x, y, z) => Math.sin(x * 3.1 + z * 2.3) * Math.sin(y * 0.9 + x * 1.7), box = (w, h, d, x, y, z, col2, turn = 0) => paint(new THREE.BoxGeometry(w, h, d).rotateY(turn).translate(x, y, z), () => col2);
@@ -126,7 +145,7 @@ if (SUMMER) {
   box(1.2, 2.2, 0.4, 0.3, 1.6, 2.65, '#2f6f86'); // door
   const roof = new THREE.CylinderGeometry(0.02, 3.1, 1.9, 4, 1).rotateY(Math.PI / 4).scale(1.75, 1, 1.1); box(7, 2.8, 4.2, 6.6, 1.0, 0.8, '#f6eedb'); paint(roof.translate(6.6, 3.35, 0.8), () => '#c2553a'); box(0.6, 1.5, 0.6, 8.2, 4.0, 0.4, '#b9a48c'); for (const x of [4.6, 6.6, 8.6]) box(0.8, 1, 0.1, x, 1.3, 2.93, x === 6.6 ? '#2f6f86' : '#41566a');
   for (let i = 0; i < 9; i++) box(2.6, 0.9, 0.35, -9 + i * 2.55, 0.1 - Math.abs(i - 4) * 0.06, 6.4 + Math.sin(i * 1.3) * 0.25, i % 3 ? '#efe6d2' : '#ddd0b8', Math.cos(i * 1.3) * 0.12); // a low white wall
-  const light = mergeGeometries(parts.map((q) => { q.computeVertexNormals(); return q; })), tower = new THREE.Mesh(light, matte({ vertexColors: true })); tower.position.set(CAPE.x, CAPE.y - 0.1, CAPE.z); tower.name = 'lighthouse'; scene.add(tower);
+  const light = mergeGeometries(parts.map((q) => { q.computeVertexNormals(); return q; })), tower = new THREE.Mesh(light, matte({ vertexColors: true, fog: false })); tower.position.set(CAPE.x, CAPE.y - 0.3, CAPE.z); tower.scale.setScalar(0.74); tower.name = 'lighthouse'; scene.add(tower);
 }
 
 // helper: place along path at arc length s with lateral offset
@@ -153,15 +172,18 @@ function summerWood() {
     for (let j = 0; j < 6; j++) { const a = j * 2.4, u = j / 5, w = R * Math.sqrt(1 - u * u * 0.85); heap.push({ p: new THREE.Vector3(q.x + Math.cos(a) * w, groundH(q.x + Math.cos(a) * w, q.z + Math.sin(a) * w) + R * (0.15 + 1.25 * u), q.z + Math.sin(a) * w), s: R * (0.62 + 0.3 * rnd()), k: 0.38 + 0.62 * u + 0.2 * rnd(), tint }); }
   }
   const eye = at(26, 0).clone(), roof = haltAt().p; eye.y += 2.4; roof.y += 3; // the halt shows from before the wood: no plant stands in this line of sight
-  const open = (q, w, top) => { const t = (eye.z - q.p.z) / (eye.z - roof.z); return t < 0.06 || t > 0.97 || Math.abs(q.p.x - eye.x - (roof.x - eye.x) * t) > w + 0.8 || q.p.y + top < eye.y + (roof.y - eye.y) * t - 1.6; };
+  const lamp = new THREE.Vector3(CAPE.x, CAPE.y + 4, CAPE.z), views = [[eye, roof, 0.97], ...[50, 72, 84].map((s) => [at(s, 0).clone().setY(at(s, 0).y + 2.2), lamp, 1])]; // and so does the lighthouse from further down
+  const open = (q, w, top) => views.every(([a, b, end]) => { const t = (a.z - q.p.z) / (a.z - b.z); return t < 0.06 || t > end || Math.abs(q.p.x - a.x - (b.x - a.x) * t) > w + 0.8 || q.p.y + top < a.y + (b.y - a.y) * t - 1.6; });
   const keep = (l, w, top) => l.splice(0, l.length, ...l.filter((q) => open(q, w(q), top(q))));
   keep(tall, (q) => q.h * 0.4, (q) => q.h); keep(firs, (q) => q.h * 0.25, (q) => q.h); keep(heap, (q) => q.s, (q) => q.s);
-  heap.push(...haltGreen()); { const r = seeded(31); for (let i = 0; i < 60; i++) { const a = r() * 6.28, d = 7 + r() * 15, x = CAPE.x + Math.cos(a) * d, z = Math.max(CAPE.z + Math.sin(a) * d * 1.1, -222), w = 0.7 + r() * 1.1; for (let j = 0; j < 3; j++) heap.push({ p: new THREE.Vector3(x + (r() - 0.5) * w * 2, capeH(x, z) + w * (0.2 + 0.4 * r()), z + (r() - 0.5) * w * 2), s: w * (0.7 + 0.4 * r()), k: 0.6 + 0.6 * r(), tint: ['#ffffff', '#d6dc8c', '#c4e0b4'][(r() * 3) | 0] }); } // scrub round the lighthouse
-    for (let i = 0; i < 70; i++) { const x = -24 + r() * 44, z = -155 - r() * 22, h = capeH(x, z), w = 0.5 + r() * 0.9; if (h > -78) for (let j = 0; j < 3; j++) heap.push({ p: new THREE.Vector3(x + (r() - 0.5) * w * 2, h + w * (0.2 + 0.4 * r()), z + (r() - 0.5) * w * 2), s: w * (0.7 + 0.4 * r()), k: 0.6 + 0.6 * r(), tint: ['#ffffff', '#d6dc8c', '#c4e0b4'][(r() * 3) | 0] }); } } // and down the slope past the end of the line
-  for (const l of [tall, wood, firs, heap]) l.sort((p, q) => q.p.z - p.p.z); // the nearest first: it hides the rest early
+  heap.push(...haltGreen()); const far = []; { const r = seeded(31), bush = (list, x, z, w) => { const h = capeH(x, z), tint = ['#ffffff', '#d6dc8c', '#c4e0b4'][(r() * 3) | 0]; if (h > HEAD.sea + 6) for (let j = 0; j < 3; j++) list.push({ p: new THREE.Vector3(x + (r() - 0.5) * w * 2, h + w * (0.2 + 0.4 * r()), z + (r() - 0.5) * w * 2), s: w * (0.7 + 0.4 * r()), k: 0.55 + 0.6 * r(), tint }); };
+    for (let i = 0; i < 70; i++) bush(heap, -24 + r() * 44, -155 - r() * 22, 0.5 + r() * 0.9); // down the slope past the end of the line
+    for (let i = 0; i < 90; i++) { const g = (i / 9) | 0, z = -180 - g * 6.5 + (r() - 0.5) * 7, side = g % 2 ? 1 : -1; if (Math.abs(z - CAPE.z) < 4 && i % 3) continue; bush(far, headAxis(z) + side * (3 + r() * 9), z, 0.5 + r() * 0.9); } // thickets on the back of the headland, in groups
+    for (const [a, b, h] of [[-5, 2, 2.2], [-6.5, 0, 1.7], [9, 1, 1.9], [10.5, -1, 1.5]]) for (let j = 0; j < 7; j++) far.push({ p: new THREE.Vector3(CAPE.x + a + Math.cos(j * 2.4) * 0.8, capeH(CAPE.x + a, CAPE.z + b) + h * (0.5 + j / 6), CAPE.z + b + Math.sin(j * 2.4) * 0.8), s: 1.0 - j * 0.07, k: 0.5 + j * 0.1, tint: '#c4e0b4' }); } // wind-bent trees beside the lighthouse
+  for (const l of [tall, wood, firs, heap, far]) l.sort((p, q) => q.p.z - p.p.z); // the nearest first: it hides the rest early
   const k0 = scene.children.length; nearTrees(scene, wood); scene.children.slice(k0).forEach((o) => { o.castShadow = false; }); // the wood's shade on the rails comes from the dapple cards, with gaps of sun
   const half = at(74, 0).z; nearTrees(scene, tall.filter((q) => q.p.z > half)); nearTrees(scene, tall.filter((q) => q.p.z <= half)); // two halves: the one behind you, or out of the sun's box, is not drawn
-  conifers(scene, firs); leafMass(scene, heap); halt();
+  conifers(scene, firs); leafMass(scene, heap); { const k1 = scene.children.length, leaf = treeMat(), m = leaf.clone(); Object.defineProperty(m, 'visible', { get: () => leaf.visible }); m.fog = false; m.onBeforeCompile = leaf.onBeforeCompile; m.customProgramCacheKey = leaf.customProgramCacheKey; leafMass(scene, far); scene.children.slice(k1).forEach((o) => { o.material = m; o.castShadow = false; }); } halt();
   for (let s = 0; s < PATH_LEN - 1; s += N) { // woods up the hill on the left; on the right only low growth, so the sea shows over it
     const row = (d, o) => { mixedTreeline(scene, at(s, d), at(Math.min(s + N, PATH_LEN), d), { ...line, ...o }); const im = scene.children.at(-1), m = new THREE.Matrix4(); /* each on the ground of its own spot */ for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, m); const e = m.elements; e[13] = groundH(e[12], e[14]) - 0.25; im.setMatrixAt(i, m); } im.computeBoundingSphere(); };
     row(-5, { n: 4, h: [0.8, 1.7], depth: 5, bush: true }); row(-20, s % 72 ? { n: 8, h: [2, 4], depth: 6, bush: true } : { n: 12, h: [5, 9], depth: 6 });
