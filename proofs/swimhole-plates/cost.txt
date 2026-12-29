@@ -1,0 +1,2 @@
+n 36; means 1005 and 953 ms: -5.2% +- 0.4%; medians -4.8%; paired median -4.8%
+n 36; means 1006 and 941 ms: -6.4% +- 0.8%; medians -5.3%; paired median -5.6%
