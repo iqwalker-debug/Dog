@@ -210,14 +210,14 @@ function summerWoods({ scene, terrain, rnd, tone, V, C, onBed }) {
   const footed = (q) => { if (q.kind === 'clump' && q.s > 0.3) FEET.add(q.x, q.z, 0.08 + q.s * 0.36); return q; };
   const free = (p) => walkD(p.x, p.z) > 0.62 && Math.hypot(p.x - REST.x, p.z - REST.z + 0.4) > 1.5 && Math.hypot(p.x - BOWL.x, p.z - BOWL.z) > 0.8;
   const low = (q) => { const k = 1 - S(Math.hypot(q.x - 2.4, q.z - 1), 3.6, 6); return k > 0 && q.kind === 'clump' ? { ...q, s: Math.min(q.s, 1.4 - 1.08 * k), cell: q.cell === 3 || q.cell === 11 ? (q.s > 0.8 ? 5 : q.s > 0.55 ? 2 : 6) : q.cell } : q; }; // short grass where the dogs stand at the start
-  const plant = (z0, z1, counts, where, extra, middle = false) => plantMeadow(scene, { z0, z1, counts, middle, ground: groundH, tone: root, floor: -40, rootShade: true, wild: true, full: 18, r: rnd, extra: extra?.map(footed), where: (kind, z, r) => { const p = where(z, r), q = p && drifts(p.x + 28.5, p.z + 143.1, r); return q && Math.hypot(p.x - SW.x, p.z - SW.z) > 1.9 && free(p) ? footed(low({ kind, ...q, ...p, s: Math.min(p.s ?? q.s, z > -21.5 && z < 18.5 && Math.abs(p.x) < 39 ? 0.72 : 9) })) : null; } }); // no plant taller than a dog where dogs walk
+  const plant = (z0, z1, counts, where, extra, middle = false) => plantMeadow(scene, { z0, z1, counts, middle, ground: groundH, tone: root, floor: -40, rootShade: true, wild: true, full: 15, r: rnd, extra: extra?.map(footed), where: (kind, z, r) => { const p = where(z, r), q = p && drifts(p.x + 28.5, p.z + 143.1, r); return q && Math.hypot(p.x - SW.x, p.z - SW.z) > 1.9 && free(p) ? footed(low({ kind, ...q, ...p, s: Math.min(p.s ?? q.s, z > -21.5 && z < 18.5 && Math.abs(p.x) < 39 ? 0.72 : 9) })) : null; } }); // no plant taller than a dog where dogs walk
   const gap = (x, z) => (groundH(x, z) > base(x, z) + 0.04 && turf(x, z) < 0.5 ? null : { x, z }), cam = (deep, right, kind, s, turn) => ({ kind, s, turn, x: -0.93 + 0.094 * deep + 0.996 * right, z: 5.08 - 0.996 * deep + 0.094 * right }); // metres from the start camera
   const field = (x0, x1, z0, z1, n, size = 0.55) => plant(z0, z1, { clump: n }, (z, r) => { const x = x0 + r() * (x1 - x0); return groundH(x, z) > base(x, z) + 0.04 || base(x, z) < SEA + 3 || (crag(x, z) > 0.5 && Math.abs(base(x, z - 0.8) - base(x, z)) > 0.5) ? null : { x, z, s: size * (0.6 + r() + 0.5 * r() ** 4) }; }, [], true); // tall grass and flowers up to the edge of the walk
-  for (const x of [-30, 0, 30]) plant(-22, 14, { clump: 430 }, (z, r) => gap(x - 15 + r() * 30, z), [], true); // tufts and flowers between the stones
+  for (const x of [-30, 0, 30]) plant(-22, 14, { clump: 340 }, (z, r) => gap(x - 15 + r() * 30, z), [], true); // tufts and flowers between the stones
   for (const x of [-32, 0, 32]) { field(x - 16, x > 9 ? 60 : x + 16, x > 9 ? -37 : -31, -18, x > 9 ? 1050 : 420, x > 9 ? 0.80 : 0.5); field(x - 16, x + 16, 12.5, 30, 1000); }
   for (const x of [-42, 42]) field(x - 8, x + 8, -22, 14, 520);
-  plant(-13, 14, { clump: 2100 }, (z, r) => { const x = -14 + r() * 28; const k = turf(x, z); return k > 0.5 ? { x, z } : k > 0.28 && r() < 0.6 ? { x, z, s: 0.13 + r() * 0.16 } : null; }); // thick turf in the hollows where the play is, thinning out over its edge
-  plant(-13, 14, { clump: 220 }, (z, r) => ({ x: -14 + r() * 28, z, s: 0.12 + r() * 0.13 })); // tufts in the joints
+  plant(-13, 14, { clump: 1700 }, (z, r) => { const x = -14 + r() * 28; const k = turf(x, z); return k > 0.5 ? { x, z } : k > 0.28 && r() < 0.6 ? { x, z, s: 0.13 + r() * 0.16 } : null; }); // thick turf in the hollows where the play is, thinning out over its edge
+  plant(-13, 14, { clump: 130 }, (z, r) => ({ x: -14 + r() * 28, z, s: 0.12 + r() * 0.13 })); // tufts in the joints
   for (const o of tall) if (Math.abs(o.p.x) < 12 && o.p.z < 12 && o.p.z > -12) plant(o.p.z - 2.6, o.p.z + 2.6, { clump: 100 }, (z, r) => { const x = o.p.x + (r() - 0.5) * 5.2; return Math.hypot(x - o.p.x, z - o.p.z) > 0.5 ? { x, z, s: 0.4 + r() * 0.35 } : null; });
   plant(-13, 14, { clump: 0, hibiscus: 0, sunflower: 0 }, (z, r) => gap(-11 + r() * 18, z), [ // big blooms in the lower corners
     cam(2.9, -2.3, 'hibiscus', 0.9), cam(3.6, -2.8, 'hibiscus', 1), cam(4.6, -3.7, 'sunflower', 0.9, 0.5), cam(5.2, -4.1, 'sunflower', 1, 0.8), cam(4.0, -2.2, 'hibiscus', 0.8), cam(2.9, 2.4, 'hibiscus', 0.8), cam(3.5, 2.9, 'hibiscus', 0.9),
@@ -307,16 +307,17 @@ runLevel({
     const rocks = new THREE.Mesh(g, addDetail(limestone(), TEX.boulder, { scale: 0.4, strength: 0.8 })); rocks.castShadow = rocks.receiveShadow = true; scene.add(rocks); rocks.name = 'ground'; /* dogs walk on it: it never melts */ if (SUMMER) tiled(rocks, 15);
 
     if (SUMMER) { // gravel and small stones on every bare place, up to the lens
-      const L = seeded(77), n = 1900; scatter(new THREE.OctahedronGeometry(1), matte({ flatShading: true }), n, (i) => {
+      const L = seeded(77), n = 1500; scatter(new THREE.OctahedronGeometry(1), matte({ flatShading: true }), n, (i) => {
         let x, z, k = 0; do { const c = i % 5 < 2 ? [-1.6, -0.6, 4.6] : i % 5 === 2 ? [2 + 9 * L(), 12.5, 3] : CRAGS[(L() * CRAGS.length) | 0], a = L() * 6.28, d = c[2] * Math.sqrt(L()); x = c[0] + Math.cos(a) * d; z = c[1] + Math.sin(a) * d; } while (k++ < 6 && grown(x, z) > 0.5 && walkD(x, z) > 0.8);
         const s = 0.014 + 0.042 * L() ** 3; return { p: new THREE.Vector3(x, groundH(x, z) + s * 0.25, z), s: new THREE.Vector3(s * (1 + 0.6 * L()), s * 0.7, s), c: [lime, grey, warm, C('#8f8f94')][(L() * 4) | 0].clone().multiplyScalar(0.4 + 0.42 * L()) }; }); }
     // rounded cobbles packed between the rocks
     const onBed = () => { let x, z; do { x = -45 + rnd() * 90; z = -21 + rnd() * 37; } while (groundH(x, z) > base(x, z)); return V(x, z); };
-    scatter(new THREE.SphereGeometry(1, 6, SUMMER ? 3 : 4), matte(), SUMMER ? 1500 : 3000, () => {
+    const cobbles = scatter(new THREE.SphereGeometry(1, 6, SUMMER ? 3 : 4), matte(), SUMMER ? 1500 : 3000, () => {
       const r = 0.08 + rnd() * rnd() * 0.32;
       const p = onBed(); if (SUMMER && grown(p.x, p.z) > 0.5) p.y = -60; // not in the meadow
       return { p, s: new THREE.Vector3(r * 1.35, r * 0.75, r), c: pick([lime, grey, warm, C('#9aa0a3')]).clone().multiplyScalar((0.75 + rnd() * 0.25) * (SUMMER ? 0.66 : 1)) };
     });
+    if (SUMMER) { const m = cobbles.instanceMatrix.array, c = cobbles.instanceColor.array; let k = 0; for (let i = 0; i < 1500; i++) if (m[i * 16 + 13] > -50) { m.copyWithin(k * 16, i * 16, i * 16 + 16); c.copyWithin(k * 3, i * 3, i * 3 + 3); k++; } cobbles.count = k; } // the ones under the meadow are not drawn
 
     // layered bluff: rows of worn blocks, thick ledges jutting over thin shadowed seams
     const block = new THREE.BoxGeometry(1, 1, 1, 3, 2, 1), P = block.attributes.position, bc = [];
