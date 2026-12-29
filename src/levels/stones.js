@@ -1,4 +1,4 @@
-// Stones, coral and weed of the summer pool: rough worn limestone above the water, a colored reef below it. Shapes are made here, colors come from the coral picture.
+// Stones, coral and weed of the summer pool: rough worn limestone above the water, overgrown below it. Shapes are made here.
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ImprovedNoise } from 'three/examples/jsm/math/ImprovedNoise.js';
@@ -6,7 +6,7 @@ import { seeded } from '../world.js';
 import { SUN } from '../cinema.js';
 
 /** GLSL. drowned(): a color as seen through the water in the way. netLight(): the net of light on a bed. They need uReef, uNet and uTime. */
-export const REEF_SKIN = /* glsl */`uniform sampler2D uReef; // the painted coral garden of tools/coral.py, 8 m wide
+export const REEF_SKIN = /* glsl */`uniform sampler2D uReef; // the brush marks of tools/plates.py, 4 m wide
       float netLight(vec2 p, float dist){ vec2 q = p*0.42; float lod = log2(1. + dist*0.25); return smoothstep(10., 5., dist)*smoothstep(0.22, 0.75, min(textureLod(uNet, q + vec2(0.013, 0.021)*uTime, lod).r, textureLod(uNet, q.yx*1.13 + vec2(-0.017, 0.011)*uTime, lod).r)); } // few thin lines, no haze
       vec3 drowned(vec3 c, float y, float vy){ return mix(vec3(0.01,0.27,0.40), c, exp(0.075*min(y, 0.)/max(vy, 0.05))); }`;
 
@@ -102,7 +102,7 @@ export function stoneYard(maps, sky, wet) {
             dry = mix(dry, mix(vec3(0.74,0.76,0.60), vec3(0.86,0.58,0.20), step(0.5, fract(a.b*7.)))*(0.55 + 0.5*sunny), 0.60*smoothstep(0.56, 0.62, b.r)*smoothstep(0.60, 0.70, a.b)); // lichen, pale and orange
             float moss = smoothstep(0.66, 0.84, n.y + 0.55*(a.r - 0.45) + 0.55*(a.b - 0.45))*smoothstep(0.14, 0.40, wY); dry = mix(dry, mix(vec3(0.12,0.24,0.05), vec3(0.40,0.52,0.11), smoothstep(0.2, 0.75, b.r + 0.35*(sunny - 0.5))), moss); bump *= 1. - 0.6*moss; // moss where it is flat
             float cobble = step(1.3, tint.r), band = smoothstep(0.20, 0.04, wY + 0.16*(a.r - 0.45))*(1. - 0.8*cobble); dry = mix(dry, dry*vec3(0.36,0.39,0.42), band); dry = mix(dry, vec3(0.13,0.17,0.05)*(0.5 + b.r), 0.7*(1. - cobble)*smoothstep(0.09, 0.0, wY + 0.10*(b.r - 0.5))); c = dry; } // the dark wet band, weed at its foot
-          if (under > 0.) { vec4 grown = textureLod(uReef, q*0.21 + vHue.xy, log2(max(dist*0.5, 1.))); vec3 live = mix(mix(vec3(0.16,0.24,0.20), vec3(0.42,0.44,0.30), b.r), grown.rgb*1.15, step(0.1, grown.a)); /* heads of coral, bare stone between them */ c = under < 1. ? mix(c, live, under) : live; glow = 0.22*under; } } // coral grows on every stone below
+          if (under > 0.) { vec3 grown = textureLod(uReef, q*0.25 + vHue.xy, log2(max(dist*1.4, 1.))).rgb; float g = fract(vHue.x*3.7 + vHue.z*2.3) + (grown.b - 0.5)*0.9; vec3 live = mix(mix(vec3(0.09,0.24,0.16), vec3(0.27,0.29,0.08), smoothstep(0.1, 0.55, g)), vec3(0.52,0.37,0.12), smoothstep(0.6, 1., g))*(0.35 + 1.5*grown.r)*(1. - 0.6*grown.g); /* overgrown in the colors of the plates */ c = under < 1. ? mix(c, live, under) : live; glow = 0.22*under; } } // coral grows on every stone below
         c *= tint; if (wY < 0. && dist < 10.) { c *= 1. + 2.0*netLight(vW.xz + 0.3*vW.y, dist)*max(n.y + 0.25, 0.); }
         #ifdef SUNK
         c *= mix(vec3(0.62,0.74,0.95), vec3(1.42,1.34,1.18), vSoft > 0. ? smoothstep(-0.35, 0.75, dot(n, SUN_AT)) : max(dot(n, SUN_AT), 0.));
