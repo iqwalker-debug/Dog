@@ -517,3 +517,13 @@ At the merge: `new THREE.Vector4()` starts with w = 1, so the fix was on in the 
 What, picture: bark in `wild.webp` is long broken ridges of uneven width (`CELLS=bark ... plants.py wild` bakes only the bark). `beds()` now stands on the same pattern as `drifts()`: call it as it is and pass `hue` on, or the drifts are lost. Pink cards stay pink (`GLOW` recolours only what is bluer than red). Creek rock has few uneven beds instead of even lines. Wakes are softer, and rings bend a mirrored cloud less (`soft` in `mirror.js`).
 Lessons: measure the view by script, not by eye: at every limit of a level, in 4 directions and both shapes, count how much of the dog is hidden and how much of the frame is near. A measuring camera must see layer 1 (`UNSEEN`). A dot pattern shows on big leaves against the sky: fold leaves by scale, and open a painted tree by noise of leaf size (`leafy`). What looked like torn clouds at the lens was the reef's foam and the steep rings. Never hide a dog's obstacle by squashing it: the boat still hid the dog.
 proof: proofs/r4river-10.md
+
+## Tree crowns: limbs that carry clumps, sky between them • 2026-12-29
+What: `tools/blender/trees.py` grows fewer, thicker limbs (`BROAD`), each ending in one full clump with loose sprays round it; the solid pads in the heart of a crown are gone. The leaf pictures are tufts that share their light, with forking twigs, gaps and a few loose leaves on the rim. Quads run from shade at the bottom to sun at the top, also the bushes of `leafMass`. In `src/flora.js` the shade steps of `RAMP` are greener, and `treeMat` runs the bark along level limbs. The bluff's swing tree stands lighter (`k`). Near trees have a third fewer triangles; the hooks of `src/sight.js` are untouched.
+Lessons: a crown closes through overlap, not through leaf density: count the pads on one line of sight first. A dark heart must be small and not black, or a far tree shows a flat stain. Light a crown by clump (top against underside); light per leaf averages to one dark green at 20 m.
+proof: proofs/trees-crowns.md
+
+## Summer people, sixth pass: shoulders, folds, the seated wave • 2026-12-29
+What: in `tools/blender/people.py` a sleeve begins inside and below the joint (`ROUND`) and melts wider into the trunk; `drawn()` gives folds a soft profile. In `src/people.js` a seated person waves with the arm away from the one who is greeted (`waver`), reaching forward.
+Lessons: the shader cuts a hard border out of the drawn light, so the picture must hold a soft slope there; a hard edge in the picture turns into stairs. Check a wave from three sides, not only from the front.
+proof: proofs/people-6.md
