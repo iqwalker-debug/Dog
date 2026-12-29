@@ -73,6 +73,7 @@ const bloomMat = () => baked('bloom', THREE.MeshLambertMaterial, { normal: true,
 const CARD = 'attribute vec4 aRect;', CARD_UV = 'vMapUv = vec2(mix(aRect.x, aRect.y, position.x*0.5 + 0.5), mix(aRect.z, aRect.w, position.y));';
 const GLOW = `
   float blue_ = smoothstep(0.02, 0.16, diffuseColor.b - diffuseColor.g); if (blue_ > 0.) { float t = vTint < 0. ? fract(vHue*29.7) : vTint, l = dot(diffuseColor.rgb, vec3(0.75, 0.95, 0.35)); diffuseColor.rgb = mix(diffuseColor.rgb, (t < 0.40 ? vec3(0.30,0.36,1.42) : t < 0.62 ? vec3(0.72,0.40,1.40) : t < 0.80 ? vec3(1.30,0.52,1.12) : vec3(0.80,0.98,1.50))*l, 0.85*blue_); } // the spikes: blue, violet, rose and pale blue plants
+  if (vTint >= 0.) { float g_ = diffuseColor.g, petal_ = smoothstep(0.015, 0.10, max(diffuseColor.r, diffuseColor.b) - g_), t = fract(vHue*53.3); if (petal_ > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, t < 0.10 ? diffuseColor.rgb*0.35 + vec3(0.09,0.17,0.02) : t < 0.42 ? diffuseColor.rgb*vec3(0.92,0.62,0.80) : t < 0.76 ? diffuseColor.rgb : diffuseColor.rgb*1.10 + 0.04, petal_); } // in a drift: some plants in green bud, the rest deep, clear or pale
   diffuseColor.rgb *= 0.74 + 0.46*vHue;
   #if NUM_DIR_LIGHTS > 0
   diffuseColor.rgb *= 1. + vec3(1.25,1.05,0.45)*vRoot.a*vRoot.a*vShade*smoothstep(0.15, 0.95, -dot(normalize(vViewPosition), directionalLights[0].direction));
@@ -190,13 +191,13 @@ export function beds(kind, x, z, r, dark = 0) {
 }
 
 // one colour to a drift: [cell, hue of its spikes and small blooms]
-const HEARTS = [[1, 0.2], [2, 0.7], [3, 0.2], [1, 0.5], [2, 0.7], [11, 0.2], [5, 0.9], [1, 0.5], [3, 0.9]];
+const HEARTS = [[1, 0.2, 5], [2, 0.7, 5], [3, 0.2, 5], [1, 0.5, 2], [2, 0.7, 3], [11, 0.2, 1], [5, 0.9, 2], [1, 0.5, 3], [3, 0.9, 1]]; // and the few others that stand among them
 /** Like beds, but calmer: drifts of one colour some 6 m wide, thick in the middle and frayed at the edge, with quiet grass between them. Gives { s, cell, hue }. */
 export function drifts(x, z, r) {
   const W = 5.5, i0 = Math.floor(x / W), j0 = Math.floor(z / W), h = (i, j, n) => { const f = Math.sin(i * 127.1 + j * 311.7 + n * 74.7) * 43758.5453; return f - Math.floor(f); };
   let near = 9, next = 9, a = 0, b = 0; for (let i = i0 - 1; i < i0 + 2; i++) for (let j = j0 - 1; j < j0 + 2; j++) { const d = Math.hypot(i + 0.15 + 0.7 * h(i, j, 1) - x / W, j + 0.15 + 0.7 * h(i, j, 2) - z / W); if (d < near) { next = near; near = d; a = i; b = j; } else if (d < next) next = d; }
   const mine = h(a, b, 3) < 0.26 ? null : HEARTS[(h(a, b, 4) * HEARTS.length) | 0], heart = Math.min(1, (next - near) * 2.2), t = r(), q = r();
-  if (mine && q < 0.34 + 0.46 * heart) return { s: 0.38 + 0.25 * heart + 0.75 * t ** 3, cell: mine[0], hue: mine[1] };
+  if (mine && q < 0.34 + 0.46 * heart) { const s = 0.30 + 0.22 * heart + 1.0 * t ** 3; return luck({ x, z }, 8) < 0.12 ? { s: s * 1.1, cell: mine[2], hue: 0.9 } : { s, cell: mine[0], hue: mine[1] }; }
   return q > 0.9 ? { s: 0.7 + 0.6 * t, cell: 4, hue: 0.9 } : !mine && q < 0.07 ? { s: 0.35 + 0.3 * t, cell: 5, hue: 0.9 } : { s: 0.34 + 0.6 * t * t, cell: q < 0.62 ? 6 : 7 };
 }
 
