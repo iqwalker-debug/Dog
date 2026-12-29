@@ -1,7 +1,7 @@
 # Labrador, 57 cm: a broad drawn head with a kind eye, strong short neck, barrel ribs, a thick otter tail, a coat so short that the light runs over it in large shapes
 SPEC = dict(whisk=1, whisker='#8f909c', fuzz=150, coat='short', fur='tufts', cards=(0, 700, 0, 0), sn=.146, bulk=.005, tail=(4, .11, -.35, -.06), tr=(.058, .030), ear='flop', ear_size=(.158, .062, .0140, .03), ear_at=(.114, .062, -.036), ear_shape=(.55, .96, 1, .84, .58, .32, .12), ear_fold=(-.032, -.002, .008, .012), ear_edge=.018, ear_tip=.010, gear='harness', tris=(9000, 2600), stop=False,
     head=1.32, nose=.182, nose_size=1.08, corner=.060, eye=(.0560, .0330, .0590), eye_r=.0262, eye_out=-.03, eye_round=.9, eye_yaw=.46, eye_open=(.70, .70, -.10), lids=(0, 0), smile=(.70, 1), tongue=(.027, .060, .62),
-    at=dict(g=-.633, bone=1.40, paw_r=1.40, keel=(-.232, .230), chest=.172, loin=.154, hips=.162, tuck=(-.145, -.140), wither=(.214, .228), croup=(.194, -.245), rump=(.070, -.390), neck=(0, .308, .536), neck_r=(.138, .114), tail=(0, .130, -.370),
+    at=dict(g=-.633, bone=1.40, paw_r=1.40, keel=(-.232, .230), chest=.172, loin=.100, hips=.166, tuck=(-.145, -.140), wither=(.214, .228), croup=(.194, -.245), rump=(.070, -.390), neck=(0, .308, .536), neck_r=(.138, .114), tail=(0, .130, -.370),
         hip=(.080, .055, -.280), knee=(.122, -.175, -.187), hock=(.106, -.395, -.380), hpaw=(.106, 0, -.327)))
 
 HEAD = [(-.150, .060, -.062, .068, .000, 2, 2), (-.120, .082, -.088, .104, -.006, 2.4, 2.2), (-.080, .091, -.100, .128, -.014, 2.8, 2.3), (-.040, .093, -.102, .138, -.022, 3.0, 2.4), (.000, .091, -.100, .136, -.028, 3.0, 2.5),
@@ -14,10 +14,10 @@ def head(): return [loft('head', HEAD), E('head', H(.045, .070, .042), (.028, .0
 def extra(): return [C('neck', (0, .140, .285), (0, .270, .470), .146, .126, .10), E('neck', (0, .070, .450), (.108, .170, .100), .45, .08), E('body', (0, -.075, .430), (.112, .150, .092), .2, .07), E('body', (0, -.020, .080), (.166, .182, .235), .05, .08),      # full neck, deep breast, barrel ribs
     E('hu', (SM['hip'][0] + .020, -.060, -.300), (.074, .150, .090), -.10, .06), C('body', (0, .120, -.340), tail_pts[1], .072, .060, .06), C('tail1', tail_pts[1], tail_pts[3], .056, .042, .03)]      # thighs, and a tail that is thick from the root
 
-PAINTS = {'lab': dict(coat='#15151a #1f1f25 #2d2e36 #4c505f #7c8496', muzzle=.12, dark='#08080c', lid='#3a4152', gear='#7b3fb0', eyes=(('#1c0d08', '#3c2217', '#7a5038'),) * 2)}
+PAINTS = {'lab': dict(coat='#15151a #1f1f25 #2d2e36 #4c505f #7c8496', muzzle=.12, dark='#1c1a1e', lid='#3a4152', gear='#7b3fb0', eyes=(('#1c0d08', '#3c2217', '#7a5038'),) * 2)}
 def marks(name, c):       # a soft lighter rim round the eyes, light lips under the line of the mouth
     x, y, z = np.abs(c.q[:, 0]), c.q[:, 1], c.q[:, 2]; rho = eye_rho(c.P); on = c.hd * (~c.ear)
-    rim_ = on * sm(rho, 1.10, 1.30) * (1 - sm(rho, 1.45, 2.2)) * .6; lz, ly = np.array(sorted(LIP)).T; d = y - np.interp(z, lz, ly); at_ = on * sm(z, .066, .080) * (c.N[:, 1] > -.8)      # d: how far over the line of the mouth
+    rim_ = on * sm(rho, 1.10, 1.30) * (1 - sm(rho, 1.45, 2.2)) * .25; lz, ly = np.array(sorted(LIP)).T; d = y - np.interp(z, lz, ly); at_ = on * sm(z, .066, .080) * (c.N[:, 1] > -.8)      # d: how far over the line of the mouth
     lip = at_ * np.maximum(sm(-d, .0022, .0040) * (1 - sm(-d, .009, .017)), sm(d, .0018, .0034) * (1 - sm(d, .007, .018)))      # a black line reads only between two lighter lips
     face = on * sm(z, -.05, .05)       # nearly neutral here: the sky then lies on the face in a soft tone, not in a hard shape
     return [('#1c1a1a #2a2827 #3b3837 #5b5757 #85828a', .28 * face), ('#2f2e31 #3a393d #4a4a50 #62636c #83868f', .65 * rim_), ('#4b4c57 #5a5c69 #6b6e7d #7e8292 #979cac', np.maximum(.95 * lip, .7 * (c.pid == 1) * sm(z, .02, .06)))]

@@ -1,8 +1,8 @@
 # Goldendoodle, 57 cm: the frame of a golden under large soft curls; a round topknot that falls over the brow, a short square muzzle with a beard,
 # long hanging ears, legs like columns, a plume
 SPEC = dict(coat='wool', fur='tufts', cards=(300, 70, 60, 26), wisps=0, sn=.150, nose=.172, nose_size=1.02, tail=(4, .10, .60, .22), tr=(.034, .040), ear='flop', ear_size=(.190, .070, .0170, .08), ear_at=(.108, .060, -.040), ear_shape=(.46, .78, .92, 1, 1.02, .92, .66), ear_fold=(-.030, .000, .010, .014), ear_tip=.012, ear_edge=.008, gear='harness', tris=(9600, 2600),
-    head=1.24, corner=.060, stop=False, eye=(.0500, .0385, .0630), eye_r=.0244, eye_out=-.03, eye_round=.95, glint=1.35, whisk=.8, clean=True, fuzz=160, eye_yaw=.44, eye_open=(.70, .68, .02), smile=(.75, 1), lids=(0, 0), tongue=(.027, .060, .58),
-    at=dict(g=-.655, bone=1.16, paw_r=1.24, tuck=(-.110, -.170), loin=.128, hips=.140, chest=.150, neck=(0, .335, .560), neck_r=(.116, .092)))
+    head=1.24, corner=.060, stop=False, eye=(.0500, .0385, .0630), eye_r=.0244, eye_out=-.03, eye_round=.95, glint=1.35, whisk=0, clean=True, fuzz=160, eye_yaw=.44, eye_open=(.70, .68, .02), smile=(.75, 1), lids=(0, 0), tongue=(.027, .060, .58),
+    at=dict(g=-.655, bone=1.16, paw_r=1.24, tuck=(-.110, -.170), loin=.092, hips=.148, chest=.150, neck=(0, .335, .560), neck_r=(.116, .092)))
 
 # the head, drawn as in golden.py: a rounder skull and a shorter, deeper muzzle
 HEAD = [(-.150, .060, -.060, .062, .000, 2, 2), (-.120, .084, -.084, .094, -.004, 2.2, 2.2), (-.080, .098, -.096, .114, -.010, 2.4, 2.3), (-.040, .104, -.098, .122, -.016, 2.5, 2.4), (.000, .101, -.096, .120, -.022, 2.5, 2.5),
@@ -34,7 +34,7 @@ def extra():
 EYES = (('#1f0f0a', '#4a2917', '#80573a'),) * 2
 PAINTS = {
     'doodle': dict(coat='#955a2c #bc7a40 #dc9d60 #efbf88 #fadeb2', muzzle=.12, ears=(.92, .83, .72), eyes=EYES, dark='#2a1410', lid='#dca868', gear='#2f63c9'),
-    'whiteDoodle': dict(coat='#a99eae #c9bfc6 #e8dfda #f8f2ea #fffdf8', muzzle=.06, ears=(.97, .92, .85), eyes=EYES, dark='#2b2226', lid='#ece2da'),
+    'whiteDoodle': dict(coat='#c0ad9d #d8c8ba #ede2d6 #f9f2e8 #fffdf8', muzzle=.06, ears=(.97, .92, .85), eyes=EYES, dark='#2b2226', lid='#ece2da'),
     'bernedoodle': dict(coat='#141216 #211e22 #302b2f #433c40 #61565a', shine=('#322f38', '#686c7c'), eyes=(('#1c0d08', '#3c2217', '#7a5038'),) * 2, dark='#0a090b', lid='#2a2629', gear='#5d6b4a'),
 }
 

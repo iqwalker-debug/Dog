@@ -1,14 +1,14 @@
 # Bernese mountain dog: the golden's long-haired body (golden.py), made heavier, with a broad drawn head and a coat in three colors
 GOLD = {}; exec(compile(open(os.path.join(os.path.dirname(FILE), 'golden.py')).read(), 'golden.py', 'exec'), globals(), GOLD)
-SPEC = dict(GOLD['SPEC'], cards=(280, 440, 60, 80), head=1.38, nose=.152, nose_size=1.16, bob=.30, glint=1.45, whisk=1, fuzz=420, eye_round=.95, gap=.021, tip=.18, clean=True, fold=1, ear_size=(.128, .062, .0150, .04), ear_at=(.112, .050, -.036), eye=(.0530, .0345, .0600), eye_r=.0212, eye_open=(.66, .74, -.20), iris=.90, tongue=(.027, .060, .60), gear='collar',
-    at=dict(GOLD['SPEC']['at'], bone=1.32, paw_r=1.58, chest=.162, loin=.154, hips=.168, neck_r=(.128, .108)))
+SPEC = dict(GOLD['SPEC'], cards=(280, 440, 60, 80), head=1.38, nose=.152, nose_size=1.16, bob=.30, glint=1.45, whisk=1, fuzz=420, eye_round=.95, gap=.021, tip=.18, clean=True, fold=1, grey=False, ear_size=(.128, .062, .0150, .04), ear_at=(.112, .050, -.036), eye=(.0530, .0345, .0600), eye_r=.0212, eye_open=(.66, .74, -.20), iris=.90, tongue=(.027, .060, .60), gear='collar',
+    at=dict(GOLD['SPEC']['at'], bone=1.32, paw_r=1.58, chest=.162, loin=.114, hips=.172, neck_r=(.128, .108)))
 
 def wider(z): return float(np.interp(z, [-.15, -.05, .05, .08, .19], [1.03, 1.06, 1.06, 1.24, 1.34]))
 def nearer(z): return z if z < .07 else .07 + (z - .07) * .73       # the golden's sections, broader and with a shorter, deeper muzzle
 globals().update(wider=wider, nearer=nearer, GOLD=GOLD)      # the lists below look these up as globals
-HEAD = [(nearer(z), t + .010 * (-.13 < z < .055) + .004 * (z > .08), b - .010 * (z > .05), w * wider(z), y, n1 * (.82 if z < .055 else 1), n2) for z, t, b, w, y, n1, n2 in GOLD['HEAD']]
-JAW_ = [(nearer(z), t - .007, b - .010, w * 1.18, y - .002, *n) for z, t, b, w, y, *n in GOLD['JAW_']]
-LIP = tuple((nearer(z), y - .008) for z, y in GOLD['LIP'])
+HEAD = [(nearer(z), t + .010 * (-.13 < z < .055) + .004 * (z > .08), b - .010 * (z > .05), w * wider(z), y, n1 * (.82 if z < .055 else 1), n2) for z, t, b, w, y, n1, n2 in GOLD['HEAD0']]
+JAW_ = [(nearer(z), t - .007, b - .010, w * 1.18, y - .002, *n) for z, t, b, w, y, *n in GOLD['JAW0']]
+LIP = tuple((nearer(z), y - .008) for z, y in GOLD['LIP0'])
 comb = GOLD['comb']
 def locks(): return [s for s in GOLD['locks']() if s[1] not in ('tail3', 'tail4')]      # the end of the tail is one shape, not points
 def grooves(): return [('c', None, np.array(H(0, .1065, -.030)), np.array(H(0, .070, .070)), (.0070, .0090), .024)]
