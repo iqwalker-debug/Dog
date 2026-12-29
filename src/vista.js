@@ -43,14 +43,16 @@ function sea(radius, glint, bow) {
 
 /**
  * far = metres to each ring as the parallax feels it; turn = radians to swing the view to the right; lift = degrees to raise it, for a view past a low edge;
- * coast = the sea picture; glint = where the sun's path lies on that sea, radians from straight ahead (-z); bow = how far the horizon sinks at the frame's side, and how far left its top lies (parts of half a frame). Three draw calls, four with the sea.
+ * coast = the sea picture; glint = where the sun's path lies on that sea, radians from straight ahead (-z); bow = how far the horizon sinks at the frame's side, and how far left its top lies (parts of half a frame); air = 0..1, how much cooler and hazier the greens grow toward the horizon. Three draw calls, four with the sea.
  */
-export function vista(scene, { far = [9000, 1400, 420], turn = 0, radius = 250, lift = 0, coast = false, glint = 0.2, bow = [0.012, 0] } = {}) {
+export function vista(scene, { far = [9000, 1400, 420], turn = 0, radius = 250, lift = 0, coast = false, glint = 0.2, bow = [0.012, 0], air = 0 } = {}) {
   const pic = coast ? COAST : VALLEY, c = new THREE.Vector3();
   const map = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}bake/${pic.file}.webp`, () => rings.forEach((m) => { m.visible = true; }), undefined, () => console.warn(pic.file + '.webp'));
   map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
   const mat = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, color: new THREE.Color().setScalar(0.8) }); // 0.8 = 1 / exposure: shown as painted
-  if (coast) mat.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>\n${BOW(bow)}`); };
+  if (coast) mat.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>\n${BOW(bow)}`); if (air) sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    { float away = smoothstep(0.25, 0.95, vMapUv.y), leaf = smoothstep(0.01, 0.12, diffuseColor.g - diffuseColor.b)*smoothstep(-0.02, 0.03, diffuseColor.g - diffuseColor.r); // the upper rows of the picture lie furthest off
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*vec3(0.72,0.88,1.5) + vec3(0.,0.008,0.03), leaf*(0.45 + 0.4*away)*${air.toFixed(2)}); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.17,0.38,0.70), 0.26*away*${air.toFixed(2)}); }`); };
   const hang = (m, r, follow, order) => { // round the camera, behind everything solid
     m.frustumCulled = false; m.renderOrder = order; m.name = 'vista'; m.userData.treatAsOpaque = true; // as in props.js horizon
     m.onBeforeRender = (_, __, cam) => { c.setFromMatrixPosition(cam.matrixWorld); m.position.set(c.x * follow, c.y + Math.tan(THREE.MathUtils.degToRad(lift)) * r, c.z * follow); m.updateMatrixWorld(); };
