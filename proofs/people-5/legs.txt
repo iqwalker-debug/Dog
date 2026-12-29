@@ -1,0 +1,6 @@
+Triangles of the model that join the left and right leg between ankle and crotch (height 0.15 to 0.74 m, across x = 0)
+          base adf1161   this branch
+bun            5              0      (the striped walker's trousers)
+pack           0              0
+bob            0              0
+hat           23             23      (her skirt, as it should be)

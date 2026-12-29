@@ -362,28 +362,25 @@ const npcs = [
   { p: makePerson({ shirt: '#f0eee6', bottoms: '#33415a', hair: '#e6d4ae', long: true, summer: { model: 'bun', size: 0.97 } }), s: 36, lat: -0.3, v: 1.15 },
 ];
 npcs.forEach((n) => scene.add(n.p.group));
-if (SUMMER) { npcs[1].dir = -1; npcs[1].s = 40; npcs[2].seat = true; }
+if (SUMMER) { Object.assign(npcs[0], { job: 'pick', side: -1, spots: [17, 72, 134], from: 0 }); Object.assign(npcs[1], { job: 'photo', side: 1, spots: [29, 87, 121], from: 6 }); npcs[2].seat = true; } // each keeps to an own stretch of the line, 12 m and more from the next
 /** Keeps a point (a dog, a piece of leash) r metres clear of everyone in summer; at most `most` metres in one go. */
 function clear(p, r, most = 9) {
   if (SUMMER) for (const n of npcs) { const g = n.p.group.position, x = p.x - g.x, z = p.z - g.z, l = Math.hypot(x, z); if (l < r && l > 1e-3) { const k = Math.min(r - l, most) / l; p.x += x * k; p.z += z * k; } }
 }
-/** Summer people live with the pack: they step aside when it comes, turn to the dogs, wave, and go on; one sits at the halt. */
+/** Summer people each do something: one picks flowers, one comes along and photographs the sea, one rests at the halt. When the pack is near they turn to the dogs and wave, then go on. */
 function meet(n, dt) {
-  const g = n.p.group, gap = n.s - s, V3 = THREE.Vector3; n.dir ??= 1; n.off ??= n.lat; n.met ??= 0; n.look ??= new V3();
+  const g = n.p.group, V3 = THREE.Vector3; n.met ??= 0; n.look ??= new V3();
   const dog = pack.reduce((a, d) => (d.dog.group.position.distanceToSquared(g.position) < a.dog.group.position.distanceToSquared(g.position) ? d : a)).dog.group.position, far = dog.distanceTo(g.position);
   const look = far < 13 ? n.look.lerp(tmpT.copy(dog).setY(dog.y + 0.45), 1 - Math.exp(-dt * 6)) : null;
-  if (n.seat) {
-    n.s = HALT[0] + 8; if (gap < -14) { n.seat = false; n.s = Math.min(s + 48, PATH_LEN - 1); n.dir = -1; } else { g.position.copy(halt.seat.at); g.rotation.y = halt.seat.turn; n.met = far < 9 ? n.met + dt : 0; n.p.update(dt, 0, false, { sit: 0.475, look, wave: n.met > 0.4 && n.met < 3.6 }); return; }
-  }
-  const close = gap < 14 && gap > -2.5, wait = close && n.met < 8; n.met = close ? n.met + dt : Math.abs(gap) > 14 ? 0 : n.met;
-  if (gap < -9 || gap > 62) { n.s = Math.min(s + 46 + rnd() * 8, PATH_LEN - 1); n.dir = -n.dir; n.met = 0; } // out of sight: another meeting further on
-  else if (gap > 46 || n.s > PATH_LEN - 1) n.dir = -1;
-  const lat = close || (n.met && gap > -9) ? (n.lat < 0.3 ? -1 : 1) * (within(HALT, n.s) > 0 ? 1.9 : 2.4) : n.lat, move = lat - n.off; n.off += THREE.MathUtils.clamp(move, -1.1 * dt, 1.1 * dt);
-  const v = wait ? Math.min(n.v, Math.abs(move) * 1.2) : n.v; n.s += n.dir * v * dt;
-  onPath(n.s, n.off, g.position); path.getTangentAt(THREE.MathUtils.clamp(n.s / PATH_LEN, 0, 1), tmpT);
-  const still = wait && Math.abs(move) < 0.25, want = still ? Math.atan2(dog.x - g.position.x, dog.z - g.position.z) : Math.atan2(tmpT.x * n.dir, tmpT.z * n.dir) + (Math.abs(move) > 0.1 ? 0.5 * Math.sign(-move) * n.dir : 0);
+  n.met = far < 9 ? n.met + dt : far > 14 ? 0 : n.met; const wave = n.met > 0.6 && n.met < 3.8;
+  if (n.seat) { n.s = HALT[0] + 8; n.off = -3; g.position.copy(halt.seat.at); g.rotation.y = halt.seat.turn; n.p.update(dt, 0, false, { sit: 0.475, look, wave }); return; }
+  const spot = n.spots.find((v) => v > s - 9) ?? n.spots.at(-1); if (spot !== n.spot) { n.spot = spot; n.s = spot + n.from; n.off = n.from ? 0.5 : 2.4 * n.side; n.on = false; n.met = 0; } // passed and out of sight: the next meeting is further on
+  const v = n.s > spot && s > spot - 34 ? n.v : 0; n.s = Math.max(spot, n.s - v * dt); const move = (n.s < spot + 2.5 ? 2.4 * n.side : 0.5) - n.off; n.off += THREE.MathUtils.clamp(move, -0.9 * dt, 0.9 * dt);
+  const c = onPath(n.s, 0).clone(); onPath(n.s, n.off, g.position); path.getTangentAt(n.s / PATH_LEN, tmpT);
+  const still = n.s === spot && Math.abs(move) < 0.1, greet = far < 9 && n.met < 8, out = Math.atan2(g.position.x - c.x, g.position.z - c.z);
+  const want = !still ? Math.atan2(-tmpT.x, -tmpT.z) : greet ? Math.atan2(dog.x - g.position.x, dog.z - g.position.z) : out + (n.job === 'pick' ? 0.9 : 0.25) * n.side;
   const left = Math.atan2(Math.sin(want - g.rotation.y), Math.cos(want - g.rotation.y)); g.rotation.y += n.on ? THREE.MathUtils.clamp(left, -2.6 * dt, 2.6 * dt) : left; n.on = true;
-  n.p.update(dt, v, false, { look, wave: still && n.met > 1.6 && n.met < 5 });
+  n.p.update(dt, still ? 0 : Math.max(v, 0.5), false, { look: n.met < 8 ? look : null, wave: still && wave, [n.job]: still && !greet });
 }
 
 // ---------- the pack (painting 14 order) ----------
