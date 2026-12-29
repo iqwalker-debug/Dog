@@ -1,0 +1,6 @@
+4977 river frames 1344 camera step against the dog, m: p50 0.264 p99 0.374 max 0.375 | turn, deg: p50 3.565 p99 3.895 max 3.987
+4965 river frames 1344 camera step against the dog, m: p50 0.256 p99 0.374 max 0.375 | turn, deg: p50 3.565 p99 3.924 max 4.033
+4977 creek frames 1568 camera step against the dog, m: p50 0.262 p99 0.373 max 0.389 | turn, deg: p50 3.583 p99 3.986 max 4.103
+4965 creek frames 1568 camera step against the dog, m: p50 0.237 p99 0.373 max 0.398 | turn, deg: p50 3.429 p99 4.548 max 5.171
+4977 bluff frames 1568 camera step against the dog, m: p50 0.273 p99 0.378 max 0.398 | turn, deg: p50 3.568 p99 3.931 max 4.134
+4965 bluff frames 1568 camera step against the dog, m: p50 0.269 p99 0.377 max 0.395 | turn, deg: p50 3.536 p99 4.075 max 5.519
