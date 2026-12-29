@@ -18,6 +18,19 @@ export function storedNoise(sh, name) {
   sh.fragmentShader = sh.fragmentShader.replace(new RegExp(`float ${name}\\(vec2 p\\)\\{.*`), `uniform sampler2D uGrains; float ${name}(vec2 p){ vec2 i = floor(p), f = p - i; return textureLod(uGrains, (i + f*f*(3. - 2.*f) + 0.5)/${N}., 0.).r; }`);
 }
 
+/** Weathered limestone for a cliff: `stone(color, vec2(metres along the face, height), how much it faces up)`: warm and cool sheets, cracks, lichen, rain streaks, moss. Wants a stored noise `rk` declared before it. */
+export const STONE = `
+    vec3 stone(vec3 c, vec2 fp, float up){
+      float a1 = rk(fp*vec2(0.35, 0.55)), a2 = rk(vec2(fp.x*1.7 + fp.y*0.5, fp.y*2.6) + 9.), a3 = rk(fp*vec2(7., 9.) + a2*2.), a4 = rk(fp*vec2(23., 27.)), run = rk(vec2(fp.x*1.5 + a2*0.9, fp.y*0.10 + 5.)); 
+      c *= mix(vec3(0.74,0.78,0.95), vec3(1.16,1.06,0.86), smoothstep(0.3, 0.7, a1*0.6 + a2*0.4))*(0.66 + 0.30*a2 + 0.24*a3 + 0.18*a4)*(1. - 0.24*smoothstep(0.55, 0.85, run));
+      vec2 cq = fp*vec2(0.62, 0.11) + (vec2(a2, a3) - 0.5)*vec2(0.24, 0.10); float w1 = abs(rk(cq + 40.) - 0.5), w2 = abs(rk(cq*2.7 + 70.) - 0.5), on = smoothstep(0.40, 0.58, a1*0.6 + run*0.4); // cracks run down the blocks, thin and broken, with a light lip
+        c *= 1. - 0.62*on*max(smoothstep(0.020, 0.004, w1), 0.7*smoothstep(0.026, 0.006, w2)); c *= 1. + 0.18*on*smoothstep(0.055, 0.03, w1)*step(0.022, w1);
+        if (a2 > 0.42) { float w3 = abs(rk(fp*vec2(0.16, 0.95) + a2*0.5 + 12.) - 0.5); c *= 1. - 0.45*smoothstep(0.42, 0.6, a2)*smoothstep(0.030, 0.006, w3); } // short level cracks between them
+        float pw = rk(fp*vec2(0.30, 0.24) + 31. + a2*0.35), pc = rk(fp*vec2(0.26, 0.33) + 83. + a2*0.35); c = mix(c, c*vec3(1.15,0.95,0.74), smoothstep(0.54, 0.62, pw)); c = mix(c, c*vec3(0.76,0.85,1.0), smoothstep(0.56, 0.64, pc)); // sheets of warm and cool stone with an edge
+        float li = rk(fp*1.35 + 55.)*0.62 + a3*0.26 + a4*0.12; if (li > 0.575) c = mix(c, mix(vec3(0.62,0.66,0.52), vec3(0.74,0.44,0.10), smoothstep(0.55, 0.62, rk(fp*0.6 + 91.)))*(0.55 + 0.6*a4), 0.72*smoothstep(0.575, 0.605, li)*smoothstep(0.40, 0.58, rk(fp*0.21 + 7.))); // lichen: pale rosettes, some orange
+        c = mix(c, vec3(0.10,0.20,0.035)*(0.6 + a3), smoothstep(0.35, 0.8, up)*smoothstep(0.42, 0.58, a1*0.5 + a2*0.5)); // rain streaks, ochre, moss on the ledges
+      return c; }`;
+
 /** A picture that also glows by `emissive`: reads it once, where an emissiveMap would read it again. */
 export function selfLit(mat) {
   mat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= diffuseColor.rgb;'); };

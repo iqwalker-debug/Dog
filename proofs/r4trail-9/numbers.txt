@@ -1,0 +1,75 @@
+# GPU-process ms per frame, 4968 = cccb52e (branch before this pass), 4966 = 1bf3d88 (this pass). Other agents' programs ran at the same time (load 5 to 8)
+trail rounds 80 median 855.0 -> 866.0 +1.3% | 95% range 0.0 to 3.2% | mean +1.7% | median of the paired ratios +1.6%
+bluff rounds 80 median 753.0 -> 755.0 +0.3% | 95% range -1.1 to 1.9% | mean +0.7% | median of the paired ratios +0.1%
+ 01:01:08 up 1 day,  6:41,  0 user,  load average: 4.70, 5.51, 6.28
+trail http://127.0.0.1:4968 median 858 min 716 | 864 874 840 846 860 858 842 840 850 830 852 868 886 716 882 838 874 860 870 834
+trail http://127.0.0.1:4966 median 866 min 794 | 896 886 890 794 866 858 894 850 884 882 894 858 886 832 854 850 866 846 896 820
+trail http://127.0.0.1:4966 median 874 min 796 | 1016 882 902 878 874 870 878 808 864 848 798 882 888 880 812 840 860 808 796 878
+trail http://127.0.0.1:4968 median 864 min 808 | 912 820 856 868 888 818 882 864 854 862 808 868 874 862 838 866 888 832 874 850
+bluff http://127.0.0.1:4968 median 754 min 686 | 766 724 760 746 732 760 798 704 780 726 796 778 744 798 752 768 686 746 754 742
+bluff http://127.0.0.1:4966 median 760 min 642 | 756 716 692 726 760 642 760 796 746 734 786 772 846 776 746 754 798 782 802 732
+bluff http://127.0.0.1:4966 median 742 min 710 | 730 728 752 712 742 738 728 754 736 766 774 754 742 762 794 732 770 722 710 738
+bluff http://127.0.0.1:4968 median 742 min 678 | 742 740 742 722 706 708 718 724 678 760 784 766 774 806 718 722 728 760 774 752
+ 01:15:23 up 1 day,  6:55,  0 user,  load average: 4.25, 4.55, 5.12
+trail http://127.0.0.1:4968 median 850 min 726 | 872 726 884 868 872 802 864 800 872 866 884 814 774 850 828 830 820 832 870 808
+trail http://127.0.0.1:4966 median 872 min 742 | 888 888 898 876 778 872 904 846 762 882 898 862 888 846 864 842 890 852 742 862
+trail http://127.0.0.1:4966 median 862 min 778 | 904 846 850 878 846 836 860 836 884 892 872 836 892 842 862 852 886 892 778 872
+trail http://127.0.0.1:4968 median 846 min 820 | 830 828 820 858 846 864 840 836 834 824 824 870 862 820 864 832 864 848 866 864
+bluff http://127.0.0.1:4968 median 760 min 694 | 752 712 774 728 758 716 762 694 782 754 760 784 760 774 730 764 762 732 774 762
+bluff http://127.0.0.1:4966 median 760 min 720 | 766 720 740 732 756 720 764 722 760 760 752 774 778 738 778 764 770 754 808 732
+bluff http://127.0.0.1:4966 median 774 min 702 | 828 770 774 758 754 742 778 702 774 740 788 780 740 748 808 704 806 776 804 792
+bluff http://127.0.0.1:4968 median 754 min 716 | 754 716 774 748 764 744 744 800 798 764 734 744 744 760 772 736 796 744 752 760
+ 01:29:23 up 1 day,  7:09,  0 user,  load average: 1.99, 2.88, 3.97
+ALLDONE
+
+# before the last thinning, rejected (bluff +5.6%, trail +2.7%)
+trail rounds 80 median 866.0 -> 889.0 +2.7% | 95% range 0.7 to 4.3% | mean +1.5% | median of the paired ratios +2.6%
+bluff rounds 80 median 751.0 -> 783.0 +4.3% | 95% range 2.1 to 6.2% | mean +3.4% | median of the paired ratios +4.2%
+
+# stones, calls, triangles, play, signal, lighthouse after 110 m, old looks (1bf3d88 against cccb52e; stones: metres from the middle of the line to the nearest corner of any stone, a sleeper reaches 1.05)
+http://127.0.0.1:4968 [{"verts":240,"rocks":170,"nearest":0.2,"within095":49}]
+http://127.0.0.1:4966 [{"verts":240,"rocks":170,"nearest":1.1,"within095":0}]
+trail 4968 "calls": 192.5 "tris": 400832.5 
+trail 4966 "calls": 197.5 "tris": 460821.5 
+bluff 4968 "calls": 170.5 "tris": 445742 
+bluff 4966 "calls": 164 "tris": 459962 
+swing {"seats":2,"windOnly":0.13,"afterDog":0.19}
+trail {"lampColorsNear":2,"lampColorsFar":1,"walked":2.3,"farthestDog":3.49,"pawGap":[-9.45,-9.57,-9.62,-9.48]}
+called away from the halt {"s":60,"clear":false,"poses":["stand","stand","stand","stand"]}
+at the halt, not called {"s":104,"clear":false,"poses":["lie","stand","sit","lie"]}
+called {"s":104,"clear":true,"poses":["sit","sit","sit","sit"]}
+30 m on {"s":136,"clear":false,"poses":["stand","sit","stand","stand"]}
+go(199) lands at 154
+walking {"s":133.6,"clear":false,"poses":["stand","stand","stand","stand"]}
+trail b trail_b_0start {"halt":0,"lighthouse":2592} s 110.0
+trail b trail_b_1WS300 {"halt":0,"lighthouse":3581} s 132.0
+trail b trail_b_2D25 {"halt":0,"lighthouse":3612} s 132.4
+trail b trail_b_3WS200 {"halt":0,"lighthouse":4436} s 145.9
+trail golden pixels that differ 0 mean 86.4
+trail paint pixels that differ 0 mean 81.5
+bluff golden pixels that differ 0 mean 94.1
+bluff paint pixels that differ 0 mean 115.7
+ALLDONE
+
+# landmark pixels of 331776 on the first 82 m and round the bluff (54dec20)
+trail a trail_a_0start {"halt":148,"lighthouse":540} s 6.0
+trail a trail_a_1WS300 {"halt":196,"lighthouse":805} s 28.8
+trail a trail_a_2D25 {"halt":179,"lighthouse":789} s 29.1
+trail a trail_a_3WS300 {"halt":71,"lighthouse":1035} s 48.6
+trail a trail_a_4A40 {"halt":277,"lighthouse":1072} s 48.9
+trail a trail_a_5WS300 {"halt":1768,"lighthouse":1170} s 70.7
+trail a trail_a_6D25 {"halt":1786,"lighthouse":1150} s 71.0
+trail a trail_a_7WS150 {"halt":3897,"lighthouse":1430} s 81.2
+bluff right bluff_right_0start {"cliff":42239,"swing":12606} at -0.5,0.5
+bluff right bluff_right_1W90 {"cliff":45956,"swing":0} at 0.4,-8.7
+bluff right bluff_right_2D24 {"cliff":23676,"swing":0} at 0.5,-9.0
+bluff right bluff_right_3W90 {"cliff":9160,"swing":0} at 9.7,-7.8
+bluff right bluff_right_4D24 {"cliff":0,"swing":0} at 10.0,-7.7
+bluff right bluff_right_5W90 {"cliff":0,"swing":0} at 8.7,0.6
+bluff right bluff_right_6D24 {"cliff":0,"swing":1108} at 8.5,0.8
+
+# biggest block changes in 40 frames in a row (54dec20)
+trail_start mean 9.11 [(24.4, 31, (228, 324)), (20.7, 15, (660, 300)), (19.9, 26, (228, 324)), (15.3, 39, (324, 252)), (15.3, 14, (228, 324)), (13.1, 1, (444, 300))]
+trail_late mean 7.97 [(22.3, 34, (564, 348)), (18.4, 1, (756, 300)), (17.0, 26, (252, 324)), (14.6, 14, (228, 324)), (13.0, 18, (540, 348)), (12.7, 28, (12, 372))]
+bluff_mead mean 13.26 [(77.4, 8, (684, 348)), (52.7, 19, (708, 348)), (51.3, 11, (708, 276)), (43.2, 13, (636, 300)), (41.9, 1, (708, 396)), (41.5, 12, (732, 348))]
+bluff_turn mean 26.99 [(101.5, 1, (36, 12)), (101.1, 39, (60, 12)), (100.1, 19, (756, 84)), (84.9, 17, (684, 108)), (82.5, 16, (660, 108)), (77.6, 18, (708, 108))]
