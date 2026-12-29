@@ -12,6 +12,7 @@ import { CINEMA, LENS, SUMMER, SUN } from './cinema.js';
 import { makeAir } from './air.js';
 import { mirrorWater } from './mirror.js';
 import { makeSky, makeLeafPool, makeGrass, updateBrush } from './scenery.js';
+import { clearWay, openSight, updateSight } from './sight.js';
 import { createSound, createSpecks } from './feel.js';
 import { touchButtons, BREED_KEYS } from './touch.js';
 export { addDetail, matte, TEX, placeTree };
@@ -59,7 +60,7 @@ export function terrain(scene, { w, d, cx = 0, cz = 0, seg = 1.6, height, color,
   const mat = material || matte();
   mat.vertexColors = true;
   if (detail) addDetail(mat, detail, { scale: 0.3, strength: 0.75 });
-  const m = new THREE.Mesh(g, mat); m.receiveShadow = true; scene.add(m); return m;
+  const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.name = 'ground'; scene.add(m); return m;
 }
 
 /** Trees, bushes, leaf clumps and far tree lines (clumps share one instanced pool). */
@@ -450,9 +451,13 @@ export function runLevel(cfg) {
     speed = THREE.MathUtils.lerp(speed, thrust * top, 1 - Math.exp(-dt * (swimming ? 2 : 4)));
     const p = dog.group.position;
     const nx = p.x + Math.sin(heading) * speed * dt, nz = p.z + Math.cos(heading) * speed * dt;
+    const free = (x, z) => Math.hypot(x - p.x, z - p.z) > Math.abs(speed * dt) * 0.25 && inBounds(x, z) && groundH(x, z) - groundH(p.x, p.z) < Math.hypot(x - p.x, z - p.z) * 1.2;
     // can't climb walls steeper than ~1:1 (keeps you off the bluff face)
     const rise = groundH(nx, nz) - groundH(p.x, p.z);
-    if (inBounds(nx, nz) && rise < Math.abs(speed * dt) * 1.2 + 0.05) { p.x = nx; p.z = nz; } else speed *= 0.4;
+    if (inBounds(nx, nz) && rise < Math.abs(speed * dt) * 1.2 + 0.05) { p.x = nx; p.z = nz; }
+    else if (SUMMER && free(nx, p.z)) p.x = nx, speed *= 0.97; // along the rock or the bank, not stuck on it
+    else if (SUMMER && free(p.x, nz)) p.z = nz, speed *= 0.97;
+    else speed *= 0.4;
     dog.group.rotation.y = heading;
     stepDog(dog, dt, speed);
     rippleT += dt;
@@ -541,7 +546,9 @@ export function runLevel(cfg) {
       camPos.set(p.x - Math.sin(heading) * back, base + 1.5 + up * (0.7 + (cfg.lift || 0)), p.z - Math.cos(heading) * back);
       if (groundH(camPos.x, camPos.z) + 0.6 > camPos.y) camPos.y = groundH(camPos.x, camPos.z) + 0.6;
       camLook.set(p.x + Math.sin(heading) * 8, base + (SUMMER ? 0.95 : 0.3), p.z + Math.cos(heading) * 8); // summer looks up a little, into the clouds
+      if (SUMMER) clearWay(camPos, camLook, camera, p, base, heading, back, groundH, t > dt ? dt : 9, cfg.posts);
       camera.position.lerp(camPos, t > dt ? 1 - Math.exp(-dt * 4) : 1); // start behind the dog, not gliding in from the origin
+      if (SUMMER) camera.position.y = Math.max(camera.position.y, groundH(camera.position.x, camera.position.z) + 0.4); // on its way too
       camera.lookAt(camLook);
       const zoom = cfg.feel && !calm.matches ? baseFov * 0.1 * THREE.MathUtils.clamp((Math.abs(speed) - 3.4) / 3.6, 0, 1) : 0; // run zoom, relative to the level lens
       camera.fov = THREE.MathUtils.lerp(camera.fov, baseFov + up * 14 + zoom, t > dt ? 1 - Math.exp(-dt * 3) : 1); camera.updateProjectionMatrix();
@@ -553,6 +560,7 @@ export function runLevel(cfg) {
         sun.target.position.copy(tmp); sun.position.set(...toSun).add(tmp);
       }
       if (air) air(t, camera, p);
+      if (SUMMER) { openSight(scene, [dog, ...buddies.map((b) => b.dog)]); updateSight(camera, p); }
     }
     for (const d of [dog, ...buddies.map((b) => b.dog)]) { const dist = d.group.position.distanceTo(camera.position); d.setFurDetail(dist < 10 ? 24 : dist < 25 ? 12 : 6); }
     water?.render?.(R.renderer, camera, dt);

@@ -1,0 +1,37 @@
+GPU-process CPU ms per frame, software rendering, both builds in turn. 4977 = cd38175 (before).
+
+After = b90e56e (first try):
+river http://localhost:4977 median 938 min 808 | 908 904 938 958 902 946 808 988 938 902 958 980
+river http://localhost:4965 median 960 min 908 | 932 908 920 1036 954 986 970 960 950 908 982 996
+creek http://localhost:4977 median 1012 min 928 | 982 1012 1086 1016 1020 928 978 1042 942 1002 1006 1020
+creek http://localhost:4965 median 1034 min 926 | 1030 1058 1110 956 994 1044 926 1084 978 1012 1038 1034
+bluff http://localhost:4977 median 754 min 702 | 756 720 770 702 732 750 732 742 784 754 774 760
+bluff http://localhost:4965 median 754 min 722 | 760 758 776 722 752 752 722 732 822 738 754 776
+swimhole http://localhost:4977 median 928 min 836 | 934 954 894 940 1014 952 870 908 922 836 854 928
+swimhole http://localhost:4965 median 920 min 872 | 892 898 954 952 968 872 910 930 904 920 882 926
+river http://localhost:4977 median 716 min 666 | 716 720 702 666 690 692 752 706 742 752
+river http://localhost:4965 median 748 min 692 | 746 722 710 752 692 782 772 774 748 740
+
+After = sight tests made cheaper, ground left out:
+river http://localhost:4977 median 958 min 852 | 852 934 912 1026 974 958 968 958 888 912 962 978 902 996
+river http://localhost:4965 median 978 min 882 | 966 984 978 1044 882 1012 942 986 988 1016 946 966 914 950
+creek http://localhost:4977 median 990 min 912 | 912 978 1106 998 980 1004 990 912 944 968 990 1004 1018 1004
+creek http://localhost:4965 median 1014 min 958 | 1006 994 1096 1042 990 1016 958 1040 968 962 1014 1032 1002 1050
+river http://localhost:4977 median 746 min 674 | 758 738 742 746 716 724 710 746 756 674 768 746
+river http://localhost:4965 median 756 min 664 | 726 760 720 664 766 756 744 738 768 756 768 780
+(third pair of river: swimming)
+
+After = 07ca2eb:
+river http://localhost:4977 median 956 min 846 | 956 972 924 966 942 916 902 846 920 978 1008 866 974 1092 984 956
+river http://localhost:4965 median 982 min 902 | 976 1006 982 956 1014 920 982 902 972 974 958 1036 1008 1028 974 1070
+creek http://localhost:4977 median 1016 min 928 | 1030 1032 1144 1030 998 928 944 1032 958 1016 996 994 1012 1016 954 1032
+creek http://localhost:4965 median 998 min 942 | 1010 1124 1118 980 976 972 986 1040 960 1014 998 1028 994 1018 942 976
+again, 4965 = 07ca2eb, 4978 = the same with the old mirror.js, 4979 = the same without openSight:
+river http://localhost:4977 median 968 min 890 | 968 946 956 906 890 1008 964 1042 970 1012 944 992 1022 968
+river http://localhost:4965 median 972 min 902 | 972 998 946 934 928 966 902 1034 944 1014 954 1026 1010 1020
+river http://localhost:4978 median 984 min 914 | 964 950 1014 958 984 1018 946 1082 914 986 922 934 998 1002
+river http://localhost:4979 median 968 min 942 | 942 954 954 964 948 956 962 1022 1024 1094 974 1016 968 1028
+
+After = 3eeaded, creek:
+creek http://localhost:4977 median 1104 min 976 | 1012 1024 1104 1114 976 1056 1054 1168 1206 1284
+creek http://localhost:4965 median 1098 min 950 | 982 950 1110 1022 1024 1280 1106 1052 1098 1152

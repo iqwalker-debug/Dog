@@ -8,6 +8,7 @@ import { updateTrees } from '../trees.js';
 import { makeSky, makeGrass, updateBrush } from '../scenery.js';
 import { CINEMA, LENS, SUMMER, SUN } from '../cinema.js';
 import { makeAir } from '../air.js';
+import { keepIn, openSight, updateSight } from '../sight.js';
 import { createSpecks } from '../feel.js';
 import { sunBox } from './anime.js';
 import { buildPool, canGo, crowded, footing, groundHeight as poolBed, reefWater } from './pool.js';
@@ -330,7 +331,7 @@ function tick() {
   // low, dog's-eye chase camera
   const camBase = Math.max(0, p.y);
   const up = SUMMER ? upright() : 0; let back = 5 + up * 1.4; // a phone held upright: step back and up
-  if (SUMMER) while (back > 1.8 && crowded(p.x - Math.sin(heading) * back, p.z - Math.cos(heading) * back, 0.47)) back -= 0.3; // closer, before the lens is in the leaves
+  if (SUMMER) while (back > 3.2 && crowded(p.x - Math.sin(heading) * back, p.z - Math.cos(heading) * back, 0.47)) back -= 0.3; // closer, before the lens is in the leaves; what is left of them melts (sight.js)
   camPos.set(p.x - Math.sin(heading) * back, camBase + 1.6 * Math.min(1, 0.45 + back / 9) + up * 0.7, p.z - Math.cos(heading) * back);
   camPos.z = Math.max(camPos.z, SUMMER ? -18.6 : wallZ(camPos.x - 1) + 0.6); // never inside the wall or a bank
   camPos.y = Math.max(camPos.y, groundHeight(camPos.x, camPos.z) + 0.7);
@@ -343,6 +344,7 @@ function tick() {
   }
   camera.position.lerp(camPos, SUMMER && t <= dt ? 1 : 1 - Math.exp(-dt * 4)); // summer: start behind the dog
   if (SUMMER) { camera.fov = LENS + up * 14; camera.updateProjectionMatrix(); sunBox(sun, p, heading, 22); }
+  if (SUMMER) keepIn(camLook, camera, p);
   camera.lookAt(camLook);
 
   if (SHOWROOM) {
@@ -362,6 +364,7 @@ function tick() {
       camera.lookAt(34.4, groundHeight(34, 7) + 0.3, 6.8);
     }
   }
+  if (SUMMER && !SHOWROOM) { openSight(scene, [dog, ...buddies]); updateSight(camera, p); }
   updateTrees(t); if (SUMMER) updateBrush([dog, ...buddies], dt); if (air) air(t, camera, p);
   water.render?.(R.renderer, camera, dt);
   R.render(dt);

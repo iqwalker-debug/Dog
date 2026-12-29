@@ -148,7 +148,9 @@ const limestone = () => {
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec2 lp = vDW.xz + vDW.y*0.6; float n1 = s_n(lp*0.8), n2 = s_n(lp*3.7), n3 = s_n(lp*13.), top = smoothstep(0.55, 0.85, normalize(vDN).y);
         diffuseColor.rgb *= mix(vec3(0.50,0.55,0.68), vec3(1.10,1.0,0.82), smoothstep(0.36, 0.56, n1*0.45 + n2*0.35 + n3*0.2));
-        float bed = vDW.y*9. + n1*1.6 + n2*0.5, seam = abs(fract(bed) - 0.5); diffuseColor.rgb *= 1. - (1. - top)*(0.62*smoothstep(0.13, 0.03, seam) + 0.22*s_n(vec2(floor(bed + 0.5)*7.3, lp.x*0.7)));
+        float bed = vDW.y*2.7 + n1*0.9 + n2*0.22; bed += 0.33*sin(bed*2.6 + n1*2.); float id = floor(bed), seam = min(fract(bed), 1. - fract(bed)), run = vDW.x*0.8 + vDW.z*0.6; // a few beds of uneven thickness; their seams open and close, and each bed is broken into blocks at its own places
+        float open_ = smoothstep(0.34, 0.62, s_n(vec2(run*1.5 + id*5.3, id*7.7))), block = run*(0.7 + 0.5*fract(id*0.618)) + id*0.37 + n1*0.7, joint = min(fract(block), 1. - fract(block));
+        diffuseColor.rgb *= 1. - (1. - top)*(0.60*open_*smoothstep(0.05 + 0.05*n3, 0.01, seam) + 0.50*smoothstep(0.035 + 0.02*n3, 0.008, joint)*step(0.3, n2) + 0.26*s_n(vec2(id*7.3, floor(block)*3.1)) + 0.20*smoothstep(0.62, 0.40, n2*0.5 + n3*0.5));
         float crk = abs(fract(lp.x*0.33 + lp.y*0.21 + n1*0.9 + n2*0.12) - 0.5); diffuseColor.rgb *= 1. - 0.7*top*smoothstep(0.022, 0.006, crk);
         diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.05,0.11,0.02), vec3(0.22,0.32,0.06), n3), 0.85*smoothstep(0.60, 0.68, n1*0.6 + n2*0.4)*smoothstep(0.1, 0.25, vDW.y)*(0.35 + 0.65*top));`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb*vec3(0.20, 0.18, 0.13);'); // warm bounce light in the shade
@@ -180,6 +182,7 @@ runLevel({
   groundH, waterY: 0,
   waterOpts: { w: 70, ...(SUMMER ? { d: 108, cz: 2.5 } : { d: 150, cz: -5 }), ground: base, maxDepth: 1.3, clear: 0.42, color: '#2a8f86', deep: '#0e5560', trees: '#7f9a35' },
   bounds: { x0: -40, x1: 40, z0: -48, z1: SUMMER ? 35 : 38 },
+  posts: [[OAK.x, OAK.z, 1.5]], // the lens stays on the dog's side of the old oak
   blocked: (x, z) => Math.hypot(x - OAK.x, z - OAK.z) < 1.3 || (SUMMER && Math.abs(x - cx(z)) > 13), // summer: the woods close the valley, their far rows are flat cards
   start: S0,
   player: 'golden', buddies: ['doodle', 'frenchie'],
@@ -311,13 +314,14 @@ runLevel({
 
     if (SUMMER) {
       const free = (x, z) => onPath(x, z) < 0.15 && slabTop(x, z) < base(x, z), soil = C('#4f8430'), count = { daisy: 50, cosmos: 34, hibiscus: 3, sunflower: 3, leafy: 10 };
-      const grow = (kind, x, z, tall, r) => { const q = beds(kind, x, z, r, 0.92 * smoothstep(woods(x, z), 0.25, 0.6)); const low = q && (x > cx(z) || z > 38) && q.cell === 6; return q && { x, z, s: tall * (low ? q.s + 0.18 : q.s), cell: low ? [7, 4, 2, 5, 1][Math.abs((x * 7 + z * 13) | 0) % 5] : q.cell, lit: 0.9 * landing(x, z) }; };
+      const grow = (kind, x, z, tall, r) => { const q = beds(kind, x + 160, z + 254, r, 0.92 * smoothstep(woods(x, z), 0.25, 0.6)); const low = q && (x > cx(z) || z > 38) && q.cell === 6; return q && { x, z, s: tall * (low ? q.s + 0.18 : q.s), cell: low ? [7, 4, 7, 5, 9][Math.abs((x * 7 + z * 13) | 0) % 5] : q.cell, hue: q.hue, lit: 0.9 * landing(x, z) }; };
+      // the pattern is shifted so the first view has blue at the dogs, white and yellow beside the path and pink beyond
       // spot(z, r) -> x; tall = largest plant; blooms keep out of the opening view
-      const plant = (z0, z1, tall, counts, spot, extra, full = 6.8) => plantMeadow(scene, { z0, z1, ground: base, tone: () => soil, floor: 0.12, rootShade: true, full, own: true, wild: true, r: R, counts, extra, where: (kind, z, r) => { const x = spot(z, r); return free(x, z) && ((kind !== 'hibiscus' && kind !== 'sunflower') || Math.hypot(x - S0.x, z - S0.z) > 7) ? grow(kind, x, z, tall, r) : null; } });
+      const plant = (z0, z1, tall, counts, spot, extra, full = 6.2) => plantMeadow(scene, { z0, z1, ground: base, tone: () => soil, floor: 0.12, rootShade: true, full, own: true, wild: true, r: R, counts, extra, where: (kind, z, r) => { const x = spot(z, r); return free(x, z) && ((kind !== 'hibiscus' && kind !== 'sunflower') || Math.hypot(x - S0.x, z - S0.z) > 7) ? grow(kind, x, z, tall, r) : null; } });
       const sn = Math.sin(S0.heading), cs = Math.cos(S0.heading), cam = (deep, right, kind, s, turn) => ({ kind, s, turn, x: S0.x - 4.6 * sn + sn * deep - cs * right, z: S0.z - 4.6 * cs + cs * deep + sn * right }); // metres from the start camera
       const bankX = (side, reach) => (z, r) => cx(z) + side * (4.8 + r() ** 1.2 * reach);
       const left = (z, r) => { const q = r(); return z > 41 ? cx(z) - 20 + q * 34 : q < 0.40 ? lerp(pathX(z) + 0.8, cx(z) - 4.6, r()) : q < 0.72 ? pathX(z) - 0.8 - r() ** 1.3 * 5 : cx(z) - 6 - r() * 14; }; // thick turf between path and water, thinner up the bank
-      plant(-52, 47, 0.85, { clump: 1080 }, left); plant(-52, 47, 1.12, { clump: 720 }, (z, r) => (z > 40 ? cx(z) - 9 + r() * 26 : cx(z) + 4.8 + r() ** 1.2 * 15), [], 8); plant(-52, 47, 0.95, count, bankX(1, 11));
+      plant(-52, 47, 0.85, { clump: 1080 }, left); plant(-52, 47, 1.12, { clump: 720 }, (z, r) => (z > 40 ? cx(z) - 9 + r() * 26 : cx(z) + 4.8 + r() ** 1.2 * 15), [], 7.3); plant(-52, 47, 0.95, count, bankX(1, 11));
       for (const e of [-1, 1]) plant(-52, 45, 1, { clump: 330 }, (z, r) => cx(z) + e * (13.5 + r() * 10.5)); // the shade plants under the trees
       plant(-52, 38, 0.95, count, bankX(-1, 17), [cam(3.0, -2.1, 'hibiscus', 0.9), cam(3.6, -2.7, 'hibiscus', 1), cam(4.6, -3.4, 'sunflower', 0.9, 0.5), cam(2.9, 2.0, 'hibiscus', 0.8), cam(3.7, 2.5, 'daisy', 1.2), cam(3.2, 1.6, 'cosmos', 0.9), cam(3.4, -1.7, 'cosmos', 1), cam(3.9, -1.15, 'hibiscus', 0.6), cam(4.3, 1.35, 'sunflower', 0.62, 0.4), cam(4.5, -1.6, 'sunflower', 0.7, 0.9), cam(3.6, 1.0, 'hibiscus', 0.55), ...Array.from({ length: 26 }, (_, i) => cam(3 + R() * 2, (i % 2 ? 1 : -1) * (0.3 + R() * 1.5), i % 2 ? 'daisy' : 'cosmos', 0.8 + R() * 0.5))]);
       plantMeadow(scene, { z0: -52, z1: 38, ground: base, tone: () => soil, floor: 0.12, rootShade: true, full: 8, r: R, counts: { clump: 46 }, where: (kind, z, r) => ({ x: pathX(z) + (r() - 0.5) * 0.3, z, s: 0.14 + r() * 0.12, cell: (r() * 3) | 0 }) }); // short grass on the crown of the path

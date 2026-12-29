@@ -1,0 +1,17 @@
+Pixel comparison, cd38175 against 07ca2eb, fixed clock and random numbers (creek and river again on 3eeaded, below)
+bluff_look_golden mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+bluff_look_paint mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+creek_look_golden mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+creek_look_paint mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+river_look_golden mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+river_look_paint mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+swimhole_look_golden mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+swimhole_look_paint mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+trail_look_golden mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+trail_look_paint mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+
+3eeaded:
+creek_look_golden mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+creek_look_paint mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+river_look_golden mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+river_look_paint mean diff 0.0 max 0 share of pixels off by over 8: 0.0
