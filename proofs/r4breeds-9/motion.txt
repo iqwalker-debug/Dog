@@ -1,0 +1,9 @@
+neighbouring frames, camera turned by 0.0012 rad each: mean change of gray per pixel on the dog, mean detail (gradient), and their ratio. A higher ratio would mean flicker beyond what moves
+golden      play  before: change/frame 9.20 detail 10.45 ratio 0.88 | after: 9.87 12.03 0.82
+golden      side  before: change/frame 3.65 detail 7.77 ratio 0.47 | after: 4.20 9.57 0.44
+whiteDoodle play  before: change/frame 3.62 detail 7.62 ratio 0.47 | after: 6.06 11.22 0.54
+whiteDoodle side  before: change/frame 1.85 detail 3.31 ratio 0.56 | after: 2.27 5.70 0.40
+husky       play  before: change/frame 6.29 detail 11.29 ratio 0.56 | after: 6.37 11.69 0.55
+husky       side  before: change/frame 3.76 detail 8.37 ratio 0.45 | after: 3.87 9.88 0.39
+frenchie    play  before: change/frame 1.87 detail 10.63 ratio 0.18 | after: 2.09 11.44 0.18
+frenchie    side  before: change/frame 8.27 detail 11.68 ratio 0.71 | after: 8.50 13.08 0.65

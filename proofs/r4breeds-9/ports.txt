@@ -1,0 +1,10 @@
+4981 e3ba264 models/dog-golden.glb same
+4981 e3ba264 models/dog-husky.glb same
+4981 e3ba264 bake/dog-doodle.webp same
+4981 e3ba264 bake/dog-frenchie.webp same
+assets/index-CLC0Wlf4.js
+4982 HEAD models/dog-golden.glb same
+4982 HEAD models/dog-husky.glb same
+4982 HEAD bake/dog-doodle.webp same
+4982 HEAD bake/dog-frenchie.webp same
+assets/index-BdJ1t9Tl.js
