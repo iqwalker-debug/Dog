@@ -117,7 +117,8 @@ export function buildPool(scene, rnd) {
   // ground: sand and turf on the banks, pebbles in the shallows, the painted reef from knee depth down
   const time = { value: 0 }, steps = (a, b, d) => Array.from({ length: Math.round((b - a) / d) }, (_, i) => a + i * d), mat = new THREE.MeshLambertMaterial({ color: '#c9c4bd' });
   const tile = (f, color) => { const t = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}bake/${f}.webp`); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (color) t.colorSpace = THREE.SRGBColorSpace; return t; };
-  coral = tile('reef'); coral.anisotropy = 2;
+  coral = tile('rock'); // painted grain of tools/rock.py: the river's reef.webp is all cells
+  coral.anisotropy = 2;
   const maps = { uMap: { value: picture }, uCoral: { value: coral }, uBed: { value: tile('bed', true) }, uSand: { value: tile('sand', true) }, uNet: { value: tile('net') }, uTime: time };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, maps);
@@ -163,7 +164,7 @@ export function buildPool(scene, rnd) {
   const pale = new THREE.MeshLambertMaterial({ color: '#b9ad98' }), core = [];
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(WALL.w, 3.375).translate(WALL.x + WALL.w / 2, 3.375 / 2 - 0.35, WALL.z), new THREE.MeshBasicMaterial({ map: picture, alphaTest: 0.5, color: new THREE.Color().setScalar(1.12) }));
   { const U = wall.geometry.attributes.uv; for (let i = 0; i < U.count; i++) U.setY(i, 0.6005 + U.getY(i) * 0.399); } wall.visible = false; wall.name = 'wall'; scene.add(wall);
-  for (const [a, b, top] of [[0, 11.2, 2.15], [11.2, 12.2, 1.45], [12.2, 13.3, 0.72]]) core.push(new THREE.BoxGeometry(b - a, top + 1, 0.55).translate(WALL.x + (a + b) / 2, (top - 1) / 2, WALL.z - 0.3));
+  for (const [a, b, top] of [[0, 11.2, 2.15]]) core.push(new THREE.BoxGeometry(b - a, top + 1, 0.55).translate(WALL.x + (a + b) / 2, (top - 1) / 2, WALL.z - 0.3));
   const inside = new THREE.Mesh(mergeGeometries(core), pale); inside.castShadow = inside.receiveShadow = true; scene.add(inside);
 
   // stones: rough above the water, overgrown with coral below it
@@ -189,6 +190,8 @@ export function buildPool(scene, rnd) {
   for (let i = 0; i < 88; i++) { const e = 0.9 + D() * 5, side = i % 6, z = side < 3 ? 9 - D() * 24 : side === 5 ? south(-6 + D() * 24) - e : -11 + D() * 24, x = side < 3 ? left(z) + e : side === 5 ? -6 + D() * 24 : right(z) - e, y = groundHeight(x, z); if (y > -0.42 || inland(x, z) > -0.6) continue; // gardens on the ledges
     const s = 0.10 + D() * D() * 0.4; if (i % 3) stone(x, z, s, 0, Math.min(y + s * 0.2, -0.32 - s)); for (let k = 0; k < 2; k++) { const X = x + (D() - 0.5) * 0.9, Z = z + (D() - 0.5) * 0.9, g = groundHeight(X, Z); if (g < -0.42) grow(X, Z, g - 0.04, Math.min(1, -g / 0.8)); } }
   for (let i = 0; i < 76; i++) { const near = i < 30, z = near ? 1.5 + D() * 6 : -12 + D() * 27, x = near ? left(z) - 1.1 + D() * 1.7 : i % 2 ? left(z) + 0.4 - D() * 0.9 : right(z) - 0.4 + D() * 1.6, s = 0.05 + D() * D() * 0.13; yard.add('stone', x, groundHeight(x, z), z, { s: [s * 1.25, s * 0.8, s], c: new THREE.Color(2.1, 1.9, 1.65).multiplyScalar(0.75 + D() * 0.4) }); } // cobbles on the beaches
+  for (const [a, b, rows] of [[11.2, 12.2, 4], [12.2, 13.3, 2]]) for (let k = -1; k < rows; k++) { const y = (k + 0.5) * 0.36, m = k % 2 ? 0.42 : 0.6; for (const [u, v] of [[a, a + (b - a) * m], [a + (b - a) * m, b]]) yard.add('step', WALL.x + (u + v) / 2, y, WALL.z - 0.32, { s: [0.28, 0.19, (v - u) / 2 - 0.005], turn: Math.PI / 2 + (D() - 0.5) * 0.05, tilt: 0, c: pick(['#efe6d6', '#fff4e2', '#ddd6cc']) }); } // the wall steps down to the lip in blocks
+  for (let k = 0; k < 5; k++) { let v = -1.17; const cut = k % 2 ? [0.62, 0.95, 0.77] : [0.88, 0.60, 0.86]; for (const w of cut) { yard.add('step', HOUSE.x - 3.45 - k * 0.32 + (D() - 0.5) * 0.04, 1.29 - k * 0.28 - 0.20, HOUSE.z + v + w / 2, { s: [0.24, 0.20, w / 2 - 0.006], turn: (D() - 0.5) * 0.03, tilt: (D() - 0.5) * 0.025, c: new THREE.Color(1.26, 1.16, 1.0).multiplyScalar(0.84 + D() * 0.16) }); v += w; } } // the boathouse steps: courses of worn blocks in place of the white boxes of the model
   const reefTick = yard.finish(scene);
   placeProps(scene, (add) => {
     const warm = new THREE.Color(1.45, 1.35, 1.2);
@@ -214,16 +217,14 @@ export function buildPool(scene, rnd) {
 
   // flowers
   const sand = new THREE.Color('#f1ddb2'), meadow = new THREE.Color('#5fa03a'), tone = (x, z) => sand.clone().lerp(meadow, meadowAt(x, z));
-  const wild = (kind, x, z, r) => { // the shared drifts, with more bloom: half of the plain grass becomes the color of its drift, or a tall head
-    const q = beds(kind, x, z, r); if (kind !== 'clump' || !q || ![4, 6, 7].includes(q.cell) || r() < 0.30) return q;
-    const c = [3, 2, 11, 0, 3, 1, 2][Math.abs(Math.floor((x + 1.5 * Math.sin(z * 0.8)) / 3.2) * 2 + Math.floor((z + Math.sin(x)) / 2.6) * 3) % 7]; return { s: 0.6 + 0.55 * r(), cell: r() < 0.74 ? c : [4, 11, 4, 5][(r() * 4) | 0] }; };
-  const plant = (z0, z1, counts, spot, extra, floor = 0.06, full = 26) => plantMeadow(scene, { z0, z1, counts, ground: groundHeight, tone, floor, r: R, extra, rootShade: true, wild: true, own: true, full, where: (kind, z, r) => { const p = spot(kind, z, r), q = p && wild(kind, p[0], p[1] ?? z, r); return q && { x: p[0], z: p[1] ?? z, s: q.s * (p[2] || 1), cell: q.cell, lit: p[3] }; } });
+  const plant = (z0, z1, counts, spot, extra, floor = 0.06, full = 26) => plantMeadow(scene, { z0, z1, counts, ground: groundHeight, tone, floor, r: R, extra, rootShade: true, wild: true, own: true, full, where: (kind, z, r) => { const p = spot(kind, z, r), q = p && beds(kind, p[0], p[1] ?? z, r); return q && { x: p[0], z: p[1] ?? z, s: q.s * (p[2] || 1), cell: q.cell, lit: p[3] }; } });
   const sprouts = scene.children.length; { const top = new Map(tufts.map((q) => [q.x + ' ' + q.z, q.y])); plantMeadow(scene, { z0: -21, z1: 19, counts: { clump: 0 }, ground: (x, z) => top.get(x + ' ' + z) ?? -0.2, tone, floor: -9, r: D, extra: tufts, middle: true, full: 22, wild: true, rootShade: true, where: () => null }); } for (const o of scene.children.slice(sprouts)) o.traverse((q) => q.layers.set(1)); // not in the mirror; small plants in the stones, reeds along the edge
   const cam = (deep, side, kind, s, turn) => ({ kind, s, turn, x: -6 + side, z: 8.4 - deep, cell: [0, 1, 2, 3, 5][(R() * 5) | 0] }); // metres from the start camera
   plant(-20, 16, { clump: 400, daisy: 24, cosmos: 64, hibiscus: 7, sunflower: 7, leafy: 12 }, (kind, z, r) => { const d = 0.35 + r() ** 1.5 * 13; return kind === 'sunflower' && d < 2 ? null : [left(z) - d, z]; }, [
     cam(2.9, -1.25, 'hibiscus', 0.8), cam(3.5, -1.45, 'hibiscus', 0.95), cam(4.3, -1.8, 'hibiscus', 1), cam(5.6, -2.35, 'sunflower', 0.8, 0.4), cam(6.4, -2.8, 'sunflower', 0.95, 0.7), cam(7.6, -3.3, 'sunflower', 0.85, 0.2), cam(3.2, -1.2, 'daisy', 1.2), cam(4.0, -1.55, 'cosmos', 1.1),
     ...Array.from({ length: 40 }, () => { const deep = 2.6 + R() * 4; return cam(deep, -0.36 * deep - R() * 1.3, R() < 0.6 ? 'clump' : R() < 0.5 ? 'daisy' : 'cosmos', 0.6 + R() * 0.4); }),
     ...Array.from({ length: 44 }, (_, i) => { const a = R() * 6.28, q = Math.sqrt(R()) * 0.8; return { kind: ['clump', 'cosmos', 'clump', 'daisy'][i % 4], s: 0.5 + R() * 0.35, x: ISLES[1][0] + Math.cos(a) * q, z: ISLES[1][1] + Math.sin(a) * q, cell: [0, 1, 2, 3, 5, 6][(R() * 6) | 0] }; })], 0.06, 13);
+  plant(-14, 27, { clump: 420, leafy: 14, cosmos: 24, daisy: 16 }, (kind, z, r) => { const x = z > 12 ? -14 - r() * 18 : left(z) - 12 - r() * 9; return z > 12 && inland(x, z) < 0.5 ? null : [x, z, 1.25]; }, undefined, 0.06, 13); // behind the bank, up to the woods
   plant(-12, -7, { clump: 170, daisy: 14, cosmos: 40, leafy: 2 }, (k, _, r) => { const a = r() * 6.28, q = Math.sqrt(r()) * 1.75; return [ISLES[0][0] + Math.cos(a) * q, ISLES[0][1] + Math.sin(a) * q, 0.9, 0.2]; }, undefined, 0.06, 18);
   plant(-36, -20.4, { clump: 680 }, (kind, z, r) => [r() < 0.72 ? -26 + r() * 23 : 9 + r() * 18, z, 1.45], undefined, 0.06, 28);
   plant(-36, -20.9, { clump: 600 }, (kind, z, r) => { const back = -20.35 - z, k = back * 0.7 * r(); if (back < 0.4) return null; return [r() < 0.35 ? GAP[0] - 0.6 - k : GAP[1] + 0.2 + k * 1.5 + r() * 4.5, z, 1.4]; }, undefined, -99, 28); // down the flanks of the opening
@@ -233,8 +234,9 @@ export function buildPool(scene, rnd) {
 
   scene.traverse((o) => o.isDirectionalLight && o.shadow.mapSize.set(1024, 1024)); // half of the shadow lies under water
   const toys = floats(scene);
-  let dry = true;
-  return (t, dt, dogs, splash, camera) => { time.value = t; reefTick(camera); if (dry) { const b = scene.getObjectByName('props'); if (b) { dry = false; wetStone(b.material); } } toys(t, dt, dogs, splash); };
+  let dry = true, seen = null; // boats and boathouse arrive one after the other
+  return (t, dt, dogs, splash, camera) => { time.value = t; reefTick(camera); if (dry) scene.traverse((b) => { if (b.name !== 'props' || b === seen) return; if (seen) dry = false; seen = b; wetStone(b.material);
+    const P = b.geometry.attributes.position; if (b.material.map.source.data?.src?.includes('boathouse')) { for (let i = 0; i < P.count; i++) if (P.getX(i) < -3.26 && P.getY(i) < 1.31 && Math.abs(P.getZ(i)) < 1.16) P.setXYZ(i, -3.45, 0.9, 0); P.needsUpdate = true; } }); toys(t, dt, dogs, splash); };
 }
 
 /** Stone shines where the water has just been: dark, with the sky and small suns in it. */
@@ -257,13 +259,23 @@ function banners(scene, time) {
     for (const [w, c] of [[34, '#ffffff'], [20, '#3a1746']]) { g.lineWidth = w; g.strokeStyle = c; g.strokeText(word, 512, y + 134, 880); } g.fillStyle = f; g.fillText(word, 512, y + 134, 880); });
   const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
   const cloths = [], poles = [], put = (x, z, face, w, top, i) => { // face = the way the letters look
-    const h = w * 0.28, y = Math.max(groundHeight(x, z), 0), c = new THREE.PlaneGeometry(w, h, 14, 3), P = c.attributes.position, U = c.attributes.uv;
-    for (let k = 0; k < P.count; k++) { const q = P.getX(k) / w * 2; P.setY(k, P.getY(k) - 0.10 * w * 0.5 * (1 - q * q)); U.setY(k, (U.getY(k) + 1 - i) / 2); } cloths.push(c.rotateY(face).translate(x, y + top - h / 2, z));
-    for (const e of [-1, 1]) { const px = x + Math.cos(face) * e * w * 0.53, pz = z - Math.sin(face) * e * w * 0.53, b = groundHeight(px, pz); poles.push(new THREE.CylinderGeometry(0.05, 0.08, y + top + 0.9 - b, 7).translate(px, (y + top + 0.3 + b - 0.6) / 2, pz)); } };
-  put(-12.8, 12.6, 1.95, 4.2, 3.8, 0); /* beside the stone, out of the way of the camera */ put(31, 7.8, -1.97, 5, 3.6, 1);
-  const mat = new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide, emissiveMap: map, emissive: '#5a5a5a' });
-  mat.onBeforeCompile = (sh) => { sh.uniforms.uTime = time; sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normal*0.35*min(uv.x, 1. - uv.x)*sin(uTime*2.1 + uv.x*9. + position.x);'); };
-  const cloth = new THREE.Mesh(mergeGeometries(cloths), mat); cloth.name = 'banner'; const wood = new THREE.Mesh(mergeGeometries(poles), new THREE.MeshLambertMaterial({ color: '#a9825a' }));
+    const h = w * 0.28, y = Math.max(groundHeight(x, z), 0), c = new THREE.PlaneGeometry(w, h, 40, 6), P = c.attributes.position, U = c.attributes.uv, ax = Math.cos(face), az = -Math.sin(face);
+    const rod = (a, b, r, k = r) => { const d = b.clone().sub(a), g = new THREE.CylinderGeometry(k, r, d.length(), 7); poles.push(g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)); };
+    const paint = (g, col) => { const q = new THREE.Color(col), a = new Float32Array(g.attributes.position.count * 3); for (let k = 0; k < a.length; k += 3) a.set([q.r, q.g, q.b], k); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); };
+    for (let k = 0; k < P.count; k++) { const q = P.getX(k) / w * 2, v = P.getY(k) / h + 0.5; P.setY(k, P.getY(k) - w * (0.075 * (1 - q * q) - 0.02 * q * q * (v - 0.5)) - (1 - v) * h * 0.05 * Math.cos(q * 9)); U.setY(k, (U.getY(k) + 1 - i) / 2); } cloths.push(c.rotateY(face).translate(x, y + top - h / 2, z));
+    for (const e of [-1, 1]) {
+      const at = (q, up, out = 0) => new THREE.Vector3(x + ax * q * e + Math.sin(face) * out, up, z + az * q * e + Math.cos(face) * out), b = groundHeight(x + ax * e * w * 0.56, z + az * e * w * 0.56), from = poles.length;
+      rod(at(w * 0.565, b - 0.4), at(w * 0.555, y + top + 0.45), 0.13, 0.095); rod(at(w * 0.555, y + top + 0.45), at(w * 0.555, y + top + 0.60), 0.15, 0.06); for (let k = from; k < poles.length; k++) paint(poles[k], '#7d5636');
+      const mid = poles.length; for (const v of [0, h]) { rod(at(w * 0.492, y + top - v), at(w * 0.558, y + top + 0.14 - v), 0.022); rod(at(w * 0.556, y + top + 0.06 - v), at(w * 0.556, y + top + 0.22 - v), 0.135); } // tied at the corners, with the rope wound round the pole
+      for (const o of [-1, 1]) { const f = [x + ax * e * w * 0.80 + Math.sin(face) * o * 1.1, z + az * e * w * 0.80 + Math.cos(face) * o * 1.1]; rod(new THREE.Vector3(f[0], groundHeight(...f) - 0.05, f[1]), at(w * 0.555, y + top + 0.36), 0.02); } // guy ropes
+      for (let k = mid; k < poles.length; k++) paint(poles[k], '#d9c49a'); } };
+  put(-12.8, 12.6, 1.95, 4.2, 4.7, 0); /* beside the stone, high enough for the camera to pass below */ put(31, 7.8, -1.97, 5, 4.3, 1);
+  const mat = new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide, emissiveMap: map, emissive: '#3c3c3c' }); // folds hang from the ties and run toward the middle; the wind rolls through them
+  mat.onBeforeCompile = (sh) => { sh.uniforms.uTime = time; sh.vertexShader = 'uniform float uTime;\nfloat fold(vec2 q){ float e = min(q.x, 1. - q.x), v = fract(q.y*2.); return 0.075*sin(q.x*31. + (v - 0.5)*3.*sign(q.x - 0.5))*(0.35 + smoothstep(0.30, 0.02, e))*smoothstep(0., 0.05, e) + 0.30*smoothstep(0., 0.30, e)*(sin(uTime*1.9 - q.x*8. + v)*0.5 + 0.35*sin(uTime*3.1 - q.x*15. + v*2.) + 0.5)*(1.15 - 0.5*v); }\n' + sh.vertexShader
+    .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nfloat f0 = fold(uv); objectNormal = normalize(objectNormal - cross(vec3(0., 1., 0.), objectNormal)*(fold(uv + vec2(0.004, 0.)) - f0)/0.018 - vec3(0., 1., 0.)*(fold(uv + vec2(0., 0.01)) - f0)/0.026);')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normal*fold(uv);'); };
+  const clear = (m) => { const base = m.onBeforeCompile; m.onBeforeCompile = (sh) => { base(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nif (length(vViewPosition) < 3.9 + 0.6*fract(52.98*fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00584))))) discard; // melts away at the lens'); }; return m; };
+  const cloth = new THREE.Mesh(mergeGeometries(cloths), clear(mat)); cloth.name = 'banner'; const wood = new THREE.Mesh(mergeGeometries(poles), clear(new THREE.MeshLambertMaterial({ vertexColors: true })));
   for (const m of [cloth, wood]) { m.castShadow = m.receiveShadow = true; scene.add(m); }
 }
 
