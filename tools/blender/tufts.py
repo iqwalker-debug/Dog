@@ -23,11 +23,11 @@ def atlas(size=1024, over=2):
             for k in range(n):
                 u = (k + .5) / n * 2 - 1; x0 = u * .36 + r.normal(0, .03); y0, y1 = r.uniform(.04, .30), r.uniform(.62, .97); strand(x0 + (lean + r.normal(0, .03)) * t ** 1.5 + r.normal(0, .03) * np.sin(np.pi * t), y0 + (y1 - y0) * t, .0190 * np.sin(np.pi * np.clip(t, .04, 1) ** .7) + .002, 128 + r.choice([-70, -45, 60]))
         else:
-            loose = c == 7; tips = np.array([-.10, .0, .09]) * r.uniform(.7, 1.3) * (1.5 if loose else 1); s = r.choice([-1, 1]); n = 74      # many tapered strands: they start at different heights, so the root melts into the coat, and gather in three tips
+            loose = c == 7; tips = np.array([-.10, .0, .09]) * r.uniform(.7, 1.3) * (1.5 if loose else 1); s = r.choice([-1, 1]); n = 44      # one calm mass that gathers in three tips; on it lie short tapered hairs, never a line from root to tip
             for k in np.argsort(r.random(n) - 1.2 * (np.arange(n) < 12)):
                 u = r.uniform(-1, 1) if k >= 12 else (k + .5) / 6 - 1; tip = tips[min(2, int((u + 1) * 1.5))]; y0 = .02 + (.26 * r.random() if k >= 12 else .10 * abs(u) + .05 * r.random()); y1 = .97 - (.34 if loose else .26) * abs(u) ** 1.3 - r.uniform(0, .10)
-                y = y0 + (y1 - y0) * t; x = u * .27 * (1 + .15 * np.sin(np.pi * t)) * (1 - t ** 2) + (tip + u * .045) * t ** 2 + s * .06 * np.sin(5.2 * y) * y; w = (.040 if k < 12 else r.uniform(.006, .015)) * np.sin(np.pi * np.clip(t * .97 + .02, 0, 1) ** .62) ** .8 + .001
-                strand(x, y, w, 128 + (r.normal(0, 24) if k < 12 else r.choice([-84, -56, -20, 40, 70])))
+                y = y0 + (y1 - y0) * t if k < 12 else (a_ := r.uniform(y0, .72 * y1)) + min(y1 - a_, r.uniform(.16, .34)) * t; x = u * .27 * (1 + .15 * np.sin(np.pi * t)) * (1 - t ** 2) + (tip + u * .045) * t ** 2 + s * .06 * np.sin(5.2 * y) * y; w = (.040 if k < 12 else r.uniform(.007, .013)) * np.sin(np.pi * np.clip(t * .97 + .02, 0, 1) ** .62) ** .8 + .001
+                strand(x, y, w, 128 + (r.normal(0, 13) if k < 12 else r.choice([-64, -40, -22, 34, 54])))
         g = Image.composite(g, g.filter(ImageFilter.GaussianBlur(W // 16)), a); x0, y1 = (c % 4) * W, (c // 4 + 1) * H; A.paste(a, (x0, y1 - H)); G.paste(g, (x0, y1 - H))
     A, G = (np.asarray(i.resize((size, size), Image.LANCZOS), float) / 255 for i in (A, G)); return np.stack([A, G, A * 0], -1)
 
