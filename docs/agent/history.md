@@ -472,3 +472,8 @@ proof: proofs/swimhole-shore.md
 ## Phone: two buttons and More • 2026-12-28
 What: `touch.js` shows the first two actions of a level and "More", which opens the other actions with Speed, 4K and sound. The buttons are clear glass with a white line, not gray discs. Put the two actions a player needs most first in `touchButtons([...])`.
 proof: proofs/touch-more.md
+
+## Trail and bluff, ninth pass: open edge, drifts, a lighthouse • 2026-12-29
+What: `drifts(x, z, r)` in `src/flora.js` plants one colour to a patch some 6 m wide, with quiet grass between; a spot's `hue` picks the colour of its spikes. The flat loose blooms (`daisy`, `cosmos`) are gone from both levels. On the bluff no tree stands within reach of the lens except two high crowns, and the walk ends sooner (`bounds`). `FEET` paints soil and moss under every plant. The cliff has beds and blocks of uneven size; its paint is `STONE` in `levels/anime.js`, shared with the cape past the end of the trail (`capeH`), where a lighthouse built in code stands. `vista({ air })` makes far greens cooler and hazier. The timetable at the halt is ruled lines (`printed()` in `tools/blender/halt.py`).
+Lessons: a texture made when a file loads takes numbers from `Math.random`, so it changes the older looks in a seeded test: make it only in the look that needs it. To choose where a pattern of drifts falls in the first view, search for an offset by script, from where the walk really starts (s 6). Drawn bark with melting boughs costs more on every tree: use it only where a dog can walk up to one. Two grounds that meet must be the same height up to the edge of the upper one, or it shows as a cut.
+proof: proofs/r4trail-9.md
