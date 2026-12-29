@@ -67,8 +67,8 @@ def legcloth(P):
 def drawn(P, L):         # folds as an artist sets them: a dark wedge that thins out, with a light crest along one side
     h = np.zeros(len(P))
     for x0, y0, x1, y1, bend, wd in L:
-        a, d = A3(x0, y0), A3(x1 - x0, y1 - y0); ln = math.hypot(*d); d = d / ln; Q = P[:, :2] - a; t = Q @ d / ln; o = Q[:, 0] * d[1] - Q[:, 1] * d[0] + bend * 4 * t * (1 - t) + .004 * np.sin(t * 9 + x0 * 50); k = 1.35 * wd * np.clip(1.08 - t, 0, 1) ** .7 * sm(t, -.06, .10) * (t < 1.08) + 1e-5; u = o / k
-        h += np.where((u > 0) & (u < 1), -1.5, 0) * (k > .001) + .75 * np.exp(-((u + .55) / .45) ** 2) * (k > .001)
+        a, d = A3(x0, y0), A3(x1 - x0, y1 - y0); ln = math.hypot(*d); d = d / ln; Q = P[:, :2] - a; t = Q @ d / ln; o = Q[:, 0] * d[1] - Q[:, 1] * d[0] + bend * 4 * t * (1 - t) ; k = 1.35 * wd * np.clip(1.08 - t, 0, 1) ** .7 * sm(t, -.06, .10) * (t < 1.08) + 1e-5; u = o / k
+        h -= 1.9 * sm(u, -.14, .34) * (1 - sm(u, .66, 1.14)) * sm(k, .001, .006) + .75 * np.exp(-((u + .55) / .45) ** 2) * (k > .001)
     return np.clip(h, -1.5, 1)
 # ---------------------------------------------------------------- weights
 def W(P, **k):
@@ -226,23 +226,24 @@ def fringe(rng, xs, y, sweep, wd=.0175, z=.094):          # pointed locks over t
 
 # ================================================================ 1. 'hat': straw hat, white blouse, long sky-blue skirt, shoulder bag, sandals
 SK1, BL1 = '#f6c9a2', '#ee9680'
+ROUND = A3(-.024, -.022, 0)              # a sleeve begins inside and below the joint: the shoulder slopes and rounds off, it is no box corner
 sleeve = lambda P: sm(arm_at(P)[0], -.02, .05) * (1 - sm(np.linalg.norm(arm_at(P)[1], axis=1), .075, .10))
 def split(P, end, reach=.078):          # arm or trunk, by whichever shape is nearer
-    a = sm(TORSO(mir(P)) - (cap(mir(P), SH, SH + D * .4, .05, .05)), -.035, .03) * (1 - (1 - sm(P[:, 1], 1.06, 1.16)) * (1 - sm(np.abs(P[:, 0]), .20, .24))) * (1 - sm(np.linalg.norm(arm_at(P)[1], axis=1), .078, .10) * sm(arm_at(P)[0], .06, .12)); a = a[:, None]; return trunk_w(P) * (1 - a) + arm_w(P) * a
+    a = sm(TORSO(mir(P)) - (cap(mir(P), SH, SH + D * .4, .05, .05)), -.055, .04) * (1 - (1 - sm(P[:, 1], 1.06, 1.16)) * (1 - sm(np.abs(P[:, 0]), .20, .24))) * (1 - sm(np.linalg.norm(arm_at(P)[1], axis=1), .078, .10) * sm(arm_at(P)[0], .06, .12)); a = a[:, None]; return trunk_w(P) * (1 - a) + arm_w(P) * a
 def placed(front, back, ring=30.):          # a few folds, each set by hand; on the sleeves broad rings that break off
     def f(P):
-        s = sleeve(P); t, q = arm_at(P); a = np.arctan2(q[:, 2], q[:, 0]); body = np.where(P[:, 2] < 0, drawn(P, back), drawn(P, front)); n = noise(np.stack([t * ring + np.sin(a + .6) * 1.5, np.sin(a) * 1.3, np.cos(a) * 1.3 + np.sign(P[:, 0]) * 7], 1)); return body * (1 - s) + (-1.3 * sm(n, .62, .68) + .7 * np.exp(-((n - .52) / .06) ** 2)) * sm(t, .02, .08) * s
+        s = sleeve(P); t, q = arm_at(P); a = np.arctan2(q[:, 2], q[:, 0]); body = np.where(P[:, 2] < 0, drawn(P, back), drawn(P, front)); n = noise(np.stack([t * ring + np.sin(a + .6) * 1.5, np.sin(a) * 1.3, np.cos(a) * 1.3 + np.sign(P[:, 0]) * 7], 1)); return body * (1 - s) + (-1.5 * sm(n, .58, .72) + .7 * np.exp(-((n - .52) / .06) ** 2)) * sm(t, .02, .08) * s
     return f
 def wash(c, P, cool, warm): return over(over(c, cool, .42 * sm(1.27 - P[:, 1], 0, .26)), warm, .45 * sm(P[:, 1], 1.30, 1.42))      # a cloth is never one flat color: warmer at the shoulders, cooler below
 fold1 = placed(((-.070, 1.385, -.020, 1.290, .010, .010), (.085, 1.370, .030, 1.275, -.010, .010), (-.030, 1.250, -.010, 1.130, .012, .011), (-.105, 1.315, -.048, 1.235, .008, .011), (.108, 1.300, .055, 1.215, -.008, .012), (-.088, 1.025, -.070, 1.175, .008, .013), (-.050, 1.020, -.046, 1.120, -.005, .010), (.030, 1.020, .040, 1.170, .006, .012), (.066, 1.020, .060, 1.105, .004, .009), (.098, 1.025, .078, 1.150, -.008, .013)),
                ((-.112, 1.300, -.040, 1.200, -.012, .013), (.112, 1.290, .050, 1.170, .012, .013), (-.080, 1.020, -.060, 1.190, .010, .014), (-.030, 1.020, -.020, 1.130, .004, .011), (.022, 1.020, .012, 1.160, .004, .012), (.075, 1.020, .062, 1.150, -.008, .013)))
 def blouse(P, folds=.0050):
-    q = mir(P); t, a = arm_at(P); arm = np.maximum(melt(.03, cap(q, SH, SH + D * .07, .050, .060), cap(q, SH + D * .07, SH + D * .20, .061, .052)), t - .205); cuff = np.maximum(np.linalg.norm(a, axis=1) - .0495, np.abs(t - .205) - .016)
-    puff = ell(q, (0, 1.075, 0), (.138, .045, .104)); d = melt(.03, np.minimum(melt(.030, TORSO(q, 1, .012), arm), smin(arm, cuff, .006)), puff); d = np.maximum(d, 1.0 - q[:, 1])
+    q = mir(P); t, a = arm_at(P); arm = np.maximum(melt(.03, cap(q, SH + ROUND, SH + D * .10, .042, .057), cap(q, SH + D * .10, SH + D * .20, .058, .052)), t - .205); cuff = np.maximum(np.linalg.norm(a, axis=1) - .0495, np.abs(t - .205) - .016)
+    puff = ell(q, (0, 1.075, 0), (.138, .045, .104)); d = melt(.03, np.minimum(melt(.050, TORSO(q, 1, .012), arm), smin(arm, cuff, .006)), puff); d = np.maximum(d, 1.0 - q[:, 1])
     neck = np.sqrt(q[:, 0] ** 2 + (P[:, 2] + .008) ** 2) - .062; col = np.maximum(np.maximum(neck - .012, -(neck - .001)), np.abs(q[:, 1] - 1.425 + P[:, 2] * .22) - .020); return np.minimum(np.maximum(d, -np.maximum(neck, 1.40 - P[:, 1])), col) - folds * fold1(P) * sm(P[:, 1], 1.00, 1.04)
 def blouse_paint(P, N):
     h = fold1(P); c = wash(flat(P, '#fbf8f0'), P, '#e4e9f7', '#fffaf0'); t, _ = arm_at(P); s = sleeve(P) > .5; c = over(c, '#dfe3ee', .8 * line(t - .188, .003) * s); h = h - 1.2 * line(t - .187, .005) * s; front = N[:, 2] > .3; x = P[:, 0]; h = h - .8 * line(x - .013, .003) * front * (P[:, 1] > 1.05); c = over(c, '#c9b48e', front * (np.hypot(x, np.mod(P[:, 1], .062) - .031) < .0055)); return c, h - 1. * line(P[:, 1] - 1.402 + P[:, 2] * .22, .006) * (np.hypot(P[:, 0], P[:, 2]) < .085)
-soft('hat', blouse, (-.36, .98, -.16), (.36, 1.48, .16), .0055, 1300, lambda P: split(P, .2), blouse_paint, calm=lambda P: blouse(P, 0), tint=1, flap=lambda P: .55 * sm(1.34 - P[:, 1], 0, .14) * sm(P[:, 1], 1.01, 1.10) * (1 - .5 * sleeve(P)))
+soft('hat', blouse, (-.36, .98, -.16), (.36, 1.48, .16), .0055, 1500, lambda P: split(P, .2), blouse_paint, calm=lambda P: blouse(P, 0), tint=1, flap=lambda P: .55 * sm(1.34 - P[:, 1], 0, .14) * sm(P[:, 1], 1.01, 1.10) * (1 - .5 * sleeve(P)))
 def skirt_pt(t, a):                 # t: 0 waist, 1 hem
     k = t ** .85; u = a * 9 + 1.2 * np.sin(a * 2 + .7) + .6 * t; wave = (.75 + .25 * np.sin(a * 4 + 1)) * np.sin(u + .55 * np.sin(u)); r = 1 + .12 * sm(t, .05, 1) * wave; y = 1.055 - .625 * t - .02 * t * np.sin(a * 3 + 1) + .035 * t ** 2 * np.sin(a - .4)
     return np.stack([np.sin(a) * (.116 + .185 * k) * r + .105 * t ** 2 * (1 + .5 * np.sin(a) + .25 * np.sin(a * 3)), y, np.cos(a) * (.090 + .170 * k) * r - .050 * t ** 2 - .012 * np.exp(-((t - .22) / .16) ** 2) * 0], -1), wave
@@ -287,11 +288,11 @@ SK2, BL2 = '#eeb891', '#dc8a6c'
 fold2 = placed(((-.055, 1.375, -.075, 1.240, .014, .012), (.030, 1.345, .062, 1.215, -.012, .012), (-.030, 1.225, .020, 1.090, .014, .014), (.075, 1.190, .040, 1.050, -.012, .013), (-.110, 1.060, -.050, .950, -.012, .015), (-.120, 1.290, -.040, 1.195, .010, .015), (.120, 1.280, .050, 1.170, -.010, .015), (-.075, 1.110, -.095, .930, .012, .015), (.012, 1.120, .030, .915, -.010, .014), (.090, 1.100, .105, .940, -.012, .015)),
                ((-.060, 1.370, -.030, 1.240, .012, .012), (.050, 1.360, .070, 1.200, .012, .012), (-.010, 1.200, .010, 1.030, .012, .014), (.080, 1.130, .040, .985, -.012, .014), (-.095, 1.120, -.060, .980, .012, .014), (-.120, 1.290, -.040, 1.180, -.010, .014), (.120, 1.280, .050, 1.170, .010, .014), (-.070, .990, -.090, .905, .004, .012), (.075, .990, .095, .905, -.004, .012)), 26.)
 def tee(P, folds=.0055):
-    q = mir(P); t, a = arm_at(P); arm = np.maximum(cap(q, SH + (.010, 0, 0), SH + D * .22, .056, .064), t - .190); low = melt(.06, ell(q, (0, 1.0, 0), (.158, .20, .110)), TORSO(q, 1.14, .014)); d = np.maximum(melt(.030, low, arm), .895 + .012 * np.sin(np.arctan2(P[:, 0], P[:, 2]) * 3) - P[:, 1]); neck = np.hypot(q[:, 0], P[:, 2] + .014) - .066
+    q = mir(P); t, a = arm_at(P); arm = np.maximum(cap(q, SH + ROUND, SH + D * .22, .048, .064), t - .190); low = melt(.06, ell(q, (0, 1.0, 0), (.158, .20, .110)), TORSO(q, 1.14, .014)); d = np.maximum(melt(.050, low, arm), .895 + .012 * np.sin(np.arctan2(P[:, 0], P[:, 2]) * 3) - P[:, 1]); neck = np.hypot(q[:, 0], P[:, 2] + .014) - .066
     d = np.maximum(d, -np.maximum(neck, 1.395 - P[:, 1])) - folds * fold2(P) * (.25 + .75 * sm(P[:, 1], .90, 1.0)); hollow = np.maximum(low + .020, P[:, 1] - .93); return np.maximum(d, -hollow)
 def tee_paint(P, N):
-    h = fold2(P); c = wash(flat(P, '#5f9fd6'), P, '#4a83cb', '#7db9e4'); t, _ = arm_at(P); s = sleeve(P) > .5; h = h - .9 * line(t - .176, .003) * s - .9 * line(P[:, 1] - .915, .003); band = line(P[:, 1] - 1.235, .030); c = over(c, '#fbf7ee', sm(band, .4, .6) * (~s)); return c, h - .9 * line(np.hypot(P[:, 0], P[:, 2] + .014) - .080, .003) * (P[:, 1] > 1.38)
-soft('pack', tee, (-.38, .86, -.18), (.38, 1.46, .18), .0055, 1300, lambda P: split(P, .2), tee_paint, calm=lambda P: tee(P, 0), tint=1, flap=lambda P: sm(1.14 - P[:, 1], 0, .24) * .8)
+    h = fold2(P); c = wash(flat(P, '#5f9fd6'), P, '#4a83cb', '#7db9e4'); t, _ = arm_at(P); s = sleeve(P) > .5; h = h - .9 * line(t - .176, .003) * s - .9 * line(P[:, 1] - .915, .003); band = line(P[:, 1] - 1.235, .030); c = over(c, '#fbf7ee', sm(band, .4, .6) * (1 - sm(np.abs(P[:, 0]), .136, .140))); return c, h - .9 * line(np.hypot(P[:, 0], P[:, 2] + .014) - .080, .003) * (P[:, 1] > 1.38)
+soft('pack', tee, (-.38, .86, -.18), (.38, 1.46, .18), .0055, 1500, lambda P: split(P, .2), tee_paint, calm=lambda P: tee(P, 0), tint=1, flap=lambda P: sm(1.14 - P[:, 1], 0, .24) * .8)
 parted = lambda q: .009 - q[:, 0] - 1.2 * np.maximum(0, q[:, 1] - .765)      # a gap between the legs: what joins them there would stretch into a web in the walk
 def shorts(P):
     q = mir(P); d = melt(.04, ell(q, (0, .92, -.012), (.150, .10, .112)), cap(q, (.078, .86, -.002), (.098, .56, .004), .098, .098)); d = np.maximum(d, np.maximum(.535 - q[:, 1], q[:, 1] - 1.0)) - .0055 * legcloth(P) + .032 * sm(q[:, 1], .84, .90); leg = cap(q, (.090, .7, 0), (.098, .5, .004), .086, .086); return np.maximum(np.maximum(d, parted(q)), -np.maximum(leg, q[:, 1] - .575))
@@ -318,17 +319,17 @@ BACK = ((-.150, 1.275, -.045, 1.130, .02, .017), (-.158, 1.215, -.060, 1.010, .0
 blown = lambda P: P - (.034, 0, -.016) * sm(1.12 - P[:, 1], 0, .27)[:, None]       # the wind takes the loose hem
 def shirt_folds(P):
     s = sleeve(P); t, q = arm_at(P); a = np.arctan2(q[:, 2], q[:, 0]); s = np.maximum(s, (t > .16) * (np.linalg.norm(q, axis=1) < .090) * (np.abs(P[:, 0]) > .2)); Q = blown(P); body = np.where(P[:, 2] < 0, drawn(Q, BACK), drawn(Q * (-1, 1, 1), BACK[:4] + BACK[7:]))
-    n = noise(np.stack([t * 30 + np.sin(a + .6) * 1.7, np.sin(a) * 1.5, np.cos(a) * 1.5 + np.sign(P[:, 0]) * 7], 1)); arm = (-1.5 * sm(n, .60, .66) + .8 * np.exp(-((n - .50) / .06) ** 2)) * sm(t, .02, .10); return body * (1 - s) + arm * s
+    n = noise(np.stack([t * 30 + np.sin(a + .6) * 1.7, np.sin(a) * 1.5, np.cos(a) * 1.5 + np.sign(P[:, 0]) * 7], 1)); arm = (-1.6 * sm(n, .56, .70) + .8 * np.exp(-((n - .50) / .06) ** 2)) * sm(t, .02, .10); return body * (1 - s) + arm * s
 def shirt(P, folds=.0030):
-    q = mir(P); t, a = arm_at(P); rr = np.linalg.norm(a, axis=1); arm = np.maximum(melt(.03, cap(q, SH + (.006, 0, 0), SH + D * .20, .053, .061), cap(q, SH + D * .20, SH + D * .30, .061, .055)), t - .312); roll = np.minimum(np.hypot(np.maximum(rr - .050, 0), np.maximum(np.abs(t - .298) - .010, 0)) - .0105, np.hypot(np.maximum(rr - .047, 0), np.maximum(np.abs(t - .330) - .010, 0)) - .0105)
+    q = mir(P); t, a = arm_at(P); rr = np.linalg.norm(a, axis=1); arm = np.maximum(melt(.03, cap(q, SH + ROUND, SH + D * .20, .044, .061), cap(q, SH + D * .20, SH + D * .30, .061, .055)), t - .312); roll = np.minimum(np.hypot(np.maximum(rr - .050, 0), np.maximum(np.abs(t - .298) - .010, 0)) - .0105, np.hypot(np.maximum(rr - .047, 0), np.maximum(np.abs(t - .330) - .010, 0)) - .0105)
     B_ = blown(P); b = mir(B_); low = melt(.08, ell(b, (0, .96, -.012), (.190, .25, .140)), TORSO(q, .98, .018)); an = np.arctan2(B_[:, 0], B_[:, 2]); hem = .835 + .022 * np.cos(an * 2) + .018 * np.sin(an - .3); wave = np.sin(an * 5 + 1) * sm(1.08 - P[:, 1], 0, .22)
-    d = melt(.030, low - .012 * wave, arm); d = np.maximum(np.minimum(d, roll), hem - P[:, 1]); neck = np.hypot(q[:, 0], P[:, 2] + .010) - .060; d = np.maximum(d, -np.maximum(neck, 1.40 - P[:, 1])); col = np.maximum(np.maximum(neck - .024 + (P[:, 1] - 1.41) * .35, -(neck - .002)), np.abs(P[:, 1] - 1.428 + P[:, 2] * .28) - .024)
+    d = melt(.050, low - .012 * wave, arm); d = np.maximum(np.minimum(d, roll), hem - P[:, 1]); neck = np.hypot(q[:, 0], P[:, 2] + .010) - .060; d = np.maximum(d, -np.maximum(neck, 1.40 - P[:, 1])); col = np.maximum(np.maximum(neck - .024 + (P[:, 1] - 1.41) * .35, -(neck - .002)), np.abs(P[:, 1] - 1.428 + P[:, 2] * .28) - .024)
     return np.maximum(np.minimum(d, col) - folds * shirt_folds(P) * (.25 + .75 * sm(P[:, 1], .84, .96)), -np.maximum(low + .024, P[:, 1] - .860))
 def shirt_paint(P, N):
     h = shirt_folds(P); c = wash(flat(P, '#f8df94'), P, '#f0c673', '#fdebb0'); t, q = arm_at(P); s = (sleeve(P) > .5) | (t > .2) * (np.abs(P[:, 0]) > .2) * (np.linalg.norm(q, axis=1) < .09); roll = s & (t > .284); h = np.where(roll, .5 - 2. * line(t - .285, .006) - 2. * line(t - .3145, .005) + .5 * np.sin(t * 60 + np.arctan2(q[:, 2], q[:, 0]) * 3) * .6, h); c = over(c, '#fdeebb', .8 * roll)
     front, back = N[:, 2] > .3, (N[:, 2] < .1) & (P[:, 2] < .01) & ~s; yoke = P[:, 1] - 1.325; back = (P[:, 2] < -.005) & (np.abs(P[:, 0]) < .160); c = over(c, '#c99f4c', .9 * back * line(yoke, .0040)); h = h - 1.6 * back * line(yoke + .004, .0055); h = np.where(back & (yoke > .003), h * .5 + .25, h)
     h -= .9 * line(P[:, 0] - .015, .003) * front; c = over(c, '#ffffff', front * (np.hypot(P[:, 0], np.mod(P[:, 1], .075) - .037) < .006)); hem = P[:, 1] - (.850 + .018 * np.sin(np.arctan2(P[:, 0], P[:, 2]) - .3)); c = over(c, '#dcb35e', .6 * line(hem, .003) * ~s); return c, h - 1.2 * line(P[:, 1] - 1.402 + P[:, 2] * .28, .007) * (np.hypot(P[:, 0], P[:, 2]) < .088)
-soft('bob', shirt, (-.42, .77, -.18), (.42, 1.48, .18), .0055, 1900, lambda P: split(P, .3), shirt_paint, calm=lambda P: shirt(P, 0), tint=1, flap=lambda P: sm(1.16 - P[:, 1], 0, .30))
+soft('bob', shirt, (-.42, .77, -.18), (.42, 1.48, .18), .0055, 2100, lambda P: split(P, .3), shirt_paint, calm=lambda P: shirt(P, 0), tint=1, flap=lambda P: sm(1.16 - P[:, 1], 0, .30))
 def jeans(P):
     q = mir(P); d = melt(.04, ell(q, (0, .91, -.012), (.146, .11, .112)), cap(q, (.076, .85, -.004), (.088, .52, .010), .094, .063), cap(q, (.088, .52, .010), (.086, .17, -.012), .063, .062)); d = np.maximum(d, .165 - q[:, 1]); cuff = np.maximum(np.hypot(q[:, 0] - .086, P[:, 2] + .013) - .071, np.abs(q[:, 1] - .185) - .027); d = np.minimum(d - .0060 * legcloth(P), cuff); leg = np.hypot(q[:, 0] - .086, P[:, 2] + .013) - .059; return np.maximum(np.maximum(np.maximum(d, parted(q)), q[:, 1] - 1.0), -np.maximum(leg, q[:, 1] - .20))
 def jeans_paint(P, N):
@@ -347,7 +348,7 @@ feet('bob', sneaker('#e3cf9f', lace='#fffaf0', sock='#f3c09a'), fat=1.0)
 SK4, BL4 = '#efbf9b', '#dc8f78'
 def stripes(P, N):
     h = fold2(P); t, _ = arm_at(P); s = sleeve(P) > .5; u = np.where(s, t * 1.0 + .006, P[:, 1]); c = wash(flat(P, '#fbf8ef'), P, '#e2e7f6', '#fffaf0'); c = over(c, '#35548f', sm(line(np.mod(u, .040) - .020, .0075), .3, .7) * np.where(s, t > .03, P[:, 1] < 1.33)); return c, h - .9 * line(t - .176, .003) * s - .9 * line(P[:, 1] - .915, .003)
-soft('bun', tee, (-.38, .86, -.18), (.38, 1.46, .18), .0055, 1300, lambda P: split(P, .2), stripes, calm=lambda P: tee(P, 0), flap=lambda P: sm(1.14 - P[:, 1], 0, .24) * .8)
+soft('bun', tee, (-.38, .86, -.18), (.38, 1.46, .18), .0055, 1500, lambda P: split(P, .2), stripes, calm=lambda P: tee(P, 0), flap=lambda P: sm(1.14 - P[:, 1], 0, .24) * .8)
 def slacks(P):
     q = mir(P); d = melt(.04, ell(q, (0, .92, -.012), (.146, .10, .112)), cap(q, (.078, .86, -.002), (.090, .50, .004), .095, .080), cap(q, (.090, .50, .004), (.098, .12, -.010), .078, .084)); d = np.maximum(d, np.maximum(.135 - q[:, 1], q[:, 1] - 1.0)) - .0055 * legcloth(P) + .032 * sm(q[:, 1], .84, .90); leg = cap(q, (.090, .5, 0), (.098, .10, -.010), .066, .072); return np.maximum(np.maximum(d, parted(q)), -np.maximum(leg, q[:, 1] - .20))
 def slacks_paint(P, N): q = mir(P); c = flat(P, '#e4d3b0'); h = legcloth(P) - .8 * line(q[:, 0] - .088, .003) * (np.abs(N[:, 2]) > .5) * (P[:, 1] < .80) - .9 * line(P[:, 1] - .160, .003); return c, h

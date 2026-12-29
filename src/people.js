@@ -77,7 +77,7 @@ const phone = () => new THREE.Mesh(mergeGeometries([piece(new THREE.BoxGeometry(
 /** An adult: model 'hat' | 'pack' | 'bob' | 'bun'; tint colors the top; ground(x, z) is the height under a foot. Same shape as the older makePerson. */
 export function makeAdult({ model = 'bob', tint = '#ffffff', size = 1, ground = null } = {}) {
   const group = new THREE.Group(), gaze = { x: 0, y: 0 }, rig = new THREE.Group(), eye = new THREE.Vector3(); group.add(rig); rig.scale.setScalar(size);
-  let J = null, prop = null, home = null, hold = 0, wave = 0, bend = 0, shot = 0, wink = 2, act = {}, ph = Math.random(), go = 0, t = Math.random() * 9, yaw = 0, turn = 0;
+  let J = null, prop = null, home = null, hold = 0, wave = 0, waver = 1, bend = 0, shot = 0, wink = 2, act = {}, ph = Math.random(), go = 0, t = Math.random() * 9, yaw = 0, turn = 0;
   const last = new THREE.Vector3(NaN), vel = new THREE.Vector3(), legs = [-1, 1].map((s) => ({ s, k: s < 0 ? 'R' : 'L', off: s < 0 ? 0 : 0.5, at: new THREE.Vector3(NaN), from: new THREE.Vector3(), to: new THREE.Vector3(), down: true, yaw: 0 }));
   const sk = Array.from({ length: 6 }, (_, i) => ({ a: i / 6 * Math.PI * 2, x: 0, v: 0 })), hair = [{ x: 0, v: 0 }, { x: 0, v: 0 }];
   load().then(({ map, by }) => {
@@ -141,12 +141,13 @@ export function makeAdult({ model = 'bob', tint = '#ffffff', size = 1, ground = 
       arm.rotation.set(lerp(0.03 + f * amp, -0.42 + f * 0.04 * go, hold), 0, l.s * (model === 'pack' || model === 'bun' ? -0.50 : -0.44));
       fore.rotation.set(lerp(-0.22 - 0.22 * go * clamp(0.5 - f, 0, 1) - 0.8 * run, -0.72 + f * 0.05 * go, hold), 0, -l.s * 0.10); hand.rotation.set(-0.08, 0, l.s * -0.06);
     }
-    // the head follows what it looks at (act.look), the chest a little; act.wave lifts the left arm
+    // the head follows what it looks at (act.look), the chest a little; act.wave lifts an arm; on a seat it reaches forward and never covers the face
     let gx = 0, gy = 0; if (act.look) { const dx = act.look.x - g.x, dz = act.look.z - g.z, x = cy * dx - sy * dz, z = sy * dx + cy * dz; gy = clamp(Math.atan2(x, z), -1.25, 1.25); gx = clamp(Math.atan2(g.y + 1.55 * size - act.look.y, Math.hypot(x, z)), -0.3, 0.75); }
     const ease = 1 - Math.exp(-dt * 5); gaze.x += (gx - gaze.x) * ease; gaze.y += (gy - gaze.y) * ease; wave += ((act.wave ? 1 : 0) - wave) * ease;
     J.chest.rotation.y += gaze.y * 0.22; J.chest.rotation.x += gaze.x * 0.12; J.neck.rotation.y += gaze.y * 0.25; J.neck.rotation.x += gaze.x * 0.3; J.head.rotation.y = lerp(J.head.rotation.y, 0, Math.min(1, Math.abs(gaze.x) * 4)) + gaze.y * 0.5; J.head.rotation.x += gaze.x * 0.5;
     if (act.sit) for (const l of legs) { J['arm' + l.k].rotation.set(-0.22, 0, l.s * -0.46); J['fore' + l.k].rotation.set(-0.50, 0, -l.s * 0.26); J['hand' + l.k].rotation.set(-0.25, 0, 0); }
-    if (wave > 0.01) { const beat = Math.sin(t * 8.5); for (const [n, x, y, z] of [['armL', -0.45, 0, act.sit ? 0.95 : 0.55], ['foreL', -0.35, 0, (act.sit ? 1.35 : 1.75) + 0.26 * beat], ['handL', 0, 0, 0.18 * beat]]) { const r = J[n].rotation; r.set(lerp(r.x, x, wave), y, lerp(r.z, z, wave)); } J.foreL.quaternion.multiply(q.setFromAxisAngle(LINE, -0.8 * wave)); J.handL.quaternion.multiply(q.setFromAxisAngle(LINE, -0.7 * wave)); }
+    if (wave < 0.02) waver = act.sit && model !== 'hat' && gaze.y > 0 ? -1 : 1; // on a seat: the arm away from the one who is greeted
+    if (wave > 0.01) { const W = waver > 0 ? 'L' : 'R', beat = Math.sin(t * 8.5); for (const [n, x, y, z] of (act.sit ? [['arm', -1.05, 0, -0.14], ['fore', -1.55 + 0.14 * beat, 0, -0.36 + 0.22 * beat], ['hand', 0.10 * beat, 0, 0.18 * beat]] : [['arm', -0.45, 0, 0.55], ['fore', -0.35, 0, 1.75 + 0.26 * beat], ['hand', 0, 0, 0.18 * beat]])) { const r = J[n + W].rotation; r.set(lerp(r.x, x, wave), y, lerp(r.z, z * waver, wave)); } v.copy(LINE).x *= waver; J['fore' + W].quaternion.multiply(q.setFromAxisAngle(v, -0.8 * wave * waver)); J['hand' + W].quaternion.multiply(q.setFromAxisAngle(v, -0.7 * wave * waver)); }
     const hang = (n, x, z, k, y = 0) => { const r = J[n].rotation; r.set(lerp(r.x, x, k), lerp(r.y, y, k), lerp(r.z, z, k)); };
     bend += ((act.pick ? 0.12 + 0.88 * smoothstep(Math.sin(t * 0.7), -0.5, 0.3) : 0) - bend) * (1 - Math.exp(-dt * 3)); shot += ((act.photo ? 1 : 0) - shot) * (1 - Math.exp(-dt * 4));
     if (act.pick || bend > 0.01) { J.spine.rotation.x += 0.42 * bend; J.chest.rotation.x += 0.28 * bend; J.head.rotation.x += 0.12; const k = Math.min(1, bend * 3); hang('armL', -1.25 * bend + 0.12 * Math.sin(t * 3) * bend, -0.40, k); hang('foreL', -0.30, 0, k); }
