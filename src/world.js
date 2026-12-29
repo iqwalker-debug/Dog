@@ -12,6 +12,7 @@ import { CINEMA, LENS, SUMMER, SUN } from './cinema.js';
 import { makeAir } from './air.js';
 import { mirrorWater } from './mirror.js';
 import { makeSky, makeLeafPool, makeGrass, updateBrush } from './scenery.js';
+import { clearWay, openSight, updateSight } from './sight.js';
 import { createSound, createSpecks } from './feel.js';
 import { touchButtons, BREED_KEYS } from './touch.js';
 export { addDetail, matte, TEX, placeTree };
@@ -541,7 +542,9 @@ export function runLevel(cfg) {
       camPos.set(p.x - Math.sin(heading) * back, base + 1.5 + up * (0.7 + (cfg.lift || 0)), p.z - Math.cos(heading) * back);
       if (groundH(camPos.x, camPos.z) + 0.6 > camPos.y) camPos.y = groundH(camPos.x, camPos.z) + 0.6;
       camLook.set(p.x + Math.sin(heading) * 8, base + (SUMMER ? 0.95 : 0.3), p.z + Math.cos(heading) * 8); // summer looks up a little, into the clouds
+      if (SUMMER) clearWay(camPos, camLook, camera, p, base, heading, back, groundH, t > dt ? dt : 9);
       camera.position.lerp(camPos, t > dt ? 1 - Math.exp(-dt * 4) : 1); // start behind the dog, not gliding in from the origin
+      if (SUMMER) camera.position.y = Math.max(camera.position.y, groundH(camera.position.x, camera.position.z) + 0.4); // on its way too
       camera.lookAt(camLook);
       const zoom = cfg.feel && !calm.matches ? baseFov * 0.1 * THREE.MathUtils.clamp((Math.abs(speed) - 3.4) / 3.6, 0, 1) : 0; // run zoom, relative to the level lens
       camera.fov = THREE.MathUtils.lerp(camera.fov, baseFov + up * 14 + zoom, t > dt ? 1 - Math.exp(-dt * 3) : 1); camera.updateProjectionMatrix();
@@ -553,6 +556,7 @@ export function runLevel(cfg) {
         sun.target.position.copy(tmp); sun.position.set(...toSun).add(tmp);
       }
       if (air) air(t, camera, p);
+      if (SUMMER) { openSight(scene, [dog, ...buddies.map((b) => b.dog)]); updateSight(camera, p); }
     }
     for (const d of [dog, ...buddies.map((b) => b.dog)]) { const dist = d.group.position.distanceTo(camera.position); d.setFurDetail(dist < 10 ? 24 : dist < 25 ? 12 : 6); }
     water?.render?.(R.renderer, camera, dt);

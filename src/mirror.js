@@ -90,9 +90,9 @@ const FRAG = /* glsl */`
       if (pr > 0.05) { // near the lens no rims and little lace: a line that closes on itself there reads as a small ring; thin curved lines that follow the shallow edge, broken by soft gaps; clear water between
         float e = pr*(1. + 0.10*sin(uTime*0.55 + p.y*0.21) + 0.06*sin(uTime*1.3 + p.y*0.9)) + ((d2 - 0.42)*0.50 + (n4 - 0.5)*0.16 + (d.r - 0.45)*0.20)*mix(0.30, 1., away), wd = 0.030 + 0.0022*dist;
         float gaps = smoothstep(0.44, 0.62, 0.55*n1 + 0.30*n4 + 0.35*d.g), far = smoothstep(26., 60., dist);
-        net = max(smoothstep(wd, 0.2*wd, abs(e - 0.66)), max(0.55*smoothstep(wd, 0., abs(e - 0.46)), 0.4*smoothstep(wd, 0., abs(e - 0.86))))*gaps*mix(0.60, 0.85, far)*(1. - low); }
-      fres *= mix(0.40, mix(CLOUD, 1., max(smoothstep(9., 40., dist), 0.75*calm*smoothstep(0.25, 0.55, dep))), bright); fres = max(fres, 0.24*calm*smoothstep(0.25, 0.55, dep));
-      float solid = (1. - smoothstep(0.03, 0.17, refl.b - max(refl.r, refl.g)))*(1. - bright); fres = max(fres, solid*(0.34 + 0.40*smoothstep(0.40, 0.62, n4*0.60 + d.r*0.50))*smoothstep(0.02, 0.10, dep)); } // boat, trees, flowers and dogs show their own color, cut by ripples; clouds and towers stand on the water; the reef shows through the dark of the picture
+        net = max(smoothstep(wd, 0.2*wd, abs(e - 0.66)), max(0.55*smoothstep(wd, 0., abs(e - 0.46)), 0.4*smoothstep(wd, 0., abs(e - 0.86))))*gaps*mix(0.60, 0.85, far)*(1. - low)*mix(0.10, 1., smoothstep(5., 14., dist)); } // at the lens these lines are pulled into long white ribbons: they fade there
+      fres *= mix(0.40, mix(CLOUD, 1., max(smoothstep(9., 40., dist), 0.75*calm*smoothstep(0.25, 0.55, dep)*smoothstep(5., 13., dist))), bright); fres = max(fres, 0.24*calm*smoothstep(0.25, 0.55, dep));
+      float solid = (1. - smoothstep(0.03, 0.17, refl.b - max(refl.r, refl.g)))*(1. - bright); fres = max(fres, solid*(0.34 + 0.40*smoothstep(SOLID, n4*0.60 + d.r*0.50))*smoothstep(0.02, 0.10, dep)); } // boat, trees, flowers and dogs show their own color, cut by ripples; clouds and towers stand on the water; the reef shows through the dark of the picture
     { float az = atan(V.x, V.z) - atan(-uToSun.x, -uToSun.z); az -= 6.2832*floor(az/6.2832 + 0.5); // sun glitter: a grid in angle and distance, so a glint is as wide near as far; a few cells in the column under the sun are lit, each on its own beat
       float col_ = smoothstep(0.34, 0.04, abs(az))*smoothstep(9., 26., dist);
       if (col_ > 0.) { vec2 g2 = vec2(az*120., 130.*V.y - 13.*log2(dist)), c2 = floor(g2), f2 = abs(fract(g2) - 0.5); float h2 = w_h(c2);
@@ -151,12 +151,12 @@ export function wakeTrail(scene, y, ground = () => -9) {
       void main(){
         float age = vK.y, fade = vK.z*smoothstep(${LIFE.toFixed(1)}, 1.2, age); if (fade < 0.01) discard;
         float arm = 0.20 + 0.52*pow(age + 0.01, 0.85), side = abs(vK.x), a = n(vP*2.3), b = n(vP*7.1 + 9.), d = side - arm + (a - 0.5)*(0.06 + 0.10*age); // d = metres outside the arm
-        float far = smoothstep(4., 14., vZ), wd = 0.011 + 0.010*age, px = fwidth(d), w = max(wd, 1.2*px), torn = smoothstep(0.42 + 0.06*age, 0.66 + 0.06*age, 0.40*b + 0.30*a + 0.30*n(vP*17.)); // hair lines that break into dashes, more gaps the older they are
-        float foam = max(smoothstep(w, 0., abs(d)), 0.5*smoothstep(w, 0., abs(d + 0.13 + 0.09*age))*smoothstep(0.45, 0.6, a))*torn*min(1., 1.6*wd/w)*(0.85 - 0.45*far)*smoothstep(3.6, 0.4, age); // the crest of the arm and a thinner line inside it
-        foam = max(foam, smoothstep(0.24, 0.05, side)*smoothstep(1.1, 0.2, age)*smoothstep(0.42, 0.62, 0.6*b + 0.4*n(vP*15.))*0.8); // churned water right behind the dog
+        float far = smoothstep(4., 14., vZ), wd = 0.020 + 0.016*age, px = fwidth(d), w = max(wd, 1.2*px), torn = smoothstep(0.26 + 0.06*age, 0.84, 0.40*b + 0.30*a + 0.30*n(vP*17.)); // soft lines that thin out and come back, never a row of dashes
+        float foam = max(smoothstep(w, 0., abs(d)), 0.5*smoothstep(w, 0., abs(d + 0.13 + 0.09*age))*smoothstep(0.45, 0.6, a))*torn*min(1., 1.6*wd/w)*(0.52 - 0.20*far)*smoothstep(3.6, 0.4, age); // the crest of the arm and a thinner line inside it
+        foam = max(foam, smoothstep(0.24, 0.05, side)*smoothstep(1.1, 0.2, age)*smoothstep(0.34, 0.74, 0.6*b + 0.4*n(vP*15.))*0.6); // churned water right behind the dog
         float wave = sin(d*15./(1. + 0.35*age) + 0.8)*exp(-d*d*(7./(1. + age))) + 0.55*sin(vK.w*4.2 + side*side*2.2)*smoothstep(0.1, -0.35, d)*smoothstep(0.3, 1.2, age); // soft ripples: along the arms, and arcs between them
         wave *= smoothstep(1., 0.3, d/(0.15*arm + 0.25)); // nothing left at the edge of the ribbon
-        float light = max(wave, 0.)*0.30, dark = max(-wave, 0.)*0.34, k = max(light, dark);
+        float light = max(wave, 0.)*0.15, dark = max(-wave, 0.)*0.24, k = max(light, dark);
         vec3 c = light > dark ? vec3(0.62,0.92,1.) : vec3(0.0,0.13,0.30); foam *= 0.92*min(1., fade*1.3); k *= fade*(1. - foam);
         gl_FragColor = vec4(mix(c, vec3(0.92,0.98,1.), foam/max(foam + k, 1e-3)), foam + k); }` }));
   m.frustumCulled = false; m.renderOrder = 3; m.layers.set(UNSEEN); m.name = 'wake'; scene.add(m);
@@ -188,7 +188,7 @@ export function mirrorWater(scene, { w, d, cx, cz, y, ground, uniforms, follow, 
   const rings = Array.from({ length: RINGS }, () => new THREE.Vector4());
   Object.assign(uniforms, { tMirror: { value: mirror.getRenderTarget().texture }, uMirrorM: mirror.material.uniforms.textureMatrix, uRings: { value: rings } });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
-    uniforms, transparent: true, depthWrite: false, fragmentShader: FRAG, defines: reef ? { REEF: '', CLOUD: wake ? '0.24*smoothstep(0.38, 0.84, n4*0.60 + d.r*0.50) + 0.12' : '0.50*smoothstep(0.50, 0.66, n4*0.60 + d.r*0.50) + 0.12' } : {}, // CLOUD: how a mirrored cloud lies on the water at your feet; soft where a wake is drawn
+    uniforms, transparent: true, depthWrite: false, fragmentShader: FRAG, defines: reef ? { REEF: '', SOLID: wake ? '0.24, 0.86' : '0.40, 0.62', CLOUD: wake ? '0.24*smoothstep(0.38, 0.84, n4*0.60 + d.r*0.50) + 0.12' : '0.50*smoothstep(0.50, 0.66, n4*0.60 + d.r*0.50) + 0.12' } : {}, // CLOUD: how a mirrored cloud lies on the water at your feet; soft where a wake is drawn
     vertexShader: 'varying vec3 vW; void main(){ vec4 q = modelMatrix*vec4(position, 1.); vW = q.xyz; gl_Position = projectionMatrix*viewMatrix*q; }',
   }));
   m.position.set(cx, y, cz); m.renderOrder = 2; m.layers.set(UNSEEN); scene.add(m);

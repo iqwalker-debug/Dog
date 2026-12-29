@@ -148,7 +148,9 @@ const limestone = () => {
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec2 lp = vDW.xz + vDW.y*0.6; float n1 = s_n(lp*0.8), n2 = s_n(lp*3.7), n3 = s_n(lp*13.), top = smoothstep(0.55, 0.85, normalize(vDN).y);
         diffuseColor.rgb *= mix(vec3(0.50,0.55,0.68), vec3(1.10,1.0,0.82), smoothstep(0.36, 0.56, n1*0.45 + n2*0.35 + n3*0.2));
-        float bed = vDW.y*9. + n1*1.6 + n2*0.5, seam = abs(fract(bed) - 0.5); diffuseColor.rgb *= 1. - (1. - top)*(0.62*smoothstep(0.13, 0.03, seam) + 0.22*s_n(vec2(floor(bed + 0.5)*7.3, lp.x*0.7)));
+        float bed = vDW.y*2.7 + n1*0.9 + n2*0.22; bed += 0.33*sin(bed*2.6 + n1*2.); float id = floor(bed), seam = min(fract(bed), 1. - fract(bed)), run = vDW.x*0.8 + vDW.z*0.6; // a few beds of uneven thickness; their seams open and close, and each bed is broken into blocks at its own places
+        float open_ = smoothstep(0.34, 0.62, s_n(vec2(run*1.5 + id*5.3, id*7.7))), block = run*(0.7 + 0.5*fract(id*0.618)) + id*0.37 + n1*0.7, joint = min(fract(block), 1. - fract(block));
+        diffuseColor.rgb *= 1. - (1. - top)*(0.60*open_*smoothstep(0.05 + 0.05*n3, 0.01, seam) + 0.50*smoothstep(0.035 + 0.02*n3, 0.008, joint)*step(0.3, n2) + 0.26*s_n(vec2(id*7.3, floor(block)*3.1)) + 0.20*smoothstep(0.62, 0.40, n2*0.5 + n3*0.5));
         float crk = abs(fract(lp.x*0.33 + lp.y*0.21 + n1*0.9 + n2*0.12) - 0.5); diffuseColor.rgb *= 1. - 0.7*top*smoothstep(0.022, 0.006, crk);
         diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.05,0.11,0.02), vec3(0.22,0.32,0.06), n3), 0.85*smoothstep(0.60, 0.68, n1*0.6 + n2*0.4)*smoothstep(0.1, 0.25, vDW.y)*(0.35 + 0.65*top));`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb*vec3(0.20, 0.18, 0.13);'); // warm bounce light in the shade
