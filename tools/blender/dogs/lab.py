@@ -1,5 +1,5 @@
 # Labrador, 57 cm: a broad drawn head with a kind eye, strong short neck, barrel ribs, a thick otter tail, a coat so short that the light runs over it in large shapes
-SPEC = dict(blade=.047, whisk=1, whisker='#8f909c', fuzz=150, coat='short', fur='tufts', cards=(0, 700, 0, 0), sn=.146, bulk=.005, tail=(4, .11, -.35, -.06), tr=(.058, .030), ear='flop', ear_size=(.158, .062, .0140, .03), ear_at=(.114, .062, -.036), ear_shape=(.55, .96, 1, .84, .58, .32, .12), ear_fold=(-.032, -.002, .008, .012), ear_edge=.018, ear_tip=.010, gear='harness', tris=(9000, 2600), stop=False,
+SPEC = dict(blade=.047, whisk=0, fuzz=150, coat='short', fur='tufts', cards=(0, 700, 0, 0), sn=.146, bulk=.005, tail=(4, .11, -.35, -.06), tr=(.058, .030), ear='flop', ear_size=(.158, .062, .0140, .03), ear_at=(.114, .062, -.036), ear_shape=(.55, .96, 1, .84, .58, .32, .12), ear_fold=(-.032, -.002, .008, .012), ear_edge=.018, ear_tip=.010, gear='harness', tris=(9000, 2600), stop=False,
     head=1.32, nose=.182, nose_size=1.08, corner=.060, eye=(.0560, .0330, .0590), eye_r=.0262, eye_out=-.03, eye_round=.9, eye_yaw=.46, eye_open=(.70, .70, -.10), lids=(0, 0), smile=(.70, 1), tongue=(.027, .060, .62),
     at=dict(g=-.633, bone=1.40, paw_r=1.40, keel=(-.232, .230), chest=.172, loin=.089, hips=.180, tuck=(-.145, -.140), wither=(.214, .228), croup=(.194, -.245), rump=(.070, -.390), neck=(0, .308, .536), neck_r=(.138, .114), tail=(0, .130, -.370),
         hip=(.080, .055, -.280), knee=(.122, -.175, -.187), hock=(.106, -.395, -.380), hpaw=(.106, 0, -.327)))
@@ -9,6 +9,10 @@ HEAD = [(-.150, .060, -.062, .068, .000, 2, 2), (-.120, .082, -.088, .104, -.006
     (.148, .025, -.068, .067, -.027, 2.5, 2.5), (.168, .016, -.064, .058, -.028, 2.7, 2.5), (.181, .002, -.056, .041, -.028, 2.3, 2.7), (.188, -.012, -.044, .022, -.028, 2, 2)]
 JAW_ = [(-.030, -.048, -.078, .038, -.062, 2.2, 2), (.040, -.048, -.085, .046, -.062, 2.5, 2.2), (.090, -.048, -.082, .039, -.062, 2.6, 2.3), (.130, -.049, -.078, .033, -.061, 2.6, 2.3), (.148, -.051, -.072, .024, -.061, 2.3, 2.2), (.156, -.057, -.066, .011, -.062, 2, 2)]
 LIP = ((.182, -.0510), (.170, -.0595), (.145, -.0638), (.120, -.0610), (.100, -.0530), (.084, -.0420), (.074, -.0330))
+def slim(HEAD, JAW_):         # a quiet muzzle: narrower and less deep than the skull, under a clear stop
+    k = lambda z: float(np.interp(z, (.040, .075, .19), (1, .80, .84)))
+    return [(z, t - .012 * (.05 < z < .08), b + .006 * (z > .06), w * k(z), *n) for z, t, b, w, *n in HEAD], [(z, t, t - (t - b) * (.85 if z > .05 else 1), w * k(z), *n) for z, t, b, w, *n in JAW_]
+HEAD, JAW_ = slim(HEAD, JAW_)
 def head(): return [loft('head', HEAD), E('head', H(.045, .070, .042), (.028, .012, .013), .35, .036), E('head', H(.086, -.040, .002), (.038, .040, .052), 0, .045)]      # brow and cheek
 
 def extra(): return [C('neck', (0, .140, .285), (0, .270, .470), .146, .126, .10), E('neck', (0, .070, .450), (.108, .170, .100), .45, .08), E('body', (0, -.075, .430), (.112, .150, .092), .2, .07), E('body', (0, -.020, .080), (.166, .182, .235), .05, .08),      # full neck, deep breast, barrel ribs

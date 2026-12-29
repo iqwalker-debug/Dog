@@ -1,6 +1,6 @@
 # Golden retriever. Breed standard, dog of 58 cm (0.89 units) at the withers: length to height 12:11, chest to the elbow (45 % of the height), skull as long
 # as the muzzle, head 23 cm, eyes 2.5 cm wide and 7 cm apart, ears set at eye level and just long enough to cover the eye, tail to the hock.
-SPEC = dict(whisk=1, fuzz=420, coat='long', sn=.130, tail=(5, .10, -.50, .03), tr=(.040, .026), ear='flop', ear_size=(.136, .060, .0150, .04), ear_at=(.112, .040, -.036), ear_shape=(.40, .82, .98, .88, .70, .50, .28), ear_fold=(-.034, -.002, .008, .014), ear_edge=.008, stop=False, ear_tuft=0, lift=.008, wisps=60, gear='both', fur='tufts', cards=(260, 480, 54, 80), tris=(9000, 2600),
+SPEC = dict(whisk=0, fuzz=420, coat='long', sn=.130, tail=(5, .10, -.50, .03), tr=(.040, .026), ear='flop', ear_size=(.136, .060, .0150, .04), ear_at=(.112, .040, -.036), ear_shape=(.40, .82, .98, .88, .70, .50, .28), ear_fold=(-.034, -.002, .008, .014), ear_edge=.008, stop=False, ear_tuft=0, lift=.008, wisps=60, gear='both', fur='tufts', cards=(260, 480, 54, 80), tris=(9000, 2600),
     head=1.36, nose=.1690, nose_size=1.10, corner=.060, eye=(.0525, .0360, .0600), eye_r=.0252, eye_out=-.03, eye_round=.9, ear_tip=.010, eye_yaw=.46, eye_open=(.64, .68, -.08), lids=(0, 0), tongue=(.027, .060, .64),
     at=dict(bone=1.13, paw_r=1.42, keel=(-.215, .235), tuck=(-.128, -.125), chest=.150, loin=.108, hips=.164, wither=(.218, .225), back=(.200, .000), croup=(.196, -.232), rump=(.070, -.377), stern=(-.045, .478), neck=(0, .306, .538), neck_r=(.120, .100), tail=(0, .135, -.357),
         shoulder=(.112, -.030, .420), elbow=(.102, -.190, .252), wrist=(.108, -.540, .298), paw=(.110, 0, .330), hip=(.080, .055, -.267), knee=(.122, -.175, -.174), hock=(.106, -.405, -.367), hpaw=(.106, 0, -.314)))
@@ -14,8 +14,8 @@ LIP = ((.184, -.0495), (.172, -.0565), (.148, -.0600), (.122, -.0580), (.101, -.
 HEAD0, JAW0, LIP0 = HEAD, JAW_, LIP      # the bernese starts from these
 def shorter(HEAD0, JAW0, LIP0):      # a short, broad muzzle under a clear stop
     short = lambda z: z if z < .06 else .06 + (z - .06) * .872
-    return ([(short(z), t - .010 * (.05 < z < .08) + .003 * (z < .05), b, w * (1.10 if z > .08 else 1), *n) for z, t, b, w, *n in HEAD0],
-        [(short(z), t, b, w * (1.10 if z > .06 else 1), *n) for z, t, b, w, *n in JAW0], tuple((short(z), y) for z, y in LIP0))
+    return ([(short(z), t - .013 * (.05 < z < .08) + .003 * (z < .05), b, w * (.95 if z > .08 else 1), *n) for z, t, b, w, *n in HEAD0],
+        [(short(z), t, b, w * (.95 if z > .06 else 1), *n) for z, t, b, w, *n in JAW0], tuple((short(z), y) for z, y in LIP0))
 HEAD, JAW_, LIP = shorter(HEAD0, JAW0, LIP0)
 def head(): return [loft('head', HEAD), E('head', H(.044, .066, .042), (.027, .011, .012), .35, .040), E('head', H(.088, -.040, .004), (.040, .040, .050), 0, .045)]      # and the brow over the eye, and the cheek
 def grooves(): return [('c', None, np.array(H(0, .0965, -.030)), np.array(H(0, .062, .068)), (.0075, .0100), .022)]      # the furrow of the forehead

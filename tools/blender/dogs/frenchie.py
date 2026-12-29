@@ -1,7 +1,7 @@
 # French bulldog, 29 cm (1 unit = 45 cm here): wide chest on short, bowed forelegs, a back that rises over the loin and falls to a stub tail, a square drawn head with
 # round low-set eyes, a short wide muzzle, folds drawn as a few lines, bat ears
-SPEC = dict(open=False, whisk=.8, whisker='#f6e4cc', fuzz=120, coat='short', fur='tufts', cards=(0, 560, 0, 0), sn=.035, bulk=.006, tail=(1, .05, .30, 0), tr=(.034, .020), ear='bat', ear_size=(.138, .047, .22), ear_at=(.080, .080, -.034), gear='harness', tris=(8380, 2600), head=1.22, muscle=.62, stop=False,
-    eye=(.0875, .0120, .0620), eye_r=.0242, eye_out=-.07, eye_round=1, eye_yaw=.56, eye_open=(.72, .74, .04), lids=(0, 0), smile=(.80, 1), yoke=(.045, .255, -.58), pad=-.125, corner=.055, jaw_at=(0, -.070, -.010), tongue=(.012, .050, .62), nose=.118, nose_size=1.06,
+SPEC = dict(open=False, whisk=0, fuzz=120, coat='short', fur='tufts', cards=(0, 560, 0, 0), sn=.035, bulk=.006, tail=(1, .05, .30, 0), tr=(.034, .020), ear='bat', ear_size=(.138, .047, .22), ear_at=(.080, .080, -.034), gear='harness', tris=(8380, 2600), head=1.22, muscle=.62, stop=False,
+    eye=(.0875, .0120, .0620), eye_r=.0262, eye_out=-.07, eye_round=1, eye_yaw=.56, eye_open=(.72, .74, .04), lids=(0, 0), smile=(.80, 1), yoke=(.045, .255, -.58), pad=-.125, corner=.055, jaw_at=(0, -.070, -.010), tongue=(.012, .050, .62), nose=.118, nose_size=1.06,
     at=dict(g=-.467, wither=(.140, .150), back=(.148, -.080), croup=(.138, -.200), rump=(.030, -.335), keel=(-.226, .155), stern=(-.060, .345), tuck=(-.095, -.140), chest=.224, loin=.114, hips=.134,
         shoulder=(.158, -.050, .285), elbow=(.180, -.200, .165), wrist=(.166, -.380, .200), paw=(.172, 0, .228), hip=(.086, .010, -.225), knee=(.128, -.190, -.140), hock=(.112, -.305, -.300), hpaw=(.112, 0, -.252),
         neck=(0, .225, .395), neck_r=(.164, .142), tail=(0, .080, -.305), bone=1.42, paw_r=1.22))
@@ -24,8 +24,8 @@ def grooves():
 
 def extra(): return [C('neck', (0, .060, .200), (0, .190, .340), .162, .146, .08), E('body', (0, -.080, .250), (.198, .152, .128), .1, .07), E('body', (0, -.030, .020), (.146, .152, .180), 0, .08), E('hu', (SM['hip'][0] + .010, -.080, -.220), (.060, .118, .080), 0, .06)]
 
-PAINTS = {'frenchie': dict(coat='#a5703f #c48d58 #dcac77 #eec798 #f9e0ba', ears=(.95, .90, .86), dark='#251713', lid='#d6a062', gear='#2f63c9', eyes=(('#1c0d08', '#3c2217', '#7a5038'),) * 2)}
-MASK, PINK, ROLL, FOLD = '#3a2722 #4c362d #60463a #76594a #8d6d5b', '#c98582 #d6948f #e2a49c #ebb4aa #f3c6ba', '#c08a57 #d8a570 #eabd88 #f6d5a9 #fdeacb', '#6e4226 #805032 #95623f #a9754f #bc8960'
+PAINTS = {'frenchie': dict(coat='#8d5a33 #b37c49 #d09c67 #e6bb8a #f5d9b2', ears=(.66, .58, .55), dark='#251713', lid='#d6a062', gear='#2f63c9', eyes=(('#1c0d08', '#3c2217', '#7a5038'),) * 2)}
+MASK, PINK, ROLL, FOLD = '#221817 #30221f #41302b #574239 #6f574b', '#c98582 #d6948f #e2a49c #ebb4aa #f3c6ba', '#c08a57 #d8a570 #eabd88 #f6d5a9 #fdeacb', '#6e4226 #805032 #95623f #a9754f #bc8960'
 
 def marks(name, c):       # a small mask round the nose that stays under the eyes, a light forehead, rosy ears, white chest, and the folds: a few pen lines
     q, ax = c.q, np.abs(c.q[:, 0]); y, z = q[:, 1], q[:, 2]; j = (c.rn - .5) * .016; on = c.hd * (~c.ear)
@@ -34,6 +34,8 @@ def marks(name, c):       # a small mask round the nose that stays under the eye
         for i in range(len(A) - 1): d = A[i + 1] - A[i]; h = np.clip((v - A[i]) @ d / (d @ d), 0, 1); e_ = np.linalg.norm(v - A[i] - h[:, None] * d, axis=1); at = np.where(e_ < near, (i + h) / (len(A) - 1), at); near = np.minimum(near, e_)
         wd_ = w * np.sin(np.pi * (.5 + .5 * at)) ** .7 + .0003; return on * (z > .035) * (1 - sm(near, wd_ * .1, wd_))
     t_ = (y - EAR[1] + .030) / SPEC['ear_size'][0]; in_ = (ax - EAR[0] - SPEC['ear_size'][2] * SPEC['ear_size'][0] * t_) / (SPEC['ear_size'][1] * (1 + .25 * np.sin(np.pi * t_.clip(0, 1))))      # inside the ear: a rim of fur, rosy skin, a deep shade at its root
-    mask = on * c.soft(z - .088 - .9 * np.maximum(0, y + .012) + j * .4, .003) * c.soft(.080 - ax + j * .4, .003) * c.soft(.008 - y + j * .4, .003); brow = on * c.soft(y - .040, .020) * c.soft(.070 - ax, .025) * (z > 0)
+    mask = on * c.soft(z - .076 - .9 * np.maximum(0, y + .012) + j * .4, .003) * c.soft(.090 - ax + j * .4, .003) * c.soft(.022 - y + j * .4, .003); brow = on * c.soft(y - .040, .020) * c.soft(.070 - ax, .025) * (z > 0)
     lay = lambda dy, w: np.maximum.reduce([line(*[(x_, y_ + dy) for x_, y_ in f_], w=w) for f_ in FOLDS]); folds, crest = lay(0, .0095), lay(.012, .0105)      # two folds of skin: a soft hollow, and the roll above it in the light
-    return [(ROLL, .55 * brow), (MASK, .88 * mask), (FOLD, .95 * folds), (ROLL, .65 * crest * (1 - folds)), (PINK, c.ear * .85 * c.soft(c.G[:, 2] - .30, .10) * c.soft(.86 - np.abs(in_), .06) * c.soft(.93 - t_, .03)), ('#5e2f28 #713c34 #884d43 #9f6256 #b67a6c', c.ear * .92 * c.soft(c.G[:, 2] - .30, .10) * (1 - sm(np.abs(in_ + .12), .10, .72)) * (1 - sm(t_, .30, .88))), ('#c9bab4 #ded0c8 #efe5da #f9f2e8 #fffcf4', c.chest * c.soft(.085 - np.abs(c.P[:, 0]) + c.jig, .008))]
+    rho = eye_rho(c.P); ring = on * sm(rho, 1.0, 1.15) * (1 - sm(rho, 1.45, 1.95))      # dark skin round the eyes joins the mask
+    back = (1 - c.hd) * (~c.ear) * sm(c.N[:, 1], .25, .80) * c.soft(.085 - np.abs(c.P[:, 0]) + c.jig, .030); under = (1 - c.hd) * (~c.ear) * np.maximum(sm(-c.N[:, 1], .05, .50) * (c.P[:, 1] > -.25), 1 - sm(c.P[:, 1], -.40, -.26))      # a sooty line down the back, a pale belly and pale feet
+    return [('#5d3a26 #7a4f33 #996845 #b8865d #d3a67c', .75 * back), ('#b08a68 #cda882 #e3c39e #f3dcbc #fcefd9', .75 * under), (MASK, .75 * ring), (ROLL, .55 * brow), (MASK, .88 * mask), (FOLD, .95 * folds), (ROLL, .65 * crest * (1 - folds)), (PINK, c.ear * .85 * c.soft(c.G[:, 2] - .30, .10) * c.soft(.86 - np.abs(in_), .06) * c.soft(.93 - t_, .03)), ('#5e2f28 #713c34 #884d43 #9f6256 #b67a6c', c.ear * .92 * c.soft(c.G[:, 2] - .30, .10) * (1 - sm(np.abs(in_ + .12), .10, .72)) * (1 - sm(t_, .30, .88))), ('#c9bab4 #ded0c8 #efe5da #f9f2e8 #fffcf4', c.chest * c.soft(.105 - np.abs(c.P[:, 0]) + c.jig, .008))]
