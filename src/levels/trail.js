@@ -170,17 +170,17 @@ function summerWood() {
   vista(scene, { coast: true, turn: -0.1, glint: 0.2, far: [7000, 1000, 260], air: 1 }); // land on the left, sea on the right, the headland where the line first points
   const mid = (z) => { let b = samples[0]; for (const p of samples) if (Math.abs(p.z - z) < Math.abs(b.z - z)) b = p; return b.x; };
   const beds = []; // where a dog walk slows down: big blooms close to the rails, one side at a time
-  for (let s = 8.6, side = 1; s < PATH_LEN; s += 8 + rnd() * 5, side = -side) for (let k = 0; k < 36; k++) {
+  for (let s = 8.6, side = 1; s < PATH_LEN; s += 8 + rnd() * 5, side = -side) for (let k = 0; k < 22; k++) {
     const p = at(s + (rnd() - 0.5) * 3.4, (k % 3 ? side : -side) * (1.2 + rnd() ** 1.7 * 1.3)), kind = k < 2 ? 'hibiscus' : k < 4 ? 'sunflower' : 'clump';
     if (k < 4 && pathDist(p.x, p.z) < 1.9) continue; const q = grow(p.x, p.z, rnd); beds.push({ kind, x: p.x, z: p.z, ...q, s: k < 4 ? 0.85 + rnd() * 0.3 : q.s * 0.85 });
   }
   for (const [s, d, kind, k] of [[8.1, -1.5, 0, 0.9], [8.6, -1.7, 3, 0.85], [8.9, 1.6, 2, 0.95], [8.4, 1.6, 0, 0.8], [9.6, -1.6, 5, 0.9], [9.9, 1.6, 'sunflower', 0.9]]) { const p = at(s, d); beds.push({ kind: kind === 'sunflower' ? kind : 'clump', cell: kind, hue: 0.7, x: p.x, z: p.z, s: k }); } // tall ones in the lower corners of the first view
   for (let s = 2; s < PATH_LEN; s += 0.64) for (const d of [-0.3, 0.3, -0.85, 0.85]) if (rnd() < 0.3) { const p = at(s + 0.62 - 0.4, d + (rnd() - 0.5) * 0.4); beds.push({ kind: 'clump', x: p.x, z: p.z, s: 0.15 + rnd() * 0.13, cell: rnd() < 0.7 ? 1 : 5 }); } // cornflowers and daisies between the sleepers
-  for (let i = 0; i < 620; i++) { const s = CUT[0] - 3 + rnd() * (CUT[1] - CUT[0] + 6), p = at(s, (i % 2 ? 1 : -1) * (1.35 + rnd() ** (i % 2 ? 0.8 : 1.3) * (i % 2 ? 5 : 3.6))), q = grow(p.x, p.z, rnd); beds.push({ kind: 'clump', x: p.x, z: p.z, ...q }); } // the cutting: flowers up both walls
+  for (let i = 0; i < 500; i++) { const s = CUT[0] - 3 + rnd() * (CUT[1] - CUT[0] + 6), p = at(s, (i % 2 ? 1 : -1) * (1.35 + rnd() ** (i % 2 ? 0.8 : 1.3) * (i % 2 ? 5 : 3.6))), q = grow(p.x, p.z, rnd); beds.push({ kind: 'clump', x: p.x, z: p.z, ...q }); } // the cutting: flowers up both walls
   for (let i = 0; i < 220; i++) { const h = (k) => { const v = Math.sin((i + 1) * k) * 43758.5453; return v - Math.floor(v); }, s = i < 100 ? 1.5 + h(12.99) * 15 : 17 + h(12.99) * 75, d = 1.9 + h(78.23) * 5.5, p = at(s, -d); if (pathDist(p.x, p.z) > 1.6) { const q = grow(p.x, p.z, seeded(400 + i)); beds.push({ kind: 'clump', x: p.x, z: p.z, ...q, s: q.s + d * 0.05 }); } } // the bank on the left, thickest in the first view: grass right up it (own numbers, so the rest of the line stays where it was)
   const thick = (x, z) => Math.sin(x * 0.9 + 1.7 * Math.sin(z * 0.5)) * Math.sin(z * 0.8 + 1.3 * Math.sin(x * 0.7)); // -1..1: dark gaps to crowds of flowers
   plantMeadow(scene, {
-    z0: -150, z1: 20, ground: (x, z) => groundH(x, z), tone: (x, z) => groundTone(x, z), floor: -60, middle: true, rootShade: true, wild: true, full: 17, r: rnd, counts: { clump: 940, hibiscus: 3, sunflower: 4 }, extra: beds,
+    z0: -150, z1: 20, ground: (x, z) => groundH(x, z), tone: (x, z) => groundTone(x, z), floor: -60, middle: true, rootShade: true, wild: true, full: 17, r: rnd, counts: { clump: 860, hibiscus: 3, sunflower: 4 }, extra: beds,
     where: (kind, z, r) => {
       if (kind === 'clump' && r() < 0.12) { const x = mid(z) + (r() - 0.5) * 0.95; return thick(x * 3, z * 1.6) < 0 ? null : { x, z, s: 0.14 + r() * 0.16, cell: r() < 0.6 ? 6 : 1 }; } // tufts between the rails
       const d = 1.0 + (kind === 'clump' ? (r() < 0.22 ? r() * 0.7 : r() ** 1.2 * 9) : 0.15 + r() ** 1.8 * 4.6), left = r() < 0.62, x = mid(z) + (left ? -d * (kind === 'clump' ? 1.7 : 1.3) : d), clear = pathDist(x, z), k = thick(x, z), big = r() ** 3;

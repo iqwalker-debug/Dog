@@ -197,7 +197,8 @@ function summerWoods({ scene, terrain, rnd, tone, V, C, onBed }) {
     for (let j = 0; j < (cove ? 3 : 4); j++) heap.push({ p: new THREE.Vector3(x + (r() - 0.5) * w * 1.8, h + w * (0.2 + 0.45 * r() + (j ? 0 : 0.4)), z + (r() - 0.5) * w * 1.8), s: w * (0.7 + 0.4 * r()), k: 0.6 + 0.6 * r(), tint: ['#ffffff', '#d6dc8c', '#a8d8c0', '#dfe65a'][(r() * 4) | 0] }); } }
   tall.push({ p: V(-8.2, -3.2), h: 12.5, turn: 2, k: 0.72, kind: 2 }, { p: V(20, 5), h: 12, turn: 3, k: 0.85, kind: 2 }); // high crowns that frame the view from above: the lens passes under them
   cliff.ledges.forEach((q, i) => { const f = (n) => { const v = Math.sin(i * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); }, w = 0.22 + 0.4 * f(1) ** 2, tint = ['#ffffff', '#dfe65a', '#a8d8c0'][i % 3]; for (let j = 0; j < 3; j++) (j < 2 ? heap : twigs).push({ p: q.clone().add(new THREE.Vector3((f(j + 2) - 0.5) * w * 2.4, w * (j < 1 ? 0.3 : -0.35), (f(j + 5) - 0.5) * w * 2.4)), s: w * (0.8 + 0.5 * f(j + 8)), k: 0.55 + 0.6 * f(j + 11), tint }); }); // plants that found a hold on the ledges, some hang over
-  nearTrees(scene, tall, true); leafMass(scene, heap); leafMass(scene, twigs, true);
+  const reach = (q) => Math.abs(q.p.x) < 30 && q.p.z < 20; nearTrees(scene, tall.filter(reach), true); nearTrees(scene, tall.filter((q) => !reach(q))); // drawn bark, and boughs that melt at the lens, only where a dog can walk up to the tree
+  leafMass(scene, heap); leafMass(scene, twigs, true);
   const soil = C('#5f8a34'), earth = C('#33461c'), root = (x, z) => (turf(x, z) > 0.36 || S(-z, 19, 23) || S(z, 13, 18) ? soil : earth); // what the feet of the plants fade into: never pale sand
   const footed = (q) => { if (q.kind === 'clump' && q.s > 0.3) FEET.add(q.x, q.z, 0.08 + q.s * 0.36); return q; };
   const plant = (z0, z1, counts, where, extra, middle = false) => plantMeadow(scene, { z0, z1, counts, middle, ground: groundH, tone: root, floor: -40, rootShade: true, wild: true, full: 18, r: rnd, extra: extra?.map(footed), where: (kind, z, r) => { const p = where(z, r), q = p && drifts(p.x + 28.5, p.z + 143.1, r); return q && Math.hypot(p.x - SW.x, p.z - SW.z) > 1.9 ? footed({ kind, ...q, ...p }) : null; } });
@@ -206,10 +207,10 @@ function summerWoods({ scene, terrain, rnd, tone, V, C, onBed }) {
   for (const x of [-30, 0, 30]) plant(-22, 14, { clump: 430 }, (z, r) => gap(x - 15 + r() * 30, z), [], true); // tufts and flowers between the stones
   for (const x of [-32, 0, 32]) { field(x - 16, x > 9 ? 60 : x + 16, x > 9 ? -37 : -31, -18, x > 9 ? 1050 : 420, x > 9 ? 0.80 : 0.5); field(x - 16, x + 16, 12.5, 30, 1000); }
   for (const x of [-42, 42]) field(x - 8, x + 8, -22, 14, 520);
-  plant(-13, 14, { clump: 2600 }, (z, r) => { const x = -14 + r() * 28; const k = turf(x, z); return k > 0.5 ? { x, z } : k > 0.28 && r() < 0.6 ? { x, z, s: 0.13 + r() * 0.16 } : null; }); // thick turf in the hollows where the play is, thinning out over its edge
+  plant(-13, 14, { clump: 2300 }, (z, r) => { const x = -14 + r() * 28; const k = turf(x, z); return k > 0.5 ? { x, z } : k > 0.28 && r() < 0.6 ? { x, z, s: 0.13 + r() * 0.16 } : null; }); // thick turf in the hollows where the play is, thinning out over its edge
   plant(-13, 14, { clump: 90 }, (z, r) => ({ x: -14 + r() * 28, z, s: 0.12 + r() * 0.13 })); // tufts in the joints
   for (const o of tall) if (Math.abs(o.p.x) < 12 && o.p.z < 12 && o.p.z > -12) plant(o.p.z - 2.6, o.p.z + 2.6, { clump: 100 }, (z, r) => { const x = o.p.x + (r() - 0.5) * 5.2; return Math.hypot(x - o.p.x, z - o.p.z) > 0.5 ? { x, z, s: 0.4 + r() * 0.35 } : null; });
-  plant(-13, 14, { clump: 60, hibiscus: 0, sunflower: 0 }, (z, r) => gap(-11 + r() * 18, z), [ // big blooms in the lower corners
+  plant(-13, 14, { clump: 0, hibiscus: 0, sunflower: 0 }, (z, r) => gap(-11 + r() * 18, z), [ // big blooms in the lower corners
     cam(2.9, -2.3, 'hibiscus', 0.9), cam(3.6, -2.8, 'hibiscus', 1), cam(4.6, -3.7, 'sunflower', 0.9, 0.5), cam(5.2, -4.1, 'sunflower', 1, 0.8), cam(4.0, -2.2, 'hibiscus', 0.8), cam(2.9, 2.4, 'hibiscus', 0.8), cam(3.5, 2.9, 'hibiscus', 0.9),
     ...Array.from({ length: 34 }, (_, i) => cam(2.6 + rnd() * 2.6, (i % 2 ? 1 : -1) * (1.9 + rnd() * 1.8), 'clump', 0.45 + rnd() * 0.4)).map((q) => ({ ...drifts(q.x + 28.5, q.z + 143.1, rnd), ...q }))]);
   plant(0, 5, { clump: 60 }, (z, r) => { const e = cam(2.4 + r() * 3, (r() < 0.5 ? 1 : -1) * (2 + r() * 1.8)); return { x: e.x, z: Math.min(e.z, 8.9) }; });
