@@ -60,7 +60,7 @@ export function terrain(scene, { w, d, cx = 0, cz = 0, seg = 1.6, height, color,
   const mat = material || matte();
   mat.vertexColors = true;
   if (detail) addDetail(mat, detail, { scale: 0.3, strength: 0.75 });
-  const m = new THREE.Mesh(g, mat); m.receiveShadow = true; scene.add(m); return m;
+  const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.name = 'ground'; scene.add(m); return m;
 }
 
 /** Trees, bushes, leaf clumps and far tree lines (clumps share one instanced pool). */
