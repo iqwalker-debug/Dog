@@ -7,7 +7,7 @@
 - **Poly Haven** textures (CC0, public domain) in `public/textures/`:
   `rock_boulder_dry`, `dry_riverbed_rock`, `forest_ground_04`, `river_small_rocks`. https://polyhaven.com
 - `public/models/{river,boathouse}.glb`, `public/bake/{river,boathouse,horizon,bed,sand,net,reef}.webp`: made for this game by the scripts in `tools/blender/river_*.py` and `tools/reef_bake.py` (Blender, no outside models or textures).
-- `public/bake/rock.webp`: made for this game by `tools/rock.py` (numpy, no outside textures).
+- `public/bake/rock.webp`, `public/bake/coral.webp`: made for this game by `tools/rock.py` and `tools/coral.py` (numpy, no outside textures).
 - `public/bake/turf.webp`: made for this game by `tools/blender/plants.py` (Blender, no outside models or textures).
 - `public/bake/wild.webp`: made for this game by `tools/blender/plants.py wild` (Blender for the plants, NumPy for the bark; no outside models or textures).
 - `public/bake/belltown.webp`: made for this game by `tools/blender/belltown.py` (Blender; invented tower and village, no outside models or textures).

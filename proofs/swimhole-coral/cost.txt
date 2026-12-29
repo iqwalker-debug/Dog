@@ -1,0 +1,15 @@
+Paired against d526b0e, order flipped each round, ms of the software GPU per frame at 1280x720, shared machine
+start view
+n 36; means 893 and 907 ms: +1.5% +- 1.1%; medians +1.2%; paired median +0.6%
+http://127.0.0.1:5313 median 900 0.0%  runs 945 915 878 858 895 900 928 930 865 940 915 900 875 855 935 843 818 913 843 958 933 900 818 850 913 920 918 820 873 955 885 790 850 935 953 940
+http://127.0.0.1:5312 median 911 1.2%  runs 913 865 958 925 898 893 948 890 933 965 908 840 908 895 928 940 783 935 918 1050 940 820 938 913 853 930 868 885 855 905 820 928 945 905 948 893
+paired median diff 7 0.8%
+south view
+n 36; means 838 and 837 ms: -0.1% +- 1.2%; medians -0.4%; paired median -0.1%
+http://127.0.0.1:5313 median 839 0.0%  runs 855 885 838 825 880 883 835 800 868 825 703 818 910 835 845 838 863 705 805 880 878 838 868 840 805 848 745 830 813 815 815 878 875 870 870 885
+http://127.0.0.1:5312 median 836 -0.4%  runs 713 820 838 875 833 715 833 893 858 885 758 788 888 813 848 885 893 830 885 828 888 790 818 833 895 845 808 760 868 810 793 890 905 873 878 800
+paired median diff 0 0.0%
+
+earlier build 9872ab6 against 1b3cedb, start and south
+n 36; means 936 and 940 ms: +0.4% +- 0.8%; medians +0.1%; paired median +0.4%
+n 36; means 845 and 851 ms: +0.7% +- 1.5%; medians +1.6%; paired median +0.2%
