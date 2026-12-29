@@ -1,0 +1,4 @@
+Whole line walked by script; closest distance in metres of any dog (nose to tail line) and any leash to any person.
+walk                  dog 1.31  leash 1.32  contacts 0
+brisk                 dog 1.30  leash 1.30  contacts 0
+weaving and stopping  dog 1.30  leash 1.04  contacts 0
