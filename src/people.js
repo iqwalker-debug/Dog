@@ -13,7 +13,7 @@ const load = () => (files ??= Promise.all([new GLTFLoader().loadAsync(url('model
   return { map, by };
 }));
 
-const SWAY = /* glsl */`attribute vec4 color; uniform float uTime; varying vec4 vCol; varying vec3 vRest;
+const SWAY = /* glsl */`attribute vec4 color; float under(){ return 0.10*step(0.5, color.b)*smoothstep(0.34, 0.44, position.y)*step(position.y, 0.72); } /* knee and thigh are drawn as if 10 cm further back: never through a skirt */ uniform float uTime; varying vec4 vCol; varying vec3 vRest;
   vec3 sway(vec3 p){ float a = atan(p.x, p.z); return p + vec3(sin(a), 0.15, cos(a))*color.g*( // out from the middle, not along the normal: thin tips and both sides of a cloth stay together
     0.016*sin(uTime*5.2 + p.y*9. + a*3.) + 0.009*sin(uTime*7.9 + p.y*17. - a*2.)) + vec3(0.022, 0., -0.008)*color.g*sin(uTime*2.3 + p.y*6.)
     + step(color.a, 0.05)*color.g*(0.5 + 0.5*sin(uTime*1.7 - p.y*5. + a*1.4))*(vec3(sin(a), 0.1, cos(a))*0.026 + vec3(0.034, 0.006, -0.014)) // cloth fills and falls, only outward
@@ -47,6 +47,7 @@ function materials(map, tint, model, eye) {
   };
   body.onBeforeCompile = (sh) => {
     both(sh); sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nif (color.b > 0.5 && position.y > 1.51 && position.z > 0.02) objectNormal = normalize(mix(objectNormal, vec3(0., 0.15, 1.), 0.72));'); // a face takes one tone, not a patchwork
+    sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec4 deep = projectionMatrix*vec4(mvPosition.xy, mvPosition.z - under(), 1.); gl_Position.z = deep.z/deep.w*gl_Position.w;');
     // the shadow is looked up 0.7 m toward the sun: trees shade a person, but the body does not blotch itself
     sh.vertexShader = sh.vertexShader.replace('#include <shadowmap_vertex>', `#if NUM_DIR_LIGHT_SHADOWS > 0\nworldPosition.xyz += vec3(${SUN.offset.map((c) => (c * 0.7 / Math.hypot(...SUN.offset)).toFixed(3))});\n#endif\n#include <shadowmap_vertex>`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', LIGHT);
@@ -54,7 +55,7 @@ function materials(map, tint, model, eye) {
   ink.onBeforeCompile = (sh) => { // the line: the back faces, pushed out about one pixel, in a dark tone of the color they surround
     both(sh); // it lies 3 cm behind, so creases do not fill with ink
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uPx;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nmvPosition.xyz += normalize(normalMatrix*objectNormal)*clamp(-mvPosition.z*uPx, 0.0012, 0.009)*(1. - 0.9*step(0.05, color.a)*color.g); /* no line round the ends of the hair */ gl_Position = projectionMatrix*mvPosition; vec4 back = projectionMatrix*vec4(mvPosition.xy, mvPosition.z - 0.03, 1.); gl_Position.z = back.z/back.w*gl_Position.w; ');
+      .replace('#include <project_vertex>', '#include <project_vertex>\nmvPosition.xyz += normalize(normalMatrix*objectNormal)*clamp(-mvPosition.z*uPx, 0.0012, 0.009)*(1. - 0.9*step(0.05, color.a)*color.g); /* no line round the ends of the hair */ gl_Position = projectionMatrix*mvPosition; vec4 back = projectionMatrix*vec4(mvPosition.xy, mvPosition.z - 0.03 - under(), 1.); gl_Position.z = back.z/back.w*gl_Position.w; ');
     sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = outgoingLight*vec3(0.20,0.17,0.26) + vec3(0.010,0.010,0.028);\n#include <opaque_fragment>');
   };
   body.customProgramCacheKey = () => 'person'; ink.customProgramCacheKey = () => 'person-ink';
