@@ -1,0 +1,9 @@
+4977 = cd38175 (before), 4965 = 07ca2eb: draw calls and triangles of one frame
+4977 creek  "calls": 218.5,  "tris": 541456,
+4965 creek  "calls": 216,  "tris": 538620,
+4977 river  "calls": 133.5,  "tris": 398422,
+4965 river  "calls": 132.5,  "tris": 398484,
+4977 bluff  "calls": 162,  "tris": 460933,
+4965 bluff  "calls": 162,  "tris": 460933,
+4977 swimhole  "calls": 171,  "tris": 227169,
+4965 swimhole  "calls": 171.5,  "tris": 238005,

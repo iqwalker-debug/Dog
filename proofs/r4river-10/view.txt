@@ -1,0 +1,70 @@
+How much of the view is blocked near the lens, and how much of the dog is seen. Every limit reached by running 16 ways from 2 or 3 places in each level, 4 camera directions each, 1280x720 (w) and 590x988 (p).
+near = share of the frame covered by things nearer than the dog and above its back; lens = the same within 2.5 m; seen = share of the dog not hidden (grass at its feet counts as hidden).
+
+BEFORE, adf1161:
+1080 views; dog under half seen: 225  near over 0.35: 60
+2 bluff p 31.3 [-14.2, -22, 7.5] seen 0 near 1 lens 0.871 dog 1.8 D 6.1
+1.99 river p 5.2 [22.6, 10.9, 5.1] seen 0 near 0.992 lens 0.645 dog 1.68 D 6.2
+1.98 bluff p 34.3 [-42, -3, 9] seen 0 near 0.977 lens 0.981 dog 1.71 D 6.1
+1.97 river p 5.1 [22.6, 10.9, 3.5] seen 0 near 0.971 lens 0.464 dog 1.67 D 6.2
+1.96 river p 4.2 [25, 24, 4.7] seen 0 near 0.964 lens 0.963 dog 2.09 D 6.2
+1.94 river p 18.2 [24.3, 8.3, 3.9] seen 0 near 0.94 lens 0.394 dog 1.8 D 6.2
+1.94 bluff w 31.3 [-14.2, -22, 7.5] seen 0 near 0.938 lens 0.958 dog 1.34 D 4.8
+1.93 river p 22.1 [25, -29, 3.9] seen 0 near 0.931 lens 0.93 dog 2.16 D 6.2
+1.93 river p 23.1 [20.9, -46, 4.3] seen 0 near 0.929 lens 0.568 dog 1.49 D 6.2
+1.92 river w 4.2 [25, 24, 4.7] seen 0 near 0.923 lens 0.916 dog 1.05 D 5.1
+
+AFTER, same places (creek 3eeaded, others 07ca2eb):
+1080 views; dog under half seen: 148  near over 0.35: 18
+1.5 river p 18.2 [24.3, 8.3, 3.9] seen 0.04 near 0.54 lens 0.044 dog 0.85 D 5.8 | before seen 0 near 0.94
+1.5 river p 18.3 [24.3, 8.3, 5.5] seen 0.03 near 0.53 lens 0.173 dog 1.12 D 6.3 | before seen 0 near 0.882
+1.42 river w 18.2 [24.3, 8.3, 3.9] seen 0.13 near 0.553 lens 0.058 dog 0.53 D 5.3 | before seen 0 near 0.885
+1.31 river w 18.3 [24.3, 8.3, 5.5] seen 0.07 near 0.376 lens 0.187 dog 0.67 D 5.1 | before seen 0 near 0.878
+1.26 river w 23.2 [20.9, -46, 5.9] seen 0.24 near 0.497 lens 0.169 dog 0.76 D 4.3 | before seen 0 near 0.468
+1.23 river p 23.2 [20.9, -46, 5.9] seen 0.23 near 0.459 lens 0.214 dog 1.42 D 4.3 | before seen 0 near 0.507
+1.15 river p 5.2 [22.6, 10.9, 5.1] seen 0.53 near 0.682 lens 0.028 dog 1.69 D 5.8 | before seen 0 near 0.992
+1.14 river p 23.1 [20.9, -46, 4.3] seen 0.34 near 0.475 lens 0 dog 0.79 D 5.8 | before seen 0 near 0.929
+1.11 river w 23.1 [20.9, -46, 4.3] seen 0.37 near 0.476 lens 0 dog 0.66 D 4.7 | before seen 0 near 0.617
+1.02 river w 5.2 [22.6, 10.9, 5.1] seen 0.58 near 0.6 lens 0.004 dog 1.26 D 4.9 | before seen 0 near 0.917
+
+AFTER, at the limits the dog reaches now (it slides along rocks, and the river's east bank ends sooner):
+952 views; dog under half seen: 144  near over 0.35: 11
+1.13 river p 18.1 [25, -19.5, 3.5] seen 0.47 near 0.603 lens 0.4 dog 2.07 D 6.3
+1.06 river w 5.1 [24.4, 6, 3.5] seen 0.24 near 0.305 lens 0.13 dog 1.16 D 5.7
+1.03 river p 5.1 [24.4, 6, 3.5] seen 0.2 near 0.232 lens 0.136 dog 2.46 D 5.7
+1.01 river p 5.2 [24.4, 6, 5.1] seen 0.33 near 0.343 lens 0.198 dog 2.17 D 6.4
+0.99 river p 20.1 [20, -43.7, 4.3] seen 0.45 near 0.437 lens 0.196 dog 2.08 D 6.4
+0.96 swimhole w 20.1 [20.9, -3.8, 4.3] seen 0.05 near 0.007 lens 0.018 dog 0.87 D 5.2
+0.95 river p 19.2 [25, -35.8, 5.5] seen 0.29 near 0.24 lens 0.065 dog 2.19 D 6.2
+0.95 swimhole p 20.1 [20.9, -3.8, 4.3] seen 0.08 near 0.034 lens 0.036 dog 1.01 D 6.5
+0.9 river w 18.1 [25, -19.5, 3.5] seen 0.61 near 0.514 lens 0.166 dog 1.16 D 5.7
+0.9 river p 3.2 [24.4, 38.1, 4.3] seen 0.31 near 0.214 lens 0.018 dog 1.86 D 6.8
+
+By level:
+before river w views 120 mean near 0.106 mean seen 0.717 near over 0.35: 13 dog hidden (seen under 5 %): 18
+before river p views 120 mean near 0.143 mean seen 0.698 near over 0.35: 18 dog hidden (seen under 5 %): 21
+before creek w views 160 mean near 0.016 mean seen 0.714 near over 0.35: 0 dog hidden (seen under 5 %): 3
+before creek p views 160 mean near 0.015 mean seen 0.685 near over 0.35: 1 dog hidden (seen under 5 %): 2
+before bluff w views 156 mean near 0.084 mean seen 0.827 near over 0.35: 11 dog hidden (seen under 5 %): 7
+before bluff p views 156 mean near 0.092 mean seen 0.770 near over 0.35: 14 dog hidden (seen under 5 %): 10
+before swimhole w views 104 mean near 0.051 mean seen 0.721 near over 0.35: 2 dog hidden (seen under 5 %): 11
+before swimhole p views 104 mean near 0.035 mean seen 0.655 near over 0.35: 1 dog hidden (seen under 5 %): 15
+before TOTAL views 1080 dog hidden 87 near over 0.35 60
+after, same places river w views 120 mean near 0.072 mean seen 0.822 near over 0.35: 7 dog hidden (seen under 5 %): 0
+after, same places river p views 120 mean near 0.080 mean seen 0.803 near over 0.35: 9 dog hidden (seen under 5 %): 2
+after, same places creek w views 160 mean near 0.009 mean seen 0.754 near over 0.35: 0 dog hidden (seen under 5 %): 0
+after, same places creek p views 160 mean near 0.008 mean seen 0.717 near over 0.35: 0 dog hidden (seen under 5 %): 0
+after, same places bluff w views 156 mean near 0.009 mean seen 0.805 near over 0.35: 0 dog hidden (seen under 5 %): 0
+after, same places bluff p views 156 mean near 0.011 mean seen 0.757 near over 0.35: 0 dog hidden (seen under 5 %): 0
+after, same places swimhole w views 104 mean near 0.036 mean seen 0.860 near over 0.35: 1 dog hidden (seen under 5 %): 0
+after, same places swimhole p views 104 mean near 0.024 mean seen 0.824 near over 0.35: 1 dog hidden (seen under 5 %): 0
+after, same places TOTAL views 1080 dog hidden 2 near over 0.35 18
+after, new limits river w views 108 mean near 0.067 mean seen 0.852 near over 0.35: 6 dog hidden (seen under 5 %): 0
+after, new limits river p views 108 mean near 0.062 mean seen 0.825 near over 0.35: 3 dog hidden (seen under 5 %): 0
+after, new limits creek w views 140 mean near 0.009 mean seen 0.739 near over 0.35: 0 dog hidden (seen under 5 %): 0
+after, new limits creek p views 140 mean near 0.006 mean seen 0.685 near over 0.35: 0 dog hidden (seen under 5 %): 0
+after, new limits bluff w views 124 mean near 0.004 mean seen 0.767 near over 0.35: 0 dog hidden (seen under 5 %): 0
+after, new limits bluff p views 124 mean near 0.004 mean seen 0.719 near over 0.35: 0 dog hidden (seen under 5 %): 0
+after, new limits swimhole w views 104 mean near 0.036 mean seen 0.860 near over 0.35: 1 dog hidden (seen under 5 %): 0
+after, new limits swimhole p views 104 mean near 0.024 mean seen 0.824 near over 0.35: 1 dog hidden (seen under 5 %): 0
+after, new limits TOTAL views 952 dog hidden 0 near over 0.35 11
