@@ -1,7 +1,7 @@
 # French bulldog, 29 cm (1 unit = 45 cm here): wide chest on short, bowed forelegs, a back that rises over the loin and falls to a stub tail, a square drawn head with
 # round low-set eyes, a short wide muzzle, folds drawn as a few lines, bat ears
 SPEC = dict(open=False, whisk=.8, whisker='#f6e4cc', fuzz=120, coat='short', fur='tufts', cards=(0, 560, 0, 0), sn=.035, bulk=.006, tail=(1, .05, .30, 0), tr=(.034, .020), ear='bat', ear_size=(.138, .047, .22), ear_at=(.080, .080, -.034), gear='harness', tris=(8380, 2600), head=1.22, muscle=.62, stop=False,
-    eye=(.0875, .0120, .0620), eye_r=.0242, eye_out=-.03, eye_round=1, eye_yaw=.56, eye_open=(.72, .74, .04), lids=(0, 0), smile=(.80, 1), yoke=(.045, .255, -.58), pad=-.125, corner=.055, jaw_at=(0, -.070, -.010), tongue=(.012, .050, .62), nose=.118, nose_size=1.06,
+    eye=(.0875, .0120, .0620), eye_r=.0242, eye_out=-.07, eye_round=1, eye_yaw=.56, eye_open=(.72, .74, .04), lids=(0, 0), smile=(.80, 1), yoke=(.045, .255, -.58), pad=-.125, corner=.055, jaw_at=(0, -.070, -.010), tongue=(.012, .050, .62), nose=.118, nose_size=1.06,
     at=dict(g=-.467, wither=(.140, .150), back=(.148, -.080), croup=(.138, -.200), rump=(.030, -.335), keel=(-.226, .155), stern=(-.060, .345), tuck=(-.095, -.140), chest=.224, loin=.114, hips=.134,
         shoulder=(.158, -.050, .285), elbow=(.180, -.200, .165), wrist=(.166, -.380, .200), paw=(.172, 0, .228), hip=(.086, .010, -.225), knee=(.128, -.190, -.140), hock=(.112, -.305, -.300), hpaw=(.112, 0, -.252),
         neck=(0, .225, .395), neck_r=(.164, .142), tail=(0, .080, -.305), bone=1.42, paw_r=1.22))
@@ -24,7 +24,7 @@ def grooves():
 
 def extra(): return [C('neck', (0, .060, .200), (0, .190, .340), .162, .146, .08), E('body', (0, -.080, .250), (.198, .152, .128), .1, .07), E('body', (0, -.030, .020), (.146, .152, .180), 0, .08), E('hu', (SM['hip'][0] + .010, -.080, -.220), (.060, .118, .080), 0, .06)]
 
-PAINTS = {'frenchie': dict(coat='#a5703f #c48d58 #dcac77 #eec798 #f9e0ba', ears=(.95, .90, .86), dark='#251713', lid='#dcb080', gear='#2f63c9', eyes=(('#1c0d08', '#3c2217', '#7a5038'),) * 2)}
+PAINTS = {'frenchie': dict(coat='#a5703f #c48d58 #dcac77 #eec798 #f9e0ba', ears=(.95, .90, .86), dark='#251713', lid='#d6a062', gear='#2f63c9', eyes=(('#1c0d08', '#3c2217', '#7a5038'),) * 2)}
 MASK, PINK, ROLL, FOLD = '#3a2722 #4c362d #60463a #76594a #8d6d5b', '#c98582 #d6948f #e2a49c #ebb4aa #f3c6ba', '#c08a57 #d8a570 #eabd88 #f6d5a9 #fdeacb', '#6e4226 #805032 #95623f #a9754f #bc8960'
 
 def marks(name, c):       # a small mask round the nose that stays under the eyes, a light forehead, rosy ears, white chest, and the folds: a few pen lines
