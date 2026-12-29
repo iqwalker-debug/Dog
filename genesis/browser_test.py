@@ -155,7 +155,13 @@ with sync_playwright() as w:
   assert p.input_value('[name=forecast]')=='6.000'
   p.click('#guide');p.click('#simulate');p.fill('#simmoved','2');assert '$35.00' in p.inner_text('#projection')
   p.click('#guide');p.click('#checks');p.frame_locator('#auditFrame').locator('#cards article').first.wait_for()
-  # Wait for blind.js: a click before it attaches the handler only reloads the form.
-  p.click('#backDesk');p.click('#blindLink');f=p.frame_locator('#auditFrame');f.locator('#setup').evaluate('e=>new Promise(r=>{const t=()=>e.onsubmit?r():setTimeout(t,20);t()})');f.locator('button').first.click();f.locator('textarea').first.wait_for()
+  # Wait for the blind page itself (the audit page has a #setup too), its handler and its first paint. The step failed 3 times in CI with the
+  # form ready and the click without effect; the cause is not proven, so a failure prints where the click went.
+  p.click('#backDesk');p.click('#blindLink');f=p.frame_locator('#auditFrame')
+  f.locator('#setup:has(#names)').evaluate('''e=>new Promise(r=>{const t=()=>e.onsubmit&&performance.getEntriesByName('first-contentful-paint').length?r():setTimeout(t,20);t()})''')
+  log='''()=>{window.got=[];for(const t of['pointerdown','click','submit'])addEventListener(t,e=>got.push(t+' '+(e.target.id||e.target.tagName)),true)}'''
+  p.evaluate(log);f.locator('body').evaluate(log);f.locator('#setup button').click()
+  try:f.locator('#desk > textarea').wait_for()
+  except Exception:print('Blind form: page got',p.evaluate('got'),'frame got',f.locator('body').evaluate('()=>window.got'),'notice',f.locator('#notice').inner_text());raise
   p.click('#backDesk');assert not errs,errs
   print('PASS',width,'offline trial, audit, integration comparison, JSON mapping, ROI, formula, template round trip, blind test')
