@@ -219,6 +219,7 @@ export function buildPool(scene, rnd) {
 
   // flowers
   const sand = new THREE.Color('#f1ddb2'), meadow = new THREE.Color('#5fa03a'), tone = (x, z) => sand.clone().lerp(meadow, meadowAt(x, z));
+  const short = (x, z) => 0.42 + 0.58 * sm(Math.hypot(x - 21, z - 18.5), 4, 6); // the lens stands in this corner when the dog turns back to the pool
   const plant = (z0, z1, counts, spot, extra, floor = 0.06, full = 26) => plantMeadow(scene, { z0, z1, counts, ground: groundHeight, tone, floor, r: R, extra, rootShade: true, wild: true, own: true, full, where: (kind, z, r) => { const p = spot(kind, z, r), q = p && (kind === 'clump' ? drifts(p[0], p[1] ?? z, r) : beds(kind, p[0], p[1] ?? z, r)); return q && { x: p[0], z: p[1] ?? z, s: q.s * (p[2] || 1), cell: q.cell, hue: q.hue, lit: p[3] }; } });
   const sprouts = scene.children.length; { const top = new Map(tufts.map((q) => [q.x + ' ' + q.z, q.y])); plantMeadow(scene, { z0: -21, z1: 19, counts: { clump: 0 }, ground: (x, z) => top.get(x + ' ' + z) ?? -0.2, tone, floor: -9, r: D, extra: tufts, middle: true, full: 22, wild: true, rootShade: true, where: () => null }); } for (const o of scene.children.slice(sprouts)) o.traverse((q) => q.layers.set(1)); // not in the mirror; small plants in the stones, reeds along the edge
   const cam = (deep, side, kind, s, turn) => ({ kind, s, turn, x: -6 + side, z: 8.4 - deep, cell: [0, 1, 2, 3, 5][(R() * 5) | 0] }); // metres from the start camera
@@ -230,9 +231,9 @@ export function buildPool(scene, rnd) {
   plant(-12, -7, { clump: 170, daisy: 14, cosmos: 40, leafy: 2 }, (k, _, r) => { const a = r() * 6.28, q = Math.sqrt(r()) * 1.75; return [ISLES[0][0] + Math.cos(a) * q, ISLES[0][1] + Math.sin(a) * q, 0.9, 0.2]; }, undefined, 0.06, 18);
   plant(-36, -20.4, { clump: 680 }, (kind, z, r) => [r() < 0.72 ? -26 + r() * 23 : 9 + r() * 18, z, 1.45], undefined, 0.06, 28);
   plant(-36, -20.9, { clump: 600 }, (kind, z, r) => { const back = -20.35 - z, k = back * 0.7 * r(); if (back < 0.4) return null; return [r() < 0.35 ? GAP[0] - 0.6 - k : GAP[1] + 0.2 + k * 1.5 + r() * 4.5, z, 1.4]; }, undefined, -99, 28); // down the flanks of the opening
-  plant(-20, 20, { clump: 480, daisy: 30, cosmos: 30, hibiscus: 3, sunflower: 5, leafy: 8 }, (kind, z, r) => { const d = 0.5 + r() ** 1.3 * 12, x = right(z) + d; return meadowAt(x, z) < 0.6 || (x < HOUSE.x + 7 && Math.abs(z - HOUSE.z) < 4.6) ? null : [x, z]; }, undefined, 0.06, 15);
+  plant(-20, 20, { clump: 480, daisy: 30, cosmos: 30, hibiscus: 3, sunflower: 5, leafy: 8 }, (kind, z, r) => { const d = 0.5 + r() ** 1.3 * 12, x = right(z) + d; return meadowAt(x, z) < 0.6 || (x < HOUSE.x + 7 && Math.abs(z - HOUSE.z) < 4.6) ? null : [x, z, short(x, z)]; }, undefined, 0.06, 15);
   plant(-20.4, -13, { clump: 420, leafy: 10, cosmos: 30, daisy: 30 }, (kind, z, r) => { const x = 9.5 + r() * 12; return inland(x, z) > 0.3 ? [x, z] : null; });
-  plant(15, 27, { clump: 1040, daisy: 30, cosmos: 110, hibiscus: 9, sunflower: 4, leafy: 8 }, (kind, z, r) => { const x = -14 + r() * 38, [u, v] = onJump(x, z); return u > -1.5 && Math.abs(v) < 1.3 ? null : [x, z, z > 18.6 && Math.abs(x - 10) < 6 ? 0.6 : 1.2, 0.3]; }, undefined, 0.06, 20);
+  plant(15, 27, { clump: 1040, daisy: 30, cosmos: 110, hibiscus: 9, sunflower: 4, leafy: 8 }, (kind, z, r) => { const x = -14 + r() * 38, [u, v] = onJump(x, z); return u > -1.5 && Math.abs(v) < 1.3 ? null : [x, z, 1.2 * short(x, z), 0.3]; }, undefined, 0.06, 20);
 
   scene.traverse((o) => o.isDirectionalLight && o.shadow.mapSize.set(1024, 1024)); // half of the shadow lies under water
   const toys = floats(scene);
