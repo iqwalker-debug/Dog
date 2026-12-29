@@ -11,7 +11,7 @@ import { makeAir } from '../air.js';
 import { keepIn, openSight, updateSight } from '../sight.js';
 import { createSpecks } from '../feel.js';
 import { sunBox } from './anime.js';
-import { buildPool, canGo, crowded, footing, groundHeight as poolBed, reefWater } from './pool.js';
+import { buildPool, canGo, crowded, footing, groundHeight as poolBed, pastRails, reefWater } from './pool.js';
 import { WET } from '../textures.js';
 import { addDetail, matte, TEX, terrain, scatter, makeForest, makeWater, seeded, upright } from '../world.js';
 import { touchButtons, BREED_KEYS } from '../touch.js';
@@ -278,7 +278,7 @@ const air = SUMMER ? makeAir(scene, true) : null;
 const clock = new THREE.Clock();
 let heading = Math.PI, speed = 0, rippleTimer = 0, t = 0, leap = null; // leap: in the air, { y, v }
 if (SUMMER) R.painterly.uniforms.pool.value = -0.02; // no drawn lines round what is under water
-const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
+const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(); let aside = 0;
 
 // walkable area: the pool up to 4 m from the wall (room for the camera), plus the right-hand bank (dog climbs out where ground rises above the water)
 function walkable(x, z) { return SUMMER ? canGo(x, z) : x > -31 && x < 34 && z > (x > 19 ? -14 : wallZ(x) + 4) && z < 20; }
@@ -299,8 +299,10 @@ function tick() {
   speed = THREE.MathUtils.lerp(speed, thrust * top, dt * (onLand ? 4 : 2));
   const p = dog.group.position;
   const nx = p.x + Math.sin(heading) * speed * dt, nz = p.z + Math.cos(heading) * speed * dt;
-  const high = SUMMER && groundHeight(nx, nz) - groundHeight(p.x, p.z) > 0.6; // the side of the jumping stone is a wall from below
-  if (walkable(nx, nz) && !high) { p.x = nx; p.z = nz; } else speed *= 0.5;
+  const free = (x, z) => walkable(x, z) && !(SUMMER && groundHeight(x, z) - groundHeight(p.x, p.z) > 0.6); // the side of the jumping stone is a wall from below
+  if (free(nx, nz)) { p.x = nx; p.z = nz; } else { // summer: slide along what is in the way
+    const side = SUMMER && [0.5, -0.5, 1, -1, 1.4, -1.4].find((a) => free(p.x + Math.sin(heading + a) * speed * dt, p.z + Math.cos(heading + a) * speed * dt));
+    if (side) { const k = speed * dt * Math.cos(side); p.x += Math.sin(heading + side) * k; p.z += Math.cos(heading + side) * k; } else speed *= 0.5; }
   dog.group.rotation.y = heading;
   const gy = groundHeight(p.x, p.z);
   const inWater = gy < WATERLINE;
@@ -334,8 +336,9 @@ function tick() {
   if (SUMMER) while (back > 3.2 && crowded(p.x - Math.sin(heading) * back, p.z - Math.cos(heading) * back, 0.47)) back -= 0.3; // closer, before the lens is in the leaves; what is left of them melts (sight.js)
   camPos.set(p.x - Math.sin(heading) * back, camBase + 1.6 * Math.min(1, 0.45 + back / 9) + up * 0.7, p.z - Math.cos(heading) * back);
   camPos.z = Math.max(camPos.z, SUMMER ? -18.6 : wallZ(camPos.x - 1) + 0.6); // never inside the wall or a bank
+  if (SUMMER) aside += (pastRails(p, camPos) - aside) * (1 - Math.exp(-dt * 4));
   camPos.y = Math.max(camPos.y, groundHeight(camPos.x, camPos.z) + 0.7);
-  camLook.set(p.x + Math.sin(heading) * 8, camBase + (SUMMER ? 1.1 : 0.2), p.z + Math.cos(heading) * 8);
+  const ahead = 8 - 7.4 * aside; camLook.set(p.x + Math.sin(heading) * ahead, camBase + (SUMMER ? 1.1 : 0.2), p.z + Math.cos(heading) * ahead);
 
   // fur LOD: fewer shells further from camera
   for (const d of [dog, ...buddies]) {

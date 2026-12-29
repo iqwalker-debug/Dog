@@ -45,6 +45,11 @@ export function footing(x, z) {
   return u > -3.3 && u < 0.6 && v < 4.3 ? Math.max(h, 1.46) : u > -5.4 && u <= -3.3 && v < 1.15 ? Math.max(h, lerp(-0.45, 1.46, (u + 5.4) / 2.1)) : h;
 }
 const inHouse = (x, z) => { const u = x - HOUSE.x, v = Math.abs(z - HOUSE.z); return (u > -3.7 && u < -2.9 && v > 0.95 && v < 4.6) || (u > -3.7 && u < -1 && v > 3.9 && v < 4.7) || (u > -5.4 && u < -3.3 && v > 0.95 && v < 1.4); }; // rails
+/** With the dog in the water before the deck, the lens would look through the rails: it swings along the deck's front instead, away from the steps. Moves cam, returns 1 if it did. */
+export function pastRails(p, cam) {
+  const front = HOUSE.x - 4.1, v = p.z - HOUSE.z; if (p.x > HOUSE.x - 3.3 || cam.x < front || Math.abs(cam.z - HOUSE.z) > 5 || (Math.abs(v) < 0.95 && Math.abs(cam.z - HOUSE.z) < 1)) return 0;
+  cam.x = front; cam.z = p.z + (v < 0 ? -1 : 1) * Math.sqrt(Math.max(14 - (front - p.x) ** 2, 1)); return 1;
+}
 const meadowAt = (x, z) => { if (ISLES.some(([a, b, q]) => Math.hypot(x - a, z - b) < q)) return 1; const d = inland(x, z), beach = 3.2 * Math.exp(-(((z - 2) / 6) ** 2)) * (x > 10 ? 1 : 0); return z < -20.4 ? 1 : sm(d, 0.5 + beach, 1.5 + beach); }; // a sandy beach on the right, where the dogs climb out
 
 /** Clear water over the reef: less body than on the river, a mirror only where a ray meets the wall, and foam torn into lace along the coral. */
@@ -53,10 +58,10 @@ export function reefWater(water) {
   const draw = water.render; let n = -1; // the mirror picture is redrawn every fourth frame, the shadows every second
   water.render = (r, cam, dt) => { n = (n + 1) % 4; if (n < 2) draw(r, cam, dt * 2); else { r.shadowMap.needsUpdate = n === 3; water.wakes?.(); } };
   m.fragmentShader = m.fragmentShader.replaceAll('i < 4;', 'i < 3;'); // three dogs swim here
-  Object.assign(m.uniforms, { uMap: { value: picture }, uCoral: { value: coral }, uSlope: { value: slopes() } });
+  Object.assign(m.uniforms, { uPlates: { value: plates }, uCoral: { value: coral }, uSlope: { value: slopes() } });
   const noise = m.fragmentShader.indexOf('vec3 w_d(vec2 p){ // noise value'), end = m.fragmentShader.indexOf('#define w_n', noise);
   if (noise < 0 || end < 0) console.warn('reefWater: w_d'); // the noise comes from a small picture: working it out took a third of the water's time
-  else m.fragmentShader = `${m.fragmentShader.slice(0, noise)}uniform sampler2D uSlope, uMap, uCoral;
+  else m.fragmentShader = `${m.fragmentShader.slice(0, noise)}uniform sampler2D uSlope, uPlates, uCoral;
   vec3 w_d(vec2 p){ vec3 t = textureLod(uSlope, p/16., 0.).rgb; return vec3(t.x, (t.yz - 0.5)*4.); }
   ${m.fragmentShader.slice(end)}`;
   swap('for (int i = 0; i < 3; i++) { rel = uDogs[i].xz - p; float along = dot(rel, vd), t = max(along, 0.);', `bool seen = dist > 5. || p.y < -12.; // right under the camera the mirror is about 1% strong: leave it out, except by the wall
@@ -69,9 +74,11 @@ export function reefWater(water) {
   swap('thick *= wade;', `thick = mix(0.10, 0.97, low)*wade; body = mix(body, vec3(0.02,0.36,0.46), low); { // the reef shows all the way; the wall lies in its own reflection, found by following the mirrored ray to it
       float t = (p.y - (${WALL.z.toFixed(1)}))/max(V.z, 0.02), x = p.x - V.x*t, y = V.y*t, wall = step(0., V.z)*smoothstep(${(WALL.x - 1).toFixed(1)}, ${(WALL.x + 0.5).toFixed(1)}, x)*smoothstep(${(WALL.x + WALL.w + 0.8).toFixed(1)}, ${(WALL.x + WALL.w - 1).toFixed(1)}, x)*smoothstep(3.4, 2.1, y);
       fres = mix(fres*(0.10 + 0.30*smoothstep(6., 26., dist)), max(fres, 0.35)*0.92, wall); fres = mix(fres, 0.90, low); } // near and below: the bed; where the eye skims the water, from about 7 m: a calm mirror`);
-  swap('// a soft line at the edge', `if (low < 1. || p.y < -17.) { float k = ${mapAt('p + s*3. + 0.12*vec2(sin(uTime*0.23 + p.y*0.5), sin(uTime*0.31 + p.x*0.4))')}.a*2. - 1.; k = max(k, 0.9*smoothstep(0.55, 0.05, abs(p.y + 20.1 + 0.4*n1))*step(-4., p.x)*step(p.x, 9.));
-      if (k > 0.05) { k *= 0.90 + 0.16*sin(uTime*0.5 + p.x*0.6 + p.y*0.8 + n1*6.); vec2 q = p + s*4.; float lace = max(textureLod(uCoral, q*0.21, log2(max(dist*0.35, 1.))).g*0.75, textureLod(uCoral, q.yx*0.62, log2(max(dist*0.9, 1.))).g); // threads between holes, closing on the crest
-        foam = max(foam, 0.95*smoothstep(0., mix(0.14, 0.34, smoothstep(6., 26., dist)), k*0.95 + 0.95*lace - mix(1.47, 1.27, smoothstep(5., 16., dist)))*(1. - 0.8*low*step(-18., p.y))); } }
+  swap('// a soft line at the edge', `if (low < 1. || p.y < -17.) { vec2 o = p + s*3. + 0.10*vec2(sin(uTime*0.23 + p.y*0.5), sin(uTime*0.31 + p.x*0.4)); vec4 r = ${plateAt('o', '2.5')}; float b = textureLod(uCoral, o*0.21, log2(max(dist*0.35, 1.))).r;
+      float high = smoothstep(0.60, 0.74, r.b)*step(r.b, 0.93)*smoothstep(0.42, 0.60, n1*0.55 + n4*0.45), e = (r.a - 0.5)*1.2 + (b - 0.45)*0.40 + 0.06, thin = 0.012 + 0.0022*dist; // the ochre plates come close to the surface: the water breaks along their rims in thin threads
+      float k = high*max(smoothstep(thin, 0.3*thin, abs(e - 0.04 - 0.05*sin(uTime*0.5 + p.x*0.6 + p.y*0.8))), 0.6*smoothstep(thin, 0., abs(e + 0.16 + 0.04*sin(uTime*0.4 + p.x)))*step(0.5, n4))*(1. - low);
+      float over = 0.9*smoothstep(0.55, 0.05, abs(p.y + 20.1 + 0.4*n1))*step(-4., p.x)*step(p.x, 9.); if (over > 0.05) k = max(k, smoothstep(0., 0.25, over*0.95 + 0.95*textureLod(uCoral, o*0.62, log2(max(dist*0.9, 1.))).g - 1.35)); // and where it runs over the lip
+      foam = max(foam, 0.80*k*mix(0.4, 1., smoothstep(3., 7., dist))); }
     // a soft line at the edge`);
 }
 /** A picture of smooth noise that repeats every 16 cells: its value, and its slope along both axes. */
@@ -83,20 +90,23 @@ function slopes() {
   }
   return Object.assign(new THREE.DataTexture(d, N, N, THREE.RGBAFormat, THREE.UnsignedByteType, THREE.UVMapping, THREE.RepeatWrapping, THREE.RepeatWrapping, THREE.LinearFilter, THREE.LinearFilter), { needsUpdate: true });
 }
-// the map covers x -24..28, z -21..18
-const mapAt = (p, k = '0.05') => `textureLod(uMap, vec2(((${p}).x + 24.)/52., 0.6*(1. - ((${p}).y + 21.)/39.)), log2(max(dist*sqrt(dist)*${k}, 1.)))`; // the level follows the distance: cheaper than letting the chip compare neighbours, and it may stand inside an if
+const plateAt = (p, lod) => `textureLod(uPlates, vec2((${p}.x + 21.)/48., 1. - (${p}.y + 22.)/40.), ${lod})`; // the reef map of tools/plates.py covers x -21..27, z -22..18
 const SKY = 'mix(vec3(0.62, 0.86, 1.05), vec3(0.06, 0.26, 0.85), smoothstep(0.05, 0.6, abs(E.y)))'; // what a wet thing mirrors, E = the sight line
 const DEEP = -0.62, SUNLIT = 'vec3(0.98, 1.02, 1.24)'; // DEEP: below this the bed is drawn unlit; SUNLIT: what sky and sun of swimhole.js give flat ground
 // The reef seen from above.
-const REEF = /* glsl */`uniform sampler2D uMap, uCoral, uNet; uniform float uTime; ${REEF_SKIN}
-      vec3 reefAt(vec2 p, float dist){ // the painted garden, 8 m wide; rock.webp and the depth say where it is thick, so it never shows as a repeat
-        float vy = (cameraPosition.y - vW.y)/dist; if (vy < 0.13) return vec3(0.02,0.30,0.40); // the water is a mirror there (low in reefWater)
-        float d2 = textureLod(uCoral, p.yx*0.047, 2.).r; vec4 g = textureLod(uReef, p*0.125, log2(max(dist*sqrt(dist)*0.06, 1.))); float d = 0.45; if (dist < 13.) d = mix(d, textureLod(uCoral, p*0.2, log2(max(dist*sqrt(dist)*0.05, 1.))).r, smoothstep(13., 9., dist));
-        float deepness = (d2 - 0.42)*0.7 + (d - 0.45)*0.18 - vW.y, pale = smoothstep(0.62, 0.30, deepness), abyss = smoothstep(1.10, 1.70, deepness); // pale sand at the edge, turquoise, then blue; the border is ragged but follows the bed
-        float much = smoothstep(0.24, 0.50, deepness)*mix(1.0, 0.52, abyss) + (d2 - 0.45)*0.9 + 0.03, here = step(0.04, g.a)*smoothstep(-0.02, 0.02, much - 1. + g.a), gap = step(g.a, 0.04)*smoothstep(0.45, 0.85, much); // thick on the shelf, thin in the deep: heads of a low rank are left out
-        vec3 sand = mix(vec3(0.05,0.42,0.52), vec3(0.20,0.66,0.62), d2*0.6 + d*0.6 - 0.05)*(0.75 + 0.5*d); sand = mix(sand, vec3(0.40,0.62,0.46)*(0.50 + 0.80*d), pale); vec3 blue = mix(vec3(0.02,0.25,0.47), vec3(0.01,0.13,0.34), d2)*(0.75 + 0.6*d);
-        vec3 bed = mix(mix(sand, blue, max(abyss, smoothstep(0.42, 0.62, d2)*(1. - pale))), g.rgb, gap*0.85), top = g.rgb*(0.90 + 0.35*d); top = mix(top, top*vec3(0.55,0.80,1.15), 0.7*abyss); // the deep takes the warm colors
-        vec3 c = mix(bed, top, here); if (dist < 10.) c *= 1. + 1.5*netLight(p, dist); // the net of light
+const REEF = /* glsl */`uniform sampler2D uPlates, uCoral, uNet; uniform float uTime; ${REEF_SKIN}
+      vec3 reefAt(vec2 p, float dist){ // plates of coral on pale sand and deep blue: tools/plates.py drew the whole pool, uReef holds the brush marks
+        vec2 d = cameraPosition.xz - p; float h = cameraPosition.y - vW.y, vy = h/dist; if (vy < 0.13) return vec3(0.02,0.30,0.40); // the water is a mirror there (low in reefWater)
+        vec2 q = p + d*min(0.16/h, 0.20/max(length(d), 0.1)); float far = dist*sqrt(dist), l1 = log2(max(far*0.030, 1.)), l2 = log2(max(far*0.28, 1.)); // q: a plate stands a hand above the sand, so its top lies nearer to the lens than the sand in the same line
+        vec3 t = textureLod(uReef, q*0.25, l2).rgb, u = textureLod(uReef, p.yx*0.21 + 0.4, l2).rgb; vec4 m = ${plateAt('q', 'l1')}, f = ${plateAt('p', 'l1')};
+        float rag = (t.r - 0.5)*0.22*smoothstep(26., 8., dist), soft = 0.012 + 0.0035*dist, top = smoothstep(-soft, soft, (m.a - 0.5)*1.2 + rag), wall = smoothstep(-soft, soft, (f.a - 0.5)*1.2 + rag)*(1. - top); // the rim follows the brush marks: sharp at any distance
+        vec3 bed = f.r < 0.45 ? mix(vec3(0.36,0.74,0.62), vec3(0.03,0.52,0.66), smoothstep(0.02, 0.40, f.r)) : mix(vec3(0.03,0.52,0.66), vec3(0.01,0.13,0.50), smoothstep(0.45, 0.85, f.r)); bed *= (0.78 + 0.44*u.r)*mix(vec3(0.40,0.55,0.80), vec3(1.05), smoothstep(0.12, 0.50, f.g));
+        bed = mix(bed, mix(vec3(0.05,0.26,0.27), vec3(0.03,0.12,0.14), smoothstep(0.2, 0.6, f.r)) + 0.08*u.r, max(0.80*wall, 0.35*smoothstep(0.42, 0.49, f.a))); // the foot of a plate and the cracks in it lie in its shade
+        vec3 c = bed; if (top > 0.) { float g = m.b + (t.b - 0.5)*0.26 + (t.r - 0.5)*0.12; if (m.b > 0.93) g = 1.; else g = min(g, 0.86);
+          vec3 live = g < 0.35 ? mix(vec3(0.06,0.42,0.27), vec3(0.11,0.27,0.08), clamp(g/0.35, 0., 1.)) : g < 0.55 ? mix(vec3(0.11,0.27,0.08), vec3(0.30,0.34,0.05), (g - 0.35)*5.) : g < 0.87 ? mix(vec3(0.30,0.34,0.05), vec3(0.46,0.31,0.05), (g - 0.55)*4.) : mix(vec3(0.62,0.20,0.30), vec3(0.34,0.20,0.52), step(0.5, t.b));
+          float lit = smoothstep(0.24, 0.74, 0.5 + (m.g - 0.5)*0.75 + (t.r - 0.5)*0.95); live *= mix(vec3(0.72,0.78,0.62), vec3(1.65,1.55,1.15), lit); live = mix(live, live*vec3(0.30,0.36,0.30), 0.8*t.g); // a sunny and a blue side; dark flecks between the marks
+          c = mix(c, mix(live, live*vec3(0.55,0.85,1.05) + vec3(0.,0.03,0.07), 0.45*smoothstep(0.50, 1.0, m.r)), top); } // the deep takes the warm colors
+        if (dist < 10.) c *= 1. + 1.2*netLight(p, dist); // the net of light
         return drowned(c, vW.y, vy); } // the more water in the way, the bluer
       vec3 rockAt(vec3 p, vec3 n, float dist, float under){ // the sides of the pool: worn layers of limestone, painted from the side, so nothing stretches
         vec2 q = vec2(abs(n.x) > abs(n.z) ? p.z : p.x, p.y); float lod = log2(max(dist*0.35, 1.)), a = textureLod(uCoral, q*vec2(0.21, 0.55), lod).r, b = textureLod(uCoral, q.yx*vec2(1.3, 0.62) + 0.37, lod).r;
@@ -105,7 +115,7 @@ const REEF = /* glsl */`uniform sampler2D uMap, uCoral, uNet; uniform float uTim
         vec3 c = mix(dry, mix(wet, vec3(0.0,0.10,0.42), smoothstep(-0.7, -1.9, p.y)*0.7), under); c = mix(c, c*vec3(0.55,0.95,0.45), smoothstep(0.55, 0.8, b)*0.6); // weed in the hollows
         return c*lump*(1. - 0.65*crack)*(1. + 0.35*smoothstep(0.35, 0.05, layer)); }
       float steep(vec3 n){ return smoothstep(0.955, 0.86, normalize(n).y); }`;
-let picture = null, coral = null;
+let picture = null, coral = null, plates = null;
 
 export function buildPool(scene, rnd) {
   picture = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'bake/swimhole.webp', () => { wall.visible = true; }, undefined, () => console.warn('swimhole.webp'));
@@ -116,8 +126,8 @@ export function buildPool(scene, rnd) {
   const time = { value: 0 }, steps = (a, b, d) => Array.from({ length: Math.round((b - a) / d) }, (_, i) => a + i * d), mat = new THREE.MeshLambertMaterial({ color: '#c9c4bd' });
   const tile = (f, color) => { const t = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}bake/${f}.webp`); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (color) t.colorSpace = THREE.SRGBColorSpace; return t; };
   coral = tile('rock'); // painted grain of tools/rock.py: the river's reef.webp is all cells
-  coral.anisotropy = 2; const garden = tile('coral', true); garden.premultiplyAlpha = false;
-  const maps = { uMap: { value: picture }, uCoral: { value: coral }, uReef: { value: garden }, uBed: { value: tile('bed', true) }, uSand: { value: tile('sand', true) }, uNet: { value: tile('net') }, uTime: time };
+  coral.anisotropy = 2; plates = tile('plates'); plates.premultiplyAlpha = false; plates.wrapS = plates.wrapT = THREE.ClampToEdgeWrapping;
+  const maps = { uPlates: { value: plates }, uCoral: { value: coral }, uReef: { value: tile('dabs') }, uBed: { value: tile('bed', true) }, uSand: { value: tile('sand', true) }, uNet: { value: tile('net') }, uTime: time };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, maps);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float green; varying float vGreen; varying vec3 vW, vN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGreen = green; vW = (modelMatrix*vec4(position, 1.)).xyz; vN = normal;');
@@ -193,7 +203,7 @@ export function buildPool(scene, rnd) {
     if (i % 2) { const X = x + (D() - 0.5) * (s + 0.5) * 2, Z = z + (D() - 0.5) * (s + 0.5) * 2, g = groundHeight(X, Z); if (g < -0.45) grow(X, Z, g - 0.04, Math.min(1, -g / 0.8)); } }
   for (let i = 0; i < 76; i++) { const near = i < 30, z = near ? 1.5 + D() * 6 : -12 + D() * 27, x = near ? left(z) - 1.1 + D() * 1.7 : i % 2 ? left(z) + 0.4 - D() * 0.9 : right(z) - 0.4 + D() * 1.6, s = 0.05 + D() * D() * 0.13; yard.add('stone', x, groundHeight(x, z), z, { s: [s * 1.25, s * 0.8, s], c: new THREE.Color(2.1, 1.9, 1.65).multiplyScalar(0.75 + D() * 0.4) }); } // cobbles on the beaches
   for (const [a, b, rows] of [[11.2, 12.2, 4], [12.2, 13.3, 2]]) for (let k = -1; k < rows; k++) { const y = (k + 0.5) * 0.36, m = k % 2 ? 0.42 : 0.6; for (const [u, v] of [[a, a + (b - a) * m], [a + (b - a) * m, b]]) yard.add('step', WALL.x + (u + v) / 2, y, WALL.z - 0.32, { s: [0.28, 0.19, (v - u) / 2 - 0.005], turn: Math.PI / 2 + (D() - 0.5) * 0.05, tilt: 0, c: pick(['#efe6d6', '#fff4e2', '#ddd6cc']) }); } // the wall steps down to the lip in blocks
-  for (let k = 0; k < 5; k++) { let v = -1.17; const cut = k % 2 ? [0.62, 0.95, 0.77] : [0.88, 0.60, 0.86]; for (const w of cut) { yard.add('step', HOUSE.x - 3.45 - k * 0.32 + (D() - 0.5) * 0.04, 1.29 - k * 0.28 - 0.20, HOUSE.z + v + w / 2, { s: [0.24, 0.20, w / 2 - 0.006], turn: (D() - 0.5) * 0.03, tilt: (D() - 0.5) * 0.025, c: new THREE.Color(1.26, 1.16, 1.0).multiplyScalar(0.84 + D() * 0.16) }); v += w; } } // the boathouse steps: courses of worn blocks in place of the white boxes of the model
+  for (let k = 0; k < 5; k++) { let v = -1.17; const cut = k % 2 ? [0.62, 0.95, 0.77] : [0.88, 0.60, 0.86]; for (const w of cut) { yard.add('step', HOUSE.x - 3.45 - k * 0.32 + (D() - 0.5) * 0.04, 1.29 - k * 0.28 - 0.20, HOUSE.z + v + w / 2, { s: [0.24, 0.20, w / 2 - 0.006], turn: (D() - 0.5) * 0.03, tilt: (D() - 0.5) * 0.025, c: new THREE.Color(1.29, 1.20, 1.02).multiplyScalar(0.92 + D() * 0.08) }); v += w; } for (const e of [-1, 1]) if (k < 4) tuft(HOUSE.x - 3.5 - k * 0.36, HOUSE.z + e * (1.42 + D() * 0.25), Math.max(groundHeight(HOUSE.x - 3.5 - k * 0.36, HOUSE.z + e * 1.5), -0.1) - 0.05, 0.55 + D() * 0.4, pick([0, 1, 4, 6, 7])); } // plants on both sides; the boathouse steps: courses of worn blocks in place of the white boxes of the model
   const reefTick = yard.finish(scene);
   placeProps(scene, (add) => {
     const warm = new THREE.Color(1.45, 1.35, 1.2);
@@ -233,7 +243,8 @@ export function buildPool(scene, rnd) {
   plant(-36, -20.9, { clump: 600 }, (kind, z, r) => { const back = -20.35 - z, k = back * 0.7 * r(); if (back < 0.4) return null; return [r() < 0.35 ? GAP[0] - 0.6 - k : GAP[1] + 0.2 + k * 1.5 + r() * 4.5, z, 1.4]; }, undefined, -99, 28); // down the flanks of the opening
   plant(-20, 20, { clump: 480, daisy: 30, cosmos: 30, hibiscus: 3, sunflower: 5, leafy: 8 }, (kind, z, r) => { const d = 0.5 + r() ** 1.3 * 12, x = right(z) + d; return meadowAt(x, z) < 0.6 || (x < HOUSE.x + 7 && Math.abs(z - HOUSE.z) < 4.6) ? null : [x, z, short(x, z)]; }, undefined, 0.06, 15);
   plant(-20.4, -13, { clump: 420, leafy: 10, cosmos: 30, daisy: 30 }, (kind, z, r) => { const x = 9.5 + r() * 12; return inland(x, z) > 0.3 ? [x, z] : null; });
-  plant(15, 27, { clump: 1040, daisy: 30, cosmos: 110, hibiscus: 9, sunflower: 4, leafy: 8 }, (kind, z, r) => { const x = -14 + r() * 38, [u, v] = onJump(x, z); return u > -1.5 && Math.abs(v) < 1.3 ? null : [x, z, 1.2 * short(x, z), 0.3]; }, undefined, 0.06, 20);
+  plant(15, 27, { clump: 1040, daisy: 30, cosmos: 110, hibiscus: 9, sunflower: 4, leafy: 8 }, (kind, z, r) => { const x = -14 + r() * 38, [u, v] = onJump(x, z); return u > -1.5 && Math.abs(v) < 1.3 ? null : [x, z, 1.2 * short(x, z), 0.3]; }, 
+    [[0.4, 20.4, 'cosmos', 3], [3.2, 19.3, 'clump', 1], [-3.6, 20.2, 'clump', 6], [6.2, 20.6, 'daisy', 2], [-1.6, 18.9, 'daisy', 5], [12.6, 20.4, 'cosmos', 0]].flatMap(([a, b, kind, cell]) => Array.from({ length: 24 }, () => { const w = D() * 6.28, q = Math.sqrt(D()) * 1.25; return { kind, cell, x: a + Math.cos(w) * q * 1.5, z: b + Math.sin(w) * q, s: 0.6 + D() * 0.45 }; })), 0.06, 20); // the south bank: six patches of one flower each where the lawn was bare
 
   scene.traverse((o) => o.isDirectionalLight && o.shadow.mapSize.set(1024, 1024)); // half of the shadow lies under water
   const toys = floats(scene);
