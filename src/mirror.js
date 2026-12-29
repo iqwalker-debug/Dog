@@ -64,7 +64,8 @@ const FRAG = /* glsl */`
     float shore = bed.g - 0.5 - 0.02 - 0.10*n1 - 0.03*n4 + 0.010*sin(uTime*0.8 + p.y*0.7 + n1*6.), wade = smoothstep(0., 0.10, shore); // metres of water at a ragged edge that laps in and out
     float dep = bed.r, reef = dep + (n1 - 0.5)*0.6*smoothstep(0.15, 0.5, dep);
     // mirror: a tilted facet moves the picture along the view, much less across it
-    vec2 vd = -V.xz/length(V.xz), rel, sway = vec2(dot(s, vec2(-vd.y, vd.x))*mix(0.6, 0.12, low), dot(s, vd)*1.3); float near = 0., sum = 0., reach = 0.;
+    vec2 vd = -V.xz/length(V.xz), rel, soft = s/(1. + 14.*length(s)), sway = vec2(dot(soft, vec2(-vd.y, vd.x))*mix(0.6, 0.12, low), dot(soft, vd)*1.3); // soft: the steep rings round a dog bend a mirrored cloud, they do not tear it into zigzags
+    float near = 0., sum = 0., reach = 0.;
     // the picture may be a frame old: look it up where the mirrored ray lands (the far bank, blending into a dog in its way), so it does not swim as the camera moves
     for (int i = 0; i < 4; i++) { rel = uDogs[i].xz - p; float along = dot(rel, vd), t = max(along, 0.); if (along < -1.1 || abs(rel.x*vd.y - rel.y*vd.x) > 1.3) continue;
       float w = smoothstep(1.3, 0.5, abs(rel.x*vd.y - rel.y*vd.x))*smoothstep(1.5, 0.9, t*V.y/length(V.xz))*smoothstep(-1.1, -0.3, along); near = max(near, w); sum += w; reach += w*t; }

@@ -14,6 +14,8 @@ export const SIGHT_VERT = /* glsl */`uniform vec4 uDog; uniform vec2 uLens; vary
     return mix(1., clamp((mix(cameraPosition.y, uDog.y - 0.12, k) - p.y - 0.08)/tall, 0.15, 1.), uDog.w*smoothstep(0.75, 0.35, distance(p.xz, a + d*k))*smoothstep(1., 0.9, k)); }`;
 export const SIGHT_FRAG = /* glsl */`uniform vec4 uDog; uniform vec2 uLens; uniform float uHemY; varying vec3 vSee; varying float vRoot_;
   float grain_(){ return fract(52.98*fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00584)))) + 0.004; }
+  float cell_(vec2 p){ vec2 i = floor(p), f = fract(p); f *= f*(3. - 2.*f); vec4 h = fract(sin(vec4(dot(i, vec2(127.1,311.7))) + vec4(0., 127.1, 311.7, 438.8))*43758.5); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }
+  float leafy(vec2 p){ return 0.03 + 0.92*(0.65*cell_(p) + 0.35*cell_(p*2.7)); } // a painted tree opens leaf by leaf
   float tube(){ vec3 d = (viewMatrix*vec4(uDog.xyz, 1.)).xyz; float k = vSee.z/min(d.z, -0.5); float y = cameraPosition.y + (vec4(vSee, 0.)*viewMatrix).y - uDog.y; return uDog.w*step(uDog.y, cameraPosition.y)*smoothstep(1.06, 1.0, k)*smoothstep(0.26 + 0.44*k, 0.14 + 0.36*k, distance(vSee.xy, d.xy*k))*smoothstep(-0.34, -0.20, y); } // round the line from lens to dog; the ground under the paws stays
   ${CROWN}
   float stem(){ return uDog.w*step(uDog.y, cameraPosition.y)*max(smoothstep(1.4, 0.9, vRoot_), smoothstep(1.8, 0.9, -vSee.z)); } // a trunk goes whole or stays whole: no sawn ends

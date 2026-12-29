@@ -41,7 +41,7 @@ function baked(name, Type, { head = '', vary = '', begin, shade = '', soft = '0.
       .replace('#include <clipping_planes_vertex>', `vSee = mvPosition.xyz; vRoot_ = ${light ? 'lane(ip.xz)' : '0.'};`);
     if (oneDepth) sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec3 back_ = ip - cameraPosition; vec4 mid = projectionMatrix*viewMatrix*vec4(ip + vec3(0., 3., 0.) + (length(instanceMatrix[1].xyz) > 5.5 ? normalize(back_)*min(4.5, 0.3*length(back_)) : vec3(0.)), 1.); if (mid.w > 1.) gl_Position.z = mid.z/mid.w*gl_Position.w;'); // a card stands wholly before or behind its neighbour: two that cross show a straight seam that slides as you walk; a tall tree counts as a few metres further off, so the bushes round it cover its foot
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${light ? SIGHT_FRAG : ''}\nvarying float vHue; ${vary} ${light ? RAMP : NATURAL}`)
-      .replace('#include <clipping_planes_fragment>', light ? `if (max(tube(), ${trunk || 'crown(vSee, vRoot_)'}) > grain_()) discard;` : '')
+      .replace('#include <clipping_planes_fragment>', light ? trunk ? `if (max(tube(), ${trunk}) > grain_()) discard;` : 'float open_ = max(tube(), crown(vSee, vRoot_)); if (open_ > 0. && open_ > leafy(vMapUv*150.)) discard;' : '')
       .replace('#include <map_fragment>', `diffuseColor *= texture2D(map, vMapUv, ${soft}); // soft: out of focus at the lens, in the corners of the frame only
         vec2 fw = fwidth(vMapUv)*vec2(textureSize(map, 0)); diffuseColor.a *= 1. + 0.25*clamp(log2(max(max(fw.x, fw.y), 1.)), 0., 4.); // thin leaves stay full in the small mipmaps`)
       .replace('#include <color_fragment>', light ? '' : '#include <color_fragment>')
