@@ -472,3 +472,8 @@ proof: proofs/swimhole-shore.md
 ## Phone: two buttons and More • 2026-12-28
 What: `touch.js` shows the first two actions of a level and "More", which opens the other actions with Speed, 4K and sound. The buttons are clear glass with a white line, not gray discs. Put the two actions a player needs most first in `touchButtons([...])`.
 proof: proofs/touch-more.md
+
+## Swimming hole: painted stone, worn steps, cloths on poles • 2026-12-29
+What: `public/bake/rock.webp` from `tools/rock.py` replaces `reef.webp` in the pool: brush lumps, torn threads and slow patches. Every channel of `reef.webp` is a cell pattern, and that was the net on boulders, bed and foam. Boulders have cut planes, a lit and a shaded side, a few long cracks, lichen, moss and a wet foot. The boathouse steps and the wall's right end are blocks from `stones.js`. The cloths have poles, ropes and folds. Flowers use the shared `beds` only, so a change in `flora.js` reaches the pool.
+Lessons: hang nothing where the follow camera backs into it at a limit. Look at the limits from the dog's side in both shapes; flowers used to end just behind the bank.
+proof: proofs/swimhole-stone.md
