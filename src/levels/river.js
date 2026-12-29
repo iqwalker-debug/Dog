@@ -70,6 +70,7 @@ function bedH(x, z) {
   return h;
 }
 
+const block = (x, y, z, a, b, c, turn, tilt) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(tilt, turn, tilt * 0.7, 'YXZ')), new THREE.Vector3(a, b, c)); // half sizes a, b, c
 /** Summer: ground, horizon and the Blender props. Returns the per-frame tick. */
 function summerGround(scene) {
   const R = seeded(83); // its own dice: the props arrive when their file does
@@ -82,8 +83,9 @@ function summerGround(scene) {
   placeProps(scene, (add) => {
     const C = (...c) => new THREE.Color(c[(R() * c.length) | 0]), warm = new THREE.Color(1.45, 1.35, 1.2), turn = () => R() * 6.28, at = (name, x, z, dy, o) => add(name, x, bedH(x, z) + dy, z, o);
     add('dock', DOCK.x, 0, DOCK.z, { c: warm, big: true, live: (set) => (DOCK.set = set) }); add('boat', BOAT.x, BOAT.base, BOAT.z, { turn: BOAT.turn, c: warm, big: true, live: (set) => (BOAT.set = set) }); DOCK.on = true;
-    const C0 = new THREE.Color(1.1, 1.0, 0.88), T = seeded(84), GAPS = [4, 7, 8, 11, 12, 14, 15, 18, 19]; // where the wall has fallen or ends: a heap of boulders holds the bank
-    for (const i of GAPS) for (let k = 0; k < 18; k++) { const z = -106 + (i + (k + T()) / 18) * 7.96, up = k % 2 === 1, s = 0.55 + T() * T() * 1.1; add('rock' + (k % 5), bankR(z) + (up ? 0.5 : -0.5) - T() * 0.4, up ? 0.9 : 0.1, z, { turn: T() * 6.28, tilt: (T() - 0.5) * 0.4, s: [s * 1.2, s, s * 1.2], c: C0, big: true }); }
+    const C0 = new THREE.Color(1.1, 1.0, 0.88), T = seeded(84), heap = [], GAPS = [4, 7, 8, 11, 12, 14, 15, 18, 19]; // where the wall has fallen or ends: a heap of boulders holds the bank
+    for (const i of GAPS) for (let k = 0; k < 18; k++) { const z = -106 + (i + (k + T()) / 18) * 7.96, up = k % 2 === 1, s = 0.55 + T() * T() * 1.1; heap.push([bankR(z) + (up ? 0.5 : -0.5) - T() * 0.4, up ? 0.85 : 0.05, z, s * 0.92, s * 0.66, s * 0.80, T() * 6.28, (T() - 0.5) * 0.4]); }
+    crags(scene, heap.map((q) => block(...q)), 4);
     for (let i = 0; i < 40; i++) { const back = i > 27, x = back ? -8 + (i - 28 + T()) * 2.7 : 0, z = back ? 49 + T() : 29 + T() * 20, s = 0.16 + T() * T() * 0.55; at('rock' + (i % 5), back ? x : bankL(z) + 0.7 - T() * 0.9, z, 0, { turn: T() * 6.28, s: [s * 1.3, s * 0.8, s * 1.1], c: C0, big: i % 3 > 0 }); } // the bank behind the start
     for (let i = 0; i < 20; i++) if (!GAPS.includes(i)) { const z = -106 + i * 7.96, a = bankR(z) - 0.3, b = bankR(z + 8) - 0.3; add(i % 2 ? 'wall1' : 'wall0', a, 0.2, z, { turn: Math.atan2(-8, b - a), s: [1.002, 1.08, 1], c: new THREE.Color(2.15, 1.65, 1.1), big: true }); }
     for (const [x, z, a] of [[HOUSE.x - 2.4, HOUSE.z + 6.4, 0.25], [HOUSE.x - 5.4, HOUSE.z - 5.6, 1.9], [bankR(33) - 2.2, 33, 1.3]]) add('boat', x, 0.02, z, { turn: a, c: warm, big: true }); // boats at the landing and along the bank
@@ -99,7 +101,7 @@ function summerGround(scene) {
     [[24.35, -0.15, 0.42], [24.8, 0.3, 0.2], [25.15, -0.3, 0.3], [25.5, 0.12, 0.4], [25.85, -0.45, 0.24], [26.2, -0.1, 0.34], [26.5, 0.35, 0.18], [24.6, -0.65, 0.22], [25.35, 0.5, 0.15], [25.95, 0.35, 0.16]].forEach(([z, d, s], i) => at('rock' + (i % 5), bankL(z) + d, z, s * 0.05, { turn: i * 2.1, tilt: 0.2, s: [s * 1.2, s * 0.8, s], c: warm, big: s > 0.25 })); // the bank at the lower left of the start view
     for (let i = 0; i < 75; i++) { const z = 30 - R() ** 1.5 * 80, s = 0.6 + R() * 0.8; const x = bankL(z) + 0.35 - R() * 0.9, o = { turn: turn(), s, c: C('#cfc4b0', '#f0dcb4', '#d0a884', '#ece4d2') }; if (z > -20) at('pebbles', x, z, 0.01, o); } // too small to see further out
   });
-  const K = seeded(97), M = new THREE.Matrix4(), E = new THREE.Euler(), blocks = [], lay = (x, y, z, a, b, c, turn, tilt) => blocks.push(M.compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(E.set(tilt, turn, tilt * 0.7, 'YXZ')), new THREE.Vector3(a, b, c)).clone());
+  const K = seeded(97), blocks = [], lay = (...q) => blocks.push(block(...q));
   for (const [x, z, s] of STACKS) { // broken beds of rock: three blocks in the water, two on them, some fallen off
     const a0 = K() * 6.28, put = (a, d, y, w, h, l, tilt = 0.05) => lay(x + Math.cos(a) * d * s * 0.84, y * s, z + Math.sin(a) * d * s * 0.84, w * s * 0.84, h * s, l * s * 0.84, a0 + (K() - 0.5) * 0.5, (K() - 0.5) * tilt * 2);
     put(a0, 0.52, 0.10, 0.56, 0.52, 0.62); put(a0 + 2.2, 0.60, 0.02, 0.58, 0.50, 0.52); put(a0 + 4.1, 0.58, 0.14, 0.60, 0.54, 0.50); put(a0 + 0.9, 0.24, 0.76, 0.62, 0.22, 0.58, 0.07); put(a0 + 3.9, 0.36, 0.82, 0.44, 0.24, 0.40, 0.12);

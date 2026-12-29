@@ -67,9 +67,10 @@ function crisp(seed, n = 6) {
   for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); if (v.y > 0.2) { v.x *= 0.95; v.z *= 0.93; } for (const [m, d] of cuts) { const o = v.dot(m) - d; if (o > 0) v.addScaledVector(m, -o); } P.setXYZ(i, v.x, v.y, v.z); }
   const g = g0.toNonIndexed(); g.deleteAttribute('uv'); g.computeVertexNormals(); return g;
 }
-/** Outcrops of such blocks. list = [Matrix4]: two draw calls. Painted in the shader from the two noises and the cracks of rock.webp: beds, chips, rain stains, ochre, a little moss, a wet foot. */
-export function crags(scene, list) {
-  const mat = new THREE.MeshLambertMaterial(), map = { value: picture('bake/rock.webp', false, true) };
+/** Outcrops of such blocks. list = [Matrix4]: two draw calls; n = how finely the blocks are cut. Painted in the shader from the two noises and the cracks of rock.webp: beds, chips, rain stains, ochre, a little moss, a wet foot. */
+export function crags(scene, list, n = 6) {
+  if (cragMat) return cragMesh(scene, list, n);
+  const mat = cragMat = new THREE.MeshLambertMaterial(), map = { value: picture('bake/rock.webp', false, true) };
   mat.onBeforeCompile = (sh) => { sh.uniforms.uRock = map;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW, vN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nmat4 at = modelMatrix*instanceMatrix; vW = (at*vec4(transformed, 1.)).xyz; vN = mat3(at)*(normal/vec3(dot(at[0].xyz, at[0].xyz), dot(at[1].xyz, at[1].xyz), dot(at[2].xyz, at[2].xyz)));');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uRock; varying vec3 vW, vN; float bump = 0.;').replace('#include <map_fragment>', `
@@ -86,7 +87,11 @@ export function crags(scene, list) {
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1), k = smoothstep(14., 6., vViewPosition.z), g = dot(normal, directionalLights[0].direction), dim = smoothstep(0.34, 0.20, g); if (k > 0.) normal = normalize(abs(det)*normal - k*sign(det)*(dFdx(bump)*r1 + dFdy(bump)*r2)); if (dim > 0.) normal = normalize(normal - directionalLights[0].direction*dim*(max(dot(normal, directionalLights[0].direction), 0.) + 0.05)); } // edges of chips catch the light; a side the sun only grazes is a shaded side')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb*vec3(0.38,0.27,0.17);');
     wetShine(sh); };
-  for (const k of [0, 1]) { const mine = list.filter((_, i) => i % 2 === k), im = new THREE.InstancedMesh(crisp(k ? 12 : 7), mat, mine.length); mine.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere(); im.castShadow = im.receiveShadow = true; im.name = 'crags'; scene.add(im); }
+  cragMesh(scene, list, n);
+}
+let cragMat;
+function cragMesh(scene, list, n) {
+  for (const k of [0, 1]) { const mine = list.filter((_, i) => i % 2 === k), im = new THREE.InstancedMesh(crisp(k ? 12 : 7, n), cragMat, mine.length); mine.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere(); im.castShadow = im.receiveShadow = true; im.name = 'crags'; scene.add(im); }
 }
 
 /** Small farmhouses far off: list = [x, y, z, turn, size]. Limewashed walls, tiled roofs, a chimney. One draw call. */
