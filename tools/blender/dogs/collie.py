@@ -1,7 +1,7 @@
 # Border collie and blue merle aussie, 52 cm: one lean, feathered body with a drawn head (see golden.py), two paints
-SPEC = dict(coat='long', fur='tufts', cards=(300, 440, 54, 50), sn=.130, tail=(5, .10, -.55, -.12), tr=(.034, .034), ear='tipped', ear_size=(.168, .060, .20), ear_at=(.060, .076, -.036), wisps=0, lift=.008, gap=.012, clean=True, gear='', tris=(9000, 2600), stop=False,
+SPEC = dict(coat='long', fur='tufts', cards=(300, 440, 54, 50), sn=.130, tail=(5, .10, -.55, -.12), tr=(.034, .034), ear='tipped', blade=.046, ear_size=(.196, .060, .24), ear_at=(.060, .076, -.036), wisps=0, lift=.008, gap=.012, clean=True, gear='', tris=(9000, 2600), stop=False,
     head=1.22, nose=.186, nose_size=.90, corner=.060, eye=(.0470, .0345, .0610), eye_r=.0224, eye_out=-.03, eye_round=.95, eye_yaw=.50, eye_open=(.66, .74, -.19), iris=.90, glint=1.45, whisk=1, fuzz=420, lids=(0, 0), tongue=(.024, .046, .62),
-    at=dict(g=-.681, bone=1.20, paw_r=1.22, tuck=(-.090, -.175), loin=.087, hips=.140, chest=.144, neck_r=(.114, .088)))
+    at=dict(g=-.681, bone=1.20, paw_r=1.22, tuck=(-.090, -.175), loin=.078, hips=.156, chest=.144, neck_r=(.114, .088)))
 
 HEAD = [(-.150, .050, -.058, .060, .000, 2, 2), (-.115, .073, -.084, .092, -.006, 2.3, 2.2), (-.075, .083, -.096, .110, -.016, 2.6, 2.2), (-.035, .085, -.097, .115, -.026, 2.7, 2.3), (.005, .082, -.092, .108, -.031, 2.6, 2.4),
     (.030, .074, -.084, .093, -.031, 2.4, 2.5), (.048, .062, -.076, .077, -.029, 2.2, 2.6), (.064, .045, -.069, .062, -.026, 2.1, 2.8), (.084, .032, -.064, .051, -.025, 2, 3), (.110, .025, -.061, .043, -.025, 2, 2.5),
@@ -34,7 +34,7 @@ def marks(name, c):       # white blaze, muzzle, collar, shirt front, forelegs, 
     up = (P[:, 1] - .115) * .811 + (P[:, 2] - .42) * .585 + c.jig * .5       # how far up the neck
     ring = trunk * soft(up - .078 + .09 * sm(-N[:, 2], -.2, .7) * (P[:, 1] > .2), .006) * soft(P[:, 2] - .28, .02); px = np.abs(P[:, 0])
     shirt = trunk * soft(P[:, 2] - .43 + c.jig * .8 - .5 * np.maximum(0, P[:, 1] - .18) + .10 * soft(.06 - P[:, 1], .1), .008) * soft(.40 - P[:, 1])
-    t = (y - EAR[1] + .03) / SPEC['ear_size'][0]; inner = c.ear * sm(c.G[:, 2], -.1, .3) * soft(EAR[2] + .014 - z, .005) * soft(.74 - t + c.jig, .06) * sm(t, .10, .30); inner = ('#51404a #6d565e #8b7076 #a88b8e #c4aaa9', .95 * inner)      # skin seen through thin hair
+    t = (y - EAR[1] + .03) / SPEC['ear_size'][0]; inner = c.ear * sm(c.G[:, 2], -.1, .3) * soft(EAR[2] + .012 - z, .005) * soft(.62 - t + c.jig, .05) * sm(t, .08, .26); inner = ('#51404a #6d565e #8b7076 #a88b8e #c4aaa9', .95 * inner)      # skin seen through thin hair
     white = ('white', np.maximum.reduce([blaze, chin, c.pid == 1, ring, shirt, c.legs(.30 if not aus else .22) * (P[:, 2] > .1), c.legs(.13), c.tail * soft(sel(c.w, 'tail4') + .5 * sel(c.w, 'tail3') - .45 + c.jig * 2, .06)]))
     rho = eye_rho(c.P); over = on * sm(rho, 1.12, 1.30) * (1 - sm(rho, 1.45, 2.1)) * (.45 + .55 * sm(eye_xy(c.P)[1], -.4, .5)); lid = ('#39415a #434c66 #4d5773 #5a6582 #6a7693', .75 * over)
     if not aus: return [lid, inner, white]
