@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { brush } from './scenery.js';
 
 const HEAD = /* glsl */`
-  attribute vec4 seed; attribute float kind; uniform float uT; uniform vec3 uEye, uFlock; uniform vec4 uBrush[4]; varying vec2 vP; varying vec4 vC; varying float vK, vBlur;
+  attribute vec4 seed; attribute float kind; uniform float uT, uClear; uniform vec3 uEye, uFlock; uniform vec4 uBrush[4]; varying vec2 vP; varying vec4 vC; varying float vK, vBlur;
   vec3 h3(float n){ return fract(sin(vec3(n, n+17.3, n+41.9)*vec3(12.9898,78.233,37.719))*43758.5453); }
   mat3 turn(vec3 a, float t){ float s = sin(t), c = cos(t); vec3 k = a*(1.-c); return mat3(k.x*a+vec3(c,a.z*s,-a.y*s), k.y*a+vec3(-a.z*s,c,a.x*s), k.z*a+vec3(a.y*s,-a.x*s,c)); }
   vec3 wrap(vec3 p, vec3 box, vec3 mid){ return mid + mod(p - mid + box*.5, box) - box*.5; } // endless box of air around the lens`;
@@ -23,7 +23,7 @@ const MOTE_V = /* glsl */`${HEAD}
     if (kind < .5) { mat3 m = turn(normalize(r-.5), uT*(1.2+2.*r.z)+r.x*6.28); lit = .72+.38*abs(m[2].y); q = (viewMatrix*vec4(m*q, 0.)).xyz; }
     else { float a = sin(uT*.7+r.x*6.)*.5; q.xy = mat2(cos(a),sin(a),-sin(a),cos(a))*q.xy; }
     vec3 col = kind > .5 ? vec3(.95,.97,1.) : r.z < .55 ? vec3(1.,.50,.58) : r.z < .85 ? vec3(1.,.86,.88) : vec3(1.,.74,.16);
-    vC = vec4(col*lit, smoothstep(13., 9., z)*smoothstep(.35,.7,z)*mix(1.,.38,vBlur));
+    vC = vec4(col*lit, smoothstep(13., 9., z)*smoothstep(.35,.7,z)*mix(1.,.38,vBlur)*(1. - uClear*kind*smoothstep(5., 3.8, z)));
     mv.xyz += q; gl_Position = projectionMatrix*mv;
   }`;
 const MOTE_F = /* glsl */`varying vec2 vP; varying vec4 vC; varying float vK, vBlur;
@@ -80,9 +80,9 @@ function swarm(scene, geo, kinds, u, vertexShader, fragmentShader, transparent) 
   m.frustumCulled = false; m.renderOrder = 5; scene.add(m);
 }
 
-/** Fills the air around the lens. Returns update(t, camera, player): call it once a frame. */
-export function makeAir(scene) {
-  const u = { uT: { value: 0 }, uEye: { value: new THREE.Vector3() }, uFlock: { value: new THREE.Vector3() }, uBrush: brush };
+/** Fills the air around the lens; clear = a seed fades out before it blurs into a pale disc at the lens. Returns update(t, camera, player): call it once a frame. */
+export function makeAir(scene, clear = false) {
+  const u = { uClear: { value: +clear }, uT: { value: 0 }, uEye: { value: new THREE.Vector3() }, uFlock: { value: new THREE.Vector3() }, uBrush: brush };
   swarm(scene, new THREE.PlaneGeometry(2, 2), [230, 130], u, MOTE_V, MOTE_F, true);
   swarm(scene, new THREE.PlaneGeometry(2, 2, 4, 1), [22, 13], u, WING_V, WING_F, false);
   return (t, camera, player) => {
