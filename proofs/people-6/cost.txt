@@ -1,0 +1,6 @@
+Software-GPU CPU time per frame, ms (402x760 at 2x, scale 1; headless Chromium, SwiftShader). Base = 5ecf610, now = 09c3d22 (trees and people). Runs alternate, second half in swapped order.
+trail: base [1006, 1113, 1063, 995, 960, 948] mean 1014; now [1117, 1078, 1070, 942, 902, 931] mean 1007; mean -0.7 %, median +0.5 %
+bluff: base [782, 803, 762, 772, 791, 842] mean 792; now [787, 772, 808, 790, 756, 759] mean 779; mean -1.7 %, median -0.9 %
+creek: base [1122, 1084, 1114, 1061, 1098, 1111] mean 1098; now [1072, 1022, 1078, 1030, 1066, 1104] mean 1062; mean -3.3 %, median -3.2 %
+river: base [1085, 1190, 1169, 1163, 1185, 1100] mean 1149; now [1042, 1065, 1101, 1074, 1115, 1140] mean 1090; mean -5.2 %, median -6.7 %
+swimhole: base [1088, 1164, 1269, 1126, 1080, 1075] mean 1134; now [1157, 1225, 1075, 1076, 1063, 1071] mean 1111; mean -2.0 %, median -2.8 %

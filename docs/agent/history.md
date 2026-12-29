@@ -527,3 +527,13 @@ proof: proofs/r4breeds-10.md
 What: `tools/plates.py` draws one map of the whole pool (`plates.webp`: distance to a plate's edge, hue, light, depth) and a tile of brush marks (`dabs.webp`); they replace the coral carpet. `reefAt` in `pool.js` cuts the rim with the brush marks, so it is sharp at any distance, and reads the top of a plate a little nearer than the sand. Foam threads follow the rims of the ochre plates. `pastRails` swings the lens along the deck when the line to the dog crosses it. A dog slides along what blocks it.
 Lessons: a repeating tile of similar patches is a carpet, whatever it shows: lay out the place itself, a few big shapes first, channels cut through them, crumbs along the broken edges. Under a blue veil dark brown turns blue: keep the shade side light. Gate a picture read by what is already known (noise, distance): two reads saved were worth 8 % of the frame.
 proof: proofs/swimhole-plates.md
+
+## Tree crowns: limbs that carry clumps, sky between them • 2026-12-29
+What: `tools/blender/trees.py` grows fewer, thicker limbs (`BROAD`), each ending in one full clump with loose sprays round it; the solid pads in the heart of a crown are gone. The leaf pictures are tufts that share their light, with forking twigs, gaps and a few loose leaves on the rim. Quads run from shade at the bottom to sun at the top, also the bushes of `leafMass`. In `src/flora.js` the shade steps of `RAMP` are greener, and `treeMat` runs the bark along level limbs. The bluff's swing tree stands lighter (`k`). Near trees have a third fewer triangles; the hooks of `src/sight.js` are untouched.
+Lessons: a crown closes through overlap, not through leaf density: count the pads on one line of sight first. A dark heart must be small and not black, or a far tree shows a flat stain. Light a crown by clump (top against underside); light per leaf averages to one dark green at 20 m.
+proof: proofs/trees-crowns.md
+
+## Summer people, sixth pass: shoulders, folds, the seated wave • 2026-12-29
+What: in `tools/blender/people.py` a sleeve begins inside and below the joint (`ROUND`) and melts wider into the trunk; `drawn()` gives folds a soft profile. In `src/people.js` a seated person waves with the arm away from the one who is greeted (`waver`), reaching forward.
+Lessons: the shader cuts a hard border out of the drawn light, so the picture must hold a soft slope there; a hard edge in the picture turns into stairs. Check a wave from three sides, not only from the front.
+proof: proofs/people-6.md
