@@ -537,3 +537,8 @@ proof: proofs/trees-crowns.md
 What: in `tools/blender/people.py` a sleeve begins inside and below the joint (`ROUND`) and melts wider into the trunk; `drawn()` gives folds a soft profile. In `src/people.js` a seated person waves with the arm away from the one who is greeted (`waver`), reaching forward.
 Lessons: the shader cuts a hard border out of the drawn light, so the picture must hold a soft slope there; a hard edge in the picture turns into stairs. Check a wave from three sides, not only from the front.
 proof: proofs/people-6.md
+
+## Doodles: round curls in shape and paint • 2026-12-29
+What: `curl_at` in `dogs.py` places round clumps of four sizes, large first, and blends neighbours, so height, light side and tone run into each other. The same field lifts the skin and paints it. Most tufts on back, topknot and tail stand on edge (`tufts.py`) and show at the outline. `SOFT` in `dogmesh.js` widens the light edge: fully on curls, partly on the goldens.
+Lessons: judge a coat at 3 to 6 m first; calm paint alone made the doodles look carved. Turning the light side strongly inside a clump makes blotches, a slight turn is enough. Tufts on edge need less rim light, or they look like pale horns.
+proof: proofs/r4breeds-11.md
