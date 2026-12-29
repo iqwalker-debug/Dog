@@ -67,12 +67,12 @@ function crisp(seed, n = 6) {
   for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); if (v.y > 0.2) { v.x *= 0.95; v.z *= 0.93; } for (const [m, d] of cuts) { const o = v.dot(m) - d; if (o > 0) v.addScaledVector(m, -o); } P.setXYZ(i, v.x, v.y, v.z); }
   const g = g0.toNonIndexed(); g.deleteAttribute('uv'); g.computeVertexNormals(); return g;
 }
-/** Outcrops of such blocks. list = [Matrix4]: two draw calls; n = how finely the blocks are cut. Painted in the shader from the two noises and the cracks of rock.webp: beds, chips, rain stains, ochre, a little moss, a wet foot. */
+/** Outcrops of such blocks. list = [Matrix4]: one draw call; n = how finely the blocks are cut. Painted in the shader from the two noises and the cracks of rock.webp: beds, chips, rain stains, ochre, a little moss, a wet foot. */
 export function crags(scene, list, n = 6) {
   if (cragMat) return cragMesh(scene, list, n);
   const mat = cragMat = new THREE.MeshLambertMaterial(), map = { value: picture('bake/rock.webp', false, true) };
   mat.onBeforeCompile = (sh) => { sh.uniforms.uRock = map;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW, vN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nmat4 at = modelMatrix*instanceMatrix; vW = (at*vec4(transformed, 1.)).xyz; vN = mat3(at)*(normal/vec3(dot(at[0].xyz, at[0].xyz), dot(at[1].xyz, at[1].xyz), dot(at[2].xyz, at[2].xyz)));');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW, vN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nmat4 at = modelMatrix*batchingMatrix; vW = (at*vec4(transformed, 1.)).xyz; vN = mat3(at)*(normal/vec3(dot(at[0].xyz, at[0].xyz), dot(at[1].xyz, at[1].xyz), dot(at[2].xyz, at[2].xyz)));');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uRock; varying vec3 vW, vN; float bump = 0.;').replace('#include <map_fragment>', `
       { vec3 n = normalize(vN), f = abs(n); float wY = vW.y; vec2 q = f.y > max(f.x, f.z) ? vW.xz : f.x > f.z ? vW.zy : vW.xy; float near = smoothstep(9., 5., distance(vW, cameraPosition)), side = 1. - smoothstep(0.55, 0.85, n.y);
         vec3 a = texture2D(uRock, q*0.31 + 0.17).rgb, b = texture2D(uRock, q.yx*0.97 + 0.4).rgb, c = near > 0. ? texture2D(uRock, q*2.7).rgb : vec3(0.5, 0., 0.5); c.rb = mix(vec2(0.5), c.rb, near);
@@ -91,7 +91,8 @@ export function crags(scene, list, n = 6) {
 }
 let cragMat;
 function cragMesh(scene, list, n) {
-  for (const k of [0, 1]) { const mine = list.filter((_, i) => i % 2 === k), im = new THREE.InstancedMesh(crisp(k ? 12 : 7, n), cragMat, mine.length); mine.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere(); im.castShadow = im.receiveShadow = true; im.name = 'crags'; scene.add(im); }
+  const geo = [crisp(7, n), crisp(12, n)], count = geo[0].attributes.position.count, b = new THREE.BatchedMesh(list.length, count * 2, 0, cragMat), id = geo.map((g) => b.addGeometry(g)); // blocks out of view are skipped one by one
+  list.forEach((m, i) => b.setMatrixAt(b.addInstance(id[i % 2]), m)); b.sortObjects = false; b.castShadow = b.receiveShadow = true; b.name = 'crags'; scene.add(b);
 }
 
 /** Small farmhouses far off: list = [x, y, z, turn, size]. Limewashed walls, tiled roofs, a chimney. One draw call. */
