@@ -313,7 +313,7 @@ runLevel({
 
     if (SUMMER) {
       const free = (x, z) => onPath(x, z) < 0.15 && slabTop(x, z) < base(x, z), soil = C('#4f8430'), count = { daisy: 50, cosmos: 34, hibiscus: 3, sunflower: 3, leafy: 10 };
-      const grow = (kind, x, z, tall, r) => { const q = beds(kind, x, z, r, 0.92 * smoothstep(woods(x, z), 0.25, 0.6)); const low = q && (x > cx(z) || z > 38) && q.cell === 6; return q && { x, z, s: tall * (low ? q.s + 0.18 : q.s), cell: low ? [7, 4, 2, 5, 1][Math.abs((x * 7 + z * 13) | 0) % 5] : q.cell, lit: 0.9 * landing(x, z) }; };
+      const grow = (kind, x, z, tall, r) => { const q = beds(kind, x, z, r, 0.92 * smoothstep(woods(x, z), 0.25, 0.6)); const low = q && (x > cx(z) || z > 38) && q.cell === 6; return q && { x, z, s: tall * (low ? q.s + 0.18 : q.s), cell: low ? [7, 4, 7, 5, 9][Math.abs((x * 7 + z * 13) | 0) % 5] : q.cell, hue: q.hue, lit: 0.9 * landing(x, z) }; };
       // spot(z, r) -> x; tall = largest plant; blooms keep out of the opening view
       const plant = (z0, z1, tall, counts, spot, extra, full = 6.8) => plantMeadow(scene, { z0, z1, ground: base, tone: () => soil, floor: 0.12, rootShade: true, full, own: true, wild: true, r: R, counts, extra, where: (kind, z, r) => { const x = spot(z, r); return free(x, z) && ((kind !== 'hibiscus' && kind !== 'sunflower') || Math.hypot(x - S0.x, z - S0.z) > 7) ? grow(kind, x, z, tall, r) : null; } });
       const sn = Math.sin(S0.heading), cs = Math.cos(S0.heading), cam = (deep, right, kind, s, turn) => ({ kind, s, turn, x: S0.x - 4.6 * sn + sn * deep - cs * right, z: S0.z - 4.6 * cs + cs * deep + sn * right }); // metres from the start camera

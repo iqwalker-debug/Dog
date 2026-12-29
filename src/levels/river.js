@@ -188,7 +188,7 @@ runLevel({
           const strip = r() < 0.4, d = strip ? r() * 4.1 - (z > 30 ? 0.7 : 0.3) + 0.3 * Math.sin(z * 2.3) : 5.2 + r() ** 1.2 * 12, x = bankL(z) - d;
           if (x > DOCK.x - 0.8 && Math.abs(z - DOCK.z) < 1.1) return null; // not through the dock
           if ((Math.abs(d - pathAt(z)) < 0.95 && z < 35) || (kind === 'sunflower' && d < 6.5)) return null;
-          const q = beds(kind, x, z, r); return q && { x, z, s: q.s * 1.05, cell: q.cell };
+          const q = beds(kind, x, z, r); return q && { x, z, s: q.s * 1.05, cell: q.cell, hue: q.hue };
         },
         extra: [ // the frame: big blooms close to the lens in both lower corners; the middle stays open for the dogs
           cam(2.9, -2.3, 'daisy', 1.5), cam(3.0, -2.35, 'hibiscus', 1.0), cam(3.7, -2.75, 'hibiscus', 1.1), cam(4.9, -3.7, 'sunflower', 0.95, 0.4), cam(5.5, -4.1, 'sunflower', 1.1, 0.7), cam(4.4, -3.55, 'sunflower', 0.8, 1),
@@ -199,7 +199,7 @@ runLevel({
         ],
       });
       plantMeadow(scene, { z0: 49, z1: 58, ground: bedH, tone: () => meadow, floor: 0.1, rootShade: true, wild: true, r: seeded(85), counts: { clump: 480, daisy: 36, cosmos: 36, hibiscus: 4, sunflower: 5 }, where: (kind, z, r) => { const x = bankL(z) + 1 + r() * 40, q = beds(kind, x, z, r); return q && { x, z, ...q }; } });
-      plantMeadow(scene, { z0: -29, z1: 25, ground: bedH, tone: () => meadow, floor: 0.6, rootShade: true, wild: true, r: seeded(86), full: 12, middle: true, counts: { clump: 90 }, where: (kind, z, r) => { const x = bankR(z) + 0.6 + r() * 4, q = beds(kind, x, z, r); return q && Math.abs(z - HOUSE.z) > 4 ? { x, z, s: q.s * 1.2, cell: q.cell } : null; } }); // the far bank, where no wall stands
+      plantMeadow(scene, { z0: -29, z1: 25, ground: bedH, tone: () => meadow, floor: 0.6, rootShade: true, wild: true, r: seeded(86), full: 12, middle: true, counts: { clump: 90 }, where: (kind, z, r) => { const x = bankR(z) + 0.6 + r() * 4, q = beds(kind, x, z, r); return q && Math.abs(z - HOUSE.z) > 4 ? { x, z, s: q.s * 1.2, cell: q.cell, hue: q.hue } : null; } }); // the far bank, where no wall stands
       const L = seeded(94); lensBlooms(scene, Array.from({ length: 1000 }, () => { const z = -66 + L() * 122, d = 0.3 + L() * 12, x = bankL(z) - d; return { x, y: bedH(x, z), z, d }; }).filter((p) => p.y > 0.1 && turf(p.d, p.z) > 0.8));
     } else grassTufts(1100, () => { const z = -95 + R() * 140, x = bankL(z) - 3.5 - R() * 9; return { p: at(x, z), h: 0.25 + R() * 0.4, c: C('#9fb845', '#b9c455', '#7fa33c') }; });
     if (SUMMER) {

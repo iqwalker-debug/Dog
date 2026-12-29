@@ -1,0 +1,21 @@
+trail, summer look, calls and triangles: tr {"calls":196,"tris":431861} []
+75750 public/bake/dog-tufts.webp
+84952 public/bake/dog-whiteDoodle.webp
+100304 public/bake/dog-doodle.webp
+100328 public/bake/dog-doodle-n.webp
+103258 public/bake/dog-frenchie-n.webp
+104558 public/bake/dog-lab-n.webp
+139346 public/bake/dog-husky.webp
+157730 public/bake/dog-creamGolden.webp
+162132 public/bake/dog-frenchie.webp
+163238 public/bake/dog-lab.webp
+177216 public/bake/dog-collie.webp
+185394 public/bake/dog-bernedoodle.webp
+185838 public/bake/dog-redGolden.webp
+187006 public/bake/dog-bernese.webp
+192408 public/bake/dog-golden.webp
+194850 public/bake/dog-aussie.webp
+216504 public/bake/dog-husky-n.webp
+222284 public/bake/dog-collie-n.webp
+248042 public/bake/dog-bernese-n.webp
+250340 public/bake/dog-golden-n.webp

@@ -1,0 +1,26 @@
+Trail, headless Chromium, software rendering: calls and triangles
+{
+ "calls": 193.5,
+ "tris": 402405.5,
+
+People picture and model, bytes:
+816412 public/bake/people.webp
+1542132 public/models/people.glb
+
+Software-GPU time (ms per run; 4973 = base adf1161, 4963 = this branch), order swapped in the second block of each pair.
+
+Final code:
+trail http://127.0.0.1:4973 859 792 872 838 894
+trail http://127.0.0.1:4963 817 901 838 922 858
+trail http://127.0.0.1:4963 789 850 829 805 848
+trail http://127.0.0.1:4973 797 850 789 838 819
+mean 834.8 -> 845.7 (+1.3%), median 838 -> 843 (+0.6%)
+
+Before the skirt fix (695b1d8):
+trail http://127.0.0.1:4973 840 856 876 898 1022
+trail http://127.0.0.1:4963 908 872 903 884 1006
+trail http://127.0.0.1:4963 902 905 870 953 896
+trail http://127.0.0.1:4973 954 1005 851 883 900
+mean 908.5 -> 909.9 (+0.2%), median 890.5 -> 902.5 (+1.3%)
+
+Runs of the same build spread by up to 20%.

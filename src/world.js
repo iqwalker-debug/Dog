@@ -451,9 +451,13 @@ export function runLevel(cfg) {
     speed = THREE.MathUtils.lerp(speed, thrust * top, 1 - Math.exp(-dt * (swimming ? 2 : 4)));
     const p = dog.group.position;
     const nx = p.x + Math.sin(heading) * speed * dt, nz = p.z + Math.cos(heading) * speed * dt;
+    const free = (x, z) => Math.hypot(x - p.x, z - p.z) > Math.abs(speed * dt) * 0.25 && inBounds(x, z) && groundH(x, z) - groundH(p.x, p.z) < Math.hypot(x - p.x, z - p.z) * 1.2;
     // can't climb walls steeper than ~1:1 (keeps you off the bluff face)
     const rise = groundH(nx, nz) - groundH(p.x, p.z);
-    if (inBounds(nx, nz) && rise < Math.abs(speed * dt) * 1.2 + 0.05) { p.x = nx; p.z = nz; } else speed *= 0.4;
+    if (inBounds(nx, nz) && rise < Math.abs(speed * dt) * 1.2 + 0.05) { p.x = nx; p.z = nz; }
+    else if (SUMMER && free(nx, p.z)) p.x = nx, speed *= 0.97; // along the rock or the bank, not stuck on it
+    else if (SUMMER && free(p.x, nz)) p.z = nz, speed *= 0.97;
+    else speed *= 0.4;
     dog.group.rotation.y = heading;
     stepDog(dog, dt, speed);
     rippleT += dt;
