@@ -272,18 +272,25 @@ def fern(m, n, size, x0=0, half=.42): # a crown of fronds that rise, arch and ha
                 side = np.cross(D[k], face) * s; side /= np.linalg.norm(side); d = side * .86 + D[k] * .5; d /= np.linalg.norm(d); nn = np.cross(d, np.cross(face, d)); nn /= np.linalg.norm(nn); M = np.eye(4); M[:3, 0] = np.cross(nn, d); M[:3, 1] = -nn; M[:3, 2] = d; M[:3, 3] = P[k]
                 m.ribbon(M, l, L * .052, lambda u: leafW(u) * (.80 + .20 * np.abs(np.cos(u * 15))), 14, 2, .05, .35, .35, col=lambda T, X_, c=c, s=s: mix(c * .7, c * 1.12, step(-.2, .3, X_ * s)))
 HEADS = {}
-def bark(w=2048, h=512): # along the trunk x round it: plates between furrows. Row 0 is a furrow, so strips laid side by side may slide along each other
-    y, x = np.mgrid[0:h, 0:w].astype('f'); wave = lambda s, k: sum(R.uniform(.4, 1) * np.sin(TAU * (R.integers(-k, k + 1) * x / w + R.integers(-s, s + 1) * y / h) + R.uniform(0, TAU)) for _ in range(12)) / 3.2
-    Y = y + 17 * wave(1, 9) * np.sin(np.pi * y / h); X_ = x + 14 * wave(3, 8); f1 = np.full((h, w), 9e9); f2 = f1.copy(); tone = np.zeros((h, w)); rows = 9
-    for j in range(rows + 1):
-        n = 15
-        for i in range(n):
-            px, py = (i + .5 * (j % 2) + R.uniform(-.3, .3)) * w / n, (j + (R.uniform(-.25, .25) if 0 < j < rows else 0)) * h / rows; dx = (X_ - px + w / 2) % w - w / 2; dy = Y - py; d = np.sqrt((dx / 4.6) ** 2 + dy ** 2); t = R.uniform(-1, 1); near = d < f1; f2 = np.where(near, f1, np.minimum(f2, d)); f1 = np.where(near, d, f1); tone = np.where(near, t, tone)
-    gap = np.minimum(f2 - f1, np.minimum(y, h - y) * .9); H = step(0, 15, gap) + .10 * wave(9, 40) * step(4, 16, gap) + .05 * wave(30, 60); gy = np.gradient(H, axis=0) * 6; gx = np.gradient(H, axis=1) * 6
-    L = .52 + .30 * tone * .5 + 1.25 * gy * .55 + .5 * gx + .06 * wave(14, 90); L = np.round(np.clip(L, 0, 1) * 5) / 5 * .55 + np.clip(L, 0, 1) * .45 # flat painted steps under a little shading
-    c = mix(mix(hexc('#4a3640'), hexc('#a07a58'), step(.1, .6, L)), hexc('#ecd0a0'), step(.62, 1., L)); return np.dstack([np.clip(mix(hexc('#1c121c'), c, step(1.5, 9, gap)), 0, 1) ** (1 / 2.2), np.ones((h, w))]).astype('f')
+def bark(w=2048, h=512): # along the trunk x round it: long ridges of uneven width that part and join, broken across here and there. Row 0 is a furrow, so strips laid side by side may slide along each other
+    y, x = np.mgrid[0:h, 0:w].astype('f'); K = np.random.default_rng(11)
+    wave = lambda s, k, lo=0: sum(K.uniform(.4, 1) * np.sin(TAU * (K.choice([-1, 1]) * K.integers(lo, k + 1) * x / w + K.integers(-s, s + 1) * y / h) + K.uniform(0, TAU)) for _ in range(12)) / 3.2
+    wide = np.array([1.5, .7, 1.1, .55, 1.7, .9, .6]); at = np.concatenate([[0], np.cumsum(wide / wide.sum())]) * h; n = len(wide) # the furrows between the ridges; each wanders by itself, so ridges swell, thin out and end
+    F = [at[j] + (0 if j in (0, n) else (.42 * wave(0, 5, 1) + .16 * wave(0, 13, 6)) * h / n * .55) for j in range(n + 1)]; Y = y + 4 * wave(4, 30) + 2 * wave(14, 60)
+    gap = np.full((h, w), -9e9, 'f'); tone = np.zeros((h, w)); high = np.zeros((h, w))
+    for j in range(n):
+        lo, hi = F[j], F[j + 1]; g = np.minimum(Y - lo, hi - Y) - (3.5 + 3.5 * wave(1, 6)); cut, k = [], K.uniform(0, 200)
+        while k < w - 90: cut.append(k); k += K.choice([130, 230, 380, 620]) * K.uniform(.75, 1.25)
+        q = x + (Y - (lo + hi) / 2) * K.uniform(-1.2, 1.2) + 9 * wave(6, 20); t = np.full((h, w), K.uniform(-1, 1)); up = np.full((h, w), K.uniform(.6, 1)); near = np.full((h, w), 9e9)
+        for c in cut: # a crack across, open at one side and closing toward the other
+            d = (q - c + w / 2) % w - w / 2; near = np.minimum(near, np.abs(d) + 9 * np.clip(K.choice([-1, 1]) * (Y - lo) / np.maximum(hi - lo, 1) + K.uniform(-.2, .5), 0, 1))
+        for a, c in zip(cut, cut[1:] + [cut[0] + w]): m = ((q - a) % w) < c - a; t = np.where(m, K.uniform(-1, 1), t); up = np.where(m, K.choice([.35, .8, 1, 1]), up)
+        g = np.minimum(g, near * .8 + 1.); m = g > gap; gap = np.where(m, g, gap); tone = np.where(m, t, tone); high = np.where(m, up, high)
+    fibre = .5 * wave(40, 5) + .5 * wave(90, 9); H = high * step(0, 13, gap) + .16 * fibre * step(3, 14, gap) + .10 * wave(9, 26); gy = np.gradient(H, axis=0) * 6; gx = np.gradient(H, axis=1) * 6
+    L = .36 + .17 * tone + .16 * high + .62 * gy + .3 * gx + .10 * fibre; L = np.round(np.clip(L, 0, 1) * 5) / 5 * .5 + np.clip(L, 0, 1) * .5 # flat painted steps under a little shading
+    c = mix(mix(hexc('#3c3038'), hexc('#8d705a'), step(.1, .6, L)), hexc('#e2cba6'), step(.62, 1., L)); return np.dstack([np.clip(mix(hexc('#1c141c'), c, step(-1, 6, gap)), 0, 1) ** (1 / 2.2), np.ones((h, w))]).astype('f')
 def wild():
-    only = [int(i) for i in os.environ.get('CELLS', '').split(',') if i] # CELLS=8,10 bakes those again and keeps the rest
+    ask = os.environ.get('CELLS', ''); only = [int(i) for i in ask.split(',') if i.isdigit()] or ([-1] if ask else []) # CELLS=8,10 bakes those again and keeps the rest; CELLS=bark only the bark
     BELL.clear()
     for c in (('#4a3ad0', '#9a86ff'), ('#e0408a', '#ffa0cc'), ('#e85018', '#ffb868')): m = Mesh(); ringof(m, 5, .0, 1., .9, wide, rays(*c, 4, .8), a=.8, bend=.5); BELL.append(m)
     HEADS['dot'] = dot('#d8dcf0', '#ffffff'); broad = (.016, .034); shade = ('#3f8a3a', '#57a040', '#2f7038', '#7cbc4c')
@@ -304,7 +311,7 @@ def wild():
     for i, m in enumerate(cells):
         if only and i not in only: continue
         A[i // 4 * px:(i // 4 + 1) * px, i % 4 * px:(i % 4 + 1) * px] = bleed(shot(m, stage(power=4., sky=('#a8c8ff', .8), glow=.34), px, 1.0, (0, 1, -.22), (0, 0, .475))); print('cell', i, flush=True)
-    if not only: A[3 * px:] = bark()
+    if not only or ask == 'bark': A[3 * px:] = bark()
     put(A, 'wild', 80)
 
 # ---------- low-triangle meshes ----------
