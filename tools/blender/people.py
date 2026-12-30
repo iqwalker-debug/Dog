@@ -128,7 +128,7 @@ PARTS = []      # dict(who, V, T, N, w, paint, tint, flap, skin, lock, big); loc
 def keep(who, V, T, N, w, paint, tint=0, flap=None, big=1., skin=0, lock=None): PARTS.append(dict(who=who, V=V, T=T, N=N, w=w(V), paint=paint, tint=tint, flap=flap(V) if flap else np.zeros(len(V)), big=big, skin=skin, lock=lock))
 def soft(who, f, lo, hi, vox, count, w, paint, calm=None, smooth=1, **k):      # calm: the same shape without folds, for the normals
     V, Q = surface(f, lo, hi, vox); V = V - np.clip(f(V), -vox * .4, vox * .4)[:, None] * grad(f, V); o = mesh(V, Q); apply(o, 'SMOOTH', factor=.5, iterations=smooth); apply(o, 'DECIMATE', ratio=count / (2 * len(Q)))
-    V, T = verts(o), tris(o); keep(who, V, T, grad(calm or f, V, .010 if calm else .006), w, paint, **k); log(who, 'part', len(T))
+    V, T = verts(o), tris(o); keep(who, V, T, grad(calm or f, V, .010 if calm else .006), w, paint, **k); e = np.sort(T[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2), 1); log(who, 'part', len(T), 'open edges', int((np.unique(e, axis=0, return_counts=True)[1] == 1).sum()))
 def outward(V, T): C = V - V.mean(0); return T if (np.cross(C[T[:, 0]], C[T[:, 1]]) * C[T[:, 2]]).sum() > 0 else T[:, ::-1]
 def loft(who, P, w, paint, **k):          # rows x cols of points, closed round
     n, m = P.shape[:2]; I = np.arange(n * m).reshape(n, m); r = lambda i: np.roll(i, -1, 1); a, b, c, d = I[:-1], r(I)[:-1], r(I)[1:], I[1:]; T = np.concatenate([np.stack([a, b, c], -1).reshape(-1, 3), np.stack([a, c, d], -1).reshape(-1, 3)]); V = P.reshape(-1, 3); T = outward(V, T); keep(who, V, T, norms(V, T), w, paint, **k); log(who, 'loft', len(T))
@@ -239,7 +239,7 @@ SK1, BL1 = '#f6c9a2', '#ee9680'
 ROUND = A3(-.024, -.022, 0)              # a sleeve begins inside and below the joint: the shoulder slopes and rounds off, it is no box corner
 sleeve = lambda P: sm(arm_at(P)[0], -.02, .05) * (1 - sm(np.linalg.norm(arm_at(P)[1], axis=1), .075, .10))
 def split(P):          # arm or trunk: over the shoulder the arm begins at the joint, under it only past the armpit, so a raised arm draws no wing out of the side
-    q = mir(P); t = arm_at(P)[0]; p = (q - SH) @ A3(-D[1], D[0], 0); a = (sm(t - .080 * sm(-p, -.040, .045), -.036, .036) * (1 - sm(-p - .06 - .08 * t, 0, .016)))[:, None]; return trunk_w(P) * (1 - a) + arm_w(P) * a
+    q = mir(P); t = arm_at(P)[0]; p = (q - SH) @ A3(-D[1], D[0], 0); a = (sm(t - .080 * sm(-p, -.040, .045), -.050, .050) * (1 - sm(-p - .055 - .08 * t, 0, .034)))[:, None]; return trunk_w(P) * (1 - a) + arm_w(P) * a
 def placed(front, back, rings=((.060, 1.3), (.130, 1.0))):          # a few large folds, each set by hand; on a sleeve they start in the armpit and the bend and run out toward the front
     def f(P):
         s = sleeve(P); t, q = arm_at(P); a = np.arctan2(q[:, 2], q[:, 0]); body = np.where(P[:, 2] < 0, drawn(P, back), drawn(P, front)); arm = sum(-k * np.exp(-((t - c - .018 * np.sin(a + i)) / .0085) ** 2) + .5 * k * np.exp(-((t - c - .020 - .018 * np.sin(a + i)) / .010) ** 2) for i, (c, k) in enumerate(rings)); return body * (1 - s) + arm * sm(-np.cos(a), -.35, .60) * s
@@ -306,7 +306,7 @@ def sewn(P, N, h, c):          # what makes it a garment: seam at the shoulder, 
     t, a = arm_at(P); s = sleeve(P) > .5; y = P[:, 1]; rim = np.hypot(P[:, 0], P[:, 2] + .014); seam = line(np.abs(P[:, 0]) - .128 - .10 * (1.40 - y), .0035) * (y > 1.27) * (y < 1.41); inside = s * (t > .172) * sm((N * np.stack([np.sign(P[:, 0]) * D[0], 0 * y + D[1], 0 * y], 1)).sum(1), .60, .80)
     rib = (rim < .080) * (y > 1.375); c = c * (1 - .16 * line(t - .166, .0022) * s - .16 * line(y - .918, .0022) - .20 * seam - .10 * rib)[:, None]; c = c * (1 - .45 * inside)[:, None]; return c, h * .55 - .55 * line(t - .166, .003) * s - .45 * line(y - .918, .003) - .60 * seam - .8 * inside - .6 * line(rim - .081, .003) * (y > 1.375)
 def tee_paint(P, N):
-    c = wash(flat(P, '#5f9fd6'), P, '#4f8bcf', '#7db9e4'); band = line(P[:, 1] - 1.235, .030); c = over(c, '#fbf7ee', sm(band, .4, .6) * (np.abs(P[:, 0]) < .126)); return sewn(P, N, fold2(P), c)
+    c = wash(flat(P, '#5f9fd6'), P, '#4f8bcf', '#7db9e4'); band = line(P[:, 1] - 1.235, .030); c = over(c, '#fbf7ee', sm(band, .4, .6) * (np.abs(P[:, 0]) < .110)); return sewn(P, N, fold2(P), c)
 soft('pack', tee, (-.38, .86, -.18), (.38, 1.46, .18), .0055, 1900, lambda P: split(P), tee_paint, calm=lambda P: tee(P, 0), tint=1, flap=lambda P: sm(1.14 - P[:, 1], 0, .24) * .8)
 collar('pack', lambda P: tee(P, 0), .064, -.014, .011, -.004, .008, '#6aa8dc')
 parted = lambda q: .009 - q[:, 0] - 1.2 * np.maximum(0, q[:, 1] - .765)      # a gap between the legs: what joins them there would stretch into a web in the walk
@@ -343,7 +343,7 @@ def shirt_paint(P, N):
     h = shirt_folds(P); c = wash(flat(P, '#f8df94'), P, '#f0c673', '#fdebb0'); t, q = arm_at(P); s = (sleeve(P) > .5) | (t > .2) * (np.abs(P[:, 0]) > .2) * (np.linalg.norm(q, axis=1) < .09); roll = s & (t > .284); h = np.where(roll, .5 - 2. * line(t - .285, .006) - 2. * line(t - .3145, .005) + .5 * np.sin(t * 60 + np.arctan2(q[:, 2], q[:, 0]) * 3) * .6, h); c = over(c, '#fdeebb', .8 * roll)
     front, back = N[:, 2] > .3, (N[:, 2] < .1) & (P[:, 2] < .01) & ~s; yoke = P[:, 1] - 1.325; back = (P[:, 2] < -.005) & (np.abs(P[:, 0]) < .160); c = over(c, '#c99f4c', .9 * back * line(yoke, .0040)); h = h - 1.6 * back * line(yoke + .004, .0055); h = np.where(back & (yoke > .003), h * .5 + .25, h)
     h -= .9 * line(P[:, 0] - .015, .003) * front; c = over(c, '#ffffff', front * (np.hypot(P[:, 0], np.mod(P[:, 1], .075) - .037) < .006)); hem = P[:, 1] - (.853 + .008 * np.sin(np.arctan2(P[:, 0], P[:, 2]) - .3)); c = over(c, '#dcb35e', .6 * line(hem, .003) * ~s); return c, h
-soft('bob', shirt, (-.42, .77, -.18), (.42, 1.48, .18), .0055, 2300, lambda P: split(P), shirt_paint, calm=lambda P: shirt(P, 0), tint=1, flap=lambda P: .6 * sm(1.16 - P[:, 1], 0, .30))
+soft('bob', shirt, (-.42, .77, -.22), (.42, 1.48, .20), .0055, 2300, lambda P: split(P), shirt_paint, calm=lambda P: shirt(P, 0), tint=1, flap=lambda P: .6 * sm(1.16 - P[:, 1], 0, .30))
 collar('bob', lambda P: shirt(P, 0), .060, -.010, .030, .004, .006, '#fbe6a4', .008)
 def jeans(P):
     q = mir(P); d = melt(.04, ell(q, (0, .91, -.012), (.146, .11, .112)), cap(q, (.076, .85, -.004), (.088, .52, .010), .094, .063), cap(q, (.088, .52, .010), (.086, .17, -.012), .063, .062)); d = np.maximum(d, .165 - q[:, 1]); cuff = np.maximum(np.hypot(q[:, 0] - .086, P[:, 2] + .013) - .071, np.abs(q[:, 1] - .185) - .027); d = np.minimum(d - .0060 * legcloth(P) + .042 * sm(q[:, 1], .825, .885), cuff); leg = np.hypot(q[:, 0] - .086, P[:, 2] + .013) - .059; return np.maximum(np.maximum(np.maximum(d, parted(q)), q[:, 1] - 1.0), -np.maximum(leg, q[:, 1] - .20))
