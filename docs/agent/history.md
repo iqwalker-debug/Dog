@@ -647,3 +647,8 @@ proof: proofs/people-10.md
 What: `uCalm` in `pool.js` lays pale sand with a light net behind the dog as the lens sees it, and sunk corals shrink there; `tools/plates.py` has a wide sand channel at the start. South trees stand farther back over a brighter lawn. `reefWater` has two broken foam lines along the shore. The garden above the wall is nine pale rocks with tufts and rings of one flower each.
 Lessons: calm the bed behind the dog on the screen, not under its feet. Look at a rock's ground from the side, or a slope turns a group into a floating stack. Rocks between the viewer and the sun stay grey, however pale the paint.
 proof: proofs/pool-calm.md
+
+## Lens blooms removed, one stone colour, worn creek slabs • 2026-12-30
+What: `lensBlooms` is gone from `flora.js` and from the bluff, creek, river and trail: large blurred blooms read as stickers. The bluff's start has small mixed meadow plants in the lower corners instead, one set placed for a phone. Its rocks have one stone colour, a light top, a cool side and moss only at the edge of a step (`aMoss`, set where the rock is built). `wornSlab` in `creek.js` replaces `cutSlab`: five broken outlines, half of the stones turned round, blunt edges, at most one step and that off centre.
+Lessons: soil, lichen and turf patches laid over a small rock read as camouflage; keep them for ground and cliff. Rings of one outline, each smaller than the last, read as a stacked platform. Look at the start in full size on both screens. The cost of one bluff build came out anywhere from -1 to +2 % between runs: take 40 pairs or more. The ferns on the cliff ledges do not show even when they are drawn at a real distance; most likely they stand inside the rock.
+proof: proofs/r4trail-14.md
