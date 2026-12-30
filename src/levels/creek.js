@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { runLevel, THREE, seeded, softTexture, makeRiverbedMaterial, addDetail, matte, TEX } from '../world.js';
 import { foliageMaterial, foliageDepth, leafTexture } from '../scenery.js';
 import { SUMMER } from '../cinema.js';
-import { barked, beds, leafMass, lensBlooms, mixedTreeline, nearTrees, plantMeadow, shafts, turfed } from '../flora.js';
+import { barked, beds, leafMass, mixedTreeline, nearTrees, plantMeadow, shafts, turfed } from '../flora.js';
 import { storedNoise, summerBed, tiled, PLANES } from './anime.js';
 import { vista } from '../vista.js';
 import { wetShine } from '../textures.js';
@@ -30,7 +30,7 @@ const hill = (x, z) => { const a = Math.atan2(x, z + 5); return smoothstep(Math.
 
 // limestone (flat tops the dogs can stand on): stepping slabs, low rocks left, stacked ledges right. w = x, d = z.
 const slabs = [], LIFT = SUMMER ? 0.07 : 0; // summer: the rocks stand a little higher out of the water; plants keep the places they had
-const slab = (x, z, w, d, top, rot) => slabs.push({ x, z, w, d, top: top + LIFT, rot, v: slabs.length % 2 });
+const slab = (x, z, w, d, top, rot) => slabs.push({ x, z, w, d, top: top + LIFT, rot, v: slabs.length % (SUMMER ? 5 : 2) });
 for (let z = -50; z < 40; z += 3 + rnd() * 4) for (let k = (rnd() * 3) | 0; k >= 0; k--) slab(cx(z) + (rnd() - 0.5) * 8, z + (rnd() - 0.5) * 2, 1 + rnd() * 1.5, 0.8 + rnd() * 0.9, 0.06 + rnd() * 0.16, rnd() * 3);
 for (let z = -50; z < 40; z += 1.6 + rnd() * 3) { const w = 0.7 + rnd() * 1.7; slab(cx(z) - 4.9 - rnd() * 0.8, z, w, w * 0.8, 0.2 + rnd() * 0.3, rnd() * 3); }
 for (let z = -50; z < 40; z += 5 + rnd() * 3.5) {
@@ -48,16 +48,17 @@ function slabTop(x, z) {
 }
 const groundH = (x, z) => Math.max(base(x, z), slabTop(x, z));
 
-// summer: a block broken off along straight faces: corners, chipped edges, a bedding seam, a worn top in two levels. Top at y = 0, unit footprint and depth.
-function cutSlab(seed) {
-  const r = seeded(seed), N = 18, pos = [], col = [], c = new THREE.Color(), cuts = Array.from({ length: 7 }, (_, k) => [(k + 0.55 * r()) * 0.8976, 0.44 + r() * 0.07]);
-  const at = Array.from({ length: N }, (_, i) => { const a = i / N * 6.2832; let R = 0.56; for (const [q, d] of cuts) { const w = Math.cos(a - q); if (w > 0.1) R = Math.min(R, d / w); } return { a, R: Math.max(R, 0.42), chip: r() < 0.3 ? 0.05 + r() * 0.07 : 0.015 + r() * 0.02, sink: r() * 0.05, tone: 0.88 + r() * 0.2 }; });
-  const rings = [[-1, 0.99], [-0.58, 1.01], [-0.55, 0.93], [-0.47, 0.93], [-0.44, 1.02], [-0.12, 1], [0, 1], [0.005, 0.78], [0.06, 0.73], [0.07, 0.35]]; // the last two: a flake of the next bed, left lying on top
-  const P = rings.map(([y, k], j) => at.map((q) => { const lip = j === 6, R = q.R * k * (j > 6 ? 1 - 2.6 * q.sink : 1) - (lip ? q.chip * 0.8 : 0), h = y - (j === 5 ? q.chip * 1.3 : lip ? q.sink : 0) + (j < 5 ? (r() - 0.5) * 0.05 : 0); return [Math.cos(q.a) * R, h, Math.sin(q.a) * R]; }));
-  const tri = (t, ...v) => { for (const p of v) { pos.push(...p); col.push(t.r, t.g, t.b); } };
-  for (let j = 0; j < rings.length - 1; j++) for (let i = 0; i < N; i++) { const k = (i + 1) % N, seam = j === 1 || j === 2 || j === 3; c.set(seam ? '#8d7f68' : '#ffffff').multiplyScalar(j > 4 ? 1 : at[i - i % 3].tone); tri(c, P[j][i], P[j + 1][i], P[j][k]); tri(c, P[j][k], P[j + 1][i], P[j + 1][k]); }
-  for (let i = 0; i < N; i++) tri(c.set('#ffffff'), P[9][i], [0, 0.075, 0], P[9][(i + 1) % N]);
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
+// summer: a worn slab of limestone. A broken outline with bites out of it, blunt edges, a hollow top, and to one side what is left of the next bed. Top at y = 0, unit footprint and depth.
+function wornSlab(seed) {
+  const r = seeded(seed), N = 22, pos = [], idx = [], k = Array.from({ length: 6 }, () => r() * 6.283), rough = Array.from({ length: N }, () => r() - 0.5);
+  const bites = [0, 1, 2].map((i) => ({ a: k[5] + i * 2.1 + r(), w: 0.16 + 0.22 * r(), d: 0.07 + 0.09 * r() })), turn = r() * 6.283, off = 0.02 + 0.14 * r(), ends = 0.10 + 0.12 * r();
+  const edge = (i) => { const a = i / N * 6.283, c = Math.cos(a), s = Math.sin(a); let R = 0.5 / (c ** 4 + s ** 4) ** 0.25 * (0.95 + 0.05 * Math.sin(2 * a + k[0]) + 0.045 * Math.sin(3 * a + k[1]) + 0.03 * Math.sin(5 * a + k[2])) + 0.05 * rough[i]; for (const b of bites) { const d = Math.atan2(Math.sin(a - b.a), Math.cos(a - b.a)) / b.w; R -= b.d * Math.exp(-d * d); } return [c * R, s * R]; };
+  const top = (x, z) => { const u = x * Math.cos(turn) + z * Math.sin(turn) - off - 0.07 * Math.sin(7 * (z * Math.cos(turn) - x * Math.sin(turn)) + k[3]), v = z * Math.cos(turn) - x * Math.sin(turn); return 0.10 * smoothstep(u, 0, 0.05) * smoothstep(0.42 - Math.abs(v + ends - 0.16), 0, 0.10) + 0.025 * Math.sin(x * 7 + k[4]) * Math.sin(z * 6 + k[1]); };
+  const rings = [[-1, 1.0], [-0.62, 1.03], [-0.46, 0.95], [-0.20, 1.0], [-0.07, 0.97], [0, 0.90], [0, 0.74], [0, 0.56], [0, 0.38], [0, 0.18]];
+  rings.forEach(([y, q], j) => { for (let i = 0; i < N; i++) { const [x, z] = edge(i), f = q + (j < 5 ? 0.035 * (r() - 0.5) : 0), u = x * f, w = z * f; pos.push(u, j > 4 ? top(u, w) : y + (j ? 0.09 * (r() - 0.5) * (j < 4 ? 1 : 0.5) : 0), w); } });
+  pos.push(0, top(0, 0), 0);
+  for (let j = 0; j < rings.length; j++) for (let i = 0; i < N; i++) { const a = j * N + i, b = j * N + (i + 1) % N; if (j === rings.length - 1) idx.push(a, rings.length * N, b); else idx.push(a, a + N, b, b, a + N, b + N); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(new Array(pos.length).fill(1), 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 // weathered block, top at y = 0, unit footprint and depth: rounded lip, a bedding crack, uneven outline
 function slabGeo(seed) {
@@ -158,12 +159,12 @@ const limestone = () => {
   m.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nfloat s_n(vec2 p){ }' + PLANES)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        vec2 lp = vDW.xz + vDW.y*0.6; float n1 = s_n(lp*0.8), n2 = s_n(lp*3.7), n3 = s_n(lp*13.), n4 = s_n(lp*37.); vec3 fn = facet(vDW); float top = smoothstep(0.55, 0.85, fn.y);
+        vec2 lp = vDW.xz + vDW.y*0.6; float n1 = s_n(lp*0.8), n2 = s_n(lp*3.7), n3 = s_n(lp*13.), n4 = s_n(lp*37.); vec3 fn = normalize(normalize(vDN) + 0.30*facet(vDW) + vec3(n2 - 0.5, 0.5*(n3 - 0.5), n1 - 0.5)*0.5); float top = smoothstep(0.55, 0.85, fn.y); // worn: round edges, uneven faces
         diffuseColor.rgb /= 1. - 0.45*wetK; // the stone is wet in a narrow band only, not all over its top
         #ifdef MATTE
           matteA = 1.;
         #endif
-        diffuseColor.rgb *= plane(fn, n2)*mix(vec3(0.80,0.82,0.90), vec3(1.10,1.02,0.88), smoothstep(0.36, 0.60, n1*0.45 + n2*0.35 + n3*0.2))*(0.80 + 0.22*n4 + 0.18*n3);
+        diffuseColor.rgb *= plane(fn, n2)*mix(vec3(0.98,0.98,1.02), vec3(1.20,1.14,1.00), smoothstep(0.36, 0.60, n1*0.45 + n2*0.35 + n3*0.2))*(0.80 + 0.22*n4 + 0.18*n3);
         float bed = vDW.y*2.7 + n1*0.9 + n2*0.22; bed += 0.33*sin(bed*2.6 + n1*2.); float id = floor(bed), seam = min(fract(bed), 1. - fract(bed)), run = vDW.x*0.8 + vDW.z*0.6; // a few beds of uneven thickness; their seams open and close, and each bed is broken into blocks at its own places
         float open_ = smoothstep(0.34, 0.62, s_n(vec2(run*1.5 + id*5.3, id*7.7))), block = run*(0.7 + 0.5*fract(id*0.618)) + id*0.37 + n1*0.7, joint = min(fract(block), 1. - fract(block));
         diffuseColor.rgb *= 1. - (1. - top)*(0.60*open_*smoothstep(0.05 + 0.05*n3, 0.01, seam) + 0.50*smoothstep(0.035 + 0.02*n3, 0.008, joint)*step(0.3, n2) + 0.26*s_n(vec2(id*7.3, floor(block)*3.1)) + 0.20*smoothstep(0.62, 0.40, n2*0.5 + n3*0.5));
@@ -208,11 +209,11 @@ runLevel({
     if (!SUMMER) terrain({ w: 330, d: 330, cz: -5, seg: 0.25, height: (x, z) => base(x, z) + hill(x, z) - (Math.abs(x) < 46 && Math.abs(z + 5) < 51 ? 5 : 0.05),
       color: (x, z) => green.clone().lerp(C('#4c7488'), smoothstep(Math.hypot(x, z), 60, 110)) });
 
-    for (const v of [0, 1]) {
+    for (const v of SUMMER ? [0, 1, 2, 3, 4] : [0, 1]) {
       const list = slabs.filter((s) => s.v === v);
-      scatter(SUMMER ? cutSlab(31 + v * 8) : slabGeo(31 + v * 8), addDetail(SUMMER ? limestone() : matte({ vertexColors: true }), TEX.boulder, { scale: 0.35, strength: 0.9 }), list.length, (i) => {
+      scatter(SUMMER ? wornSlab(31 + v * 8) : slabGeo(31 + v * 8), addDetail(SUMMER ? limestone() : matte({ vertexColors: true }), TEX.boulder, { scale: 0.35, strength: 0.9 }), list.length, (i) => {
         const s = list[i];
-        return { p: V(s.x, s.top, s.z), s: V(s.w, clamp(s.top - base(s.x, s.z) + 0.25, 0.45, 1.3), s.d), rot: new THREE.Euler(0, s.rot, 0), c: pick(SUMMER ? ['#e2d5ba', '#cfc3ad', '#ead6ab', '#d3c19c'] : ['#f6eedd', '#e6dcc8', '#fbf5e8', '#ecdfc8']) };
+        return { p: V(s.x, s.top, s.z), s: V(s.w, clamp(s.top - base(s.x, s.z) + 0.25, 0.45, 1.3), s.d), rot: new THREE.Euler(0, s.rot + (SUMMER && i % 2 ? Math.PI : 0), 0), c: pick(SUMMER ? ['#e2d5ba', '#cfc3ad', '#ead6ab', '#d3c19c'] : ['#f6eedd', '#e6dcc8', '#fbf5e8', '#ecdfc8']) };
       }, { cast: true });
     }
 
@@ -327,12 +328,11 @@ runLevel({
       const sn = Math.sin(S0.heading), cs = Math.cos(S0.heading), cam = (deep, right, kind, s, turn) => ({ kind, s, turn, x: S0.x - 4.6 * sn + sn * deep - cs * right, z: S0.z - 4.6 * cs + cs * deep + sn * right }); // metres from the start camera
       const bankX = (side, reach) => (z, r) => cx(z) + side * (4.8 + r() ** 1.2 * reach);
       const left = (z, r) => { const q = r(); return z > 41 ? cx(z) - 20 + q * 34 : q < 0.40 ? lerp(pathX(z) + 0.8, cx(z) - 4.6, r()) : q < 0.72 ? pathX(z) - 0.8 - r() ** 1.3 * 5 : cx(z) - 6 - r() * 14; }; // thick turf between path and water, thinner up the bank
-      const T = seeded(57), skirts = slabs.flatMap((s) => Array.from({ length: Math.round((s.w + s.d) * 0.8) }, () => { const q = T() * 6.283, c = Math.cos(q), e = Math.sin(q), k = (0.5 + 0.06 * T()) / (c ** 4 + e ** 4) ** 0.25, u = c * k * s.w, v = e * k * s.d, a = T(); return { kind: 'clump', x: s.x + u * Math.cos(s.rot) + v * Math.sin(s.rot), z: s.z - u * Math.sin(s.rot) + v * Math.cos(s.rot), s: 0.20 + 0.20 * T(), cell: a < 0.5 ? 7 : a < 0.8 ? 6 : a < 0.9 ? 4 : 8, hue: a < 0.8 ? undefined : 0.9 }; })).filter((p) => free(p.x, p.z)); // tufts at the foot of the rocks on the banks
+      const T = seeded(57), skirts = slabs.flatMap((s) => Array.from({ length: Math.round((s.w + s.d) * 0.6) }, () => { const q = T() * 6.283, c = Math.cos(q), e = Math.sin(q), k = (0.5 + 0.06 * T()) / (c ** 4 + e ** 4) ** 0.25, u = c * k * s.w, v = e * k * s.d, a = T(); return { kind: 'clump', x: s.x + u * Math.cos(s.rot) + v * Math.sin(s.rot), z: s.z - u * Math.sin(s.rot) + v * Math.cos(s.rot), s: 0.20 + 0.20 * T(), cell: a < 0.5 ? 7 : a < 0.8 ? 6 : a < 0.9 ? 4 : 8, hue: a < 0.8 ? undefined : 0.9 }; })).filter((p) => free(p.x, p.z)); // tufts at the foot of the rocks on the banks
       plant(-52, 47, 0.85, { clump: 820 }, left); plantMeadow(scene, { z0: -52, z1: 47, ground: base, tone: () => soil, floor: 0.12, rootShade: true, full: 7.3, own: true, wild: true, middle: true, r: T, counts: { clump: 0 }, extra: skirts, where: () => null }); plant(39, 49, 1.1, { clump: 300 }, (z, r) => cx(z) - 16 + r() * 34, [], 12); plant(-52, 47, 1.12, { clump: 540 }, (z, r) => (z > 40 ? cx(z) - 9 + r() * 26 : cx(z) + 4.8 + r() ** 1.2 * 15), [], 7.3); plant(-52, 47, 0.95, count, bankX(1, 11));
       for (const e of [-1, 1]) plant(-52, 45, 1, { clump: 330 }, (z, r) => cx(z) + e * (13.5 + r() * 10.5)); // the shade plants under the trees
       plant(-52, 38, 0.95, count, bankX(-1, 17), [cam(3.0, -2.1, 'hibiscus', 0.9), cam(3.6, -2.7, 'hibiscus', 1), cam(4.6, -3.4, 'sunflower', 0.9, 0.5), cam(2.9, 2.0, 'hibiscus', 0.8), cam(3.7, 2.5, 'daisy', 1.2), cam(3.2, 1.6, 'cosmos', 0.9), cam(3.4, -1.7, 'cosmos', 1), cam(3.9, -1.15, 'hibiscus', 0.6), cam(4.3, 1.35, 'sunflower', 0.62, 0.4), cam(4.5, -1.6, 'sunflower', 0.7, 0.9), cam(3.6, 1.0, 'hibiscus', 0.55), ...Array.from({ length: 26 }, (_, i) => cam(3 + R() * 2, (i % 2 ? 1 : -1) * (0.3 + R() * 1.5), i % 2 ? 'daisy' : 'cosmos', 0.8 + R() * 0.5))]);
       plantMeadow(scene, { z0: -52, z1: 38, ground: base, tone: () => soil, floor: 0.12, rootShade: true, full: 8, r: R, counts: { clump: 46 }, where: (kind, z, r) => ({ x: pathX(z) + (r() - 0.5) * 0.3, z, s: 0.14 + r() * 0.12, cell: (r() * 3) | 0 }) }); // short grass on the crown of the path
-      const L = seeded(93); lensBlooms(scene, Array.from({ length: 1300 }, () => { const z = -50 + L() * 92, x = cx(z) + (L() < 0.7 ? -1 : 1) * (4.8 + L() * 8); return V(x, base(x, z), z); }).filter((p) => free(p.x, p.z) && p.y > 0.15));
     } else {
     // drifts of black-eyed susans, and white / lavender wildflower spires
     const heads = [], spire = [];

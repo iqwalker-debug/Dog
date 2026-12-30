@@ -10,7 +10,7 @@ import { addDetail, matte, TEX } from '../textures.js';
 import { SKY_GLSL, skyUniforms, makeSky, makeGrass, leafTexture, updateBrush } from '../scenery.js';
 import { CINEMA, SUMMER, SUN } from '../cinema.js';
 import { makeForest, scatter, seeded, upright } from '../world.js';
-import { drifts, leafMass, lensBlooms, mixedTreeline, nearTrees, plantMeadow, treeMat, turfed } from '../flora.js';
+import { drifts, leafMass, mixedTreeline, nearTrees, plantMeadow, treeMat, turfed } from '../flora.js';
 import { makeAir } from '../air.js';
 import { GREENS, STONE, storedNoise, sunBox, tiled } from './anime.js';
 import { surfMat, vista } from '../vista.js';
@@ -212,7 +212,7 @@ function summerWood() {
     },
   });
   const own = seeded(29), side = (s, d) => { const p = onPath(s, d); return { x: p.x, y: p.y, z: p.z }; };
-  camera.layers.enable(1); lensBlooms(scene, Array.from({ length: 700 }, () => side(own() * PATH_LEN, (own() < 0.5 ? -1 : 1) * (1.5 + own() * 4))));
+  camera.layers.enable(1);
   seedGrass(scene, Array.from({ length: 170 }, (_, i) => ({ ...side(i < 24 ? 2 + own() * 9 : own() * PATH_LEN, (own() < 0.62 ? -1 : 1) * (1.5 + own() ** 1.5 * 4)), s: 0.5 + own() * 0.45, kind: i % 3 === 2 ? 1 : 0, turn: own() * 6.28 })), own);
 }
 

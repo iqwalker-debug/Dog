@@ -216,20 +216,6 @@ export function beds(kind, x, z, r, dark = 0, rich) {
   return q < (id > 0.62 && heart > 0.3 ? 0.42 : 0.03) ? { s: 0.34 + 0.95 * t * t, cell: 8 } : q < 0.55 ? { s: 0.36 + 0.5 * t, cell: 9 } : q < 0.64 ? { s: 0.4 + 0.5 * t, cell: 7 } : q < 0.86 ? { s: 0.34 + 0.3 * t, cell: 10 } : { s: 0.3 + 0.3 * t, cell: q < 0.93 ? 6 : 5 };
 }
 
-/** Large soft blooms that pass the lens low in the frame while you walk: spots = [{ x, y, z }], one draw call. A bloom grows as you come near, and never stands higher than a line under the dogs. */
-export function lensBlooms(scene, spots) {
-  const g = new THREE.PlaneGeometry(2.4, 5).translate(0, -1.3, 0), im = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.ConstantAlphaFactor, blendAlpha: 0.68, uniforms: { uWindT: wind }, // it leaves about half an alpha, which tells the drawn line (cinema.js) to stay off: the plants behind must not be traced on a soft bloom
-    vertexShader: `uniform float uWindT; varying vec2 vQ; varying float vK, vZ; void main(){ vec3 p = (modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz; vK = fract(sin(dot(p.xz, vec2(12.9, 78.2)))*437.5); vQ = position.xy;
-      p += vec3(0.05*sin(uWindT*1.9 + p.x), 0.78 + 0.42*fract(vK*7.3), 0.04*cos(uWindT*1.5 + p.z)); vec4 c = viewMatrix*vec4(p, 1.); float z = -c.z, half_ = 1./projectionMatrix[1][1]; vZ = smoothstep(2.6, 0.9, z); float wide = abs(c.x)/max(z, 0.1)*projectionMatrix[0][0];
-      c.y = min(c.y, -z*half_*mix(0.96, 0.40, smoothstep(0.25, 0.90, wide))); // low in the middle, higher toward the corners
-      c.xy += position.xy*(0.11 + 0.09*vK)*smoothstep(0.6, 1., z)*smoothstep(3.3, 1.9, z); gl_Position = z > 0.6 && z < 3.3 ? projectionMatrix*c : vec4(0., 0., 2., 1.); }`,
-    fragmentShader: `varying vec2 vQ; varying float vK, vZ; void main(){ float r = length(vQ); if (r > 1.2 && (vQ.y > 0. || abs(vQ.x) > 0.27)) discard; float n = vK < 0.4 ? 5. : vK < 0.7 ? 7. : 9., an = atan(vQ.y, vQ.x) + vK*40., p1 = sqrt(abs(cos(0.5*n*an))), p2 = sqrt(abs(sin(0.5*n*an))), soft = 0.16 + 0.16*vZ, a = max(smoothstep(soft, -soft, r - 0.52 - 0.34*p1), smoothstep(soft, -soft, r - 0.46 - 0.26*p2)), front = smoothstep(0.16, -0.10, r - 0.50 - 0.34*p1), stalk = 0.75*exp(-60.*vQ.x*vQ.x)*smoothstep(0., -0.6, vQ.y)*smoothstep(-3.8, -1.5, vQ.y);
-      vec3 c = vK < 0.25 ? vec3(0.95,0.16,0.36) : vK < 0.4 ? vec3(0.18,0.30,0.95) : vK < 0.6 ? vec3(1.,0.62,0.04) : vK < 0.8 ? vec3(0.95,0.95,1.) : vec3(0.92,0.24,0.62); c = mix(c*0.62, c*1.18, front*smoothstep(0.12, 0.75, r)*(0.72 + 0.28*p1)); // round petals in two rows, the back row in shade
-       c = mix(c, vK < 0.4 ? vec3(1.,0.75,0.35) : vec3(0.95,0.45,0.05), smoothstep(0.36, 0.12, r));
-      float al = max(a, stalk*(1. - a)); if (al < 0.01) discard; gl_FragColor = vec4(mix(vec3(0.10,0.24,0.04), c, a/max(a + stalk*(1. - a), 1e-3)), 0.94*al); }` }), spots.length);
-  spots.forEach((p, i) => im.setMatrixAt(i, M.makeTranslation(p.x, p.y, p.z))); im.frustumCulled = false; im.renderOrder = 6; im.layers.set(1); im.name = 'lens blooms'; scene.add(im);
-}
-
 // sunlight falling through leaves: soft planes that run down the sun's line from a crown (x, y, z) and turn round it to face the camera; one draw call
 export function shafts(scene, from) {
   const pos = [], uv = [], idx = [];
