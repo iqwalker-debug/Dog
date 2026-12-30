@@ -35,7 +35,7 @@ def extra():
 EYES = (('#2a130a', '#603619', '#96633a'),) * 2
 PAINTS = {
     'doodle': dict(coat='#955a2c #bc7a40 #dc9d60 #efbf88 #fadeb2', muzzle=.12, ears=(.92, .83, .72), eyes=EYES, dark='#2a1410', lid='#dca868', gear='#2f63c9'),
-    'whiteDoodle': dict(coat='#c0ad9d #d8c8ba #ede2d6 #f9f2e8 #fffdf8', muzzle=.06, ears=(.97, .92, .85), eyes=EYES, dark='#2b2226', lid='#ece2da'),
+    'whiteDoodle': dict(coat='#bdb1a8 #d6cbc0 #ece3d9 #f9f3ea #fffdf8', muzzle=.06, ears=(.985, .965, .93), eyes=EYES, dark='#2b2226', lid='#ece2da'),
     'bernedoodle': dict(coat='#141214 #1f1d1e #2d2a2b #3f3b3c #5e5856', shine=('#302e31', '#68666b'), eyes=(('#2a130a', '#5c341b', '#925f38'),) * 2, dark='#0a090b', lid='#2a2629', gear='#5d6b4a'),
 }
 
@@ -49,4 +49,4 @@ def marks(name, c):       # a pale face; the bernedoodle black, white and rust: 
     rho = eye_rho(c.P); over = on * sm(rho, 1.12, 1.30) * (1 - sm(rho, 1.45, 2.1)) * (.45 + .55 * sm(eye_xy(c.P)[1], -.4, .5)); lid = ('#302e30 #3b393b #484648 #5b585b #747175', .65 * over)      # soft light on the lid: a dark one frowns
     side = c.trunk * soft(.050 - np.hypot(np.hypot(ax * 1.08 - .135, c.P[:, 1] + .03), (c.P[:, 2] - .50) * .5) + j, .012)      # a rust patch each side of the white chest
     white = [muzzle, on * soft(.017 * (1 - .7 * sm(y, .10, .16)) + .012 * sm(z, .07, .11) - ax - j * .3, .004) * sm(z, -.03, .02), c.chest * soft(.090 - np.abs(c.P[:, 0]) + j, .012), c.legs(.12), c.tip * soft(c.tip - .35 + j * 3, .1)]
-    crisp = lambda m: sm(np.maximum.reduce(m), .35, .65); return [lid, (RUST, crisp([brow, cheek, side, c.legs(.28)])), (PAINTS['whiteDoodle']['coat'], crisp(white))]
+    crisp = lambda m: sm(np.maximum.reduce(m), .35, .65); return [lid, (RUST, crisp([brow, cheek, side, c.legs(.28)])), ('#b4afab #cfcac5 #e6e1da #f6f1ea #fffdf8', crisp(white))]
