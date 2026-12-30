@@ -120,8 +120,8 @@ const FUR = /* glsl */`
     vec3 honey = D*mix(vec3(0.47,0.355,0.32), vec3(0.74,0.60,0.55), mix(top, 0.7, 0.8*head)) + (D*0.12 + 0.012)*vec3(0.35,0.62,1.)*smoothstep(0.35, 0.9, u) + D*vec3(0.34,0.19,0.07)*smoothstep(0.20, 0.80, -u)*mix(0.6, 1., vCol.b);
     dim = mix(dim, honey, uWarm);
     float ink = cool*(1. - smoothstep(0.05, 0.16, dot(D, vec3(0.33)))); // white, grey and black coats: blue shade, and blue-violet shapes of sky on the black
-    dim = mix(dim, D*mix(vec3(0.56,0.63,0.90), vec3(0.66,0.67,0.78), 1. - smoothstep(0.018, 0.045, dot(D, vec3(0.33))))*mix(0.80, 1.10, smoothstep(-0.8, 0.6, u)), cool*(1. - uWarm));
-    dim = mix(dim, D*mix(vec3(0.58,0.50,0.62), vec3(0.80,0.73,0.84), mix(top, 0.7, 0.8*head)), milk); // a cream coat stays cream in the shade, under a thin lilac
+    dim = mix(dim, D*mix(mix(vec3(0.77,0.71,0.655), vec3(0.65,0.69,0.80), smoothstep(-0.6, 0.35, u)), mix(vec3(0.53,0.54,0.62), vec3(0.73,0.74,0.86), smoothstep(-0.8, 0.6, u)), 1. - smoothstep(0.018, 0.045, dot(D, vec3(0.33)))), cool*(1. - uWarm)); // white hair in the shade is a light grey: cool where it looks up to the sky, warm where the ground shines on it
+    dim = mix(dim, D*mix(vec3(0.71,0.64,0.615), vec3(0.74,0.755,0.87), mix(top, 0.7, 0.8*head)), milk); // a cream coat stays cream in the shade, lighter and cooler above, warm below
     dim = mix(dim, dot(dim, vec3(0.3,0.6,0.1))*vec3(0.80,0.72,1.20), deep*0.30*(1. - uWarm)*(1. - milk))*mix(mix(0.72, 0.80, uWarm), 1., vCol.r)*mix(mix(mix(0.70, 0.86, uWarm), 1., calm), 1., vCol.b); // belly and inner legs
     vec3 col = mix(dim, lit, sun); if (ink > 0.) col += ink*fur*(1. - 0.35*calm*SLEEK)*mix(vec3(0.022,0.029,0.056), vec3(0.050,0.066,0.135), sun)*smoothstep(-0.03, 0.06, dot(G, normalize(up*0.6 + L*(0.5*sun) + V*mix(0.8, 0.4, sun))) - mix(0.75, 0.80, sun) + tone*0.29 + (own*0.11 + grp*0.18)*isLock); // sky on black hair, quieter in the shade and on a smooth face (SLEEK: short coat)
     if (ink > 0.) col += ink*fur*max(tone, 0.)*mix(1., 0.5, isLock)*vec3(0.050,0.058,0.080)*mix(0.45, 1., sun)*(1. - 0.6*head); // hair tips on black
@@ -138,7 +138,7 @@ const FUR = /* glsl */`
     col += (D*1.3 + mix(0.34, 0.20, ink))*mix(vec3(1.,0.93,0.76), vec3(0.66,0.74,1.10), cool)*fur*(1. - calm)*(isCard > 0.5 ? 0.35*isLock : 0.25)*smoothstep(0.085, 0.035, abs(ring))*mix(0.22, 1., sun); // sheen: one band round the body, broken by the locks, like the ring of light on drawn hair
     if (soaked > 0.) col += (0.10 + D*0.5)*vec3(0.9,0.95,1.)*soaked*fur*(0.9*shadow*smoothstep(0.95, 1.01, dot(G, normalize(L + V)) + 0.10*tone) + 0.35*smoothstep(0.80, 0.94, dot(G, normalize(up + V*0.6)) + 0.26*tone)); // wet hair lies in points, and each has a line of sheen: from the sun, and a soft one from the sky
     if (fur < 0.5) { vec3 F = normalize(vNormal), M = reflect(-V, F); float wetLook = gloss*(0.10 + 0.90*pow(1. - max(dot(F, V), 0.), 3.)); // nose: sky in the leather, and the sun as one spot
-      col += wetLook*vec3(0.42,0.66,1.)*smoothstep(-0.1, 0.7, dot(M, up)) + gloss*vec3(0.9)*smoothstep(0.955, 0.985, dot(M, L)); }
+      col += wetLook*vec3(0.42,0.66,1.)*smoothstep(-0.1, 0.7, dot(M, up)) + gloss*vec3(0.42)*smoothstep(0.94, 0.985, dot(M, L)); }
     reflectedLight.directDiffuse = col*mix(sunC, vec3(dot(sunC, vec3(0.33))), 0.60); reflectedLight.indirectDiffuse = vec3(0.); }
   #endif`;
 function furMaterial({ map, hair, tufts, warm, cream, model }, coat, wet, go, gaze, shut) {
@@ -176,12 +176,12 @@ function furMaterial({ map, hair, tufts, warm, cream, model }, coat, wet, go, ga
       .replace('#include <opaque_fragment>', `vec3 ball = texture2D(map, vMapUv - eye*uGaze*vec2(0.0348, -0.0348)).rgb; // the painted iris slides in its opening (0.0348: half its width on the map)
         if (eye > 0.5) { vec2 q = (vMapUv - vec2(vMapUv.x < 0.9075 ? 0.86 : 0.955, 0.05))*vec2(28.7, -28.7); // drawn light that stays with the eye: a corner of white, sky under the lid, a glow across from the sun
           ball = mix(ball, vec3(0.66,0.60,0.62)*(0.75 - 0.35*q.y), smoothstep(0.96, 1.08, length(q - uGaze))*smoothstep(0.05, 0.18, length(uGaze))*(1. - smoothstep(0.88, 1.0, length(q))));
-          ball += vec3(0.035,0.055,0.085)*smoothstep(0.55, 0.1, length((q - vec2(0.18, 0.46))*vec2(0.8, 1.7))) + ball*0.55*smoothstep(0.55, 0.05, length(q - vec2(0.30, -0.42))); }
+          ball += vec3(0.022,0.034,0.050)*smoothstep(0.55, 0.1, length((q - vec2(0.18, 0.46))*vec2(0.8, 1.7))) + ball*0.28*smoothstep(0.55, 0.05, length(q - vec2(0.30, -0.42))); }
         outgoingLight = mix(outgoingLight, ball*0.95, eye);
         { outgoingLight = mix(outgoingLight, outgoingLight*mix(vec3(1.36, 1.06, 0.74), vec3(1.16, 1.04, 0.94), max(cool, uCream)), smoothstep(-0.01, 0.05, vSink)); // the water drawn over it drinks the red and adds its own blue: give that back first, so the coat keeps its color with a light tint
           outgoingLight += vec3(0.12, 0.19, 0.21)*smoothstep(0.016, 0.004, abs(vSink + 0.006 + 0.008*sin(vViewPosition.x*31.))); } // and the water draws a bright line round it
         #include <opaque_fragment>
-        if (isCard > 0.5 || soaked*fur > 0.4) gl_FragColor.a = 0.5; // tells the final picture to draw no ink line round hair`);
+        gl_FragColor.a = isCard > 0.5 || soaked*fur > 0.4 ? 0.5 : fur > 0.5 ? 0.75 : 1.; // tells the final picture what is coat, and to draw no ink line round loose hair`);
   };
   mat.customProgramCacheKey = () => 'dogfur' + coat;
   return mat;

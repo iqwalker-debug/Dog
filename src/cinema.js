@@ -101,18 +101,18 @@ const SUMMER_FINAL = /* glsl */`
     float over = max(l - hi4, lo4 - l), la = luma(A); return A*mix(1., (a+b+c+d)*.25/max(la, .02), .7*smoothstep(.05, .20, over)); } // a lone bright or dark dot in leaves and foam twinkles as it moves: pull it to its neighbours
   void main(){
     vec2 px = 1./resolution, w = px*max(resolution.y/1080., 1.);
-    vec3 col = smoothEdge(vUv, px); float z = mix(Z(vUv), 400., flat_); vec3 P = world(vUv);
-    if (z < 22. && P.y > pool && abs(texture2D(tDiffuse, vUv).a - .5) > .2) { // no line round tuft hair, which writes a half alpha
+    vec3 col = smoothEdge(vUv, px); float z = mix(Z(vUv), 400., flat_), mark = texture2D(tDiffuse, vUv).a, coat = step(.4, mark)*step(mark, .85); vec3 P = world(vUv); // a dog's coat writes alpha .75, and .5 where it is loose hair
+    if (z < 22. && P.y > pool && abs(mark - .5) > .2) { // no line round tuft hair, which writes a half alpha
       // drawn line on the near side of a depth step; none on what is under water
       vec2 A = vec2(Z(vUv+vec2(w.x,0)), Z(vUv+vec2(0,w.y))) - z, B = vec2(Z(vUv-vec2(w.x,0)), Z(vUv-vec2(0,w.y))) - z, far = max(A, B) - 2.*max(min(A, B), 0.); // a strand has the drop on both sides: no line, or a dog's loose hair turns to ink dots
       float gap = max(A.x, B.x) > max(A.y, B.y) ? min(far.x, far.x + min(far.y, 0.)) : min(far.y, far.y + min(far.x, 0.));
       col = mix(col, col*vec3(.50,.46,.66), smoothstep(.10, .35, gap/z)*smoothstep(22., 6., z)*.6*(1. - smoothstep(.0, .10, col.g - max(col.r, col.b)*.95))); } // not on leaves, where lines read as ink specks
     float shade = 0.; if (z < 399.) { float up = P.y - mistY; // cloud shadows cross the land, not the water
       if (up > .02) { float big = noise(P.xz*.035 + time*vec2(.030,.012))*.8; if (big > .32) shade = (big > .60 ? 1. : smoothstep(.52, .60, big + noise(P.xz*.13 + time*.03)*.2))*smoothstep(.02, .3, up)*mix(1., .3, smoothstep(2.5, 6., up)); } } // the small noise only where it can matter
-    col *= mix(vec3(1.), vec3(.60,.68,.86), shade);
+    col *= mix(vec3(1.), mix(vec3(.60,.68,.86), vec3(.71,.745,.83), coat), shade); // on a coat a cloud only takes light: white hair under blue shade went violet
     if (z < 399.) col = mix(col, mix(vec3(.50,.73,.95), vec3(.21,.45,.72), smoothstep(beyond, beyond - 30., P.z)), .30*(1. - exp(-max(z - 14., 0.)*.012)) + .26*smoothstep(34., 120., z)); // blue air: each row of trees a step lighter, clearly so from 40 m; past "beyond" it is the deep blue of the painted coast
     float l = luma(col), leafy = smoothstep(.04, .30, col.g - max(col.r, col.b)), teal = smoothstep(.08, .40, min(col.g, col.b) - col.r);
-    col = max(mix(vec3(l), col, 1.08 + .25*shade - .24*leafy - .16*teal), 0.)*1.03; col.r += .055*leafy*l; // greens lean to olive, never neon
+    col = max(mix(vec3(l), col, 1.08 + .25*shade*(1. - coat) - .24*leafy - .16*teal), 0.)*1.03; col.r += .055*leafy*l; // greens lean to olive, never neon
     col += vec3(.026,.038,.085)*pow(1. - min(l, 1.), 6.);                         // open blue-violet shade
     col *= mix(vec3(.97,.98,1.06), vec3(1.012,1.,.985), smoothstep(.10,.60,l));
     col = clamp(col, 0., 1.); col = mix(col, col*col*(3.-2.*col), .20); col -= .10*max(col - .82, 0.); // soft shoulder

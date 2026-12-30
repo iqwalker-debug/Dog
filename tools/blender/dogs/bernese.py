@@ -1,6 +1,6 @@
 # Bernese mountain dog: the golden's long-haired body (golden.py), made heavier, with a broad drawn head and a coat in three colors
 GOLD = {}; exec(compile(open(os.path.join(os.path.dirname(FILE), 'golden.py')).read(), 'golden.py', 'exec'), globals(), GOLD)
-SPEC = dict(GOLD['SPEC'], blade=.046, cards=(280, 440, 60, 80), head=1.38, nose=.152, nose_size=1.0, bob=.30, glint=1.45, whisk=0, fuzz=420, eye_round=.95, gap=.021, tip=.18, clean=True, fold=1, grey=False, ear_size=(.128, .062, .0150, .04), ear_at=(.112, .050, -.036), eye=(.0530, .0345, .0600), eye_r=.0212, eye_open=(.66, .74, -.20), iris=.90, tongue=(.027, .060, .60), gear='collar',
+SPEC = dict(GOLD['SPEC'], blade=.046, cards=(280, 440, 60, 80), head=1.38, nose=.152, nose_size=.88, bob=.30, glint=1.45, whisk=0, fuzz=420, eye_round=.95, gap=.021, tip=.18, clean=True, fold=1, grey=False, ear_size=(.128, .062, .0150, .04), ear_at=(.112, .050, -.036), eye=(.0530, .0345, .0600), eye_r=.0204, eye_open=(.66, .74, -.20), iris=.90, tongue=(.027, .060, .60), gear='collar',
     at=dict(GOLD['SPEC']['at'], bone=1.32, paw_r=1.58, chest=.162, loin=.101, hips=.188, neck_r=(.128, .108)))
 
 def wider(z): return float(np.interp(z, [-.15, -.05, .05, .08, .19], [1.03, 1.06, 1.04, .98, 1.00]))
