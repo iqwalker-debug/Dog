@@ -197,7 +197,7 @@ function summerWoods({ scene, terrain, rnd, tone, V, C, onBed }) {
     shafts(scene, [[50, -5, 0.9], [51.5, -9, 1.3], [53, -13, 0.8], [47.5, 3, 0.7], [50, 17, 1.2], [51.5, 13, 0.9], [48, 24, 0.8]].map(([x, z, w]) => [x, base(x, z) + 6.8, z - 4, w])); }
   { // the wood behind, in the same layers; the sun stands behind the viewer here, so it has no beams
     const r = seeded(17), hole = ({ x, z }) => [-13, 17].some((c, i) => Math.abs(x - c - (z - 26) * (i ? 0.25 : -0.3)) < 4.5 + (z - 26) * 0.12); skip(101);
-    row(-54, 45, 60, 45, 2, { n: 20, h: [9, 14], depth: 5, r, hole, lit: 1.12, veil: '#a9cfe0' }); row(-46, 35, 54, 35, 2, { n: 19, h: [6.5, 10.5], depth: 4, r, hole, lit: 1.08 }); row(-44, 31.5, 50, 31.5, 2, { n: 7, h: [9, 13], depth: 2, r, hole, lit: 0.5 });
+    row(-54, 45, 60, 45, 2, { n: 20, h: [9, 14], depth: 5, r, hole, lit: 1.12, veil: '#a9cfe0' }); row(-46, 35, 54, 35, 2, { n: 15, h: [6.5, 10.5], depth: 4, r, hole, lit: 1.08 }); row(-44, 31.5, 50, 31.5, 2, { n: 5, h: [8, 11.5], depth: 2, r, hole, lit: 0.62 });
     row(-50, 37.5, 58, 37.5, 2, { n: 18, h: [1.6, 2.8], depth: 3, bush: true, r }); }
   row(-51, -20, -51, 34, 4, { n: 14, h: [8, 13], depth: 6 }); skip(48);
   row(-50, -22, -71, -56, 3, { n: 14, h: [9, 14], depth: 8 }); join(3); row(-46, -25, -58, -57, 2, { n: 17, h: [3, 6], depth: 7, bush: true }); row(-38, -27, -44, -57, 2, { n: 20, h: [3, 6], depth: 7, bush: true }); row(-29, -29, -39, -54, 2, { n: 24, h: [3, 6], depth: 9, bush: true }); join(6); // the far picture is coarse from here on round
