@@ -63,26 +63,36 @@ export function placeProps(scene, build, file = 'river', dry = false) { // dry: 
   }, undefined, (e) => console.warn('props not loaded', e));
 }
 
-/** Bedded limestone: beds of uneven thickness, each with its own broken outline, that jut and draw back; flat faces. tall = a rock that stands in the water (radius 1, y from -0.6 to 1), cut in by the water at the foot, with an overhanging cap; else a fallen block of half size 1.
- * Attribute aO: 1 at the lip of a bed; 0..1 from the bottom of a bed to its top; how green it may grow. lips = points on those edges, for plants. */
-function limestone(seed, tall) {
-  const r = seeded(seed), K = tall ? 9 : 5 + (seed % 3), SUB = tall ? 4 : 3, N = K * SUB, beds = tall ? 6 : 2 + (seed % 2), P = [], O = [], S = THREE.MathUtils.smoothstep, lips = [];
-  const at = Array.from({ length: K }, (_, i) => (i + (r() - 0.5) * 0.62) / K * 6.2832), out = at.map(() => 0.84 + r() * 0.2), cut = [tall ? -0.6 : -1]; let sum = 0; const thick = Array.from({ length: beds }, () => { const t = tall ? 0.35 + 2 * r() ** 1.6 : 0.5 + r() * 1.1; sum += t; return t; });
-  for (const t of thick) cut.push(cut.at(-1) + t / sum * (tall ? 1.6 : 2));
-  const waist = (y) => (tall ? 1.06 - 0.36 * S(y, -0.2, 0.12) + 0.30 * S(y, 0.16, 0.5) - 0.42 * S(y, 0.70, 0.84) : 1); // the sea stack's outline: foot, waist, shoulder, a last block on top
-  const rings = []; let dx = 0, dz = 0;
-  for (let b = 0; b < beds; b++) {
-    const y0 = cut[b], y1 = cut[b + 1], h = y1 - y0, mid = waist((y0 + y1) / 2), top = b === beds - 1, wide = mid * (0.93 + r() * 0.15) * (!tall && b ? 0.95 - 0.10 * r() : 1); dx += (r() - 0.5) * 0.16; dz += (r() - 0.5) * 0.16;
-    const c = out.map((o) => o * wide * (0.93 + r() * 0.14) * (r() < (tall ? 0.24 : 0.10) && !top ? 0.76 : 1)), chip = Array.from({ length: N }, () => [(r() - 0.5) * 0.05, (r() - 0.5) * 0.30 * h, (r() - 0.5) * 0.10 * h]), lean = (r() - 0.35) * 0.08, gap = tall ? 0.015 + 0.13 * r() ** 2.2 : 0.07; // some joints are open, most are only a line
-    const ring = (y, k, inset, edge, v, wob) => rings.push(Array.from({ length: N }, (_, i) => { const e = (i / SUB) | 0, f = (i % SUB) / SUB, e2 = (e + 1) % K, a = at[e], a2 = at[e2] + (e2 ? 0 : 6.2832), R = k + chip[i][0] * (edge ? 1.6 : 1), X = Math.cos(a) * c[e] * (1 - f) + Math.cos(a2) * c[e2] * f, Z = Math.sin(a) * c[e] * (1 - f) + Math.sin(a2) * c[e2] * f, l = Math.hypot(X, Z); return [X * (R - inset / l) + dx, y + chip[i][wob] * (edge ? 1 : 0.5) + (tall ? 0.16 * X * S(y, 0, 0.6) : 0.10 * Z), Z * (R - inset / l) + dz, edge, v]; }));
-    ring(y0 + 0.02 * h, 1 - lean, gap + 0.02, 0, 0.16 - Math.min(gap * 1.6, 0.16), 2); ring(y0 + 0.20 * h, 1 - lean * 0.6, 0.012, 0.3, 0.25, 1); ring(y1 - 0.20 * h, 1 + lean, 0, 1, 0.85, 1); ring(y1 - 0.02 * h, 1 + lean, Math.min(gap, 0.075), 0.8, 1, 2);
-    for (const q of rings.at(-2)) if (r() < 0.22 && lips.length < 14) lips.push(q.slice(0, 3));
-  }
-  const last = rings.at(-1), tops = [], hub = [dx, cut.at(-1) + 0.05, dz, 0, 1], dome = last.map((q) => [0, 1, 2].map((k) => (k === 1 ? q[1] + 0.05 + r() * 0.05 : (q[k] + hub[k]) / 2)).concat(0, 1)); rings.push(dome); if (tall) { for (let k = 4 * beds - 5; k > 11; k -= 4) for (const q of rings[k]) if (r() < 0.16) tops.push([q[0] * 0.9, q[1] - 0.01, q[2] * 0.9]); tops.push(...dome.filter(() => r() < 0.25)); }
-  const tri = (...t) => { for (const q of t) { P.push(q[0], q[1], q[2]); O.push(q[3], q[4], tall ? S(q[1], 0.36, 0.80) : 0.35 * S(q[1], 0.4, 1)); } };
+/** Flat faces between rings of points [x, y, z, lip, height in the bed, green], closed on top. lip: 1 at the edge of a bed; green: how mossy it may grow (attribute aO). */
+function rock(rings, hub) {
+  const P = [], O = [], N = rings[0].length, tri = (...t) => { for (const q of t) { P.push(q[0], q[1], q[2]); O.push(q[3], q[4], q[5]); } };
   for (let k = 0; k < rings.length - 1; k++) for (let i = 0; i < N; i++) { const j = (i + 1) % N, a = rings[k][i], b = rings[k][j], c = rings[k + 1][i], d = rings[k + 1][j]; if ((i + k) % 2) { tri(a, c, b); tri(b, c, d); } else { tri(a, d, b); tri(a, c, d); } }
-  for (let i = 0; i < N; i++) tri(dome[i], hub, dome[(i + 1) % N]);
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aO', new THREE.Float32BufferAttribute(O, 3)); g.computeVertexNormals(); g.lips = lips; g.tops = tops; return g;
+  const last = rings.at(-1); for (let i = 0; i < N; i++) tri(last[i], hub, last[(i + 1) % N]);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aO', new THREE.Float32BufferAttribute(O, 3)); g.computeVertexNormals(); return g;
+}
+/** A fallen block of bedded limestone, half size 1: two or three beds, corners broken off. */
+function slab(seed) {
+  const r = seeded(seed), K = 5 + (seed % 3), N = K * 3, beds = 2 + (seed % 2), rings = [], at = Array.from({ length: K }, (_, i) => (i + (r() - 0.5) * 0.62) / K * 6.2832), out = at.map(() => 0.84 + r() * 0.2); let y0 = -1, dx = 0, dz = 0;
+  for (let b = 0; b < beds; b++) {
+    const y1 = b === beds - 1 ? 1 : y0 + 2 / beds * (0.7 + r() * 0.5), h = y1 - y0, c = out.map((o) => o * (0.93 + r() * 0.2) * (b ? 0.95 - 0.10 * r() : 1)); dx += (r() - 0.5) * 0.16; dz += (r() - 0.5) * 0.16;
+    for (const [f, inset, lip, v] of [[0.02, 0.09, 0, 0.05], [0.20, 0.012, 0.3, 0.25], [0.80, 0, 1, 0.85], [0.98, 0.07, 0.8, 1]]) rings.push(Array.from({ length: N }, (_, i) => { const e = (i / 3) | 0, w = (i % 3) / 3, e2 = (e + 1) % K, a = at[e], a2 = at[e2] + (e2 ? 0 : 6.2832), X = Math.cos(a) * c[e] * (1 - w) + Math.cos(a2) * c[e2] * w, Z = Math.sin(a) * c[e] * (1 - w) + Math.sin(a2) * c[e2] * w, q = 1 - inset + (r() - 0.5) * 0.06; return [X * q + dx, y0 + f * h + (r() - 0.5) * 0.16 * h + 0.10 * Z, Z * q + dz, lip, v, 0.3 * (y0 + f * h > 0.6)]; }));
+    y0 = y1; }
+  return rock(rings, [dx, 1.05, dz, 0, 1, 0.3]);
+}
+/** A rock that stands in the river, radius 1, from the bed (y -0.6) to y 1: one mass on a broad foot. Its beds are lines and small ledges in it, two clefts run down it, and on one side it steps down. tops = points on its green parts, for plants. */
+function stack(seed) {
+  const r = seeded(seed), N = 26, S = THREE.MathUtils.smoothstep, turn = r() * 6.28, clefts = [turn + 1.2 + r(), turn + 3.6 + r()], ph = [r() * 6.28, r() * 6.28, r() * 6.28], rings = [], tops = [], gap = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+  const cut = [-0.6, 0.05 + r() * 0.08, 0.20 + r() * 0.06, 0.58 + r() * 0.10, 0.76 + r() * 0.06, 1], wide = (a) => 0.88 + 0.17 * Math.sin(a * 2 + ph[0]) + 0.09 * Math.sin(a * 3 + ph[1]) + 0.05 * Math.sin(a * 7 + ph[2]);
+  const back = Array.from({ length: N }, () => 0), at = Array.from({ length: N }, (_, i) => (i + (r() - 0.5) * 0.5) / N * 6.2832);
+  for (let b = 0; b < cut.length - 1; b++) {
+    const y0 = cut[b], y1 = cut[b + 1], h = y1 - y0, mid = (y0 + y1) / 2, sector = r() * 6.28, chip = at.map(() => (r() - 0.5) * 0.07);
+    at.forEach((a, i) => { back[i] += b < 1 ? 0 : 0.16 * S(0.9 - gap(a, sector), 0, 0.4) + (b === 3 ? 0.42 * S(1.25 - gap(a, turn), 0, 0.3) : 0); }); // each bed lies a little inside the one below: here and there a ledge, on one side a step
+    for (const [f, inset, lip, v] of [[0.03, 1, 0, 0.14], [0.25, 0, 0.1, 0.3], [0.60, -0.4, 0.2, 0.6], [0.88, 0, 0.9, 0.9], [0.98, 0.7, 0.75, 1]]) rings.push(at.map((a, i) => {
+      const y = y0 + f * h, foot = 0.30 * S(0.35 - y, 0, 0.8), open_ = 0.05 * S(Math.sin(a * 1.5 + ph[1] + b * 2.1), -0.3, 0.6), split = 0.17 * clefts.reduce((m, c) => Math.max(m, S(0.30 - gap(a, c), 0, 0.26)), 0) * S(y, -0.2, 0.3), R = wide(a) * (1.0 + foot - 0.10 * S(y, 0.2, 1)) - back[i] - split - inset * open_ + chip[i] + (r() - 0.5) * 0.025;
+      return [Math.cos(a) * R, y + (0.10 * Math.sin(a + ph[0]) + 0.04 * Math.sin(a * 3 + ph[2])) * S(y, -0.1, 0.4) + (r() - 0.5) * 0.05, Math.sin(a) * R, lip, v, S(y, 0.42, 0.95)]; }));
+    if (b > 1) for (const q of rings.at(-1)) if (r() < (b > 2 ? 0.30 : 0.10)) tops.push([q[0] * 0.96, q[1] - 0.01, q[2] * 0.96]); }
+  const last = rings.at(-1), dome = last.map((q) => [q[0] * 0.55, q[1] + 0.05 + r() * 0.06, q[2] * 0.55, 0, 1, 1]); rings.push(dome); tops.push(...dome.filter(() => r() < 0.35).map((q) => q.slice(0, 3)));
+  return Object.assign(rock(rings, [0, 1.12, 0, 0, 1, 1]), { tops });
 }
 /** Outcrops of limestone. blocks, stacks = [Matrix4]: one draw call. Returns points on the ledges of the stacks, for plants. Painted in the shader from the two noises and the cracks of rock.webp: chips, worn edges, pebbles, rain stains, rust, a dark weedy foot. */
 export function crags(scene, blocks, stacks = []) {
@@ -99,23 +109,23 @@ export function crags(scene, blocks, stacks = []) {
         if (side > 0. && vO.y > 0.2) dry *= mix(1., 0.60, side*smoothstep(0.55, 0.60, texture2D(uRock, vec2(q.x*1.1 + 0.2, q.y*0.33)).r + 0.25*(c.r - 0.5))*smoothstep(0.2, 0.9, vO.y)); // what the rain washed down from the edge
         float chip = smoothstep(0.60, 0.62, b.b*0.7 + c.b*0.3), rim = smoothstep(0.86, 0.90, vO.x + 0.10*(b.r - 0.5) + 0.06*(c.r - 0.5)); // the worn edge of the block
         float crack = max(near*smoothstep(0.80, 0.90, b.g)*smoothstep(0.50, 0.54, a.r), dist < 26. && a.b > 0.47 ? smoothstep(0.66, 0.76, texture2D(uRock, q*vec2(0.27, 0.10) + 0.03*b.rb + 0.31).g)*smoothstep(26., 12., dist) : 0.); // big cracks show from the water, small ones close by
-        dry *= 1. - 0.28*chip; dry = mix(dry, vec3(0.93,0.87,0.75), 0.6*rim); dry *= 1. - 0.78*crack; dry *= mix(vec3(0.42,0.38,0.42), vec3(1.), smoothstep(0.02, 0.24, vO.y + 0.16*(b.r - 0.5))); // the joint under a bed lies in the dark
+        dry *= 1. - 0.28*chip; dry = mix(dry, vec3(0.93,0.87,0.75), 0.6*rim); dry *= 1. - 0.78*crack; dry *= mix(vec3(0.42,0.38,0.42), vec3(1.), smoothstep(0.02, 0.24, vO.y + 0.30*(a.r - 0.45) + 0.16*(b.r - 0.5))); // the joint under a bed lies in the dark
         float moss = smoothstep(0.47, 0.51, vO.z*(0.34 + 0.62*max(n.y, 0.)) + 0.45*(b.r - 0.5) + 0.35*(a.r - 0.5)); dry = mix(dry, mix(vec3(0.12,0.20,0.05), vec3(0.30,0.40,0.10), smoothstep(0.44, 0.56, 0.6*c.r + 0.4*b.b + 0.12*n.y)), moss); // the cap is green and hangs over the edge in tatters
         if (near > 0. && moss < 1.) { vec2 g = q*13., i = floor(g); vec3 u = fract(i.xyx*vec3(0.1031, 0.1030, 0.0973)); u += dot(u, u.yzx + 33.33); u = fract((u.xxy + u.yzz)*u.zyx); vec2 o = g - i - 0.25 - 0.5*u.xy; float h = u.z; dry *= 1. + near*step(length(o), 0.06 + 0.16*h*h)*(fract(h*7.3) < 0.4 ? 0.45 : -0.45); } // pebbles in the stone, and the pits they left
         bump = tone*0.020 - chip*0.022 - crack*0.030 + rim*0.008; dry = mix(dry, vec3(0.16,0.19,0.10), 0.75*smoothstep(0.34, 0.26, wY + 0.22*(b.r - 0.5) + 0.12*(c.r - 0.5))); // dark weed at the water's edge
         float lap = wY - 0.10 - 0.12*(b.r - 0.5) - 0.05*sin(vW.x*2.3 + vW.z*1.9); float foam = step(0., wY)*side*smoothstep(0.13, 0.10, abs(lap) + 0.12*b.b*step(0.02, lap))*(0.55 + 0.45*step(0.45, a.b)); dry = mix(dry, vec3(0.92,0.97,0.96), foam); // broken foam where the water laps
         diffuseColor.rgb = dry*vec3(1.14,1.04,0.88)*mix(${DRINK}, vec3(1.), foam); }`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1), k = smoothstep(14., 6., vViewPosition.z), g = dot(normal, directionalLights[0].direction), dim = smoothstep(0.34, 0.20, g); if (k > 0.) normal = normalize(abs(det)*normal - k*sign(det)*(dFdx(bump)*r1 + dFdy(bump)*r2)); if (dim > 0.) normal = normalize(normal - directionalLights[0].direction*dim*(max(dot(normal, directionalLights[0].direction), 0.) + 0.05)); } // edges of chips catch the light; a side the sun only grazes is a shaded side')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float up = normalize(vN).y; totalEmissiveRadiance += diffuseColor.rgb*(mix(vec3(0.33,0.25,0.18), vec3(0.24,0.35,0.52), smoothstep(-0.1, 0.8, up)) + vec3(0.30,0.24,0.10)*smoothstep(0.7, -0.3, up)*exp(-1.1*max(vW.y, 0.))); } // blue sky on the tops, warm light off the water below');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float up = normalize(vN).y; totalEmissiveRadiance += diffuseColor.rgb*(mix(vec3(0.46,0.33,0.20), vec3(0.30,0.36,0.44), smoothstep(-0.1, 0.8, up)) + vec3(0.30,0.24,0.10)*smoothstep(0.7, -0.3, up)*exp(-1.1*max(vW.y, 0.))); } // blue sky on the tops, warm light off the water below');
     wetShine(sh); };
   return cragMesh(scene, blocks, stacks);
 }
 let cragMat;
 function cragMesh(scene, blocks, stacks) {
-  const geo = [[7, 0], [12, 0], [16, 0], [23, 0], ...(stacks.length ? [[44, 1], [58, 1]] : [])].map(([k, tall]) => limestone(k, tall)), b = new THREE.BatchedMesh(blocks.length + stacks.length, geo.reduce((n, g) => n + g.attributes.position.count, 0), 0, cragMat), id = geo.map((g) => b.addGeometry(g)), lips = []; // blocks out of view are skipped one by one
-  stacks.forEach((m, i) => { b.setMatrixAt(b.addInstance(id[4 + i % 2]), m); for (const k of ['lips', 'tops']) for (const [x, y, z] of geo[4 + i % 2][k]) lips.push(Object.assign(new THREE.Vector3(x, y, z).applyMatrix4(m), { top: k === 'tops' })); }); // the big ones first: they hide what lies behind
+  const geo = [...[7, 12, 16, 23].map(slab), ...stacks.map((_, i) => stack(44 + i))], b = new THREE.BatchedMesh(blocks.length + stacks.length, geo.reduce((n, g) => n + g.attributes.position.count, 0), 0, cragMat), id = geo.map((g) => b.addGeometry(g)), tops = []; // blocks out of view are skipped one by one
+  stacks.forEach((m, i) => { b.setMatrixAt(b.addInstance(id[4 + i]), m); for (const [x, y, z] of geo[4 + i].tops) tops.push(new THREE.Vector3(x, y, z).applyMatrix4(m)); }); // the big ones first: they hide what lies behind
   blocks.forEach((m, i) => b.setMatrixAt(b.addInstance(id[i % 4]), m));
-  b.sortObjects = false; b.castShadow = b.receiveShadow = true; b.name = 'crags'; scene.add(b); return lips;
+  b.sortObjects = false; b.castShadow = b.receiveShadow = true; b.name = 'crags'; scene.add(b); return tops;
 }
 
 /** Small farmhouses far off: list = [x, y, z, turn, size, roof color, kind]; kind: 0 house with a wing, 1 cottage, 2 long barn, 3 tall house, 4 chapel. Pale walls and weathered roofs that fade into blue air. One draw call. */
@@ -172,10 +182,10 @@ export function reefMap(bankL, bankR, hull) {
     for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) { const q = Math.hypot(i + u + 0.1 + 0.8 * h(i + u, j + v, 1) - px, j + v + 0.1 + 0.8 * h(i + u, j + v, 2) - pz); if (q < d1) { d2 = d1; d1 = q; id = h(i + u, j + v, 3); } else if (q < d2) d2 = q; }
     const off = X0 - bankL(Z0), field = n(X * 0.11 + 3, Z * 0.06), blob = 0.42 * n(X * 0.23 + 7, Z * 0.17) + 0.36 * n(X * 0.75, Z * 0.6 + 5) + 0.22 * n(X * 2.1, Z * 1.7);
     const c0 = off - 3.6 - Math.sin(Z * 0.33) * 1.3 - a * 3, gully = Math.exp(-c0 * c0 / 0.3); // a blue channel that winds along the bank
-    const plate = Math.min((d2 - d1) * 0.95 - 0.40 * n(X * 0.5 + 20, Z * 0.4) - 0.11, (blob - 0.46 - 0.35 * gully + 0.02 * S(off, 0, 6) * S(bankR(Z0) - X0, 1, 7) + 0.10 * (field - 0.5)) * 2.6); // ragged islands, split by cracks that open and close
+    const plate = Math.min((d2 - d1) * 0.95 - 0.40 * n(X * 0.5 + 20, Z * 0.4) - 0.11, (blob - 0.46 + 0.05 * S(off, 8, 20) - 0.35 * gully + 0.02 * S(off, 0, 6) * S(bankR(Z0) - X0, 1, 7) + 0.10 * (field - 0.5)) * 2.6); // ragged islands, split by cracks that open and close
     let foam = 0; // long lines of breakers running up the river: 1 on the crest, fading over 1.7 m of wash on the shore side
     [[6.5, 0.05, 1.4, 0], [12.5, 0.037, 2.0, 2], [19.5, 0.045, 2, 4], [27, 0.05, 2, 1]].forEach(([o, f, w, s], k) => { const c = off - o - Math.sin(Z * f + s) * w - (n(Z * 0.30, k * 7) - 0.5) * 2.4 - (n(Z * 1.1, k * 7 + 3) - 0.5) * 0.7, on = S(n(Z * 0.085 + k * 5.3, k * 3 + 0.5), 0.46, 0.68); foam = Math.max(foam, on * (c < 0 ? 1 + c / 1.7 : 1 - c / 0.35)); });
-    d.set([S(plate, -0.6, 0.6) * 255, THREE.MathUtils.clamp(n(X * 0.19 + 30, Z * 0.15) * 0.75 + (id - 0.5) * 0.5 - 0.02, 0, 1) * 255, foam * 255, (0.06 + 0.72 * n(X * 0.30 + 9, Z * 0.19) + 0.26 * S(off, 8, 24) + 0.25 * gully) * 255], (y * W + x) * 4);
+    d.set([S(plate, -0.6, 0.6) * 255, THREE.MathUtils.clamp(n(X * 0.19 + 30, Z * 0.15) * 0.75 + (id - 0.5) * 0.5 - 0.02, 0, 1) * 255, foam * 255, (0.08 + 0.40 * n(X * 0.30 + 9, Z * 0.19) + 0.04 * S(off, 8, 24) + 0.12 * gully) * 255], (y * W + x) * 4);
   }
   const t = new THREE.DataTexture(d, W, H, THREE.RGBAFormat, THREE.UnsignedByteType, THREE.UVMapping, THREE.MirroredRepeatWrapping, THREE.MirroredRepeatWrapping, THREE.LinearFilter, THREE.LinearMipmapLinearFilter, 4); t.generateMipmaps = t.needsUpdate = true;
   return { uReef: { value: t }, uReefBox: { value: new THREE.Vector4(...box) }, uCoral: { value: picture('bake/reef.webp', false, true) }, uHull: { value: hull } };

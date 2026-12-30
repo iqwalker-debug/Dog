@@ -110,8 +110,8 @@ const SUMMER_FINAL = /* glsl */`
     float shade = 0.; if (z < 399.) { float up = P.y - mistY; // cloud shadows cross the land, not the water
       if (up > .02) { float big = noise(clouds.x > 0. ? vec2(P.x*.82 + P.z*.57, P.z*.82 - P.x*.57)*vec2(.021,.050) + time*vec2(.007,.004) + clouds.y : P.xz*.035 + time*vec2(.030,.012))*.8 + .09*clouds.x; // clouds = strength and place of large shapes that lie across the meadow, thin where the dogs are
         if (big > .32) shade = (big > .60 ? 1. : smoothstep(.52, .60, big + noise(P.xz*.13 + time*.03)*.2))*smoothstep(.02, .3, up)*mix(1., .3, smoothstep(2.5, 6., up)*(1. - clouds.x)); } } // the small noise only where it can matter
-    float bare = clouds.x*smoothstep(.06, .0, col.g - max(col.r, col.b)); // rock, sand and blooms keep their warm colour in a cloud's shade
-    col *= mix(vec3(1.), mix(mix(vec3(.60,.68,.86), mix(vec3(.50,.63,.80), vec3(.82,.79,.80), bare), clouds.x), vec3(.71,.745,.83), coat), shade*mix(1., mix(.3, 1., smoothstep(6., 20., z)), clouds.x)); // on a coat a cloud only takes light: white hair under blue shade went violet
+    float bare = smoothstep(.06, .0, col.g - max(col.r, col.b)); // rock, sand and blooms keep their warm colour in a cloud's shade
+    col *= mix(vec3(1.), mix(mix(mix(vec3(.60,.68,.86), vec3(.90,.88,.88), bare), mix(vec3(.50,.63,.80), vec3(.82,.79,.80), bare*clouds.x), clouds.x), vec3(.71,.745,.83), coat), shade*mix(1., mix(.3, 1., smoothstep(6., 20., z)), clouds.x)); // on a coat a cloud only takes light: white hair under blue shade went violet
     if (z < 399.) col = mix(col, mix(vec3(.50,.73,.95), vec3(.21,.45,.72), smoothstep(beyond, beyond - 30., P.z)), .30*(1. - exp(-max(z - 14., 0.)*.012)) + .26*smoothstep(34., 120., z)); // blue air: each row of trees a step lighter, clearly so from 40 m; past "beyond" it is the deep blue of the painted coast
     float l = luma(col), leafy = smoothstep(.04, .30, col.g - max(col.r, col.b)), teal = smoothstep(.08, .40, min(col.g, col.b) - col.r);
     col = max(mix(vec3(l), col, 1.08 + .25*shade*(1. - coat) - .24*leafy - .16*teal), 0.)*1.03; col.r += .055*leafy*l; // greens lean to olive, never neon

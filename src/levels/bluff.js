@@ -261,6 +261,7 @@ runLevel({
   bounds: SUMMER ? { x0: -38, x1: 38, z0: -21, z1: 18 } : { x0: -42, x1: 42, z0: -22, z1: 22 }, // summer: the lens, 6 m behind the dog, stays out of the trees all round
   start: { x: -0.5, z: 0.5, heading: Math.PI * (SUMMER ? 0.97 : 0.85) },
   player: 'redGolden', buddies: ['doodle', 'collie', 'husky'],
+  low: [[REST.x, REST.z, REST.turn, 1.1, 0.4, groundH(REST.x, REST.z) + 1]], // the lens looks past the bench
   blocked: SUMMER ? (x, z) => { const c = Math.cos(REST.turn), s = Math.sin(REST.turn), dx = x - REST.x, dz = z - REST.z; return (Math.abs(dx * c - dz * s) < 1.35 && Math.abs(dx * s + dz * c) < 0.55) || Math.hypot(x - BOWL.x, z - BOWL.z) < 0.55; } : undefined,
   treatSpot: (r) => { const b = boulders[(r() * boulders.length) | 0]; if (SUMMER && !LOOK.won) { LOOK.won = true; r(); r(); return { x: LOOK.x - 1.0, z: LOOK.z - 0.1 }; } // the first one waits on top of the rock
     return { x: b.x + (r() - 0.5) * b.r, z: b.z + (r() - 0.5) * b.r }; },

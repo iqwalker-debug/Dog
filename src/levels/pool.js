@@ -324,4 +324,5 @@ function floats(scene) {
 const TALL = []; // trees with a crown: x, z, height
 /** True under a low crown or in the house, where leaves or boards would fill the lens. */
 export const crowded = (x, z, k = 0.52) => TALL.some(([a, b, h]) => Math.hypot(x - a, z - b) < h * k) || (x > HOUSE.x - 1.5 && x < HOUSE.x + 6.9 && Math.abs(z - HOUSE.z) < 3.9);
-export const canGo = (x, z) => !crowded(x, z) && !inHouse(x, z) && !BOATS.some(([a, b, q]) => { const u = (x - a) * Math.cos(q) - (z - b) * Math.sin(q), v = (x - a) * Math.sin(q) + (z - b) * Math.cos(q); return (u / 2.7) ** 2 + (v / 1.6) ** 2 < 1; }) && x > -20 && x < 29 && z < 21 && z > (x < GAP[1] + 1 ? -15.6 : -18) && groundHeight(x, z) < 3.2;
+export const LOW = BOATS.map(([x, z, q]) => [x, z, q, 2.4, 0.9, Math.max(groundHeight(x, z), -0.12) + 1.1]); // what the lens looks past
+export const canGo = (x, z) => !crowded(x, z) && !inHouse(x, z) && !BOATS.some(([a, b, q]) => { const u = (x - a) * Math.cos(q) - (z - b) * Math.sin(q), v = (x - a) * Math.sin(q) + (z - b) * Math.cos(q); return (u / 2.9) ** 2 + (v / 1.85) ** 2 < 1; }) && x > -20 && x < 29 && z < 21 && z > (x < GAP[1] + 1 ? -15.6 : -18) && groundHeight(x, z) < 3.2;
