@@ -561,3 +561,8 @@ proof: proofs/r4river-11.md
 After the merge the slab at the bluff's start had a smeared brown side: `stone()` got `x - z` as its coordinate, and that is constant along a side that runs diagonally. It now takes x or z, whichever the side runs along, with thin beds. The passes were each good alone; look at the start view again after every merge.
 
 The painted wall of the swimming hole lost its reflection to a gray box at 1920 x 1080 (not at 1280 x 720): the stone core stood 2.5 cm behind the picture, too little for the mirror's depth. The core now stands 27 cm behind. Look at the levels at more than one size.
+
+## Pool and river bed: cut edges, dark gaps, depth steps, foam on the rims • 2026-12-30
+What: `reefAt` in `src/levels/pool.js` and the `REEF` branch in `src/mirror.js` now draw flat tones with clean borders: plate tops in three tones with a pale rim, a dark gap round each plate, a floor that falls in steps from pale turquoise to deep blue. Foam breaks on the plate rims; in the pool it is looked up where the line of sight meets the bed, so it lies on the edge you see. `dabs.webp` has rounder marks.
+Lessons: measure what blurs before repainting: in the pool it was the mip level (chosen for the length of a pixel on the ground, not its width) and the blue veil; refraction and mirror hardly mattered. Edges need a soft width that grows with distance, not a fixed one. Read a second texture only where it can change the pixel: that paid for the foam.
+proof: proofs/swimhole-crisp.md
