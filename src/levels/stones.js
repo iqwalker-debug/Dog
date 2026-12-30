@@ -71,7 +71,7 @@ export function stoneYard(maps, sky, wet) {
   // sunk = the reef: it has its own simple light, no lamps and no shadow map
   const make = (sunk) => { const mat = sunk ? new THREE.MeshBasicMaterial() : new THREE.MeshLambertMaterial(); mat.defines = sunk ? { SUNK: '', FINE: '6.' } : { FINE: '9.' }; mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, maps);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n#define REACH (3. + cameraPosition.y*3.4)\nattribute float soft; uniform float uTime; varying float vSoft; varying vec3 vW, vN, vHue;`)
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n#define REACH (3. + cameraPosition.y*3.4)\nattribute float soft; uniform float uTime; uniform vec2 uCalm; varying float vSoft; varying vec3 vW, vN, vHue;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vSoft = soft; mat4 place = modelMatrix;
         #ifdef USE_BATCHING
@@ -80,7 +80,7 @@ export function stoneYard(maps, sky, wet) {
         if (soft >= 2.) { float t = soft - 2., k = place[3].x*1.3 + place[3].z*1.7; transformed.xz += t*t*0.22*vec2(sin(uTime*0.9 + k + t*2.), cos(uTime*0.7 + k*1.3 + t*1.6)); }
         #ifdef SUNK
           if (soft > 0.) transformed.xz += 0.045*transformed.y*vec2(sin(uTime*1.9 + place[3].x*3. + transformed.y*9.), cos(uTime*1.6 + place[3].z*3. + transformed.y*7.)); // the picture shivers under the moving water
-          transformed *= smoothstep(REACH, REACH*0.72, distance(place[3].xyz, cameraPosition)); // grows as you come near, under a water that turns from mirror to glass
+          transformed *= smoothstep(REACH, REACH*0.72, distance(place[3].xyz, cameraPosition))*(length(place[0].xyz) < 0.6 ? smoothstep(1.0, 1.35, distance(place[3].xz, uCalm)) : 1.); // small growth draws in before the player's dog, so its legs read // grows as you come near, under a water that turns from mirror to glass
         #endif
         vW = (place*vec4(transformed, 1.)).xyz; vN = mat3(place)*normal; vHue = place[3].xyz*0.137;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
