@@ -68,7 +68,7 @@ function baked(name, Type, { head = '', vary = '', begin, shade = '', soft = '0.
 // a dog presses the plant aside: root still, tip furthest. h = 0 at the root, 1 at the tip; tall = metres
 const BEND = `
       vec3 bend(vec3 p, vec3 ip, float h, float tall){ float s = length(instanceMatrix[1].xyz); vec3 b = brushed(ip.xz, tall*s)*tall*h*h; return p + vec3(b.x, -b.z*h, b.y)*mat3(instanceMatrix)/s; }`;
-const FOLD = 'transformed *= smoothstep(0.7, 1.3, distance(ip, cameraPosition));'; // a plant about to touch the lens folds away
+const FOLD = 'transformed *= smoothstep(0.9, 2.0, distance(ip, cameraPosition));'; // a plant about to touch the lens folds away
 const FACE = 'vec2 toEye = normalize(cameraPosition.xz - ip.xz + 1e-4), side = vec2(toEye.y, -toEye.x);';
 const bloomMat = () => baked('bloom', THREE.MeshLambertMaterial, { normal: true, bends: true, soft: 'smoothstep(3.4, 2.2, vViewPosition.z)*max(smoothstep(0.55, 0.8, abs(vViewPosition.x)/vViewPosition.z), smoothstep(0.32, 0.45, vViewPosition.y/vViewPosition.z))*3.2', begin: `${FOLD} transformed *= smoothstep(${BLOOM_FAR}., ${BLOOM_FAR - 1.5}, distance(modelMatrix[3].xyz, cameraPosition) + 1.4*vHue); // each bloom grows as you come near, at its own moment: the bed never pops in
   transformed.xz += blow(ip + position*2.)*transformed.y*transformed.y*0.22/(0.4 + transformed.y); transformed = bend(transformed, ip, clamp(position.y/0.6, 0., 1.2), 0.6);` });
@@ -84,12 +84,12 @@ const GLOW = `
 // broad bands of color that run over the whole meadow, the same for the ground and for every blade on it, so a slope reads as one: 0 = cool and dark, 1 = warm and light
 const SWATH = `float swath(vec2 p){ p += 1.6*vec2(sin(p.y*0.31), sin(p.x*0.27)); return 0.5 + 0.30*sin(p.x*0.17 + p.y*0.38 + 1.7*sin(p.x*0.07 - p.y*0.05)) + 0.20*sin(p.x*0.53 - p.y*0.24 + 2.*sin(p.y*0.11)); }`;
 const clumpMat = (rootShade, wild) => baked(wild ? 'wild' : 'meadow', THREE.MeshLambertMaterial, { rootShade, normal: true, bends: true, head: CARD + ' attribute vec3 aGround; attribute vec4 aKeep; attribute vec3 aLie; ' + SWATH, vary: 'varying vec4 vRoot; varying float vBand, vTint, vSwath;',
-  shade: 'diffuseColor.rgb = mix(diffuseColor.rgb, vRoot.rgb*(0.45 + 1.6*diffuseColor.g), 0.6*smoothstep(0.34, 0.02, vRoot.a)); diffuseColor.rgb *= 1. + 0.20*vBand*vRoot.a;' + (wild ? GLOW + '\nif (diffuseColor.g > max(diffuseColor.r, diffuseColor.b)) diffuseColor.rgb *= mix(vec3(0.62,0.80,0.86), vec3(1.18,1.07,0.84), vSwath)*(vTint < -1.5 ? 0.42 + 0.75*smoothstep(0.02, 0.42, vRoot.a) : 1.);' : ''), // rooted in the color of the ground; slow bands of light run over the tips with the wind
-  begin: `${CARD_UV} ${FACE} vTint = aKeep.w; vSwath = swath(ip.xz); float wide = mix(aLie.z, min(aLie.z, 1.3), smoothstep(9., 28., distance(ip, cameraPosition))); float py = position.y${wild ? '*(aRect.z - aRect.w)*4.145' : ''}; // a low plant has a low card: fewer empty pixels to read
+  shade: 'diffuseColor.rgb = mix(diffuseColor.rgb, vRoot.rgb*(0.45 + 1.6*diffuseColor.g), 0.6*smoothstep(0.34, 0.02, vRoot.a)); diffuseColor.rgb *= 1. + 0.20*vBand*vRoot.a;' + (wild ? GLOW + '\nif (diffuseColor.g > max(diffuseColor.r, diffuseColor.b)) diffuseColor.rgb *= mix(vec3(0.62,0.80,0.86), vec3(1.18,1.07,0.84), vSwath)*(vTint < -1.5 ? 0.58 + 0.57*smoothstep(0.02, 0.42, vRoot.a) : 1.);' : ''), // rooted in the color of the ground; slow bands of light run over the tips with the wind
+  begin: `${CARD_UV} ${FACE} vTint = aKeep.w; vSwath = swath(ip.xz); float away_ = distance(ip, cameraPosition), tiny = ${wild ? 'mix(vTint < -1.5 ? 1. : 1.15, vTint < -1.5 ? 0.75 : 0.5, smoothstep(5., 36., away_))' : '1.'}; /* large near, tiny far: a slope grows calm toward the trees */ float wide = tiny*mix(aLie.z, min(aLie.z, 1.3), smoothstep(9., 28., away_)); float py = position.y${wild ? '*(aRect.z - aRect.w)*4.145' : ''}; // a low plant has a low card: fewer empty pixels to read
  
   float yaw = sin(ip.x*37. + ip.z*53.)*0.5; side = mat2(cos(yaw), sin(yaw), -sin(yaw), cos(yaw))*side;
   transformed = vec3(side.x*position.x*0.5*wide, py - (wide - 1.)*0.05 + dot(aLie.xy, side*position.x*0.5*wide), side.y*position.x*0.5*wide); ${FOLD} vRoot = vec4(aGround, py); vBand = smoothstep(0.1, 0.9, sin(ip.x*0.31 + ip.z*0.19 - uWindT*0.7 + 1.8*sin(ip.z*0.13 - ip.x*0.07 + uWindT*0.11)));
-  transformed.y *= smoothstep(${GONE}., 40., distance(ip, cameraPosition))*smoothstep(0., ${SOFT}, clamp(aKeep.y/distance(mix(modelMatrix[3].xz, ip.xz, aKeep.z), cameraPosition.xz), aKeep.y/65., ${1 + SOFT}) - aKeep.x); // the last cards of a thinning chunk sink instead of vanishing
+  transformed.y *= tiny*smoothstep(${GONE}., 40., away_)*smoothstep(0., ${SOFT}, clamp(aKeep.y/distance(mix(modelMatrix[3].xz, ip.xz, aKeep.z), cameraPosition.xz), aKeep.y/65., ${1 + SOFT}) - aKeep.x); // the last cards of a thinning chunk sink instead of vanishing
   ${wild ? 'float lean = fract(vHue*17.3) - 0.5; transformed.xz += side*lean*0.55*py*py; transformed.y *= 0.80 + 0.45*fract(vHue*41.7);' : ''}
   transformed.xz += blow(ip)*0.09*py*py; transformed = bend(transformed, ip, py, 1.);` });
 // trees.webp and leaf.webp hold light, not color: red = how sunlit, green below red = bark, blue below red = blossom (tools/blender/trees.py).
@@ -169,11 +169,11 @@ export function turfed(sh) {
     ${SWATH}
     float turfLod(vec2 p){ vec2 uv = p/2.4, dx = dFdx(uv), dy = dFdy(uv), side = 0.5*log2(max(vec2(dot(dx, dx), dot(dy, dy)), 1e-9)); return 9.6 + max(max(side.x, side.y) - 1., 0.5*(side.x + side.y)); }
     vec3 turf(vec2 p, float n, float dist, float lod){ // the picture jumps to a new place every few metres, so the tile never shows; the second place is read only where two meet
-      vec2 uv = p/2.4; float k = n*6., i = floor(k), f = k - i;
+      vec2 uv = vec2(p.x*0.82 + p.y*0.57, (p.y*0.82 - p.x*0.57)*0.36)/2.4; float k = n*6., i = floor(k), f = k - i;
       vec3 a = textureLod(uTurf, uv + sin(vec2(3., 7.)*i), lod).rgb; if (f > 0.75) a = mix(a, textureLod(uTurf, uv + sin(vec2(3., 7.)*(i + 1.)), lod).rgb, smoothstep(0.78, 0.97, f + 0.25*(a.g - 0.3)));
       a = mix(a, vec3(0.55,1.05,0.28)*a.g, smoothstep(0.95, 1.2, a.r/a.g)*max(smoothstep(4., 12., dist), smoothstep(0.62, 0.45, n))); // bare earth shows near the dog and in some places only
       a.r = min(a.r, a.g*1.35); // the light below is warm: keep the earth brown, not red
-      float b_ = swath(p), g_ = smoothstep(0.02, 0.10, a.g - a.r + 0.03); vec3 deep = a*a*vec3(2.6,2.4,2.2) + a*0.30; // near you look between the blades: deep shade with a few lit ones
+      float b_ = swath(p), g_ = smoothstep(0.02, 0.10, a.g - a.r + 0.03); vec3 deep = a*a*vec3(2.6,2.4,2.2) + a*0.46; // near you look between the blades: deep shade with a few lit ones
       return mix(a*1.25, mix(deep, a*vec3(1.55,1.75,0.95), smoothstep(5., 26., dist))*mix(vec3(0.62,0.80,0.86), vec3(1.18,1.07,0.84), b_), g_); }`); // far off you see the lit tips
 }
 
@@ -190,27 +190,27 @@ export function barked(sh) {
 
 // one colour to a drift: [cell, hue of its spikes and small blooms]
 const HEARTS = [[1, 0.2, 5], [2, 0.7, 5], [3, 0.2, 5], [1, 0.5, 2], [2, 0.7, 3], [11, 0.2, 1], [5, 0.9, 2], [1, 0.5, 3], [3, 0.9, 1]]; // and the few others that stand among them
-/** The drift (x, z) lies in, some 6 m wide: mine = its [cell, hue] or null for quiet grass, heart = 0 on the border .. 1 well inside, id = 0..1. */
-function drift(x, z) {
-  const W = 5.5, i0 = Math.floor(x / W), j0 = Math.floor(z / W), h = (i, j, n) => { const f = Math.sin(i * 127.1 + j * 311.7 + n * 74.7) * 43758.5453; return f - Math.floor(f); };
+/** The drift (x, z) lies in, some 6 m wide, or with calm = 0..1 (the share of quiet grass) a band some 25 m long and 8 m wide that runs aslant over the meadow: mine = its [cell, hue] or null for quiet grass, heart = 0 on the border .. 1 well inside, id = 0..1. */
+function drift(X, Z, calm) {
+  const u = X * 0.82 + Z * 0.57, [x, z, W] = calm ? [u / 3.1, Z * 0.82 - X * 0.57 + 2.2 * Math.sin(u * 0.13) + 0.8 * Math.sin(u * 0.37), 8] : [X, Z, 5.5], i0 = Math.floor(x / W), j0 = Math.floor(z / W), h = (i, j, n) => { const f = Math.sin(i * 127.1 + j * 311.7 + n * 74.7) * 43758.5453; return f - Math.floor(f); };
   let near = 9, next = 9, a = 0, b = 0; for (let i = i0 - 1; i < i0 + 2; i++) for (let j = j0 - 1; j < j0 + 2; j++) { const d = Math.hypot(i + 0.15 + 0.7 * h(i, j, 1) - x / W, j + 0.15 + 0.7 * h(i, j, 2) - z / W); if (d < near) { next = near; near = d; a = i; b = j; } else if (d < next) next = d; }
-  return { mine: h(a, b, 3) < 0.26 ? null : HEARTS[(h(a, b, 4) * HEARTS.length) | 0], heart: Math.min(1, (next - near) * 2.2), id: h(a, b, 5) };
+  return { mine: h(a, b, 3) < (calm ?? 0.26) ? null : HEARTS[(h(a, b, 4) * HEARTS.length) | 0], heart: Math.min(1, (next - near) * 2.2), id: h(a, b, 5) };
 }
-/** Drifts of one colour some 6 m wide, thick in the middle and frayed at the edge, with quiet grass between them. Gives { s, cell, hue }. */
-export function drifts(x, z, r) {
-  const { mine, heart } = drift(x, z), t = r(), q = r();
-  if (mine && q < 0.34 + 0.46 * heart) { const s = 0.30 + 0.22 * heart + 1.0 * t ** 3; return luck({ x, z }, 8) < 0.12 ? { s: s * 1.1, cell: mine[2], hue: 0.9 } : { s, cell: mine[0], hue: mine[1] }; }
-  return q > 0.9 ? { s: 0.7 + 0.6 * t, cell: 4, hue: 0.9 } : !mine && q < 0.07 ? { s: 0.35 + 0.3 * t, cell: 5, hue: 0.9 } : { s: 0.34 + 0.6 * t * t, cell: q < 0.62 ? 6 : 7 };
+/** Drifts of one colour, thick in the middle and frayed at the edge, with quiet grass between them; with calm, large slopes of even grass. Gives { s, cell, hue }. */
+export function drifts(x, z, r, calm) {
+  const { mine, heart } = drift(x, z, calm), t = r(), q = r();
+  if (mine && q < 0.34 + 0.46 * heart) { const s = 0.30 + 0.22 * heart + (calm ? 0.75 : 1) * t ** 3; return luck({ x, z }, 8) < 0.12 ? { s: s * 1.1, cell: mine[2], hue: 0.9 } : { s, cell: mine[0], hue: mine[1] }; }
+  return q > (mine || !calm ? 0.9 : 0.975) ? { s: 0.7 + 0.6 * t, cell: 4, hue: 0.9 } : !mine && q < (calm ? 0.02 : 0.07) ? { s: 0.35 + 0.3 * t, cell: 5, hue: 0.9 } : mine || !calm ? { s: 0.34 + 0.6 * t * t, cell: q < 0.62 ? 6 : 7 } : { s: 0.44 + 0.22 * t, cell: 6 };
 }
 /**
  * One plant of the wild meadow (cells of wild.webp: 0 mixed, 1 blue, 2 pink, 3 yellow, 4 seed grass, 5 white dots, 6 broad grass, 7 tall grass, 8 fern, 9 shade grass, 10 wood floor with mushrooms, 11 orange spikes).
  * The drifts above, with real blooms only in the heart of a drift of their colour, and dark 0..1 = how deep under the trees: there ferns stand in groups of all sizes on a low wood floor.
  * Gives { s, cell, hue } for plantMeadow, or null. Use it as it is: a level that mixes other colours in loses the drifts.
  */
-export function beds(kind, x, z, r, dark = 0) {
-  if (kind === 'clump' && r() >= dark) return drifts(x, z, r);
-  const { mine, heart, id } = drift(x, z), t = r(), q = r();
-  if (kind !== 'clump') return dark > 0.5 || !mine || heart < 0.25 || (kind === 'daisy' && mine[0] !== 5 && mine[0] !== 3) || (kind === 'cosmos' && mine[0] !== 2) ? null : { s: 0.6 + t * t * 0.9 };
+export function beds(kind, x, z, r, dark = 0, calm) {
+  if (kind === 'clump' && r() >= dark) return drifts(x, z, r, calm);
+  const { mine, heart, id } = drift(x, z, calm), t = r(), q = r();
+  if (kind !== 'clump') return dark > 0.5 || !mine || heart < (calm ? 0.5 : 0.25) || (kind === 'daisy' && mine[0] !== 5 && mine[0] !== 3) || (kind === 'cosmos' && mine[0] !== 2) ? null : { s: calm ? 0.5 + t * t * 0.6 : 0.6 + t * t * 0.9 };
   return q < (id > 0.62 && heart > 0.3 ? 0.42 : 0.03) ? { s: 0.34 + 0.95 * t * t, cell: 8 } : q < 0.55 ? { s: 0.36 + 0.5 * t, cell: 9 } : q < 0.64 ? { s: 0.4 + 0.5 * t, cell: 7 } : q < 0.86 ? { s: 0.34 + 0.3 * t, cell: 10 } : { s: 0.3 + 0.3 * t, cell: q < 0.93 ? 6 : 5 };
 }
 

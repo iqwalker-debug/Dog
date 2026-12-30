@@ -315,7 +315,7 @@ runLevel({
     if (SUMMER) {
       const free = (x, z) => onPath(x, z) < 0.15 && slabTop(x, z) < base(x, z), soil = C('#4f8430'), count = { daisy: 50, cosmos: 34, hibiscus: 3, sunflower: 3, leafy: 10 };
       const quiet = (x, z) => smoothstep(z, 39.5, 42) * smoothstep(cx(z) - 1 - x + 1.5 * Math.sin(z * 0.9), 0, 2.5); // where the trees stand close: no blooms, less light
-      const grow = (kind, x, z, tall, r) => { const q = beds(kind, x + 160, z + 254, r, 0.92 * smoothstep(woods(x, z), 0.25, 0.6)); const nook = quiet(x, z); if (q && z > 39.5 && (q.cell === 6 || q.cell === 7 || nook > 0.4)) { const k = Math.abs((x * 71 + z * 131) | 0) % 8; return nook > 0.4 && kind !== 'clump' ? null : { x, z, s: tall * (0.44 + 0.30 * r() + 0.30 * r() ** 4), cell: nook > 0.4 ? [7, 8, 9, 7, 9, 8, 7, 6][k] : [7, 7, 6, 7, 4, 7, 7, 6][k], lit: 0.18 - 0.42 * nook }; } // the slope at the south end: long blades all over, ferns in its shaded nook
+      const grow = (kind, x, z, tall, r) => { const q = beds(kind, x + 244, z + 338.7, r, 0.92 * smoothstep(woods(x, z), 0.25, 0.6), 0.4); const nook = quiet(x, z); if (q && z > 39.5 && (q.cell === 6 || q.cell === 7 || nook > 0.4)) { const k = Math.abs((x * 71 + z * 131) | 0) % 8; return nook > 0.4 && kind !== 'clump' ? null : { x, z, s: tall * (0.44 + 0.30 * r() + 0.30 * r() ** 4), cell: nook > 0.4 ? [7, 8, 9, 7, 9, 8, 7, 6][k] : [7, 7, 6, 7, 4, 7, 7, 6][k], lit: 0.18 - 0.42 * nook }; } // the slope at the south end: long blades all over, ferns in its shaded nook
         const low = q && x > cx(z) && q.cell === 6; return q && { x, z, s: tall * (low ? q.s + 0.18 : q.s), cell: low ? [7, 4, 7, 5, 9][Math.abs((x * 7 + z * 13) | 0) % 5] : q.cell, hue: q.hue, lit: 0.9 * landing(x, z) }; };
       // the pattern is shifted so the first view has blue at the dogs, white and yellow beside the path and pink beyond
       // spot(z, r) -> x; tall = largest plant; blooms keep out of the opening view
@@ -354,3 +354,4 @@ runLevel({
     return [(t) => { bedMesh.material.userData.uniforms.uTime.value = t; foam.material.opacity = 0.25 + Math.sin(t * 2) * 0.08; }];
   },
 });
+if (SUMMER) window.__game.R.painterly.uniforms.clouds.value = 0.6; // large cloud shadows aslant over the meadow
