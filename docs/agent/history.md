@@ -580,3 +580,12 @@ proof: proofs/trees-variety.md
 What: `loose()` and `tufts()` in `people.py` add single strands and short standing locks; `drawn()` makes folds wide and soft; cloth has a soft light border and skin a warm one (`people.js`). `tools/posters.py` draws the posters of the halt (`posters.webp`), without lettering.
 Lessons: locks that all start near the crown make a plume; spread their roots. Thin strands break into dots at their ends: keep them at least 5 mm wide. A straight scalp edge needs short locks over it at the nape.
 proof: proofs/people-7.md
+
+## People close up; the bluff's wood in layers • 2026-12-30
+What: `tee()` in `people.py` is a straight tube with short wide sleeves, and `sewn()` paints seams, hems and collar. `lock_paint()` gives hair a calm mass with one soft sheen band; the silver hair starts at the hairline. Beard, nose, lips and blush are softer.
+Lessons: a shirt shaped after the body balloons; a straight tube hangs. Gray patches on the forehead were the coarse edge of the skull cap: set the cap back and start the locks at the hairline. Stripes in light hair come from dark partings, so keep them close to the main tone.
+proof: proofs/people-8.md
+
+What: `mixedTreeline` takes `lit`, `veil` and `hole`; the bluff's east wood is dark trunks, a sunlit middle and pale trees behind, with two sky gaps. `shafts()` moved from `creek.js` to `flora.js` and serves both levels.
+Lessons: depth comes from the light and air color of each row, not from more trees. Beams that start above the crowns show as stripes on the sky. A new row that uses `rnd` moves everything planted after it: give it its own seed and burn the old number of calls. Count draw calls over four frames, because the pool's mirror draws every fourth.
+proof: proofs/bluff-wood.md

@@ -1,0 +1,41 @@
+CPU ms of the software GPU process per frame, 402x760 at 2x. base = 3bca1c8, new = 139251a (people and bluff wood). Order swapped between groups.
+Other jobs ran on the same machine at times. Left out: the second trail group (base 1128 1141 1096, new 1037 1064 1119), because another page of this builder ran meanwhile. Two swapped creek groups hit a time limit and gave no numbers.
+
+trail: 9 runs each, mean 980 -> 963 (-1.7 %), median 998 -> 954 (-4.4 %), spread (sd) 45 / 33
+bluff: 18 runs each, mean 851 -> 865 (+1.6 %), median 843 -> 852 (+1.1 %), spread (sd) 56 / 74
+creek: 9 runs each, mean 1235 -> 1220 (-1.2 %), median 1248 -> 1184 (-5.1 %), spread (sd) 129 / 118
+river: 6 runs each, mean 1218 -> 1165 (-4.3 %), median 1196 -> 1161 (-2.9 %), spread (sd) 114 / 26
+swimhole: 6 runs each, mean 1149 -> 1077 (-6.2 %), median 1138 -> 1064 (-6.6 %), spread (sd) 37 / 39
+
+bluff base 786 773 778
+bluff new 784 799 802
+bluff new 854 877 846
+bluff base 832 853 894
+trail base 998 1024 1034
+trail new 996 1013 998
+creek base 1248 1256 1529
+creek new 1240 1401 1406
+creek new 1178 1234 1149
+creek base 1249 1145 1092
+river base 1105 1176 1384
+river new 1159 1163 1204
+river new 1140 1139 1186
+river base 1215 1106 1320
+swimhole base 1220 1125 1129
+swimhole new 1099 1069 1046
+swimhole new 1146 1058 1046
+swimhole base 1150 1148 1120
+bluff base 924 996 914
+bluff new 1088 1000 850
+bluff new 875 891 823
+bluff base 859 840 846
+trail base 919 936 1002
+trail new 935 936 930
+trail new 954 933 976
+trail base 928 958 1022
+bluff new 802 873 846
+bluff base 847 815 839
+bluff new 854 880 831
+bluff base 891 808 830
+creek new 1049 1141 1184
+creek base 1103 1253 1240
