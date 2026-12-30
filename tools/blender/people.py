@@ -369,7 +369,7 @@ soft('bun', slacks, (-.21, .11, -.17), (.21, 1.02, .17), .0055, 900, leg_split, 
 limbs('bun', SK4, BL4, .88, from_=.13, legs=False)
 soft('bun', lambda P: np.maximum(cap(mir(P), (.085, .26, -.012), (.084, .09, -.02), .040, .030), np.maximum(P[:, 1] - .24, .08 - P[:, 1])), (-.15, .06, -.08), (.15, .26, .05), .005, 130, leg_w, skin_paint(SK4, BL4), skin=1)
 head('bun', SK4, BL4, ('#2c3c4c', '#7196ad'), '#85828c', lash='#3a3038', eye_=.88, long=1.08, grown=2)
-HAIR4 = ('#918884', '#c3bcb4', '#fffaf0'); rng = np.random.default_rng(21); L4 = []          # combed back over the skull into a knot
+HAIR4 = ('#a0958d', '#c8bfb4', '#fffaf0'); rng = np.random.default_rng(21); L4 = []          # combed back over the skull into a knot
 for ring, (r, n) in enumerate(((1.01, 17), (1.05, 14))):
     for i in range(n):
         a = math.radians(-118 + 236 * (i + .5) / n); e = math.radians(25 * math.cos(a) + 3 - 14 * math.sin(a) ** 2 + rng.uniform(-3, 3)) if abs(a) < 1.6 else math.radians(-8); d0 = A3(math.sin(a) * math.cos(e), math.sin(e), math.cos(a) * math.cos(e)); d1 = A3(.10 * math.sin(a), -.22, -1); top = A3(.55 * math.sin(a), 1.25 * max(0, math.cos(a)) + .25, -.10); P = []
@@ -377,7 +377,7 @@ for ring, (r, n) in enumerate(((1.01, 17), (1.05, 14))):
         L4.append((np.array(P), .026 * rng.uniform(.85, 1.15), .1))
 L4 += flow(rng, 2, (62, 80), (30, 2), .11, .5, .2, .012, 1.03, .2) + flow(rng, 2, (-80, -62), (30, 2), .09, .2, .1, .012, 1.03, .2) + loose(rng, 7, (30, 330), (60, 0), .075, .0055)
 for i in range(9): a = 2 * math.pi * i / 9; L4.append((np.array([A3(0, 1.612, -.128) + A3(math.cos(a + u * 1.9), math.sin(a + u * 1.9), 0) * .040 * math.sin(.35 + u * 2.3) + A3(0, 0, -.034 * math.sin(u * 1.75)) for u in np.linspace(0, 1, 7)]), .021, .1))
-scalp('bun', '#b5aba1', 1.545, .1, .022); soft('bun', lambda P: ell(P, (0, 1.612, -.128), (.038, .038, .030)), (-.06, 1.55, -.18), (.06, 1.67, -.07), .005, 120, lambda P: W(P, head=1), cap_paint(HAIR4[1]), big=.5); hair('bun', L4, lambda P: W(P, head=1), lock_paint(*HAIR4, 1.682, .75))
+scalp('bun', '#b5aba1', 1.545, .1, .022); soft('bun', lambda P: ell(P, (0, 1.612, -.128), (.038, .038, .030)), (-.06, 1.55, -.18), (.06, 1.67, -.07), .005, 120, lambda P: W(P, head=1), cap_paint(HAIR4[1]), big=.5); hair('bun', L4, lambda P: W(P, head=1), lock_paint(*HAIR4, 1.682, .35))
 feet('bun', sneaker('#35548f', sock='#efbf9b'), fat=.98)
 
 # ---------------------------------------------------------------- one atlas for all: join, unwrap, pack
