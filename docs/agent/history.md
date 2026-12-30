@@ -561,3 +561,12 @@ proof: proofs/r4river-11.md
 After the merge the slab at the bluff's start had a smeared brown side: `stone()` got `x - z` as its coordinate, and that is constant along a side that runs diagonally. It now takes x or z, whichever the side runs along, with thin beds. The passes were each good alone; look at the start view again after every merge.
 
 The painted wall of the swimming hole lost its reflection to a gray box at 1920 x 1080 (not at 1280 x 720): the stone core stood 2.5 cm behind the picture, too little for the mirror's depth. The core now stands 27 cm behind. Look at the levels at more than one size.
+
+## Trees of many shapes, people with loose hair • 2026-12-30
+What: `BROAD` and `broad()` in `trees.py` give each kind its own stems, lean, hanging strands and brush round the foot; `mixedTreeline` sets spots in clusters and multiplies heights by .62 to 1.3. Near spruces have fewer boughs, in tiers. The hedge at the creek's south end is taller, which hides most of the sea between the stems.
+Lessons: variety comes from the outline (stems, lean, lowest bough), not from leaf noise. Leaf cards wider than the gap between tiers close a spruce into a cone. A pointed bush that repeats looks like topiary: give it two uneven heads.
+proof: proofs/trees-variety.md
+
+What: `loose()` and `tufts()` in `people.py` add single strands and short standing locks; `drawn()` makes folds wide and soft; cloth has a soft light border and skin a warm one (`people.js`). `tools/posters.py` draws the posters of the halt (`posters.webp`), without lettering.
+Lessons: locks that all start near the crown make a plume; spread their roots. Thin strands break into dots at their ends: keep them at least 5 mm wide. A straight scalp edge needs short locks over it at the nape.
+proof: proofs/people-7.md
