@@ -633,7 +633,6 @@ def cards(n_locks, n_strokes, n_tail, n_face):  # hair length and freedom per pl
     B = np.stack([1 - r.sum(1), r[:, 0], r[:, 1]], 1)[..., None]; P, N, w, uv = ((X * B).sum(1) for X in (V1[T[tri]], N1[T[tri]], CW[T[tri]], TU[tri])); N /= np.linalg.norm(N, axis=1, keepdims=True); q = head_local(P); pid = part_id[T[tri][:, 0]]
     B_ = lambda *k: w[:, [i for i, b in enumerate(BONES) if b.startswith(k)]].sum(1); hd = B_('head', 'jaw'); fe = feather(P, N, w, pid) * (1 - hd) * (pid < 2); low = B_('fl', 'fm', 'hl', 'hm'); paw = B_('fp', 'hp'); tail_ = B_('tail'); rim = (pid >= 2) * sm(-q[:, 1], -.01, .05)
     ok = (P[:, 1] > g + .020) & (band_dist(P) > .010) & ~((pid >= 2) & (N[:, 0] * np.sign(P[:, 0]) < .05)) & ~((pid == 1) & (N[:, 1] > .2)) & ~((hd > .4) & (pid < 2) & ((eye_rho(P) < 1.6) | (np.linalg.norm((q - (0, 0, NZ)) * (1, 1, .9), axis=1) < .040 * NS) | ((q[:, 2] > .045) & (N[:, 1] < -.55))))
-    ok &= ~((hd > .4) & (pid < 2) & (q[:, 2] < -.05) & (N[:, 1] < -.6))       # the hidden floor of the skull inside the neck: its hairs came out at the nape as white chips
     if 'bare' in OWN: ok &= ~(OWN['bare'](q) & (hd > .5) & (pid < 2))       # painted markings that no lock may cross
     F_ = tangent(comb(P, w) + np.array([0, -.55, 0]) * np.clip(fe + .2, 0, 1)[:, None] * (1 - hd)[:, None], N); a = ((noise(P * 7) - .5) * .22 * (1 - .5 * hd))[:, None]; F_ = F_ * np.cos(a) + np.cross(N, F_) * np.sin(a)
     bt = BVHTree.FromPolygons([tuple(v) for v in V1.tolist()], [tuple(t) for t in T.tolist()])
@@ -660,7 +659,7 @@ def cards(n_locks, n_strokes, n_tail, n_face):  # hair length and freedom per pl
         head_ok = (hd > .5) & (pid < 2) & (eye_rho(P) > 1.9) & (band_dist(P) > .010) & (q[:, 2] < NZ - .050) & ~((pid == 1) & (N[:, 1] > .1)) & ~((pid == 0) & (q[:, 2] > .045) & (N[:, 1] < -.55)) & ~((np.abs(q[:, 0]) < .032) & (q[:, 2] > .030) & (q[:, 1] > .0)) & ((not SHORT) | ((q[:, 1] < -.035) & (q[:, 2] < .050))); S3 = ((-.03, -.01), (.5, .13), (1., .34)); far_ = sm(q[:, 2], -.02, .10)
         sets.append(lay(head_ok, .026 - .010 * far_ if SHORT else .042 * SPEC['hair'] ** .5 - .020 * far_, .60, .15 + 0 * hd, SPEC['fuzz'], False, S3, ok=head_ok))
         if not SHORT or SPEC['ear'] == 'flop': sets.append(lay((pid >= 2) & ((not SHORT) | (q[:, 1] < -.045)), .022 if SHORT else .034, .60, .15 + 0 * hd, SPEC['fuzz'] // 3, False, S3))
-        if SPEC['ear'] in ('erect', 'tipped'): in_ = (pid >= 2) & (N[:, 2] > .0) & (q[:, 1] < EAR[1] + .022); sets.append(lay(in_, .080, .26, .25 + 0 * hd, 26, True, S5, .9, ok=in_))
+        if SPEC['ear'] == 'erect': in_ = (pid >= 2) & (N[:, 2] > .0) & (q[:, 1] < EAR[1] + .022); sets.append(lay(in_, .080, .26, .25 + 0 * hd, 26, True, S5, .9, ok=in_))
         if SPEC['ear'] == 'tipped': sets.append(lay((pid >= 2) & (q[:, 1] > EAR[1] + .030), .052, .42, .30 + 0 * hd, 44, True, S5))      # feathered edge of the folded tip
     at = 0; V, F, UV_, along, idx, grp = [], [], [], [], [], []
     for I, v, f, u, al, gr, k in sets: grp.append(np.repeat(gr, k)); V.append(v); F.append(f + at); UV_.append(u); along.append(al); idx.append(np.repeat(I, k)); at += len(v)
@@ -887,8 +886,8 @@ if TUFTS:                    # a lock is painted with one blurred texel at its r
     good = np.nonzero(clean)[0]; move = np.nonzero(~clean)[0]
     to = [good[((10 if SPEC['clean'] else 1) * ((P_[roots[good]] - P_[roots[i]]) ** 2).sum(1) + 4 * ((sharp[good] - sharp[i]) ** 2).sum(1)).argmin()] for i in move]; U_ = uv_[roots].copy(); U_[move] = U_[to]
     uvs(fluff[0], U_[inv]); log('locks repainted', len(move), 'of', len(roots))
-    if SPEC.get('ruff'):      # a dark lock that hangs over white hair looks pasted on: it takes the white under its tip
-        U_ = U_[inv]; V_ = verts(fluff[0]); q_ = head_local(P_); HEADW_ = (q_[:, 2] > -.06) & (np.abs(q_).max(1) < .16); lum_ = lambda u: at_(img, u)[:, :3] @ (.3, .6, .1); gl = lum_(uv_[roots[good]]); n_ = 0
+    if SPEC.get('ruff'):      # a dark lock that hangs over white hair looks pasted on: it takes the white under its tip. Not on the nape: a raised head shows its root
+        U_ = U_[inv]; V_ = verts(fluff[0]); q_ = head_local(P_); HEADW_ = ((q_[:, 2] > -.06) | (q_[:, 1] > .0)) & (np.abs(q_).max(1) < .19); lum_ = lambda u: at_(img, u)[:, :3] @ (.3, .6, .1); gl = lum_(uv_[roots[good]]); n_ = 0
         for j, k_ in [(sum(many[:i]) + o, k) for i, k in enumerate(CARD_N) for o in range(0, many[i], k)]:
             tips = V_[[j + k_ - 1, j + k_ // 2]]; under_ = [0, 0] if HEADW_[idx[j]] > .4 else [lum_(uv_[[((P_ - t_) ** 2).sum(1).argmin()]])[0] for t_ in tips]
             if max(under_) - lum_(U_[[j]])[0] > .28 and tips[0][2] > .15: d_ = ((P_[roots[good]] - tips[int(np.argmax(under_))]) ** 2).sum(1) + 9 * (gl < max(under_) - .12); U_[j:j + k_] = uv_[roots[good[d_.argmin()]]]; n_ += 1
