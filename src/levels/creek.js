@@ -13,6 +13,7 @@ const rnd = seeded(71), { smoothstep, lerp, clamp } = THREE.MathUtils;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const cx = (z) => 7 * Math.sin(z * 0.045) + 2 * Math.sin(z * 0.13);   // creek centerline
 const pathX = (z) => cx(z) - 11 + Math.sin(z * 0.08) * 1.5;
+const PEARS = [];                                                      // the prickly pears: no dog walks into one
 const OAK = V(-9, 0, 23);                                             // the framing oak
 
 function base(x, z) {
@@ -169,7 +170,7 @@ runLevel({
   waterOpts: { w: 70, ...(SUMMER ? { d: 108, cz: 2.5 } : { d: 150, cz: -5 }), ground: base, maxDepth: 1.3, clear: 0.42, color: '#2a8f86', deep: '#0e5560', trees: '#7f9a35' },
   bounds: { x0: -40, x1: 40, z0: -48, z1: SUMMER ? 35 : 38 },
   posts: [[OAK.x, OAK.z, 1.5]], // the lens stays on the dog's side of the old oak
-  blocked: (x, z) => Math.hypot(x - OAK.x, z - OAK.z) < 1.3 || (SUMMER && Math.abs(x - cx(z)) > 13), // summer: the woods close the valley, their far rows are flat cards
+  blocked: (x, z) => Math.hypot(x - OAK.x, z - OAK.z) < 1.3 || (SUMMER && (Math.abs(x - cx(z)) > 13 || PEARS.some((p) => Math.hypot(x - p.x, z - p.z) < 0.9))), // summer: the woods close the valley, their far rows are flat cards
   start: S0,
   player: 'golden', buddies: ['doodle', 'frenchie'],
   treatSpot: (r) => { const z = -45 + r() * 80; return { x: cx(z) + (r() - 0.5) * 22, z }; },
@@ -286,7 +287,7 @@ runLevel({
       const e = new THREE.Euler(tilt * 0.4, dir, tilt, 'YXZ'), top = V(0, s * 1.75, 0).applyEuler(e).add(p);
       pads.push({ p, e, s }); if (lvl) for (let k = 1 + ((R() * 2.4) | 0); k > 0; k--) pad(top.clone(), dir + (R() - 0.5) * 1.6, tilt + (R() - 0.5) * 1.7, s * (0.75 + R() * 0.2), lvl - 1);
     };
-    const pears = [V(-4.9, 0, 27.4), V(-6.6, 0, 25.6)]; for (let i = 0; i < (SUMMER ? 8 : 24); i++) pears.push(bank(7, 15, 0.7));
+    const pears = [V(-4.9, 0, 27.4), V(-6.6, 0, 25.6)]; for (let i = 0; i < (SUMMER ? 8 : 24); i++) pears.push(bank(7, 15, 0.7)); PEARS.push(...pears.filter((b) => onPath(b.x, b.z) < 0.1));
     for (const b of pears) if (onPath(b.x, b.z) < 0.1) for (let k = 0; k < 4; k++) { const x = b.x + (R() - 0.5) * 0.7, z = b.z + (R() - 0.5) * 0.5; pad(V(x, base(x, z) - 0.08, z), R() * 6, (R() - 0.5) * 0.9, 0.17 + R() * 0.07, 2); }
     const spines = softTexture((g, s) => { g.fillStyle = '#e9efdf'; g.fillRect(0, 0, s, s); for (let j = 1; j < 10; j++) for (let i = 0; i < 12; i++) { const x = (i + (j % 2) / 2) * s / 12, y = j * s / 10; g.fillStyle = '#6d7f55'; g.fillRect(x, y, 5, 5); g.fillStyle = '#fffbe6'; g.fillRect(x + 1, y - 2, 3, 3); } });
     scatter(new THREE.SphereGeometry(1, ...(SUMMER ? [8, 6] : [10, 7])).translate(0, 0.93, 0), matte({ map: spines, emissive: '#24381c', roughness: 0.9 }), pads.length,

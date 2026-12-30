@@ -1,0 +1,22 @@
+GPU-process CPU ms a frame, software rendering, both builds in turn; 4977 = e8ee187. Start views of creek, bluff, pool and river, and the hills: build 89bc66b
+river http://localhost:4977 median 1080 min 1024 
+river http://localhost:4998 median 1096 min 1030 
+creek http://localhost:4977 median 1100 min 1038 
+creek http://localhost:4998 median 1076 min 1038 
+bluff http://localhost:4977 median 810 min 762 
+bluff http://localhost:4998 median 802 min 768 
+swimhole http://localhost:4977 median 1054 min 936 
+swimhole http://localhost:4998 median 988 min 930 
+river start again, 30 rounds
+river http://localhost:4977 median 1044 min 1014 
+river http://localhost:4998 median 1052 min 1020 
+hills [2,38,0], then the rock [2.3,-27.7,11.17] (+2.8 %, too much: fixed after)
+river http://localhost:4977 median 784 min 772 
+river http://localhost:4998 median 760 min 742 
+river http://localhost:4977 median 860 min 830 
+river http://localhost:4998 median 884 min 866 
+rock, final code 26fd173 (4997), 30 rounds
+paired median difference -0.79%
+river http://localhost:4977 median 1010 min 900 
+river http://localhost:4997 median 984 min 896 
+river triangles a frame, before -> final: start 371,666 -> 400,813, hills 197,863 -> 184,738, rock 221,870 -> 244,800
