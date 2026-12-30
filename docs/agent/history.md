@@ -559,3 +559,5 @@ Lessons: `group.position.y` of a dog is its hips, not its feet, so a line "from 
 proof: proofs/r4river-11.md
 
 After the merge the slab at the bluff's start had a smeared brown side: `stone()` got `x - z` as its coordinate, and that is constant along a side that runs diagonally. It now takes x or z, whichever the side runs along, with thin beds. The passes were each good alone; look at the start view again after every merge.
+
+The painted wall of the swimming hole lost its reflection to a gray box at 1920 x 1080 (not at 1280 x 720): the stone core stood 2.5 cm behind the picture, too little for the mirror's depth. The core now stands 27 cm behind. Look at the levels at more than one size.

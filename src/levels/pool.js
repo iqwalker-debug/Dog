@@ -174,7 +174,7 @@ export function buildPool(scene, rnd) {
   const pale = new THREE.MeshLambertMaterial({ color: '#b9ad98' }), core = [];
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(WALL.w, 3.375).translate(WALL.x + WALL.w / 2, 3.375 / 2 - 0.35, WALL.z), new THREE.MeshBasicMaterial({ map: picture, alphaTest: 0.5, color: new THREE.Color().setScalar(1.12) }));
   { const U = wall.geometry.attributes.uv; for (let i = 0; i < U.count; i++) U.setY(i, 0.6005 + U.getY(i) * 0.399); } wall.visible = false; wall.name = 'wall'; scene.add(wall);
-  for (const [a, b, top] of [[0, 11.2, 2.15]]) core.push(new THREE.BoxGeometry(b - a, top + 1, 0.55).translate(WALL.x + (a + b) / 2, (top - 1) / 2, WALL.z - 0.3));
+  for (const [a, b, top] of [[0, 11.2, 2.15]]) core.push(new THREE.BoxGeometry(b - a, top + 1, 0.55).translate(WALL.x + (a + b) / 2, (top - 1) / 2, WALL.z - 0.55)); // well behind the picture: the pool's mirror has little depth to tell them apart
   const inside = new THREE.Mesh(mergeGeometries(core), pale); inside.castShadow = inside.receiveShadow = true; scene.add(inside);
 
   // stones: rough above the water, overgrown with coral below it
