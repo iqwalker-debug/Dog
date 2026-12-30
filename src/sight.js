@@ -16,7 +16,7 @@ export const SIGHT_VERT = /* glsl */`uniform vec4 uDog; uniform vec3 uDogV; unif
 export const PART_VERT = /* glsl */`uniform vec4 uDog; attribute vec3 aMid, aHalf; varying float vBig;
   vec3 fold(vec3 p, mat4 at){ vBig = step(aHalf.x, 0.); if (vBig > 0. || uDog.w*step(uDog.y, cameraPosition.y) < 0.5) return p;
     vec3 m = (at*vec4(aMid, 1.)).xyz, d = uDog.xyz - cameraPosition; float reach = length(aHalf)*length(at[0].xyz) + 0.5, t = clamp(dot(m - cameraPosition, d)/dot(d, d), 0., 1.); if (distance(m, cameraPosition + d*t) > reach || m.y + aHalf.y*length(at[1].xyz) < uDog.y - 0.28) return p; // most parts end here, and what lies under the paws stays
-    mat3 r = mat3(at); vec3 k2 = vec3(dot(r[0], r[0]), dot(r[1], r[1]), dot(r[2], r[2])), h = aHalf + vec3(0.36, 0.26, 0.36), a = ((cameraPosition - m)*r)/k2/h, b = (d*r)/k2/h; t = clamp(-dot(a, b)/dot(b, b), 0., 0.97);
+    mat3 r = mat3(at); vec3 k2 = vec3(dot(r[0], r[0]), dot(r[1], r[1]), dot(r[2], r[2])), h = aHalf + vec3(0.36, 0.45, 0.36), a = ((cameraPosition - m)*r)/k2/h, b = (d*r)/k2/h; t = clamp(-dot(a, b)/dot(b, b), 0., 0.97);
     vec3 c = abs(a + b*t); return mix(p, aMid, smoothstep(1.12, 1.0, max(c.x, max(c.y, c.z)))); }`;
 /** Finds the loose parts of a geometry and writes their middle and half size into it. */
 export function parts(g) {
