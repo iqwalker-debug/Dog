@@ -628,3 +628,12 @@ proof: proofs/people-9.md
 What: `summerWoods` in `bluff.js` plants the south wood as a dark near row, a low hedge, a sunlit row and a pale one, with two sky gaps. Rows that never filled more than .03 % of the picture are gone; `skip()` burns their random calls, so later plants keep their places. `join()` merges short rows that are seen together.
 Lessons: one merged row round the whole level is never culled and raised the draw calls; join only what is seen together. Hide each row in turn and count the changed pixels from many places to learn which ones nobody sees. Try a few seeds before moving trees by hand. No light beams where the sun is behind the viewer.
 proof: proofs/bluff-south.md
+
+## People hold at a raised arm; a calm bed under the dog at the pool • 2026-12-30
+What: the backpack strap moves with the cloth (`split`), the standing wave keeps the upper arm low, and stripes end in a seam under the arm. `placed()` has two or three wide folds; `LIGHT` in `people.js` gives pale cloth one clear fold shade, and white cloth writes alpha .75. In the vertex shader the hair ends open to both sides and upward by about 1.5 drawn pixels (`uDot`).
+Lessons: white in full sun saturates, so a fold needs a strong shade that does not depend on the sun term. The hair's normals all lean out from the head: pushing along them moves a strand instead of widening it. A strand that the wind lays flat loses its width, so widen it upward too. Look at walking frames enlarged four times; a small sheet hides dots.
+proof: proofs/people-10.md
+
+What: `uCalm` in `pool.js` lays pale sand with a light net behind the dog as the lens sees it, and sunk corals shrink there; `tools/plates.py` has a wide sand channel at the start. South trees stand farther back over a brighter lawn. `reefWater` has two broken foam lines along the shore. The garden above the wall is nine pale rocks with tufts and rings of one flower each.
+Lessons: calm the bed behind the dog on the screen, not under its feet. Look at a rock's ground from the side, or a slope turns a group into a floating stack. Rocks between the viewer and the sun stay grey, however pale the paint.
+proof: proofs/pool-calm.md

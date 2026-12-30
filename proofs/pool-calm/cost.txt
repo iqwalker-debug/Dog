@@ -1,0 +1,17 @@
+GPU process CPU time per frame (ms), headless software rendering, 402x760 at 2x. Each line: 3 browser starts of 25 frames. 4973 = base 2f97a79, 4963 = new 8283d32. Other jobs shared the machine. 30 runs each were planned; the run was ended after 18 each for time.
+
+swimhole http://127.0.0.1:4973 996 1042 1123
+swimhole http://127.0.0.1:4963 966 1025 1067
+swimhole http://127.0.0.1:4963 1006 962 943
+swimhole http://127.0.0.1:4973 979 999 1049
+swimhole http://127.0.0.1:4973 1080 1023 1052
+swimhole http://127.0.0.1:4963 1026 990 988
+swimhole http://127.0.0.1:4963 1060 1048 1044
+swimhole http://127.0.0.1:4973 1023 1022 1001
+swimhole http://127.0.0.1:4973 978 981 951
+swimhole http://127.0.0.1:4963 944 962 1040
+swimhole http://127.0.0.1:4963 957 1016 974
+swimhole http://127.0.0.1:4973 981 1052 1019
+
+swimhole: 18 runs each, base mean 1020 median 1020, new mean 1001 median 998; mean -1.8 %, median -2.2 %, standard error 1.4 %
+95 % interval, upper end: +0.9 % (limit +2 %)
