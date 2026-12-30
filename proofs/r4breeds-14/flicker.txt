@@ -1,0 +1,11 @@
+r7 = af5ad96 (smooth curls, no short hair), r8 = e7bb865 (before), r9 = this branch
+camera drifts under a pixel a frame; what is left after the best sub-pixel shift, in grey levels: flicker (detail in brackets)
+doodle       3 m  r7_ 1.03 (6.78) | r8_ 1.16 (8.49) | r9_ 1.14 (8.26)
+doodle       5 m  r7_ 1.34 (8.43) | r8_ 1.46 (9.73) | r9_ 1.40 (9.20)
+doodle       8 m  r7_ 1.41 (10.23) | r8_ 1.52 (11.14) | r9_ 1.45 (10.61)
+whiteDoodle  3 m  r7_ 0.85 (3.97) | r8_ 1.01 (5.41) | r9_ 0.98 (5.13)
+whiteDoodle  5 m  r7_ 0.81 (5.29) | r8_ 0.86 (6.40) | r9_ 0.83 (5.70)
+whiteDoodle  8 m  r7_ 1.20 (9.16) | r8_ 1.32 (9.89) | r9_ 1.23 (9.18)
+bernedoodle  3 m  r7_ 1.08 (6.14) | r8_ 1.29 (8.63) | r9_ 1.27 (8.47)
+bernedoodle  5 m  r7_ 1.19 (7.45) | r8_ 1.47 (9.68) | r9_ 1.41 (9.28)
+bernedoodle  8 m  r7_ 1.42 (10.58) | r8_ 1.54 (11.46) | r9_ 1.55 (11.31)
