@@ -1,0 +1,94 @@
+Limits: poor views (dog hidden or something at the lens), wide 1280x720 and phone 390x844. Old = bfd2de5
+old bluff w views 84 bad 1 near 0.003 lens 0.001 seen 0.969 min seen 0.37
+old bluff p views 84 bad 1 near 0.003 lens 0.000 seen 0.913 min seen 0.46
+new bluff w views 84 bad 1 near 0.003 lens 0.001 seen 0.969 min seen 0.38
+new bluff p views 84 bad 1 near 0.003 lens 0.000 seen 0.912 min seen 0.46
+old creek w views 140 bad 3 near 0.008 lens 0.001 seen 0.944 min seen 0.49
+old creek p views 140 bad 8 near 0.006 lens 0.002 seen 0.859 min seen 0.48
+new creek (521a81d)
+new creek w views 140 bad 1 near 0.009 lens 0.001 seen 0.947 min seen 0.5
+new creek p views 140 bad 5 near 0.006 lens 0.001 seen 0.861 min seen 0.45
+views where the dog is seen clearly less than before (share seen, old to new): creek phone 24.1 0.68 to 0.61, creek phone 28.2 0.67 to 0.61
+
+Old looks and untouched levels, pixels that differ from bfd2de5 (checked at 3735b99; 521a81d changes creek.js behind SUMMER only)
+bluff_golden pixels that differ 0 mean 94.1
+bluff_paint pixels that differ 0 mean 115.7
+creek_golden pixels that differ 0 mean 106.9
+creek_paint pixels that differ 0 mean 94.5
+river_golden pixels that differ 0 mean 128.1
+river_paint pixels that differ 0 mean 116.4
+river_summer pixels that differ 0 mean 122.4
+swimhole_golden pixels that differ 0 mean 77.0
+swimhole_paint pixels that differ 0 mean 87.6
+swimhole_summer pixels that differ 0 mean 125.0
+trail_golden pixels that differ 0 mean 90.0
+trail_paint pixels that differ 0 mean 81.3
+
+Console, play checks, draw calls and triangles
+swimhole errors and warnings: 0
+creek errors and warnings: 0
+river errors and warnings: 0
+bluff errors and warnings: 0
+trail errors and warnings: 0
+foot of the rock {"x":9.5,"y":0.64,"z":8.7,"drinks":0,"treats":12,"hud":"0/12"}
+on the rock {"x":3.05,"y":1.72,"z":8.7,"drinks":0,"treats":12,"hud":"1/12"} highest 1.92
+at the bowl {"x":0.6,"y":0.57,"z":12.61,"drinks":25,"treats":12,"hud":"1/12"}
+against the bench (15.2) {"x":2.56,"y":0.71,"z":14.61,"drinks":35,"treats":12,"hud":"1/12"}
+swing {"seats":2,"windOnly":0.12,"afterDog":0.21}
+trail {"lampColorsNear":2,"lampColorsFar":1,"walked":1.4,"farthestDog":3.49,"pawGap":[-9.03,-8.83,-9.3,-9.2]}
+bluff 4968 "calls": 149.5 "tris": 283289 
+bluff 4966 "calls": 154.5 "tris": 347157 
+creek 4968 "calls": 206 "tris": 456717.5 
+creek 4966 "calls": 218 "tris": 488625.5 
+trail 4968 "calls": 187 "tris": 377134.5 
+trail 4966 "calls": 191 "tris": 422910.5 
+
+Cost: GPU-process CPU ms per frame, SwiftShader, 402x760 at 2x, start view, both orders, machine load 5 to 8 from other programs
+bluff rounds 30 median 813.0 -> 837.0 +3.0% | 95% range 1.0 to 5.6% | mean +3.5% | median of the paired ratios +3.3%
+trail rounds 20 median 980.0 -> 994.0 +1.4% | 95% range -3.3 to 6.3% | mean +1.1% | median of the paired ratios +1.5%
+creek rounds 30 median 1036.0 -> 1065.0 +2.8% | 95% range -1.3 to 5.3% | mean +2.4% | median of the paired ratios +1.1%
+bluff starts 6 mean of the least of each start 798.0 -> 820.0 +2.8% least of all 758 -> 798
+trail starts 4 mean of the least of each start 952.0 -> 946.0 -0.6% least of all 940 -> 934
+creek starts 6 mean of the least of each start 1015.0 -> 1037.0 +2.2% least of all 974 -> 982
+bluff http://127.0.0.1:4968 median 962 min 882 | 946 1064 882 962 1034
+bluff http://127.0.0.1:4966 median 1028 min 876 | 1046 1010 1134 876 1028
+bluff http://127.0.0.1:4966 median 808 min 800 | 800 808 822 808 870
+bluff http://127.0.0.1:4968 median 808 min 784 | 786 814 816 784 808
+creek http://127.0.0.1:4968 median 1132 min 1044 | 1044 1280 1132 1086 1140
+creek http://127.0.0.1:4966 median 1204 min 1146 | 1204 1372 1146 1222 1202
+creek http://127.0.0.1:4966 median 1066 min 1050 | 1050 1156 1110 1062 1066
+creek http://127.0.0.1:4968 median 1080 min 1032 | 1102 1208 1032 1040 1080
+trail http://127.0.0.1:4968 median 966 min 940 | 1014 966 1058 940 950
+trail http://127.0.0.1:4966 median 982 min 950 | 1166 1168 982 958 950
+trail http://127.0.0.1:4966 median 994 min 946 | 994 946 994 1028 978
+trail http://127.0.0.1:4968 median 982 min 956 | 982 1002 964 956 1066
+bluff http://127.0.0.1:4968 median 824 min 806 | 806 948 808 824 862
+bluff http://127.0.0.1:4966 median 844 min 824 | 868 940 844 824 844
+bluff http://127.0.0.1:4966 median 828 min 798 | 798 840 828 810 828
+bluff http://127.0.0.1:4968 median 778 min 758 | 764 758 788 778 844
+creek http://127.0.0.1:4968 median 1022 min 1006 | 1022 1156 1028 1014 1006
+creek http://127.0.0.1:4966 median 1064 min 1016 | 1044 1164 1076 1064 1016
+creek http://127.0.0.1:4966 median 1080 min 1032 | 1032 1142 1032 1080 1378
+creek http://127.0.0.1:4968 median 1158 min 1028 | 1028 1178 1030 1166 1158
+trail http://127.0.0.1:4968 median 986 min 952 | 970 952 1036 1110 986
+trail http://127.0.0.1:4966 median 1076 min 934 | 1000 934 1110 1130 1076
+trail http://127.0.0.1:4966 median 980 min 954 | 980 1014 1068 954 956
+trail http://127.0.0.1:4968 median 978 min 960 | 978 1082 978 1212 960
+bluff http://127.0.0.1:4968 median 822 min 786 | 786 820 832 856 822
+bluff http://127.0.0.1:4966 median 846 min 826 | 826 840 888 846 882
+bluff http://127.0.0.1:4966 median 816 min 798 | 816 826 798 806 834
+bluff http://127.0.0.1:4968 median 776 min 770 | 812 770 770 786 776
+creek http://127.0.0.1:4968 median 992 min 974 | 992 1064 986 992 974
+creek http://127.0.0.1:4966 median 992 min 982 | 984 1092 982 992 1000
+creek http://127.0.0.1:4966 median 1026 min 998 | 1042 1114 998 1026 1008
+creek http://127.0.0.1:4968 median 1016 min 1004 | 1004 1112 1016 1004 1024
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+page.evaluate: Target page, context or browser has been closed
+    at /tmp/claude-0/-home-user/4da5163b-4e50-5e0a-9fa6-48920615c0c1/scratchpad/r4rv_ab.cjs:10:56 {
+  log: []
+}
+
+Node.js v22.24.0
