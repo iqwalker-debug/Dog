@@ -1,0 +1,34 @@
+Before s9base = d23f81d, after s9fin. Bad = dog under 60 % seen or over 35 % of the picture near. w = 1280x720, p = 390x844.
+river w 240 bad 2 -> 2 | over 25 down 0 -> 0 max 17.1 -> 17.1 | no sky 0 -> 0 min sky 7.9 min seen 0.43 -> 0.45
+river p 240 bad 10 -> 10 | over 25 down 0 -> 0 max 22.4 -> 22.4 | no sky 0 -> 0 min sky 9.6 min seen 0.36 -> 0.37
+creek w 376 bad 12 -> 11 | over 25 down 0 -> 0 max 17.1 -> 17.1 | no sky 0 -> 0 min sky 7.9 min seen 0.33 -> 0.33
+creek p 376 bad 38 -> 38 | over 25 down 0 -> 0 max 22.4 -> 22.4 | no sky 0 -> 0 min sky 9.6 min seen 0.32 -> 0.32
+   new p 89.2 [19.5, 19.8, 3.9] seen 0.62 0.59 near 0.001 0.001 down 5.1 5.1
+bluff w 192 bad 3 -> 2 | over 25 down 0 -> 0 max 17.1 -> 17.1 | no sky 0 -> 0 min sky 7.9 min seen 0.34 -> 0.34
+bluff p 192 bad 6 -> 5 | over 25 down 0 -> 0 max 20.7 -> 20.7 | no sky 0 -> 0 min sky 11.3 min seen 0.4 -> 0.4
+swimhole w 220 bad 11 -> 11 | over 25 down 0 -> 0 max 17.1 -> 17.1 | no sky 0 -> 0 min sky 7.9 min seen 0.24 -> 0.24
+swimhole p 220 bad 19 -> 18 | over 25 down 0 -> 0 max 22.4 -> 22.4 | no sky 0 -> 0 min sky 9.6 min seen 0 -> 0.26
+   new p 2.3 [27, 21, 5.5] seen 0.61 0.59 near 0.009 0.009 down 4.8 4.8
+
+Old spot list on d23f81d (r9base), and its river spots the game no longer lets a dog reach:
+r9base river w views 216 bad 16 near 0.035 lens 0.013 seen 0.925 min seen 0.17
+r9base river p views 216 bad 20 near 0.032 lens 0.005 seen 0.918 min seen 0.09
+r9base creek w views 304 bad 8 near 0.012 lens 0.003 seen 0.887 min seen 0.49
+r9base creek p views 304 bad 26 near 0.012 lens 0.003 seen 0.826 min seen 0.37
+r9base bluff w views 244 bad 3 near 0.003 lens 0.002 seen 0.915 min seen 0.56
+r9base bluff p views 244 bad 10 near 0.005 lens 0.001 seen 0.845 min seen 0.5
+r9base swimhole w views 168 bad 7 near 0.021 lens 0.009 seen 0.925 min seen 0.24
+r9base swimhole p views 168 bad 11 near 0.012 lens 0.005 seen 0.898 min seen 0.26
+1 -2.37 40 blocked; bank limit x 24.2 out of bounds
+2 7 40 blocked; bank limit x 24.2 out of bounds
+3 24.99 38.08 blocked; bank limit x 24.4 
+4 25 24 blocked; bank limit x 26.4 out of bounds
+5 22.57 10.92 blocked; bank limit x 20.8 
+6 22.8 -7.8 blocked; bank limit x 24.8 
+15 -15.63 40 blocked; bank limit x 24.2 out of bounds
+17 23.25 31.64 blocked; bank limit x 25.5 
+18 24.32 8.32 blocked; bank limit x 22.5 
+22 25 -29 blocked; bank limit x 25.5 out of bounds
+23 20.9 -45.97 blocked; bank limit x 19.1 
+28 -22.17 -10 blocked; bank limit x 24.3 
+29 -2.59 -6.44 blocked; bank limit x 25.1 
