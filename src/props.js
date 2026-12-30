@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { wetShine } from './textures.js';
 import { wind, brush, BRUSH_GLSL } from './scenery.js';
 import { turfed } from './flora.js';
+import { seeded } from './world.js';
 
 const url = (f) => import.meta.env.BASE_URL + f;
 const picture = (f, color = true, repeat = false, done) => {
@@ -57,6 +58,59 @@ export function placeProps(scene, build, file = 'river', dry = false) { // dry: 
       b.sortObjects = false; b.castShadow = !!big; b.receiveShadow = true; b.name = big ? 'props' : 'pebbles'; scene.add(b);
     });
   }, undefined, (e) => console.warn('props not loaded', e));
+}
+
+/** One squared block of bedded limestone, half size 1: flat faces, the upper bed set back a little, corners and edges broken off by flat cuts. */
+function crisp(seed, n = 6) {
+  const g0 = new THREE.BoxGeometry(2, 2, 2, n, n, n), P = g0.attributes.position, v = new THREE.Vector3(), r = seeded(seed), cuts = [];
+  for (let i = 0; i < 17; i++) { const s = () => (r() < 0.5 ? -1 : 1), k = i % 3, d = i < 6 ? [s(), s() * (0.6 + r() * 0.8), s()] : [k === 0 ? (r() - 0.5) * 0.5 : s(), k === 1 ? (r() - 0.5) * 0.5 : r() < 0.8 ? 1 : -1, k === 2 ? (r() - 0.5) * 0.5 : s()], m = new THREE.Vector3(...d).normalize(); cuts.push([m, (Math.abs(m.x) + Math.abs(m.y) + Math.abs(m.z)) * (1 - 0.03 - r() * (i < 6 ? 0.17 : 0.07))]); }
+  for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); if (v.y > 0.2) { v.x *= 0.95; v.z *= 0.93; } for (const [m, d] of cuts) { const o = v.dot(m) - d; if (o > 0) v.addScaledVector(m, -o); } P.setXYZ(i, v.x, v.y, v.z); }
+  const g = g0.toNonIndexed(); g.deleteAttribute('uv'); g.computeVertexNormals(); return g;
+}
+/** Outcrops of such blocks. list = [Matrix4]: one draw call; n = how finely the blocks are cut. Painted in the shader from the two noises and the cracks of rock.webp: beds, chips, rain stains, ochre, a little moss, a wet foot. */
+export function crags(scene, list, n = 6) {
+  if (cragMat) return cragMesh(scene, list, n);
+  const mat = cragMat = new THREE.MeshLambertMaterial(), map = { value: picture('bake/rock.webp', false, true) };
+  mat.onBeforeCompile = (sh) => { sh.uniforms.uRock = map;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW, vN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nmat4 at = modelMatrix*batchingMatrix; vW = (at*vec4(transformed, 1.)).xyz; vN = mat3(at)*(normal/vec3(dot(at[0].xyz, at[0].xyz), dot(at[1].xyz, at[1].xyz), dot(at[2].xyz, at[2].xyz)));');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uRock; varying vec3 vW, vN; float bump = 0.;').replace('#include <map_fragment>', `
+      { vec3 n = normalize(vN), f = abs(n); float wY = vW.y; vec2 q = f.y > max(f.x, f.z) ? vW.xz : f.x > f.z ? vW.zy : vW.xy; float near = smoothstep(9., 5., distance(vW, cameraPosition)), side = 1. - smoothstep(0.55, 0.85, n.y);
+        vec3 a = texture2D(uRock, q*0.31 + 0.17).rgb, b = texture2D(uRock, q.yx*0.97 + 0.4).rgb, c = near > 0. ? texture2D(uRock, q*2.7).rgb : vec3(0.5, 0., 0.5); c.rb = mix(vec2(0.5), c.rb, near);
+        float bed = 0.5 + 0.5*sin(wY*15. + a.r*5. + b.b*1.5), tone = 0.46*a.r + 0.34*b.r + 0.20*c.r;
+        vec3 dry = mix(vec3(0.42,0.37,0.35), vec3(0.93,0.83,0.68), smoothstep(0.30, 0.62, tone + 0.07*side*(bed - 0.5))); // two tones with a brushed border
+        dry = mix(dry, vec3(0.80,0.52,0.24)*(0.7 + 0.6*b.r), 0.55*smoothstep(0.58, 0.70, a.b*0.7 + b.b*0.3)); // ochre
+        float rain = texture2D(uRock, vec2(q.x*0.47 + 0.2, q.y*0.10)).b; dry *= mix(vec3(1.), vec3(0.50,0.47,0.48), side*smoothstep(0.56, 0.72, rain + 0.35*(b.r - 0.5) + 0.2*(c.r - 0.5))); // what the rain washed down
+        float crack = smoothstep(0.62, 0.86, a.g)*smoothstep(0.42, 0.52, b.b) + 0.7*near*smoothstep(0.66, 0.9, b.g)*smoothstep(0.50, 0.58, a.r) + side*0.8*smoothstep(0.10, 0.03, bed)*smoothstep(0.45, 0.6, b.r), chip = near*smoothstep(0.66, 0.72, c.b)*smoothstep(0.45, 0.6, c.r); crack = min(crack, 1.);
+        dry *= 1. - 0.70*crack; dry *= 1. - 0.40*chip; bump = b.r*0.024 + c.r*0.005 - crack*0.030 - chip*0.010;
+        float moss = smoothstep(0.60, 0.74, n.y*0.62 + 0.50*(a.b - 0.4) + 0.35*(b.r - 0.45))*smoothstep(0.25, 0.5, wY); dry = mix(dry, mix(vec3(0.10,0.17,0.04), vec3(0.36,0.44,0.10), smoothstep(0.35, 0.65, c.r*0.6 + b.r*0.4)), moss);
+        diffuseColor.rgb = dry*vec3(1.14,1.04,0.88)*${DRINK}; }`)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1), k = smoothstep(14., 6., vViewPosition.z), g = dot(normal, directionalLights[0].direction), dim = smoothstep(0.34, 0.20, g); if (k > 0.) normal = normalize(abs(det)*normal - k*sign(det)*(dFdx(bump)*r1 + dFdy(bump)*r2)); if (dim > 0.) normal = normalize(normal - directionalLights[0].direction*dim*(max(dot(normal, directionalLights[0].direction), 0.) + 0.05)); } // edges of chips catch the light; a side the sun only grazes is a shaded side')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb*vec3(0.38,0.27,0.17);');
+    wetShine(sh); };
+  cragMesh(scene, list, n);
+}
+let cragMat;
+function cragMesh(scene, list, n) {
+  const geo = [crisp(7, n), crisp(12, n)], count = geo[0].attributes.position.count, b = new THREE.BatchedMesh(list.length, count * 2, 0, cragMat), id = geo.map((g) => b.addGeometry(g)); // blocks out of view are skipped one by one
+  list.forEach((m, i) => b.setMatrixAt(b.addInstance(id[i % 2]), m)); b.sortObjects = false; b.castShadow = b.receiveShadow = true; b.name = 'crags'; scene.add(b);
+}
+
+/** Small farmhouses far off: list = [x, y, z, turn, size]. Limewashed walls, tiled roofs, a chimney. One draw call. */
+export function farms(scene, list) {
+  const P = [], C = [], c = new THREE.Color(), M = new THREE.Matrix4(), v = new THREE.Vector3();
+  for (const [x, y, z, turn, s] of list) { M.makeRotationY(turn).scale(v.set(s, s, s)).setPosition(x, y, z);
+    const quad = (col, ...q) => { for (const i of q.length < 4 ? [0, 1, 2] : [0, 1, 2, 0, 2, 3]) { v.set(...q[i]).applyMatrix4(M); P.push(v.x, v.y, v.z); C.push(...c.set(col).toArray()); } };
+    const hall = (X, Z, w, h, l, top) => { const a = X - w, b = X + w, e = Z - l, f = Z + l, t = h + top, o = 0.22, d = h - o * top / w;
+      quad('#fff1d6', [a, -2, f], [b, -2, f], [b, h, f], [a, h, f]); quad('#e9d6b4', [b, -2, e], [a, -2, e], [a, h, e], [b, h, e]); quad('#d9c39c', [b, -2, f], [b, -2, e], [b, h, e], [b, h, f]); quad('#f6e4c2', [a, -2, e], [a, -2, f], [a, h, f], [a, h, e]); quad('#fff1d6', [a, h, f], [b, h, f], [X, t, f]); quad('#e9d6b4', [b, h, e], [a, h, e], [X, t, e]);
+      quad('#c9502c', [b + o, d, f + o], [b + o, d, e - o], [X, t, e - o], [X, t, f + o]); quad('#e8743e', [a - o, d, e - o], [a - o, d, f + o], [X, t, f + o], [X, t, e - o]);
+      for (let k = 0; k < 3; k++) { const q = e + (k + 0.5) * 2 * l / 3; quad('#35506a', [b + 0.02, 0.7, q + 0.32], [b + 0.02, 0.7, q - 0.32], [b + 0.02, 1.6, q - 0.32], [b + 0.02, 1.6, q + 0.32]); quad('#35506a', [a - 0.02, 0.7, q - 0.32], [a - 0.02, 0.7, q + 0.32], [a - 0.02, 1.6, q + 0.32], [a - 0.02, 1.6, q - 0.32]); }
+      for (const q of [-0.5, 0.5]) { quad('#35506a', [X + q * w - 0.3, 0.7, f + 0.02], [X + q * w + 0.3, 0.7, f + 0.02], [X + q * w + 0.3, 1.6, f + 0.02], [X + q * w - 0.3, 1.6, f + 0.02]); quad('#2f4960', [X + q * w + 0.3, 0.7, e - 0.02], [X + q * w - 0.3, 0.7, e - 0.02], [X + q * w - 0.3, 1.6, e - 0.02], [X + q * w + 0.3, 1.6, e - 0.02]); } };
+    hall(0, 0, 1.9, 2.4, 3.1, 1.5); hall(3.0, 1.2, 1.3, 1.7, 1.7, 1.0); for (const [a, b, d, e] of [[-0.9, 0.9, -0.4, 0.9], [-0.4, 0.9, -0.4, 1.4], [-0.4, 1.4, -0.9, 1.4], [-0.9, 1.4, -0.9, 0.9]]) quad('#e2cfae', [d, 2.6, e], [a, 2.6, b], [a, 4.4, b], [d, 4.4, e]); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals();
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, color: '#cfc4b4' }), map = { value: picture('bake/rock.webp', false, true) }; mat.onBeforeCompile = (sh) => { sh.uniforms.uRock = map; // weather on the walls, courses on the tiles
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uRock; varying vec3 vW;').replace('#include <color_fragment>', '#include <color_fragment>\n{ float roof = step(vColor.g*2., vColor.r), k = texture2D(uRock, vec2(vW.x + vW.z, vW.y)*0.13).r, j = texture2D(uRock, vec2(vW.x - vW.z, vW.y*2.)*0.4).b; diffuseColor.rgb *= mix(mix(vec3(0.62,0.56,0.52), vec3(1.05), smoothstep(0.30, 0.55, 0.6*k + 0.4*j)), vec3(0.62 + 0.75*j)*(0.72 + 0.4*smoothstep(0.1, 0.5, fract(vW.y*4.5))), roof); }'); };
+  const m = new THREE.Mesh(g, mat); m.name = 'farms'; scene.add(m);
 }
 
 /** The far world in one picture (tools/blender/river_backdrop.py): a ring of blue hills and the city behind the water, then the bridge and two headlands standing on it. Two draw calls. */
@@ -173,7 +227,10 @@ export function bedMaterial() {
         float meadow = smoothstep(0.38, 0.56, vGreen + (n2 - 0.5)*0.5); vec3 bed = vec3(0.), sand = bed; // fetch only what shows here
         if (stony > 0. && meadow < 1.) bed = strewn(uBed, uv, n1, lod);
         if (stony < 1. && meadow < 1.) sand = strewn(uSand, uv, n1, lod);
-        vec3 soil = vec3(0.); if (meadow > 0.) soil = turf(vW.xz, bn(vW.xz*0.13 + 9.), dist, lod);
+        vec3 soil = vec3(0.); float farm = smoothstep(2.35, 2.65, wY + 0.5*(n1 - 0.5)); if (meadow > 0. && farm < 1.) soil = turf(vW.xz, bn(vW.xz*0.13 + 9.), dist, lod);
+        if (farm > 0.) { vec2 p = mat2(0.94, 0.34, -0.34, 0.94)*vW.xz/vec2(8.5, 6.) + 0.22*vec2(n1, bn(vW.zx*0.31)); p.x += 0.5*floor(p.y); vec2 i = floor(p), f = abs(p - i - 0.5); float k = bh(i), row = 0.5 + 0.5*sin((k > 0.5 ? p.x*8.5 : p.y*6. + p.x*1.5)*4.6), soft_ = smoothstep(90., 25., dist); // fields on the hills: ripe corn, hay, crops in rows, dark hedges between them
+          vec3 crop = k < 0.30 ? vec3(0.50,0.36,0.09) : k < 0.52 ? vec3(0.17,0.30,0.05) : k < 0.74 ? vec3(0.33,0.40,0.09) : k < 0.86 ? vec3(0.30,0.20,0.34) : vec3(0.10,0.23,0.06);
+          crop *= (0.45 + 0.35*n2 + 1.5*textureLod(uTurf, vW.xz/1.7, lod).g)*mix(1., 0.66 + 0.55*row, soft_); crop = mix(crop, vec3(0.03,0.08,0.02), smoothstep(0.40, 0.46, max(f.x, f.y) + 0.05*(n2 - 0.5))); soil = mix(soil, crop*1.5, farm); }
         diffuseColor.rgb *= mix(mix(sand, bed, stony), soil, meadow) * ${DRINK.replaceAll('wY)', '(wY + (n2 - 0.6)*0.10))')};
         if (wY > 0. && meadow < 1.) diffuseColor.rgb *= mix(vec3(1.), vec3(0.40, 0.46, 0.55), smoothstep(0., 0.08, wY)*smoothstep(0.40, 0.52, 0.65*bn(vW.xz*7.) + 0.35*bn(vW.xz*17.))); // leaf shade on the bare rim`)
       .replace('#include <emissivemap_fragment>', `

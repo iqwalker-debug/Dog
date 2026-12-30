@@ -1,0 +1,23 @@
+GATE
+swimhole errors and warnings: 0
+creek errors and warnings: 0
+river errors and warnings: 0
+bluff errors and warnings: 0
+trail errors and warnings: 0
+CON
+hull [ -9.322181604802001, 12.620000000000001, 0.12, 0.4218201163710059 ]
+dog height in the boat, rim height 0.779 0.4142 0.801 0.4001 0.806 0.4088 0.814 0.4147 0.809 0.4066
+dog height on the dock 1.153
+dog height swimming in the deep 0.001
+dog height on the near rock 1.626
+walked 3.25 m
+ball idle -> flying
+treats 1/12
+page errors 0
+PLAY
+final commit, console:
+swimhole errors and warnings: 0
+creek errors and warnings: 0
+river errors and warnings: 0
+bluff errors and warnings: 0
+trail errors and warnings: 0
