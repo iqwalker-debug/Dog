@@ -107,7 +107,7 @@ ${SUMMER && hard ? 'float rk(vec2 p){ return l_n(p); }' + STONE + PLANES : ''}`)
         float ft = feet.r; if (ft > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.17,0.12,0.062), vec3(0.11,0.19,0.035), smoothstep(0.36, 0.58, n2))*(0.55 + 0.9*n4), 0.8*top*(1. - lawn)*smoothstep(0.22, 0.75, ft + (n3 - 0.5)*0.35))*(1. - 0.3*ft*top); } // soil and moss round the foot of every plant, darkest in the middle
         ${hard ? '' : `float sw_ = distance(vDW.xz, vec2(${SW.x.toFixed(2)}, ${SW.z.toFixed(2)})), near_ = length(vViewPosition); if (bare > 0. && sw_ < 8.) { // the playground: worn grass, roots of the tree beside it, petals the wind left
           float in_ = bare*(1. - lawn)*smoothstep(8., 6.5, sw_), blade = l_n(vec2(vDW.x*31. + 5.*n2, vDW.z*8.)), worn = smoothstep(0.50, 0.62, n1*0.35 + n2*0.40 + n3*0.25 + 0.05*smoothstep(1., 4., sw_)); diffuseColor.rgb *= 0.86 + 0.28*n2;
-          diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.08,0.14,0.025), vec3(0.29,0.40,0.08), blade), in_*worn*smoothstep(0.25, 0.55, blade + 0.35*worn));
+          diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.07,0.13,0.022), vec3(0.25,0.35,0.07), blade), in_*worn*smoothstep(0.25, 0.55, blade + 0.35*worn));
           vec2 rt = vDW.xz - vec2(-8.2, -3.2); float rr = length(rt), ra = (atan(rt.y, rt.x) + 0.10*sin(rr*1.7) + 0.05*sin(rr*4.1 + 2.) + 0.10*(n1 - 0.5))*2.2, rid = floor(ra), rc = (fract(ra) - 0.5)*rr/2.2, rw = (0.06 + 0.07*l_h(vec2(rid, 4.)))*smoothstep(9.5, 2., rr) + 0.01; // each root thins out along its way and dives under now and then
           float up_ = in_*smoothstep(0.30, 0.42, l_n(vec2(rid*3.7, rr*0.55)))*smoothstep(9., 8., rr); diffuseColor.rgb *= 1. - 0.45*up_*smoothstep(rw*2.6, rw, abs(rc - 0.4*rw)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.17,0.10,0.055), vec3(0.52,0.37,0.22), smoothstep(0.7, -0.8, rc/rw))*(0.7 + 0.5*l_n(vec2(rr*4., rc*90.))), up_*smoothstep(rw, rw*0.75, abs(rc)));
           if (near_ < 16.) for (int i = 0; i < 2; i++) { vec2 pp = vDW.xz*(i < 1 ? 5.5 : 8.) + float(i)*3.7, pc = floor(pp), pf = fract(pp) - 0.5; float h = l_h(pc + 1.3), an = h*47.; pf += 0.5*(vec2(l_h(pc + 5.), l_h(pc + 9.)) - 0.5); pf = mat2(cos(an), sin(an), -sin(an), cos(an))*pf; float d_ = length(pf*vec2(1., 1.7 + 0.8*pf.x))/0.17;
@@ -160,7 +160,7 @@ function rockFace(scene, rnd) {
 
 /** A pebble broken along a few flat faces. */
 function chip(fine) {
-  const r = seeded(29), cuts = Array.from({ length: 9 }, () => ({ n: new THREE.Vector3(r() - 0.5, r() - 0.5, r() - 0.5).normalize(), d: 0.62 + r() * 0.25 })), g = new THREE.IcosahedronGeometry(1, fine), P = g.attributes.position, v = new THREE.Vector3();
+  const r = seeded(29), cuts = Array.from({ length: 9 }, () => ({ n: new THREE.Vector3(r() - 0.5, r() - 0.5, r() - 0.5).normalize(), d: 0.62 + r() * 0.25 })), g = fine ? new THREE.DodecahedronGeometry(1) : new THREE.IcosahedronGeometry(1), P = g.attributes.position, v = new THREE.Vector3();
   for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).normalize(); let R = 1; for (const c of cuts) { const k = v.dot(c.n); if (k > 0.05) R = Math.min(R, c.d / k); } P.setXYZ(i, v.x * R, v.y * R, v.z * R); } g.computeVertexNormals(); return g;
 }
 
@@ -230,7 +230,7 @@ function summerWoods({ scene, terrain, rnd, tone, V, C, onBed }) {
   const plant = (z0, z1, counts, where, extra, middle = false) => plantMeadow(scene, { z0, z1, counts, middle, ground: groundH, tone: root, floor: -40, rootShade: true, wild: true, full: 15, r: rnd, extra: extra?.map(footed), where: (kind, z, r) => { const p = where(z, r), q = p && drifts(p.x + 28.5, p.z + 143.1, r, true); return q && Math.hypot(p.x - SW.x, p.z - SW.z) > 1.9 && free(p) ? footed(low({ kind, ...q, ...p, s: Math.min(q.hue === undefined || q.cell === 4 ? p.s ?? q.s : Math.max(p.s ?? q.s, turf(p.x, p.z) > 0.5 ? 0.6 : 0.3), z > -21.5 && z < 18.5 && Math.abs(p.x) < 39 ? 0.72 : z > -27 && z < 25 && Math.abs(p.x) < 45 ? 0.46 : 9) })) : null; } }); // no plant taller than a dog where dogs walk; lower still in the strip outside, where the lens stands
   const gap = (x, z) => (groundH(x, z) > base(x, z) + 0.04 && turf(x, z) < 0.5 ? null : { x, z }), cam = (deep, right, kind, s, turn) => ({ kind, s, turn, x: -0.93 + 0.094 * deep + 0.996 * right, z: 5.08 - 0.996 * deep + 0.094 * right }); // metres from the start camera
   const field = (x0, x1, z0, z1, n, size = 0.55) => plant(z0, z1, { clump: n }, (z, r) => { const x = x0 + r() * (x1 - x0); return groundH(x, z) > base(x, z) + 0.04 || base(x, z) < SEA + 3 || (crag(x, z) > 0.5 && Math.abs(base(x, z - 0.8) - base(x, z)) > 0.5) ? null : { x, z, s: size * (0.6 + r() + 0.5 * r() ** 4) }; }, [], true); // tall grass and flowers up to the edge of the walk
-  const T = seeded(53), skirts = boulders.filter((b) => b.r > 0.6).flatMap((b) => Array.from({ length: Math.round(b.r * 3.4) }, () => { const q = T() * 6.283, d = rim(b, q) * (1 + 0.1 * T()), k = T(); return low({ kind: 'clump', x: b.x + Math.cos(q) * d, z: b.z + Math.sin(q) * d, s: 0.24 + 0.32 * T(), cell: k < 0.5 ? 7 : k < 0.78 ? 6 : k < 0.9 ? 2 : 5, hue: k < 0.78 ? undefined : k < 0.9 ? 0.7 : 0.9 }); })).filter((p) => free(p) && groundH(p.x, p.z) < base(p.x, p.z) + 0.05); // tufts at the foot of every rock
+  const T = seeded(53), skirts = boulders.filter((b) => b.r > 0.6).flatMap((b) => Array.from({ length: Math.round(b.r * 2.4) }, () => { const q = T() * 6.283, d = rim(b, q) * (1 + 0.1 * T()), k = T(); return low({ kind: 'clump', x: b.x + Math.cos(q) * d, z: b.z + Math.sin(q) * d, s: 0.24 + 0.32 * T(), cell: k < 0.5 ? 7 : k < 0.78 ? 6 : k < 0.9 ? 2 : 5, hue: k < 0.78 ? undefined : k < 0.9 ? 0.7 : 0.9 }); })).filter((p) => free(p) && groundH(p.x, p.z) < base(p.x, p.z) + 0.05); // tufts at the foot of every rock
   for (const x of [-30, 0, 30]) plant(-22, 14, { clump: 400 }, (z, r) => gap(x - 15 + r() * 30, z), skirts.filter((p) => Math.abs(p.x - x) <= 15), true); // tufts and flowers between the stones
   for (const x of [-32, 0, 32]) { field(x - 16, x > 9 ? 60 : x + 16, x > 9 ? -37 : -31, -18, x > 9 ? 1050 : 420, x > 9 ? 0.80 : 0.5); field(x - 16, x + 16, 12.5, 24, 950, 0.7), field(x - 16, x + 16, 24, 30, 340); }
   for (const x of [-42, 42]) field(x - 8, x + 8, -22, 14, 860);
@@ -327,12 +327,12 @@ runLevel({
     const rocks = new THREE.Mesh(g, addDetail(limestone(), TEX.boulder, { scale: 0.4, strength: 0.8 })); rocks.castShadow = rocks.receiveShadow = true; scene.add(rocks); rocks.name = 'ground'; /* dogs walk on it: it never melts */ if (SUMMER) tiled(rocks, 15);
 
     if (SUMMER) { // gravel and small stones on every bare place, up to the lens
-      const L = seeded(77), n = 1500; scatter(chip(0), matte({ flatShading: true }), n, (i) => { // grit; the pebbles and cobbles below are the other two sizes
+      const L = seeded(77), n = 1100; scatter(chip(), matte({ flatShading: true }), n, (i) => { // grit; the pebbles and cobbles below are the other two sizes
         let x, z, k = 0; do { const c = i % 5 < 2 ? [-1.6, -0.6, 4.6] : i % 5 === 2 ? [2 + 9 * L(), 12.5, 3] : CRAGS[(L() * CRAGS.length) | 0], a = L() * 6.28, d = c[2] * Math.sqrt(L()); x = c[0] + Math.cos(a) * d; z = c[1] + Math.sin(a) * d; } while (k++ < 6 && grown(x, z) > 0.5 && walkD(x, z) > 0.8);
         const s = 0.014 + 0.042 * L() ** 3; return { p: new THREE.Vector3(x, groundH(x, z) + s * 0.25, z), s: new THREE.Vector3(s * (1 + 0.6 * L()), s * 0.7, s), c: [lime, grey, warm, C('#b9b2a6')][(L() * 4) | 0].clone().multiplyScalar(0.62 + 0.36 * L()) }; }); }
     // rounded cobbles packed between the rocks
     const onBed = () => { let x, z; do { x = -45 + rnd() * 90; z = -21 + rnd() * 37; } while (groundH(x, z) > base(x, z)); return V(x, z); };
-    const cobbles = scatter(SUMMER ? chip(1) : new THREE.SphereGeometry(1, 6, 4), matte({ flatShading: SUMMER }), SUMMER ? 1500 : 3000, (i) => {
+    const cobbles = scatter(SUMMER ? chip(true) : new THREE.SphereGeometry(1, 6, 4), matte({ flatShading: SUMMER }), SUMMER ? 1500 : 3000, (i) => {
       let r = 0.08 + rnd() * rnd() * 0.32;
       const p = onBed(); if (SUMMER && Math.hypot(p.x - SW.x, p.z - SW.z) < 7) r = i % 4 ? 0.03 + 0.12 * (r - 0.08) : 0.07 + 0.25 * (r - 0.08); if (SUMMER && grown(p.x, p.z) > 0.5) p.y = -60; // not in the meadow
       return { p, s: new THREE.Vector3(r * 1.35, r * 0.75, r), c: pick([lime, grey, warm, C('#9aa0a3')]).clone().multiplyScalar((0.75 + rnd() * 0.25) * (SUMMER ? 0.9 : 1)) };
@@ -390,4 +390,4 @@ runLevel({
   },
 });
 if (SUMMER) window.__game.camera.layers.enable(1); // the blooms at the lens
-if (SUMMER) window.__game.R.painterly.uniforms.mistY.value = -90, window.__game.R.painterly.uniforms.clouds.value.set(0.8, 4.01); // no water here: cloud shadows cross the whole valley side, with no line at height 0
+if (SUMMER) window.__game.R.painterly.uniforms.mistY.value = -90, window.__game.R.painterly.uniforms.clouds.value.set(0.8, 75.3); // no water here: cloud shadows cross the whole valley side, with no line at height 0
