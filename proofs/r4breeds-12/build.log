@@ -1,0 +1,28 @@
+
+> dog@0.1.0 build
+> vite build --outDir /tmp/claude-0/-home-user/4da5163b-4e50-5e0a-9fa6-48920615c0c1/scratchpad/ra_tmpdist --emptyOutDir
+
+vite v5.4.21 building for production...
+transforming...
+✓ 56 modules transformed.
+rendering chunks...
+computing gzip size...
+../../ra_tmpdist/index.html                          1.19 kB │ gzip:     0.71 kB
+../../ra_tmpdist/assets/station-lJnCeR4q.js          0.67 kB │ gzip:     0.51 kB
+../../ra_tmpdist/assets/swimstation-WB-2iI4p.js      0.69 kB │ gzip:     0.51 kB
+../../ra_tmpdist/assets/index-C0-ELaRb.js            2.72 kB │ gzip:     1.27 kB
+../../ra_tmpdist/assets/roadside-D5Dx2pTt.js         5.33 kB │ gzip:     2.92 kB
+../../ra_tmpdist/assets/vista-k9r4UEl1.js           11.17 kB │ gzip:     5.04 kB
+../../ra_tmpdist/assets/props-D8drpoo6.js           14.12 kB │ gzip:     6.51 kB
+../../ra_tmpdist/assets/river-D5irdlTb.js           14.89 kB │ gzip:     7.38 kB
+../../ra_tmpdist/assets/creek-yj__LK_q.js           25.04 kB │ gzip:    11.44 kB
+../../ra_tmpdist/assets/bluff-qTHwq6sG.js           28.75 kB │ gzip:    13.20 kB
+../../ra_tmpdist/assets/trail-9XnL9_51.js           51.20 kB │ gzip:    22.53 kB
+../../ra_tmpdist/assets/swimhole-BwGNjDd3.js        60.08 kB │ gzip:    25.57 kB
+../../ra_tmpdist/assets/world-DcGOkpdC.js        5,143.87 kB │ gzip: 3,355.59 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 3.65s

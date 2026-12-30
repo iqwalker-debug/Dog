@@ -561,23 +561,25 @@ if LOCKS:
         h = h * np.where(part_id == 0, 1.6 - .9 * sm(head_local(V0)[:, 2], .02, .08) * (V0[:, 2] > NECK[2]), 1)      # soft clumps make the outline of a curly dog
     if SPEC.get('flat'): q_ = head_local(V0); h = h * (part_id < 2) * (1 - sm(q_[:, 2], -.12, -.05) * sm(q_[:, 1], -.14, -.08))      # a drawn head and ear keep their clean shape
     V1 = V0 + N0 * h[:, None]
-elif CURLS:                  # soft round clumps of mixed size, the large ones first and the small ones in the gaps. One field gives their height to the skin and their light and shade to the paint
+elif CURLS:                  # a curly coat as a painter draws it: a few large flowing groups, each with one shade shape, and small curls at the outline and along the edge of that shape
     from mathutils.kdtree import KDTree
-    r_ = np.random.default_rng(7); A_ = V0[T]; ar = np.linalg.norm(np.cross(A_[:, 1] - A_[:, 0], A_[:, 2] - A_[:, 0]), axis=1); k_ = 60000; t_ = r_.choice(len(T), k_, p=ar / ar.sum()); q_ = r_.random((k_, 2)); f_ = q_.sum(1) > 1; q_[f_] = 1 - q_[f_]; b_ = np.stack([1 - q_.sum(1), q_[:, 0], q_[:, 1]], 1)[..., None]
-    KP, KN, Kw = ((X[T[t_]] * b_).sum(1) for X in (V0, N0, CW)); KN /= np.linalg.norm(KN, axis=1, keepdims=True); q = head_local(KP); on = lambda *k: Kw[:, [i for i, b in enumerate(BONES) if b.startswith(k)]].sum(1); hd = on('head', 'jaw'); pid = part_id[T[t_][:, 0]]
-    KR = np.repeat([.062, .050, .040, .031], (6000, 9000, 15000, 30000)) * (1 - .28 * on('fl', 'fm', 'hl', 'hm') - .45 * on('fp', 'hp') - .30 * hd * sm(q[:, 2], .02, .08)); KR = np.where(pid >= 2, .8 * KR, KR); keep_, cells_ = [], {}      # radius: 4 to 8 cm across on the dog
-    for i, c in enumerate(np.floor(KP / .07).astype(int).tolist()):
-        near = [j for a in (-1, 0, 1) for b in (-1, 0, 1) for e in (-1, 0, 1) for j in cells_.get((c[0] + a, c[1] + b, c[2] + e), ())]
-        if near and (((KP[near] - KP[i]) ** 2).sum(1) < (.74 * (KR[near] + KR[i])) ** 2).any(): continue
-        cells_.setdefault(tuple(c), []).append(i); keep_.append(i)
-    KP, KN, KR = (X[keep_] for X in (KP, KN, KR)); n_ = len(KP); KO = r_.random(n_); KA = r_.normal(0, .35, n_)[:, None]; KU = tangent(np.tile((0, 1., .30), (n_, 1)), KN); KU = KU * np.cos(KA) + np.cross(KN, KU) * np.sin(KA); KS = np.cross(KN, KU); KT = r_.choice([-.5, .5], n_); ktree = KDTree(n_); [ktree.insert(c, i) for i, c in enumerate(KP.tolist())]; ktree.balance(); log('curls', n_)
-    def curl_at(P, N):       # height 0..1, how far toward its lit side -1..1 (the side turns with the radius, so light and shade lie in it like a comma), a number of the clump's own; between two clumps all three run into each other
-        P = P + .022 * np.stack([noise(P * 17 + k) - .5 for k in (0, 31, 67)], 1); I = np.array([[h[1] for h in ktree.find_n(c, 10)] for c in P.tolist()]); out, sum_ = np.zeros((3, len(P))), 1e-9
+    def clumps(sizes, seed, legs, mouth, gap, long_):      # round places on the skin, the large ones first; long_: how far they stretch along the hair
+        r_ = np.random.default_rng(seed); A_ = V0[T]; ar = np.linalg.norm(np.cross(A_[:, 1] - A_[:, 0], A_[:, 2] - A_[:, 0]), axis=1); k_ = 60000; t_ = r_.choice(len(T), k_, p=ar / ar.sum()); q_ = r_.random((k_, 2)); f_ = q_.sum(1) > 1; q_[f_] = 1 - q_[f_]; b_ = np.stack([1 - q_.sum(1), q_[:, 0], q_[:, 1]], 1)[..., None]
+        C, M, w = ((X[T[t_]] * b_).sum(1) for X in (V0, N0, CW)); M /= np.linalg.norm(M, axis=1, keepdims=True); q = head_local(C); on = lambda *k: w[:, [i for i, b in enumerate(BONES) if b.startswith(k)]].sum(1)
+        R = np.repeat(sizes, (6000, 9000, 15000, 30000)) * (1 - legs * on('fl', 'fm', 'hl', 'hm') - .45 * on('fp', 'hp') - mouth * on('head', 'jaw') * sm(q[:, 2], .02, .08)); R = np.where(part_id[T[t_][:, 0]] >= 2, .8 * R, R); keep_, cells_, c_ = [], {}, 2 * gap * R.max()
+        for i, c in enumerate(np.floor(C / c_).astype(int).tolist()):
+            near = [j for a in (-1, 0, 1) for b in (-1, 0, 1) for e in (-1, 0, 1) for j in cells_.get((c[0] + a, c[1] + b, c[2] + e), ())]
+            if near and ((((C[near] - C[i]) ** 2).sum(1) < (gap * (R[near] + R[i])) ** 2) & (M[near] @ M[i] > .2)).any(): continue
+            cells_.setdefault(tuple(c), []).append(i); keep_.append(i)
+        C, M, R, w = (X[keep_] for X in (C, M, R, w)); a = r_.normal(0, .35, len(C))[:, None]; U = tangent(np.tile((0, 1., .30), (len(C), 1)), M); U = U * np.cos(a) + np.cross(M, U) * np.sin(a); tree = KDTree(len(C)); [tree.insert(c, i) for i, c in enumerate(C.tolist())]; tree.balance(); log('clumps', len(C)); return C, M, R, U, tangent(comb(C, w), M), r_.random(len(C)), tree, long_
+    def clump_at(which, P, N, wild, scale):       # height 0..1, how far toward its lit side -1..1, a number of its own; between two clumps all three run into each other
+        C, M, R, U, D, O, tree, long_ = which; P = P + wild * np.stack([noise(P * scale + k) - .5 for k in (0, 31, 67)], 1); I = np.array([[h[1] for h in tree.find_n(c, 10)] for c in P.tolist()]); out, sum_ = np.zeros((3, len(P))), 1e-9
         for k in range(10):
-            i = I[:, k]; d = P - KP[i]; b_ = KT[i] * np.sqrt((d ** 2).sum(1)) / KR[i]; h_ = np.clip(1 - (d ** 2).sum(1) / (1.38 * KR[i]) ** 2, 0, 1) * sm((N * KN[i]).sum(1), .1, .5); w_ = np.exp(11 * h_) - 1; sum_ = sum_ + w_; out += w_ * np.stack([h_ * (.55 + 8.5 * KR[i]), ((d * KU[i]).sum(1) * np.cos(b_) + (d * KS[i]).sum(1) * np.sin(b_)) / KR[i], KO[i]])
+            i = I[:, k]; d = P - C[i]; l_ = (d * D[i]).sum(1); h_ = np.clip(1 - ((d ** 2).sum(1) - l_ ** 2 * (1 - long_ ** -2.)) / (1.38 * R[i]) ** 2, 0, 1) * sm((N * M[i]).sum(1), .1, .5); w_ = np.exp((11 if long_ == 1 else 40) * h_) - 1; sum_ = sum_ + w_; out += w_ * np.stack([h_, (d * U[i]).sum(1) / R[i], O[i]])
         return out / sum_
-    h = curl_at(V0, N0)[0]; q = head_local(V0); hd = CW[:, [BONES.index('head'), BONES.index('jaw')]].sum(1); amp = .070 - .018 * sm(-V0[:, 1], .15, .30) - .040 * hd - .036 * hd * sm(q[:, 2], .0, .06); amp = np.where(part_id >= 2, .016, amp)
-    calm_ = sm(eye_rho(V0), 1.3, 2.4) * (.15 + .85 * sm(band_dist(V0), .014, .045)) * sm(V0[:, 1], g + .02, g + .10) * np.where((part_id == 1) & (N0[:, 1] > .2), 0, 1) * (1 - hd * (1 - sm(np.linalg.norm(q - (0, -.004, NZ), axis=1), .035, .060)))
+    SMALL, LARGE = clumps([.062, .050, .040, .031], 7, .22, .30, .74, 1), clumps([.145, .118, .096, .080], 9, .35, .45, .80, 1.5); curl_at = lambda P, N: clump_at(SMALL, P, N, .022, 17)
+    h = curl_at(V0, N0)[0]; q = head_local(V0); hd = CW[:, [BONES.index('head'), BONES.index('jaw')]].sum(1); amp = .092 - .060 * hd - .042 * hd * sm(q[:, 2], .0, .06); amp = np.where(part_id >= 2, .016, amp)
+    calm_ = sm(eye_rho(V0), 1.3, 2.4) * (.15 + .85 * sm(band_dist(V0), .014, .045)) * sm(V0[:, 1], g + .02, g + .07) * np.where((part_id == 1) & (N0[:, 1] > .2), 0, 1) * (1 - hd * (1 - sm(np.linalg.norm(q - (0, -.004, NZ), axis=1), .035, .060)))
     if 'LIP' in OWN: lz, ly = np.array(sorted(OWN['LIP'])).T; calm_ = calm_ * np.where((part_id == 0) & (hd > .5) & (q[:, 2] > .06), sm(np.abs(q[:, 1] - np.interp(q[:, 2], lz, ly)), .004, .020), 1)      # the line of the mouth stays on the drawn head
     V1 = V0 + N0 * (amp * (h - .50) * calm_)[:, None]
 else: V1 = V0
@@ -601,7 +603,7 @@ if TUFTS:                    # the light sees one soft body: normals smoothed ov
     for _ in range(5 if SHORT else 14): s_ = N1.copy(); np.add.at(s_, E_[:, 0], N1[E_[:, 1]]); np.add.at(s_, E_[:, 1], N1[E_[:, 0]]); s_ /= np.linalg.norm(s_, axis=1, keepdims=True); N1 = N1 + (s_ - N1) * k_
     N1 /= np.linalg.norm(N1, axis=1, keepdims=True)
     q = head_local(V1) - (0, .0, -.045); ax_ = np.array([0, -.035, .145]); t_ = np.clip(q @ ax_ / (ax_ @ ax_), 0, 1); R_ = q - t_[:, None] * ax_; R_ /= np.maximum(np.linalg.norm(R_, axis=1, keepdims=True), 1e-9)      # the head is lit as one round form, like a drawn face: no islands of shade on brow and muzzle
-    if CURLS: N1 = N1 + (vnormals(V1, T) - N1) * .50; N1 /= np.linalg.norm(N1, axis=1, keepdims=True)      # curls turn the light a little
+    if CURLS: N1 = N1 + (vnormals(V1, T) - N1) * .24; N1 /= np.linalg.norm(N1, axis=1, keepdims=True)      # the small curls hardly turn the light: inside a group the coat is one calm tone
     HEADW = np.clip(CW[:, [i for i, b in enumerate(BONES) if b.startswith(('head', 'jaw', 'ear'))]].sum(1), 0, 1); N1 = N1 + (R_ - N1) * (.55 if CURLS else .9) * HEADW[:, None]; N1 /= np.linalg.norm(N1, axis=1, keepdims=True)
 for o in [coat] + extras + gear + collar:
     for f_ in o.data.polygons: f_.use_smooth = True
@@ -646,7 +648,7 @@ def cards(n_locks, n_strokes, n_tail, n_face):  # hair length and freedom per pl
     if SHORT: sets = [lay((hd < .5) & (pid < 2) & (paw < .5), .050 - .015 * low, .55, 0 * hd, n_strokes, False, ((-.03, -.01), (.5, .06), (1., .12)))]      # no locks: only short hairs that soften the outline
     elif CURLS:                # wavy locks that leave the coat and turn back to it: they carry the outline; long ones at the ears, beard and tail
         face = (hd > .5) & (pid < 2); beard = (hd > .5) & (pid < 2) & (q[:, 1] < -.050) & np.where(pid == 1, (N[:, 1] < -.35) & (q[:, 2] < NZ - .025), (N[:, 1] < -.05) & (q[:, 2] < .045)) & (q[:, 2] > .02); top = face & (q[:, 1] > .040) & ((q[:, 2] < .010) | (q[:, 1] > .115)); ear = (pid >= 2) & (q[:, 1] < .020)
-        sets = [lay((tail_ > .5), .085, .85, .10 + 0 * tail_, n_tail, True, S7, -.2, .10), lay((hd < .5) & (pid < 2) & (tail_ <= .5) & (paw < .5) & ~((q[:, 1] > -.19) & (q[:, 1] < .06) & (q[:, 2] > -.13) & (q[:, 2] < .05)), .060 - .012 * low, .85, .05 + 0 * hd, n_locks, True, S7, -.1, .10), lay(ear, .095, .52, .45 + 0 * hd, n_strokes, True, S7, -.35, .065), lay(beard, .085, .42, .75 + 0 * hd, n_face, True, S7, -.35, .05), lay(top, .060, .80, .05 + 0 * hd, n_face * 2, True, S7, 0, .09)]
+        sets = [lay((tail_ > .5), .085, .85, .10 + 0 * tail_, n_tail, True, S7, -.2, .10), lay((hd < .5) & (pid < 2) & (tail_ <= .5) & (low <= .6) & (paw < .5) & ~((q[:, 1] > -.19) & (q[:, 1] < .06) & (q[:, 2] > -.13) & (q[:, 2] < .05)), .060 - .012 * low, .85, .05 + 0 * hd, n_locks, True, S7, -.1, .10), lay((low > .6) & (paw < .4) & (pid < 2), .050, .85, .05 + 0 * hd, n_locks // 2, True, S7, -.1, .10), lay(ear, .095, .52, .45 + 0 * hd, n_strokes, True, S7, -.35, .065), lay(beard, .085, .42, .75 + 0 * hd, n_face, True, S7, -.35, .05), lay(top, .060, .80, .05 + 0 * hd, n_face * 2, True, S7, 0, .09)]
     else: sets = [lay((tail_ > .5) & (B_('tail4') < SPEC['bob']) & ((N * (w @ FM)).sum(1) < .35), .27 - SPEC['tip'] * B_('tail4'), .24, .12 + 0 * tail_, n_tail, True, ((-.04, -.02), (.22, .025), (.48, .04), (.75, .055), (1., .065)), 0),
         lay((fe > .30) & (tail_ <= .5) & ~((N[:, 1] > .25) & (B_('hu') < .5)), long_ * 1.3 * (1 - .40 * breast), .27, hangs, n_locks, True, S5),
         lay((fe < .45) & (pid == 0) & (tail_ < .3) & (paw < .5) & (q[:, 2] < .060) & (breast < .5), np.where(hd > .5, .040, .062 - .018 * low), .62, 0 * fe, n_strokes, False, ((-.03, -.01), (.5, .10), (1., .27))),      # fine short hairs: they break the outline of skull, back and legs
@@ -803,11 +805,12 @@ if TUFTS:                    # how far each place stands out over what lies roun
     on_ = (part_id == 0) & (sel(CW, 'body', 'neck', 'fu', 'hu') > .5) & (sel(CW, 'head') < .3); rk = np.full(len(V0), .5); rk[on_] = out_[on_].argsort().argsort() / on_.sum(); E2 = np.vstack([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
     for _ in range(3): s_ = np.zeros(len(rk)); n_ = np.zeros(len(rk)); [(np.add.at(s_, E2[:, i], rk[E2[:, 1 - i]]), np.add.at(n_, E2[:, i], 1)) for i in (0, 1)]; rk = .4 * rk + .6 * s_ / np.maximum(n_, 1)
     rk = (rk[T[tri]] * bc).sum(1) + .10 * (st - .5); hollow, bulge = 1 - sm(rk, .16, .36), sm(rk, .60, .80)
-if CURLS:                    # painted curls: each clump runs softly from a lit upper side to a shaded lower one
+if CURLS:                    # painted curls, by group
     pull = 0 * bc[:, 0]; fine = 0 * pull; edge_ = tangent(np.tile((0, 1., .35), (len(P), 1)), Nb)
     for inside, t, own in marks_on(P, N, .0078, .030, .0034, .30, .50, 6, 62): on = sm(inside, 0, .0014) * sm(t, 0, .25) * (1 - sm(t, .6, 1)); pull = pull + (on - 0) * ((own - .5) * .024 - pull); fine = np.maximum(fine, on * (own > .6))      # short soft hairs: each takes its tone from a point a little up or down the coat, so no clump has a drawn edge
-    ch, up_, rn = curl_at(mixv(V0, tri, bc) + edge_ * pull[:, None], Nb); face = np.maximum(hdw * sm(q[:, 2], .03, .09), 1.9 * hdw * sm(q[:, 2], .0, .02) * sm(q[:, 1], .06, .075) * (1 - sm(np.abs(q[:, 0]), .075, .090))).clip(0, 1); gap = 1 - sm(ch, .25, .80)
-    broad = (1 - .70 * face) * (1.15 * sm(up_, -.45, .70) - .50 - .65 * gap + .25 * (rn - .5)); fine = fine * np.where(up_ > .1, .5, -.5) * (1 - .5 * face); st = np.clip(.5 + .27 * broad + .13 * fine, 0, 1); log('curls painted')
+    Pc = mixv(V0, tri, bc) + edge_ * pull[:, None]; ch, up_, rn = curl_at(Pc, Nb); gh, gu, gn = clump_at(LARGE, Pc + edge_ * (.110 * (ch - .62))[:, None], Nb, .070, 5); face = np.maximum(hdw * sm(q[:, 2], .03, .09), 1.9 * hdw * sm(q[:, 2], .0, .02) * sm(q[:, 1], .06, .075) * (1 - sm(np.abs(q[:, 0]), .075, .090))).clip(0, 1)
+    dark = 1 - sm(gu + .20 * (gn - .5), -.95, .10); rim_ = 1 - sm(gh, .32, .82)      # each group darkens softly toward its low side and ends there on the lit top of the next; the small curls cut that edge into scallops and show only near it
+    broad = (1 - .70 * face) * (1 - .35 * hdw) * (.40 - 1.25 * dark + 1.15 * rim_ * (sm(up_, -.4, .7) - .5) + .12 * (gn - .5)); fine = fine * np.where(dark < .5, .4, -.4) * (1 - .5 * face); st = np.clip(.5 + .25 * broad + .06 * fine, 0, 1); log('curls painted')
 elif SHORT and TUFTS:        # short hair: three tones laid over the muscles. Each small hair takes the tone of the place it grows from, so a tone ends in hairs, not in a line; on the light places lie long thin strands
     def form(C, M, head_):   # how light a place is, 0..1 by rank: what bulges is light, what is hollow is dark
         a = np.cross(M, np.where(np.abs(M[:, :1]) > .7, [[0, 1., 0]], [[1., 0, 0]])); a /= np.linalg.norm(a, axis=1, keepdims=True); b = np.cross(M, a); h = np.where(head_ > .5, .030, .050)[:, None]
