@@ -128,9 +128,9 @@ const TINT = ['#ffffff', '#eaf4d0', '#d2e6bc', '#fff4e0'];
  * card, cell 0..7 of meadow.webp); tone(x, z) = the color of the ground; nothing grows below floor; extra = [{ kind, x, z, s, turn }] placed by hand; middle = blooms show by the distance to the middle of the strip, for a path between two banks; rootShade = cheaper shadows for thick turf; full = metres up to which every card is drawn; own = each card thins by its own distance, not its chunk's: a wide bank stays thick round the dog; wild = cell 0..11 of wild.webp instead (see beds); a spot's lit = sun patch it stands in, hue = 0..1 picks the colour of its spikes (0.2 blue, 0.5 violet, 0.7 rose, 0.9 pale blue).
  */
 export function plantMeadow(scene, { z0, z1, ground, tone, floor = -0.1, counts, where, extra = [], middle = false, rootShade = false, full = 26, own = false, wild = false, r }) {
-  const lie = ({ x, z, s, cell }) => { // grass lies across its neighbours, almost twice as wide as it was drawn near the lens, and follows the slope; at the edge of the green and beside a step it keeps to itself
+  const lie = (w) => { const { x, z, s, cell } = w; // grass lies across its neighbours, 1.75 times as wide as it was drawn near the lens, and follows the slope; one card in three makes room (width 0 draws nothing); at the edge of the green and beside a step it keeps to itself
     if (!wild || (cell !== 6 && cell !== 7)) return [0, 0, 1]; const e = 0.9 * s, h = ground(x, z), at = [[e, 0], [-e, 0], [0, e], [0, -e]].map(([i, j]) => [ground(x + i, z + j), tone(x + i, z + j)]), k = (a, b) => THREE.MathUtils.clamp((a[0] - b[0]) / (2 * e), -0.4, 0.4);
-    return at.every(([y, c]) => y > floor && Math.abs(y - h) < 0.7 * e && c.g > c.r * 1.08) ? [k(at[0], at[1]), k(at[2], at[3]), 1.9] : [0, 0, 1.05]; };
+    return at.every(([y, c]) => y > floor && Math.abs(y - h) < 0.7 * e && c.g > c.r * 1.08) ? [k(at[0], at[1]), k(at[2], at[3]), luck(w, 9) < 0.36 ? 0 : 1.75] : [0, 0, 1.05]; };
   for (let z = z0; z < z1; z += CHUNK) {
     const near = new THREE.Group(), lod = new THREE.LOD(), mid = z + CHUNK / 2, all = []; let cx = -1e4;
     for (const kind in counts) {
