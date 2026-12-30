@@ -1,18 +1,18 @@
 # Goldendoodle, 57 cm: the frame of a golden under large soft curls; a round topknot that falls over the brow, a short square muzzle with a beard,
 # long hanging ears, legs like columns, a plume
-SPEC = dict(coat='wool', fur='tufts', cards=(95, 60, 70, 26), wisps=0, sn=.150, nose=.172, nose_size=.88, tail=(4, .10, .60, .22), tr=(.034, .040), ear='flop', ear_size=(.190, .070, .0170, .08), ear_at=(.104, .052, -.026), ear_shape=(.46, .78, .92, 1, 1.02, .92, .66), ear_fold=(-.030, .000, .010, .014), ear_tip=.012, ear_edge=.008, gear='harness', tris=(10400, 2600),
+SPEC = dict(coat='wool', fur='tufts', cards=(95, 60, 70, 26), wisps=0, sn=.150, nose=.172, nose_size=.80, tail=(4, .10, .60, .22), tr=(.034, .040), ear='flop', ear_size=(.205, .070, .0170, .08), ear_at=(.104, .038, -.028), ear_shape=(.46, .78, .92, 1, 1.02, .92, .66), ear_fold=(-.030, .000, .010, .014), ear_tip=.012, ear_edge=.008, gear='harness', tris=(10400, 2600),
     head=1.24, corner=.060, stop=False, eye=(.0450, .0360, .0610), eye_r=.0208, eye_out=-.03, eye_round=.55, glint=1.3, whisk=0, clean=True, fuzz=160, eye_yaw=.38, eye_open=(.70, .60, -.05), smile=(.75, 1), lids=(.0044, .0032), tongue=(.027, .060, .58),
-    at=dict(g=-.655, bone=1.16, paw_r=1.24, tuck=(-.110, -.170), loin=.092, hips=.148, chest=.150, neck=(0, .335, .560), neck_r=(.116, .092)))
+    at=dict(g=-.655, bone=1.16, paw_r=1.24, tuck=(-.110, -.170), loin=.092, hips=.148, chest=.150, neck=(0, .335, .560), neck_r=(.102, .092)))
 
 # the head, drawn as in golden.py: a rounder skull and a shorter, deeper muzzle
 HEAD = [(-.150, .060, -.060, .062, .000, 2, 2), (-.120, .084, -.084, .094, -.004, 2.2, 2.2), (-.080, .098, -.096, .114, -.010, 2.4, 2.3), (-.040, .104, -.098, .122, -.016, 2.5, 2.4), (.000, .101, -.096, .120, -.022, 2.5, 2.5),
     (.028, .092, -.090, .108, -.024, 2.5, 2.6), (.046, .078, -.082, .092, -.025, 2.4, 2.7), (.060, .053, -.076, .077, -.025, 2.2, 2.9), (.074, .036, -.072, .067, -.026, 2.1, 3.1), (.090, .029, -.070, .062, -.026, 2.1, 2.7), (.118, .027, -.069, .060, -.027, 2.2, 2.5),
     (.144, .023, -.068, .056, -.028, 2.3, 2.5), (.160, .015, -.063, .046, -.029, 2.4, 2.4), (.170, .000, -.054, .034, -.029, 2.2, 2.5), (.176, -.012, -.044, .020, -.029, 2, 2)]
 JAW_ = [(-.030, -.050, -.080, .034, -.064, 2.2, 2), (.040, -.052, -.092, .042, -.068, 2.4, 2.1), (.080, -.053, -.096, .040, -.070, 2.4, 2.1), (.110, -.054, -.094, .034, -.070, 2.3, 2.1), (.130, -.056, -.086, .024, -.069, 2.2, 2.1), (.142, -.062, -.074, .011, -.068, 2, 2)]
-slim = lambda K: [(z, t, b, w * float(np.interp(z, (.050, .085, .18), (1, .87, .88))), *n) for z, t, b, w, *n in K]; HEAD, JAW_ = slim(HEAD), slim(JAW_)
+slim = lambda K: [(z, t, b, w * float(np.interp(z, (.050, .085, .18), (1, .97, 1.0))), *n) for z, t, b, w, *n in K]; HEAD, JAW_ = slim(HEAD), slim(JAW_)
 LIP = ((.171, -.0500), (.160, -.0580), (.136, -.0640), (.114, -.0620), (.096, -.0550), (.081, -.0440), (.072, -.0350))
-def head(): return [loft('head', HEAD), E('head', H(0, .088, -.030), (.100, .044, .090), .06, .045), E('head', H(.036, .084, .032), (.048, .018, .028), .30, .045),      # the topknot, and its fringe over the brow
-    E('head', H(.092, -.038, -.004), (.036, .052, .052), 0, .045)]                                                                                                      # hair of the cheek
+def head(): return [loft('head', HEAD), E('head', H(0, .098, -.026), (.106, .056, .092), .06, .045), E('head', H(0, .090, .034), (.078, .022, .030), .20, .045),      # the topknot, and its fringe over the brow
+    E('head', H(.036, -.056, .112), (.030, .030, .042), .1, .014), E('head', H(.092, -.038, -.004), (.036, .052, .052), 0, .045)]                                                                                                      # hair of the cheek
 def bare(q): return (np.abs(q[:, 0]) < .030) & (q[:, 1] > .055) & (q[:, 2] > .0)      # no lock grows on the blaze: a white one would fall over the brow
 def grooves(): return []
 def comb(P, w):           # off the bridge of the nose to both sides and down into the beard; from the crown forward over the brow and out to the ears
@@ -21,11 +21,11 @@ def comb(P, w):           # off the bridge of the nose to both sides and down in
     F_ = np.stack([s * (.75 * crown + .55 * face), -.25 - .75 * face - .35 * crown * sm(np.abs(x), .04, .1), crown * (.9 * sm(z, -.07, .0) - .8 * (1 - sm(z, -.07, .0))) - .75 * face - .30 * (1 - crown) * (1 - face)], 1)
     B_ = lambda *k: w[:, [i for i, b in enumerate(BONES) if b.startswith(k)]].sum(1)[:, None]
     return (w @ FM + B_('body', 'neck', 'fu', 'hu') * (0, -.45, 0)) * (1 - hd) + hd * F_
-def jaws(): return [loft('jaw', JAW_, .01), E('jaw', H(0, -.096, .092), (.034, .022, .040), 0, .020)]      # and the beard
+def jaws(): return [loft('jaw', JAW_, .01), E('jaw', H(0, -.100, .096), (.036, .032, .040), 0, .026)]      # and the beard
 
 def extra():
     ex, _, ez = SM['elbow']; hx, _, hz = SM['hip']; s = [
-        C('neck', (0, .130, .280), (0, .275, .470), .134, .112, .10), E('body', (0, -.050, .430), (.112, .160, .096), .20, .08), E('body', (0, -.160, .180), (.098, .070, .200), .06, .08),       # mane and chest
+        C('neck', (0, .130, .280), (0, .275, .470), .114, .094, .10), E('body', (0, -.050, .430), (.112, .160, .096), .20, .08), E('body', (0, -.160, .180), (.098, .070, .200), .06, .08),       # mane and chest
         E('body', (0, .080, hz + .010), (.140, .100, .120), .3, .06), E('hu', (hx + .014, -.080, hz - .045), (.076, .160, .086), -.10, .06), C('hl', (.118, -.230, hz + .050), (HO[0], -.420, HO[2] + .006), .050, .029, .04),      # round rump, breeches
         C('fl', (ex, -.170, ez + .004), (SM['wrist'][0], -.540, SM['wrist'][2]), .050, .035, .04), C('hm', (HO[0], HO[1], HO[2]), (HO[0], g + .080, HO[2] + .020), .028, .031, .03)]       # full legs, but knee, hock and wrist show, or a run has no joints
     for i in range(4):        # the plume
