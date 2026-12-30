@@ -542,3 +542,8 @@ proof: proofs/people-6.md
 What: `curl_at` in `dogs.py` places round clumps of four sizes, large first, and blends neighbours, so height, light side and tone run into each other. The same field lifts the skin and paints it. Most tufts on back, topknot and tail stand on edge (`tufts.py`) and show at the outline. `SOFT` in `dogmesh.js` widens the light edge: fully on curls, partly on the goldens.
 Lessons: judge a coat at 3 to 6 m first; calm paint alone made the doodles look carved. Turning the light side strongly inside a clump makes blotches, a slight turn is enough. Tufts on edge need less rim light, or they look like pale horns.
 proof: proofs/r4breeds-11.md
+
+## Doodles: curls in large groups, as a painter draws them • 2026-12-30
+What: `clumps()` in `dogs.py` now makes two sets of places. `SMALL` lifts the skin, so the outline is curly; `LARGE` (stretched along the hair) carries the paint: one soft shade per group, which ends on the lit top of the next. The small curls cut that edge into scallops and show only near it. The skin's bumps hardly turn the light any more. Fewer lock cards on the body, a set of their own on the lower legs.
+Lessons: shape for the outline and paint for the inside are two jobs; one field for both gives cobbles. Crisp shade patches per group read as spots of a cow: let the dark run out softly and keep one crisp side only. A lock card on a calm coat looks pasted on: use few. On a black coat the group shade is hard to see.
+proof: proofs/r4breeds-12.md
