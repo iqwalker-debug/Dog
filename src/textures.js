@@ -30,9 +30,9 @@ if (SUMMER) THREE.ShaderChunk.lights_lambert_pars_fragment = '#ifdef MATTE\nfloa
 export const matte = ({ roughness = 1, ...o } = {}) => (SUMMER ? Object.assign(new THREE.MeshLambertMaterial(o), { defines: { MATTE: '' } }) : new THREE.MeshStandardMaterial({ roughness, ...o }));
 
 /** Wet stone and planks, summer look: the first hand's breadth over the water is dark and mirrors sky, trees and sun; higher up only patches do. y = GLSL for the height of the water, splash = how much of the higher part is wet. */
-export function wetShine(sh, { y = '0.', splash = 0.6 } = {}) {
+export function wetShine(sh, { y = '0.', splash = 0.6, band = [0.16, 0.24] } = {}) {
   sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `{ vec3 wP = cameraPosition - (vec4(vViewPosition, 0.)*viewMatrix).xyz; float over = wP.y - ${y}; if (over > -0.02 && over < 1.1) {
-      float n = 0.5 + 0.5*sin(wP.x*5.1 + 1.3*sin(wP.z*3.7))*sin(wP.z*4.3 + 1.7*sin(wP.x*2.9)), wet = max(smoothstep(0.16 + 0.24*n, 0.03, over), ${splash.toFixed(2)}*smoothstep(0.56, 0.74, n)*smoothstep(1.1, 0.45, over));
+      float n = 0.5 + 0.5*sin(wP.x*5.1 + 1.3*sin(wP.z*3.7))*sin(wP.z*4.3 + 1.7*sin(wP.x*2.9)), wet = max(smoothstep(${band[0].toFixed(2)} + ${band[1].toFixed(2)}*n, ${band[0] > 0.1 ? '0.03' : '0.0'}, over), ${splash.toFixed(2)}*smoothstep(0.56, 0.74, n)*smoothstep(1.1, 0.45, over));
       if (wet > 0.) { vec3 wV = normalize(cameraPosition - wP), wN = normalize((vec4(normal, 0.)*viewMatrix).xyz), wR = reflect(-wV, wN); float f = 0.05 + 0.95*pow(1. - max(dot(wV, wN), 0.), 4.);
         vec3 sky = mix(vec3(0.05,0.12,0.04), mix(vec3(0.30,0.60,0.95), vec3(0.04,0.22,0.72), smoothstep(0.15, 0.7, wR.y)), smoothstep(0.02, 0.22, wR.y)); sky = mix(sky, vec3(1.), 0.35*smoothstep(0.3, 1., 0.5 + 0.5*sin(wR.x*7. + 2.*sin(wR.y*9.) + 2.*n))*smoothstep(0.1, 0.3, wR.y)); // blue, treetops below, a few clouds
         outgoingLight = mix(outgoingLight, outgoingLight*0.52, wet) + wet*(sky*min(f*1.5 + 0.10*max(wN.y, 0.), 0.72) + vec3(1.,0.96,0.86)*(0.35 + 1.1*n)*pow(max(dot(wR, vec3(0.203,0.545,-0.814)), 0.), 80.)); } } }

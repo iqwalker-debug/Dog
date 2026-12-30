@@ -15,8 +15,8 @@ export const SIGHT_VERT = /* glsl */`uniform vec4 uDog; uniform vec3 uDogV; unif
 export const SIGHT_FRAG = /* glsl */`uniform vec4 uDog; uniform vec3 uDogV; uniform vec2 uLens; uniform float uHemY; varying vec3 vSee; varying float vRoot_;
   float cell_(vec2 p){ vec2 i = floor(p), f = fract(p); f *= f*(3. - 2.*f); vec4 h = fract(sin(vec4(dot(i, vec2(127.1,311.7))) + vec4(0., 127.1, 311.7, 438.8))*43758.5); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }
   float leafy(vec2 p){ return 0.03 + 0.92*(0.65*cell_(p) + 0.35*cell_(p*2.7)); } // a painted tree opens leaf by leaf
-  bool gone(float open_){ if (open_ <= 0.) return false; vec3 w = cameraPosition + (vec4(vSee, 0.)*viewMatrix).xyz; return open_ > leafy(vec2(w.x + w.z, w.y - w.z*0.6)*7.); } // a solid thing opens with one torn edge that stands still in the world, never in dots
-  float tube(){ float k = vSee.z/min(uDogV.z, -0.5); if (k > 1.06) return 0.; float e = distance(vSee.xy, uDogV.xy*k); if (e > 0.26 + 0.56*k) return 0.; float y = cameraPosition.y + dot(vSee, viewMatrix[1].xyz) - uDog.y; return uDog.w*step(uDog.y, cameraPosition.y)*smoothstep(1.06, 1.0, k)*smoothstep(0.26 + 0.56*k, 0.14 + 0.48*k, e)*smoothstep(-0.42, -0.28, y); } // round the line from lens to dog; the ground under the paws stays
+  bool gone(float open_){ return open_ > 0. && open_ > 0.02 + 0.96*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))); } // a solid thing opens in one soft round spot: clear in the middle, evenly thinner toward the rim; inside and outside open at the same points of the picture
+  float tube(){ float k = vSee.z/min(uDogV.z, -0.5); if (k > 1.06) return 0.; float e = distance(vSee.xy, uDogV.xy*k); if (e > 0.28 + 0.60*k) return 0.; float y = cameraPosition.y + dot(vSee, viewMatrix[1].xyz) - uDog.y; return uDog.w*step(uDog.y, cameraPosition.y)*smoothstep(1.06, 1.0, k)*smoothstep(0.28 + 0.60*k, 0.15 + 0.49*k, e)*smoothstep(-0.42, -0.28, y); } // round the line from lens to dog; the ground under the paws stays
   ${CROWN}
   float stem(){ return uDog.w*step(uDog.y, cameraPosition.y)*max(smoothstep(1.20, 1.12, vRoot_), smoothstep(1.8, 1.4, -vSee.z)); } // a trunk goes whole or stays whole: no sawn ends, and nothing half gone
   float hem(){ if (cameraPosition.y + dot(vSee, viewMatrix[1].xyz) - uHemY > 1.2) return 0.; vec3 w = cameraPosition + (vec4(vSee, 0.)*viewMatrix).xyz; return smoothstep(0.75, 0.05, w.y - uHemY + 0.22*sin(w.x*3.1 + w.z*1.7) + 0.18*sin(w.z*6.3 - w.x*4.9)); } // low leaves end in a loose fringe over the water, not in a straight cut`;
@@ -37,16 +37,23 @@ export function openSight(scene, dogs) {
   visit(scene);
 }
 
+/** True when a low solid (list of [x, z, turn, half length, half width, top above sea level]) stands between the dog and a lens back metres behind it at height eye. */
+export const veiled = (list, p, a, back, eye, more = 0) => list.some(([x, z, q, u, v, h]) => { const c = Math.cos(q), s = Math.sin(q); for (let k = 0.04; k < 1.05; k += 0.06) { if (p.y - 0.1 + (eye - p.y + 0.1) * k > h) return false; const dx = p.x - Math.sin(a) * back * k - x, dz = p.z - Math.cos(a) * back * k - z; if (((dx * c - dz * s) / (u + 0.15 + more)) ** 2 + ((dx * s + dz * c) / (v + 0.15 + more)) ** 2 < 1) return true; } return false; });
+/** The smallest step to the side that is free, or 0; an angle in use stays while it is free. */
+export const stepAside = (now, shut) => !shut(0, now ? 0.2 : 0) ? 0 : now && !shut(now, 0) ? now : [0.5, -0.5, 0.8, -0.8, 1.15, -1.15, 1.5, -1.5].find((a) => !shut(a, 0.05)) ?? 0;
+
 let reach = 1, lift = 0, side = 0, swing = 0;
 const tilt = (camera) => 0.66 / camera.projectionMatrix.elements[5]; // the steepest the lens looks down: the horizon stays under the upper edge
-/** Keeps want (where the chase camera would like to be) and look out of a hillside behind the dog: over it where a small lift is enough, else nearer to the dog, else round it, a little at a time; the dog stays in the picture, and so does the sky. base = the dog's hips or the water, back = metres behind it; posts = [x, z, radius] of trunks as thick as a room. */
-export function clearWay(want, look, camera, p, base, heading, back, groundH, dt, posts = []) {
+/** Keeps want (where the chase camera would like to be) and look out of a hillside behind the dog: over it where a small lift is enough, else nearer to the dog, else round it, a little at a time; the dog stays in the picture, and so does the sky. base = the dog's hips or the water, back = metres behind it; posts = [x, z, radius] of trunks as thick as a room, low = boats, benches and rocks to look past (veiled). */
+export function clearWay(want, look, camera, p, base, heading, back, groundH, dt, posts = [], low = []) {
   const rise = want.y - base, paws = base > p.y ? base + 0.3 : groundH(p.x, p.z) + 0.1;
   const need = (r, a = 0, foot = paws) => { const sn = Math.sin(heading + a) * back * r, cs = Math.cos(heading + a) * back * r; let up = 0; for (let k = 0.1; k <= 1.01; k += 0.09) up = Math.max(up, (groundH(p.x - sn * k, p.z - cs * k) + 0.05 + 0.55 * k - foot - (want.y - foot) * k) / k); return up; }; // metres the line from the dog's paws to the lens must rise to pass over the ground
   const shut = (r, a = 0) => posts.some(([x, z, wide]) => { const sn = Math.sin(heading + a), cs = Math.cos(heading + a), u = x - p.x, v = z - p.z, k = -(u * sn + v * cs); return k > 0 && k < back * r + wide && Math.abs(u * cs - v * sn) < wide; }); // a trunk too thick to melt stands between dog and lens, or round the lens
   const high = (r) => p.y + 0.3 + 2 * tilt(camera) * back * r - base - rise, ok = (r) => need(r) <= Math.min(high(r), 1.6), hid = (a) => need(free, a, paws + 0.5) > high(free); // high: how far the lens may rise and still see the sky over the dog; hid: from there the ground hides its back too
   let free = 1; while (free > 0.35 && shut(free)) free -= 0.05; const most = free; while (free > 0.45 && !ok(free)) free -= 0.1;
-  if (ok(free)) side = 0; else { free = most; if (!hid(0)) side = 0; else if (!side || hid(side)) side = [0.5, -0.5, 1, -1, 1.5, -1.5].find((a) => !shut(free, a) && !hid(a)) ?? 0; } // a stone at the dog's heels may hide its paws, never the sky; from a steep bank the lens steps aside
+  const flat = ok(free); if (!flat) free = most;
+  const hill = (a) => (a ? shut(free, a) : false) || (!(flat && !a) && hid(a)); // a stone at the dog's heels may hide its paws, never the sky; from a steep bank the lens steps aside, and past a boat, a bench or a rock
+  const was = side; side = stepAside(was, (a, more) => hill(a) || veiled(low, p, heading + a, back * free, want.y, more)); if (!side && hill(0)) side = stepAside(was, hill);
   const e = 1 - Math.exp(-dt * 4); reach += (free - reach) * e; lift += (Math.max(0, Math.min(need(free, side), high(free))) - lift) * e; swing += Math.min(Math.abs(side - swing) * e, dt) * Math.sign(side - swing); // no faster than 1 radian a second
   const sn = Math.sin(heading + swing), cs = Math.cos(heading + swing), far = Math.hypot(look.x - p.x, look.z - p.z);
   want.set(p.x - sn * back * reach, base + rise + lift, p.z - cs * back * reach); look.x = p.x + sn * far; look.z = p.z + cs * far;

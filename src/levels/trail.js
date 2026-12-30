@@ -10,7 +10,7 @@ import { addDetail, matte, TEX } from '../textures.js';
 import { SKY_GLSL, skyUniforms, makeSky, makeGrass, leafTexture, updateBrush } from '../scenery.js';
 import { CINEMA, SUMMER, SUN } from '../cinema.js';
 import { makeForest, scatter, seeded, upright } from '../world.js';
-import { drifts, leafMass, lensBlooms, mixedTreeline, nearTrees, plantMeadow, treeMat, turfed } from '../flora.js';
+import { drifts, leafMass, mixedTreeline, nearTrees, plantMeadow, treeMat, turfed } from '../flora.js';
 import { makeAir } from '../air.js';
 import { GREENS, STONE, storedNoise, sunBox, tiled } from './anime.js';
 import { surfMat, vista } from '../vista.js';
@@ -37,7 +37,7 @@ const TO_SUN = SUMMER ? SUN.offset : CINEMA ? [-10, 17, -24] : [-8, 34, 6];
 // ---------- light: shadows follow the walker so the canopy dapples the path ----------
 scene.add(SUMMER ? new THREE.HemisphereLight('#bccbff', '#c8ba94', 3.4) : new THREE.HemisphereLight('#e2e2ea', '#c8c08a', 2.1));
 const sun = new THREE.DirectionalLight('#ffe6b8', 4.2);
-if (CINEMA) { sun.color.set(SUN.color); R.painterly.toSun = TO_SUN; R.painterly.uniforms.mistY.value = SUMMER ? -200 : -50; if (SUMMER) R.painterly.uniforms.beyond.value = -165, R.painterly.uniforms.clouds.value.set(1, 40.64); }
+if (CINEMA) { sun.color.set(SUN.color); R.painterly.toSun = TO_SUN; R.painterly.uniforms.mistY.value = SUMMER ? -200 : -50; if (SUMMER) R.painterly.uniforms.beyond.value = -165, R.painterly.uniforms.clouds.value.set(1, 75.45); }
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 90 });
@@ -212,7 +212,7 @@ function summerWood() {
     },
   });
   const own = seeded(29), side = (s, d) => { const p = onPath(s, d); return { x: p.x, y: p.y, z: p.z }; };
-  camera.layers.enable(1); lensBlooms(scene, Array.from({ length: 700 }, () => side(own() * PATH_LEN, (own() < 0.5 ? -1 : 1) * (1.5 + own() * 4))));
+  camera.layers.enable(1);
   seedGrass(scene, Array.from({ length: 170 }, (_, i) => ({ ...side(i < 24 ? 2 + own() * 9 : own() * PATH_LEN, (own() < 0.62 ? -1 : 1) * (1.5 + own() ** 1.5 * 4)), s: 0.5 + own() * 0.45, kind: i % 3 === 2 ? 1 : 0, turn: own() * 6.28 })), own);
 }
 

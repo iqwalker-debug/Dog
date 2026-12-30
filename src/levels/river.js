@@ -2,7 +2,7 @@
 import { runLevel, THREE, seeded, upright, makeRiverbedMaterial, addDetail, TEX } from '../world.js';
 import { foliageMaterial, leafTexture, brush } from '../scenery.js';
 import { SUMMER } from '../cinema.js';
-import { lensBlooms, beds, plantMeadow, mixedTreeline, nearTrees } from '../flora.js';
+import { beds, plantMeadow, mixedTreeline, nearTrees } from '../flora.js';
 import { chunk, placeProps, horizon, bedMaterial, bankMesh, reefMap, glints, seedGrass, roots, crags, farms, valley } from '../props.js';
 
 const rnd = seeded(81);
@@ -121,7 +121,8 @@ runLevel({
   posts: SUMMER ? STACKS.map(([x, z, s]) => [x, z, s * 0.95]) : undefined, // the lens does not stand in the rocks
   petals: SUMMER ? (x, z) => inland(x, z) > 0.4 && Math.abs(inland(x, z) - pathAt(z)) > 0.8 : null, // off the sandy path
   bounds: { x0: -26, x1: 25, z0: -70, z1: 40 },
-  blocked: (x, z) => SUMMER && (inland(x, z) > 7 || (x > bankR(z) - 2.4 && Math.abs(z - HOUSE.z) > 6.5) || (x > bankR(31) - 5.4 && Math.abs(z - 31) < 1.2) || MOORED.some(([a, b, q]) => { const c = Math.cos(q), s = Math.sin(q); return (((x - a) * c - (z - b) * s) / 2.7) ** 2 + (((x - a) * s + (z - b) * c) / 1.6) ** 2 < 1; }) || STACKS.some(([a, b, s]) => Math.hypot(x - a, z - b) < s * 1.3 + 0.35) || (x > HOUSE.x - 4.5 && Math.abs(z - HOUSE.z) < 5.2 && !onPorch(x - HOUSE.x, Math.abs(z - HOUSE.z)))), // stop before the trunks, the boulders under the far wall, the second dock, the moored boats, the rocks in the river and the boathouse
+  low: [...MOORED.map(([x, z, q]) => [x, z, q, 2.4, 0.9, 1]), ...STACKS.map(([x, z, s]) => [x, z, 0, s, s, 9])], // what the lens looks past
+  blocked: (x, z) => SUMMER && (inland(x, z) > 7 || (x > bankR(z) - 2.4 && Math.abs(z - HOUSE.z) > 6.5) || (x > bankR(31) - 5.4 && Math.abs(z - 31) < 1.2) || MOORED.some(([a, b, q]) => { const c = Math.cos(q), s = Math.sin(q); return (((x - a) * c - (z - b) * s) / 2.9) ** 2 + (((x - a) * s + (z - b) * c) / 1.85) ** 2 < 1; }) || STACKS.some(([a, b, s]) => Math.hypot(x - a, z - b) < s * 1.3 + 0.35) || (x > HOUSE.x - 4.5 && Math.abs(z - HOUSE.z) < 5.2 && !onPorch(x - HOUSE.x, Math.abs(z - HOUSE.z)))), // stop before the trunks, the boulders under the far wall, the second dock, the moored boats, the rocks in the river and the boathouse
   start: { x: -9 - upright() * 1.4, z: 24, heading: Math.PI * (0.92 + 0.1 * upright()) }, // a narrow screen turns to the flower bank
   way: SUMMER ? way : null,
   player: 'lab', buddies: ['whiteDoodle', 'doodle'],
@@ -216,13 +217,12 @@ runLevel({
       });
       plantMeadow(scene, { z0: 49, z1: 58, ground: bedH, tone: () => meadow, floor: 0.1, rootShade: true, wild: true, r: seeded(85), counts: { clump: 380, daisy: 36, cosmos: 36, hibiscus: 4, sunflower: 5 }, where: (kind, z, r) => { const x = bankL(z) + 1 + r() * 40, q = beds(kind, x, z, r); return q && { x, z, ...q }; } });
       plantMeadow(scene, { z0: -29, z1: 25, ground: bedH, tone: () => meadow, floor: 0.6, rootShade: true, wild: true, r: seeded(86), full: 12, middle: true, counts: { clump: 90 }, where: (kind, z, r) => { const x = bankR(z) + 0.6 + r() * 4, q = beds(kind, x, z, r); return q && Math.abs(z - HOUSE.z) > 4 ? { x, z, s: q.s * 1.2, cell: q.cell, hue: q.hue } : null; } }); // the far bank, where no wall stands
-      const L = seeded(94); lensBlooms(scene, Array.from({ length: 1000 }, () => { const z = -66 + L() * 122, d = 0.3 + L() * 12, x = bankL(z) - d; return { x, y: bedH(x, z), z, d }; }).filter((p) => p.y > 0.1 && turf(p.d, p.z) > 0.8));
     } else grassTufts(1100, () => { const z = -95 + R() * 140, x = bankL(z) - 3.5 - R() * 9; return { p: at(x, z), h: 0.25 + R() * 0.4, c: C('#9fb845', '#b9c455', '#7fa33c') }; });
     if (SUMMER) {
       const S = seeded(91), spots = [], put = (x, z, s, kind, y = bedH(x, z)) => { if (y > 0.02 && Math.hypot(x - DOCK.x, z - DOCK.z) > 1.6) spots.push({ x, z, y: y - 0.03, s, kind, turn: S() * 6.28 }); };
       for (let i = 0; i < 170; i++) { const z = i < 16 ? 22 + S() * 5 : 34 - S() ** 1.2 * 90, d = S() < 0.7 ? S() * 1.7 - 0.45 : 5.8 + S() * 6; if (turf(d, z) > 0.5) put(bankL(z) - d, z, 0.65 + S() * 0.45, i % 3 === 2 ? 1 : 0); } // seed heads and yellow stalks, thickest along the water
       for (let i = 0; i < 9; i++) put(ISLET[0] + (S() - 0.5) * 1.3, ISLET[1] + (S() - 0.5) * 1.1, 0.75 + S() * 0.3, i % 3 === 2 ? 1 : 0);
-      for (const q of joints) if (q.y > 0.35) put(q.x, q.z, q.top ? 0.22 + S() * 0.34 : 0.14 + S() * 0.2, S() < 0.35 ? 1 : 0, q.y); // on the rocks in the river, and in their joints
+      for (const q of joints) if (q.y > 0.35) put(q.x, q.z, 0.2 + S() * 0.32, S() < 0.35 ? 1 : 0, q.y); // on the rocks in the river
       seedGrass(scene, spots, S);
       roots(scene, Array.from({ length: 22 }, (_, i) => { const z = i < 7 ? 24.2 + i * 0.36 : 20 - (i - 7) * 3.1 - S() * 1.5; return [bankL(z) - 0.75, z]; }).filter(([, z]) => Math.abs(z - DOCK.z) > 1.6), bedH, S);
       glints(scene, 700, () => { const z = 14 - S() * 110; return [bankL(z) + 4 + S() * 34, z]; }, clock);

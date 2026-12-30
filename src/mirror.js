@@ -42,7 +42,7 @@ const FRAG = /* glsl */`
     #endif
     // surface slope: a slow swell and a finer shiver, both nearly still
     vec2 s = w_oct(p, mat2(0.30,0.12,-0.08,0.62), vec2(0.05,0.16), 0.0075) + w_oct(p, mat2(0.9,-0.5,0.3,1.9), vec2(-0.10,0.30), 0.0028);
-    if (dist < 16.) { mat2 m = mat2(2.6,1.2,-0.8,6.1); s += w_n(m*p + vec2(0.25,-0.55)*uTime, 6.).yz*m*0.0011*smoothstep(16., 5., dist); }
+    float ripple = 0.; if (dist < 16.) { mat2 m = mat2(2.6,1.2,-0.8,6.1); vec3 w6 = w_n(m*p + vec2(0.25,-0.55)*uTime, 6.); ripple = w6.x; s += w6.yz*m*0.0011*smoothstep(16., 5., dist); }
     s /= 1. + dist*0.05;
     #ifdef REEF
     s *= (1. - 0.65*calm)*(1. - 0.45*low);
@@ -84,10 +84,11 @@ const FRAG = /* glsl */`
       vec3 floor_ = vec3(0.); if (top < 1.) { float z = r.a + (d2 - 0.42)*0.45 + (d.r - 0.45)*0.12 - 0.25*smoothstep(0.35, 0.15, dep), w = 0.02 + 0.003*dist; // the floor falls in clear steps: pale, turquoise, blue, deep
       floor_ = mix(vec3(0.16,0.90,0.84), vec3(0.02,0.62,0.76), smoothstep(0.34 - w, 0.34 + w, z)); floor_ = mix(floor_, vec3(0.0,0.37,0.74), smoothstep(0.50 - w, 0.50 + w, z)*open); floor_ = mix(floor_, vec3(0.0,0.14,0.48), smoothstep(0.70 - w, 0.70 + w, z)*open)*(0.80 + 0.45*d.r);
       floor_ = mix(floor_, vec3(0.0,0.09,0.25), lip*0.90*open); }
-      r.g = clamp(r.g + (d2 - 0.42)*0.55, 0., 1.); vec3 coral = vec3(0.); if (top > 0.) { coral = r.g < 0.5 ? mix(vec3(0.02,0.42,0.36), vec3(0.05,0.36,0.18), r.g*2.) : mix(vec3(0.12,0.32,0.12), vec3(0.46,0.33,0.08), r.g*2. - 1.); // emerald to olive to gold
+      r.g = clamp(r.g + (d2 - 0.42)*0.55, 0., 1.); vec3 coral = vec3(0.); if (top > 0.) { coral = r.g < 0.5 ? mix(vec3(0.02,0.42,0.36), vec3(0.05,0.36,0.18), r.g*2.) : mix(vec3(0.05,0.36,0.18), vec3(0.16,0.46,0.22), r.g*2. - 1.); // emerald to a light sea green
       float lit = d.b*0.6 + d.r*0.4 + (sunny_ - 0.5)*0.5, w = 0.015 + 0.004*dist; coral = mix(mix(coral*TONE_LO + vec3(0.0,0.05,0.05), coral, smoothstep(0.36 - w, 0.36 + w, lit)), coral*TONE_HI + vec3(0.07,0.07,0.01), smoothstep(0.56 - w, 0.56 + w, lit)); // three flat tones with clean borders
       coral = mix(coral, vec3(0.62,0.70,0.38), smoothstep(0.050, 0.02, edge - 0.49)*smoothstep(0.45, 0.70, sunny_)*0.7); } // the pale growing rim on the sunny side
       if (dep < 0.42 && dist < 16.) { float net_ = textureLod(uCoral, q*0.31 + 0.02*sin(uTime*0.5 + q.yx*1.7) + vec2(0.006,0.010)*uTime, log2(max(dist*0.5, 1.)) + 1.).g; net_ = smoothstep(0.45, 0.95, net_)*smoothstep(0.42, 0.10, dep)*smoothstep(16., 8., dist); coral += vec3(0.20,0.30,0.16)*net_; floor_ += vec3(0.08,0.34,0.30)*net_; } // the net of light the ripples throw on shallow ground
+      if (dep > 0.10 && dist < 12.) { float net_ = 0.55*smoothstep(0.13, 0.02, abs(ripple - 0.5))*smoothstep(0.10, 0.42, dep)*smoothstep(12., 5., dist); coral += vec3(0.20,0.30,0.16)*net_; floor_ += vec3(0.08,0.34,0.30)*net_; } // on deep ground its lines come from the ripple itself, at no cost
       float lay = max(top*mix(0.80, 1., open), open); body = mix(body, mix(floor_, coral, top), max(top, open)); body = mix(body, vec3(0.03,0.50,0.60), 0.80*low); thick = max(thick, 0.97*lay*mix(0.62, 1., smoothstep(0.06, 0.30, dep))); // far off the reef melts into one blue-green
       float away = smoothstep(4., 13., dist), rim = smoothstep(0.10, 0., abs(edge - 0.43))*smoothstep(0.32, 0.42, d2)*open*away, lap = smoothstep(0.34, 0.03, shore)*smoothstep(0.30, 0.55, n1), pr = max(r.b*0.95, max(rim*0.45, lap*0.84)); // where foam may lie: the breakers, the rims of the plates, the wash along the bank
       if (pr > 0.05) { // near the lens no rims and little lace: a line that closes on itself there reads as a small ring; thin curved lines that follow the shallow edge, broken by soft gaps; clear water between
