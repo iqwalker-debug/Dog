@@ -26,6 +26,7 @@ const LIGHT = /* glsl */`
     float nl = dot(normal, normalize(L + V*0.92)) + drawn*0.60, hair = step(0.05, vCol.a), cloth = (1. - vCol.b)*(1. - hair), w = max(fwidth(nl), 0.02 + 0.05*vCol.b + 0.16*cloth + 0.10*hair), sun = smoothstep(-w, w, nl - 0.34)*shade;
     float soft = 0.05 + 0.27*cloth, open = smoothstep(-soft, soft, drawn*1.2 + dot(normal, L)*0.30 + u*0.30 + 0.30), pale = smoothstep(0.30, 0.75, dot(D, vec3(0.33))), white = 1. - smoothstep(0.12, 0.35, 1. - min(D.r, D.b)/max(D.r, D.b));
     vec3 dim = D*mix(mix(vec3(0.56,0.56,0.80), mix(vec3(0.82,0.72,0.74), vec3(0.68,0.75,0.95), white), pale), vec3(0.80,0.64,0.68), vCol.b)*mix(mix(vec3(0.64,0.65,0.80), vec3(0.80,0.80,0.90), pale), vec3(1.), open) + D*vec3(0.03,0.07,0.13)*saturate(u);
+    dim = mix(dim, D*vec3(0.70,0.69,0.68)*mix(0.86, 1., open), hair*white*smoothstep(0.10, 0.30, dot(D, vec3(0.33)))); // silver hair stays a neutral grey in the shade
     vec3 col = mix(dim, D*mix(vec3(1.0,0.97,0.92), vec3(0.93,0.91,0.88), pale), sun);
     float edge = smoothstep(-0.13 - 0.14*cloth, 0., nl - 0.34)*(1. - sun)*shade; col = mix(col, D*vec3(1.02,0.72,0.60), edge*mix(0.5 - 0.3*pale*white, 0.2, hair)); // the shade begins warm
     col += D*vec3(0.20,0.11,0.05)*vCol.b*smoothstep(0.40, 1.05, nl)*(0.35 + 0.65*shade); // skin: light gathers softly on brow, cheek and arm
@@ -51,7 +52,7 @@ function materials(map, tint, model, eye) {
     sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec4 deep = projectionMatrix*vec4(mvPosition.xy, mvPosition.z - under(), 1.); gl_Position.z = deep.z/deep.w*gl_Position.w;');
     // the shadow is looked up 0.7 m toward the sun: trees shade a person, but the body does not blotch itself
     sh.vertexShader = sh.vertexShader.replace('#include <shadowmap_vertex>', `#if NUM_DIR_LIGHT_SHADOWS > 0\nworldPosition.xyz += vec3(${SUN.offset.map((c) => (c * 0.7 / Math.hypot(...SUN.offset)).toFixed(3))});\n#endif\n#include <shadowmap_vertex>`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', LIGHT);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', LIGHT).replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a = vCol.a > 0.05 ? 0.5 : 1.;'); // hair: the final picture gives it the grey cloud shade of the dogs' coats, and no second ink line, which broke thin strands into dots
   };
   ink.onBeforeCompile = (sh) => { // the line: the back faces, pushed out about one pixel, in a dark tone of the color they surround
     both(sh); // it lies 3 cm behind, so creases do not fill with ink
