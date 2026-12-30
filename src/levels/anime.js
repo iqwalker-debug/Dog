@@ -18,6 +18,12 @@ export function storedNoise(sh, name) {
   sh.fragmentShader = sh.fragmentShader.replace(new RegExp(`float ${name}\\(vec2 p\\)\\{.*`), `uniform sampler2D uGrains; float ${name}(vec2 p){ vec2 i = floor(p), f = p - i; return textureLod(uGrains, (i + f*f*(3. - 2.*f) + 0.5)/${N}., 0.).r; }`);
 }
 
+/** The planes of a cut rock, painted like the cliff: cream top, bright broken edge, warm side, cool shade side. n = the normal of the facet (`facet(p)` from the world position), k = grain 0..1 that frays the borders. */
+export const PLANES = `
+    vec3 facet(vec3 p){ return normalize(cross(dFdx(p), dFdy(p))); }
+    vec3 plane(vec3 n, float k){ float u = n.y + 0.10*(k - 0.5); vec3 side = mix(vec3(0.44,0.44,0.55), vec3(0.74,0.66,0.55), smoothstep(-0.25, 0.30, -n.x + 0.25*n.z + 0.3*(k - 0.5)));
+      return mix(mix(side, vec3(1.22,1.13,0.95), smoothstep(0.28, 0.42, u)), vec3(0.98,0.93,0.82), smoothstep(0.80, 0.90, u)); }`;
+
 /** Weathered limestone for a cliff: `stone(color, vec2(metres along the face, height), how much it faces up)`: warm and cool sheets, cracks, lichen, rain streaks, moss. Wants a stored noise `rk` declared before it. */
 export const STONE = `
     vec3 stone(vec3 c, vec2 fp, float up){
