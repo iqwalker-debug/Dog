@@ -1,11 +1,100 @@
-Code 2c10486 (new, port 4966) against af5ad96 (old, port 4968). Headless Chromium, SwiftShader, 2026-12-30.
+Code a4edf82 (new, port 4966) against d23f81d (old, port 4968). Headless Chromium, SwiftShader, 2026-12-30.
 
-== cost: processor ms per frame of the software GPU, old -> new; every 5 rounds two fresh browsers, order swapped (stopped after 30 rounds on bluff, trail and creek, 20 on river and swimhole)
-bluff rounds 30 median 790.0 -> 788.0 -0.3% | 95% range -2.2 to 1.4% | mean -0.5% | median of the paired ratios -0.4%
-trail rounds 30 median 974.0 -> 955.0 -2.0% | 95% range -3.5 to -0.9% | mean -2.0% | median of the paired ratios -1.8%
-creek rounds 30 median 1095.0 -> 1078.0 -1.6% | 95% range -3.9 to 1.4% | mean -2.2% | median of the paired ratios -2.4%
-river rounds 20 median 1028.0 -> 1010.0 -1.8% | 95% range -3.9 to 1.0% | mean -0.2% | median of the paired ratios -1.0%
-swimhole rounds 20 median 952.0 -> 944.0 -0.8% | 95% range -2.1 to 2.2% | mean -0.2% | median of the paired ratios -0.4%
+== cost: processor ms per frame of the software GPU, old -> new; every 5 rounds two fresh browsers, order swapped. Other jobs loaded the machine, so single rounds scatter widely; the least of each start is the steadier number
+bluff rounds 40 median 815.0 -> 830.0 +1.8% | 95% range -3.9 to 4.3% | mean -0.4% | median of the paired ratios +1.2%
+trail rounds 50 median 983.0 -> 997.0 +1.4% | 95% range -2.3 to 4.4% | mean +1.5% | median of the paired ratios -0.1%
+creek rounds 30 median 1160.0 -> 1138.0 -1.9% | 95% range -7.9 to 3.4% | mean -0.7% | median of the paired ratios +0.8%
+river rounds 30 median 1124.0 -> 1143.0 +1.7% | 95% range -1.9 to 5.2% | mean +0.2% | median of the paired ratios -0.3%
+swimhole rounds 30 median 1033.0 -> 1048.0 +1.5% | 95% range -6.0 to 3.9% | mean -4.2% | median of the paired ratios -2.7%
+
+bluff starts 8 mean of the least of each start 796.0 -> 797.0 +0.1% least of all 762 -> 772
+trail starts 10 mean of the least of each start 972.0 -> 970.0 -0.2% least of all 904 -> 934
+creek starts 6 mean of the least of each start 1080.0 -> 1069.0 -1.0% least of all 1022 -> 1008
+river starts 6 mean of the least of each start 1066.0 -> 1072.0 +0.5% least of all 1032 -> 1020
+swimhole starts 6 mean of the least of each start 979.0 -> 975.0 -0.4% least of all 934 -> 922
+
+bluff http://127.0.0.1:4968 median 844 min 802 | 818 902 844 802 984
+bluff http://127.0.0.1:4966 median 934 min 846 | 1054 934 924 846 934
+bluff http://127.0.0.1:4966 median 798 min 786 | 798 834 794 786 840
+bluff http://127.0.0.1:4968 median 866 min 784 | 882 866 1044 784 866
+trail http://127.0.0.1:4968 median 982 min 970 | 1098 970 982 982 1086
+trail http://127.0.0.1:4966 median 1166 min 1018 | 1018 1018 1264 1166 1216
+trail http://127.0.0.1:4966 median 1232 min 966 | 966 1034 1262 1232 1392
+trail http://127.0.0.1:4968 median 1152 min 1060 | 1260 1060 1152 1164 1138
+creek http://127.0.0.1:4968 median 1132 min 1062 | 1062 1132 1158 1128 1278
+creek http://127.0.0.1:4966 median 1174 min 1138 | 1232 1174 1176 1138 1170
+creek http://127.0.0.1:4966 median 1096 min 1026 | 1096 1322 1026 1056 1124
+creek http://127.0.0.1:4968 median 1218 min 1088 | 1218 1220 1236 1088 1102
+river http://127.0.0.1:4968 median 1124 min 1108 | 1124 1474 1108 1118 1296
+river http://127.0.0.1:4966 median 1162 min 1110 | 1120 1276 1162 1110 1176
+river http://127.0.0.1:4966 median 1206 min 1100 | 1100 1354 1214 1154 1206
+river http://127.0.0.1:4968 median 1120 min 1088 | 1088 1304 1112 1120 1158
+swimhole http://127.0.0.1:4968 median 1046 min 980 | 1210 1058 1036 980 1046
+swimhole http://127.0.0.1:4966 median 1024 min 998 | 1024 1016 998 1056 1134
+swimhole http://127.0.0.1:4966 median 1078 min 1046 | 1046 1070 1088 1126 1078
+swimhole http://127.0.0.1:4968 median 1232 min 994 | 994 1030 1238 1232 1234
+bluff http://127.0.0.1:4968 median 870 min 794 | 1032 926 870 852 794
+bluff http://127.0.0.1:4966 median 862 min 812 | 862 950 832 952 812
+bluff http://127.0.0.1:4966 median 842 min 818 | 842 818 930 830 916
+bluff http://127.0.0.1:4968 median 946 min 900 | 900 946 904 1000 966
+trail http://127.0.0.1:4968 median 1124 min 1070 | 1070 1126 1154 1124 1120
+trail http://127.0.0.1:4966 median 1072 min 1026 | 1144 1288 1026 1072 1058
+trail http://127.0.0.1:4966 median 1032 min 1000 | 1032 1016 1048 1000 1056
+trail http://127.0.0.1:4968 median 1032 min 992 | 1266 992 1136 1032 1018
+creek http://127.0.0.1:4968 median 1234 min 1156 | 1288 1274 1156 1162 1234
+creek http://127.0.0.1:4966 median 1094 min 1038 | 1052 1254 1038 1094 1244
+creek http://127.0.0.1:4966 median 1250 min 1144 | 1376 1182 1272 1144 1250
+creek http://127.0.0.1:4968 median 1204 min 1122 | 1122 1266 1256 1194 1204
+river http://127.0.0.1:4968 median 1118 min 1032 | 1118 1032 1044 1132 1124
+river http://127.0.0.1:4966 median 1080 min 1020 | 1086 1074 1020 1080 1122
+river http://127.0.0.1:4966 median 1202 min 1036 | 1036 1040 1202 1368 1296
+river http://127.0.0.1:4968 median 1214 min 1070 | 1206 1070 1354 1214 1304
+swimhole http://127.0.0.1:4968 median 1016 min 986 | 1052 1014 1028 986 1016
+swimhole http://127.0.0.1:4966 median 1030 min 944 | 1082 1110 944 948 1030
+swimhole http://127.0.0.1:4966 median 940 min 922 | 922 938 948 940 1042
+swimhole http://127.0.0.1:4968 median 944 min 934 | 944 934 1136 936 1024
+bluff http://127.0.0.1:4968 median 802 min 784 | 806 788 784 1010 802
+bluff http://127.0.0.1:4966 median 822 min 774 | 774 822 898 910 790
+bluff http://127.0.0.1:4966 median 822 min 792 | 808 822 830 792 884
+bluff http://127.0.0.1:4968 median 802 min 780 | 780 802 818 780 808
+trail http://127.0.0.1:4968 median 986 min 958 | 1098 976 986 986 958
+trail http://127.0.0.1:4966 median 1116 min 994 | 994 1032 1258 1198 1116
+trail http://127.0.0.1:4966 median 958 min 934 | 960 938 958 934 964
+trail http://127.0.0.1:4968 median 950 min 904 | 950 942 994 904 974
+creek http://127.0.0.1:4968 median 1040 min 1022 | 1022 1102 1030 1188 1040
+creek http://127.0.0.1:4966 median 1040 min 1008 | 1008 1122 1078 1038 1040
+creek http://127.0.0.1:4966 median 1138 min 1058 | 1058 1528 1180 1098 1138
+creek http://127.0.0.1:4968 median 1092 min 1028 | 1028 1346 1092 1230 1092
+river http://127.0.0.1:4968 median 1154 min 1066 | 1066 1118 1184 1204 1154
+river http://127.0.0.1:4966 median 1122 min 1056 | 1056 1110 1292 1164 1122
+river http://127.0.0.1:4966 median 1206 min 1110 | 1206 1234 1132 1294 1110
+river http://127.0.0.1:4968 median 1096 min 1034 | 1034 1162 1096 1240 1084
+swimhole http://127.0.0.1:4968 median 1158 min 970 | 970 1272 1268 1158 1092
+swimhole http://127.0.0.1:4966 median 1050 min 940 | 940 958 1050 1106 1176
+swimhole http://127.0.0.1:4966 median 1072 min 1000 | 1060 1126 1074 1000 1072
+swimhole http://127.0.0.1:4968 median 1030 min 1010 | 1178 1352 1010 1014 1030
+bluff http://127.0.0.1:4968 median 774 min 762 | 786 762 774 762 774
+bluff http://127.0.0.1:4966 median 776 min 772 | 780 772 772 776 782
+bluff http://127.0.0.1:4966 median 800 min 776 | 956 776 800 776 872
+bluff http://127.0.0.1:4968 median 806 min 764 | 820 812 806 764 800
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+page.evaluate: Target page, context or browser has been closed
+    at /tmp/claude-0/-home-user/4da5163b-4e50-5e0a-9fa6-48920615c0c1/scratchpad/r4rv_ab.cjs:11:155 {
+  log: []
+}
+
+Node.js v22.24.0
+trail http://127.0.0.1:4968 median 960 min 950 | 958 950 960 984 974
+trail http://127.0.0.1:4966 median 956 min 946 | 958 946 958 956 950
+trail http://127.0.0.1:4966 median 952 min 948 | 962 948 1058 950 952
+trail http://127.0.0.1:4968 median 954 min 946 | 956 948 1024 946 954
+trail http://127.0.0.1:4968 median 958 min 942 | 972 998 958 942 956
+trail http://127.0.0.1:4966 median 950 min 936 | 952 946 952 936 950
+trail http://127.0.0.1:4966 median 956 min 936 | 956 1008 976 936 948
+trail http://127.0.0.1:4968 median 948 min 932 | 950 932 1164 940 948
 
 == old looks, old build against new build, and places at the limits (bad = dog less than 60 % seen or view blocked; w = wide, p = phone)
 bluff golden pixels that differ 0 mean 94.1
@@ -19,27 +108,27 @@ river paint pixels that differ 0 mean 116.4
 swimhole golden pixels that differ 0 mean 77.0
 swimhole paint pixels that differ 0 mean 87.6
 creek 35 [[-1.11,34.96,0],[18.02,34.99,0.393],[8.65,32.41,1.178],[3.54,28,1.571],[6.96,24.61,1.963],[17.55,8.89,2.356],[12.42,-1,2.749],[-1.11,5.94,3.142],[-19.45,-21.35,3.534],[-6.49,20.09,3.927],[-6.85,24.59,4.32],[-7.28,28,4.712],[-7.95,35,5.105],[2.8,-13.14,0],[19.3,23.15,0.393],[6.73,-15,1.571],[7.86,-41.51,1.963],[2.8,-27.49,3.142],[-18.73,-47.98,3.534],[-10.59,-28.52,3.927],[-4.43,-17.95,4.
-new creek w views 140 bad 11 near 0.007 lens 0.000 seen 0.876 min seen 0.3
-new creek p views 140 bad 27 near 0.004 lens 0.000 seen 0.797 min seen 0.24
-old creek w views 140 bad 28 near 0.008 lens 0.001 seen 0.812 min seen 0.26
-old creek p views 140 bad 36 near 0.006 lens 0.001 seen 0.757 min seen 0.24
+new creek w views 140 bad 3 near 0.008 lens 0.001 seen 0.944 min seen 0.52
+new creek p views 140 bad 8 near 0.006 lens 0.001 seen 0.859 min seen 0.49
+old creek w views 140 bad 4 near 0.007 lens 0.001 seen 0.877 min seen 0.35
+old creek p views 140 bad 18 near 0.006 lens 0.001 seen 0.808 min seen 0.31
 river 27 [[-9,39.97,0],[6.78,39.95,0.393],[20.64,39.99,0.785],[24.39,38.09,1.178],[25,24,1.571],[24.43,6.01,1.963],[25,-7.8,2.356],[12.09,-26.92,2.749],[-9,5.81,3.142],[-23.96,-43.53,3.534],[-23.88,-46.39,3.927],[-22.56,-14.96,4.32],[-18.53,24,4.712],[-18.17,30.81,5.105],[-18,39.98,5.498],[6,34.05,0],[23.25,31.64,0.393],[21.55,-10,1.571],[25,-19.5,1.963],[25,-35.76,2.356],[20.04,-43.72,2.749],[6,-
-new river w views 108 bad 13 near 0.066 lens 0.028 seen 0.891 min seen 0.39
-new river p views 108 bad 18 near 0.060 lens 0.016 seen 0.859 min seen 0.28
-old river w views 108 bad 14 near 0.066 lens 0.029 seen 0.868 min seen 0.29
-old river p views 108 bad 18 near 0.060 lens 0.017 seen 0.857 min seen 0.28
+new river w views 108 bad 10 near 0.060 lens 0.029 seen 0.920 min seen 0
+new river p views 108 bad 13 near 0.050 lens 0.005 seen 0.903 min seen 0.35
+old river w views 108 bad 10 near 0.060 lens 0.029 seen 0.900 min seen 0
+old river p views 108 bad 13 near 0.050 lens 0.005 seen 0.883 min seen 0.35
 swimhole 18 [[4.01,20.99,0],[19.39,20.97,0.393],[29,20.99,0.785],[28.99,-3.39,1.571],[23.09,-11.36,1.963],[17.9,-16.71,2.356],[13.01,-17.99,2.749],[3.63,-15.6,3.142],[-16.04,-15.59,3.534],[-19.99,0.89,4.712],[-17.71,11.12,5.105],[-20,20.98,5.498],[-10.8,20.99,5.89],[28.99,6.17,1.571],[20.88,-6.08,2.749],[9.51,-18,3.534],[-2.43,20.96,5.498],[11.95,20.99,5.89]]
-new swimhole w views 72 bad 8 near 0.049 lens 0.016 seen 0.901 min seen 0.41
-new swimhole p views 72 bad 14 near 0.035 lens 0.011 seen 0.827 min seen 0
-old swimhole w views 72 bad 12 near 0.051 lens 0.018 seen 0.867 min seen 0.26
-old swimhole p views 72 bad 17 near 0.037 lens 0.012 seen 0.807 min seen 0
+new swimhole w views 72 bad 3 near 0.050 lens 0.016 seen 0.975 min seen 0.43
+new swimhole p views 72 bad 3 near 0.031 lens 0.011 seen 0.928 min seen 0
+old swimhole w views 72 bad 4 near 0.050 lens 0.016 seen 0.927 min seen 0.43
+old swimhole p views 72 bad 6 near 0.033 lens 0.012 seen 0.870 min seen 0
 
 == walk to the limits
 bluff 21 [[-0.5,18,0],[38,18,0.393],[38,0.5,1.571],[37.98,-20.99,1.963],[-0.5,-20.97,3.142],[-37.99,-21,3.534],[-38,0.5,4.712],[-38,18,5.105],[20,17.97,0],[37.97,6,1.571],[20,0.13,3.142],[-19.61,-20.93,3.534],[-37.99,6,4.712],[-18.85,17.97,5.89],[-25,17.98,0],[13.99,17.91,0.393],[1.35,14.85,1.178],[-20.18,4,1.571],[14.78,-20.9,2.749],[-25,-20.99,3.142],[-31.85,10.68,5.498]]
-new bluff w views 84 bad 1 near 0.004 lens 0.001 seen 0.949 min seen 0.35
-new bluff p views 84 bad 1 near 0.005 lens 0.000 seen 0.891 min seen 0.43
-old bluff w views 84 bad 6 near 0.004 lens 0.001 seen 0.859 min seen 0.25
-old bluff p views 84 bad 8 near 0.009 lens 0.004 seen 0.802 min seen 0.25
+new bluff w views 84 bad 1 near 0.003 lens 0.001 seen 0.969 min seen 0.35
+new bluff p views 84 bad 1 near 0.003 lens 0.000 seen 0.912 min seen 0.45
+old bluff w views 84 bad 3 near 0.004 lens 0.001 seen 0.897 min seen 0.35
+old bluff p views 84 bad 5 near 0.005 lens 0.003 seen 0.830 min seen 0.41
 == console
 swimhole errors and warnings: 0
 creek errors and warnings: 0
@@ -47,19 +136,19 @@ river errors and warnings: 0
 bluff errors and warnings: 0
 trail errors and warnings: 0
 == rest
-foot of the rock {"x":9.5,"y":0.65,"z":8.7,"drinks":0,"treats":12,"hud":"0/12"}
-on the rock {"x":3.16,"y":1.75,"z":8.7,"drinks":0,"treats":12,"hud":"2/12"} highest 1.87
-at the bowl {"x":0.6,"y":0.57,"z":12.61,"drinks":33,"treats":12,"hud":"2/12"}
-against the bench (15.2) {"x":2.56,"y":0.71,"z":14.61,"drinks":44,"treats":12,"hud":"2/12"}
-swing {"seats":2,"windOnly":0.12,"afterDog":0.65}
-trail {"lampColorsNear":2,"lampColorsFar":1,"walked":1.9,"farthestDog":3.49,"pawGap":[-8.75,-9.06,-9.45,-9.36]}
-bluff 4968 "calls": 158 "tris": 376576.5 
-bluff 4966 "calls": 158 "tris": 376576.5 
-trail 4968 "calls": 190 "tris": 412283 
-trail 4966 "calls": 190 "tris": 412283 
-creek 4968 "calls": 204 "tris": 455180.5 
-creek 4966 "calls": 207.5 "tris": 453210.5 
-river 4968 "calls": 136.5 "tris": 368195 
-river 4966 "calls": 136.5 "tris": 368195 
-swimhole 4968 "calls": 129.5 "tris": 198703 
-swimhole 4966 "calls": 129.5 "tris": 198703 
+foot of the rock {"x":9.5,"y":0.66,"z":8.7,"drinks":0,"treats":12,"hud":"0/12"}
+on the rock {"x":3.05,"y":1.72,"z":8.7,"drinks":0,"treats":12,"hud":"1/12"} highest 1.87
+at the bowl {"x":0.6,"y":0.57,"z":12.61,"drinks":15,"treats":12,"hud":"1/12"}
+against the bench (15.2) {"x":2.56,"y":0.71,"z":14.61,"drinks":25,"treats":12,"hud":"1/12"}
+swing {"seats":2,"windOnly":0.11,"afterDog":0.43}
+trail {"lampColorsNear":2,"lampColorsFar":1,"walked":1.6,"farthestDog":3.49,"pawGap":[-8.92,-8.87,-9.36,-9.26]}
+bluff 4968 "calls": 159 "tris": 379000.5 
+bluff 4966 "calls": 157.5 "tris": 378582.5 
+trail 4968 "calls": 195.5 "tris": 460704.5 
+trail 4966 "calls": 195.5 "tris": 460350.5 
+creek 4968 "calls": 199.5 "tris": 422273 
+creek 4966 "calls": 201.5 "tris": 420513 
+river 4968 "calls": 136.5 "tris": 371898 
+river 4966 "calls": 136.5 "tris": 371898 
+swimhole 4968 "calls": 161 "tris": 208536.5 
+swimhole 4966 "calls": 165.5 "tris": 226922 
