@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { runLevel, THREE, seeded, softTexture, makeRiverbedMaterial, addDetail, matte, TEX } from '../world.js';
 import { foliageMaterial, foliageDepth, leafTexture } from '../scenery.js';
 import { SUMMER } from '../cinema.js';
-import { barked, beds, leafMass, lensBlooms, mixedTreeline, nearTrees, plantMeadow, turfed } from '../flora.js';
+import { barked, beds, leafMass, lensBlooms, mixedTreeline, nearTrees, plantMeadow, shafts, turfed } from '../flora.js';
 import { storedNoise, summerBed, tiled } from './anime.js';
 import { vista } from '../vista.js';
 import { wetShine } from '../textures.js';
@@ -159,20 +159,6 @@ const limestone = () => {
   };
   return m;
 };
-// sunlight falling through leaves: soft planes that run down the sun's line from a crown (x, y, z) and turn round it to face the camera; one draw call
-function shafts(scene, from) {
-  const pos = [], uv = [], idx = [];
-  from.forEach(([x, y, z, w], i) => { for (const [a, b] of [[-w, 0], [w, 0], [-w, 1], [w, 1]]) { pos.push(x, y, z); uv.push(a, b + i * 2); } const n = i * 4; idx.push(n, n + 1, n + 2, n + 2, n + 1, n + 3); });
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uTime: { value: 0 } },
-    vertexShader: `varying vec2 vQ; varying float vI, vFar, vNear; const vec3 D = vec3(-0.203,-0.545,0.814); void main(){ vI = floor(uv.y*0.5); vQ = vec2(sign(uv.x), uv.y - vI*2.);
-      vec3 p = position + D*vQ.y*(position.y + 0.3)/0.545, c = cameraPosition - p; p += normalize(cross(D, c))*uv.x*(1. + 0.5*vQ.y); vFar = distance(p, cameraPosition);
-      vec3 o = cameraPosition - position; vNear = smoothstep(1., 3.8, length(o - D*clamp(dot(o, D), 0., (position.y + 0.3)/0.545))); // a whole beam fades as the camera walks up to it; it used to fill the page and go out in 3 frames
-      gl_Position = projectionMatrix*viewMatrix*vec4(p, 1.); }`,
-    fragmentShader: `varying vec2 vQ; varying float vI, vFar, vNear; uniform float uTime; void main(){ float x = vQ.x, e = 1. - x*x, rays = 0.55 + 0.45*sin(x*7. + vI*2.3 + 0.25*uTime)*sin(x*3.1 - vI + 0.17*uTime);
-      gl_FragColor = vec4(vec3(1.,0.90,0.62)*0.22*e*(0.35 + 0.65*e)*rays*smoothstep(0., 0.25, vQ.y)*smoothstep(1., 0.45, vQ.y)*smoothstep(2., 6., vFar)*vNear*smoothstep(70., 30., vFar), 1.); }` }));
-  m.frustumCulled = false; m.renderOrder = 5; m.layers.set(1); scene.add(m); return m; // layer 1: not in the mirror
-}
 const WOODS = ['#ffffff', '#b4c4a0', '#8ea58c', '#a4b890', '#ffe08a', '#c2d2b0']; // dark and light trees side by side, a gold one now and then
 
 const S0 = { x: pathX(28) + 3, z: 28, heading: Math.PI * (SUMMER ? 0.99 : 0.93) };
@@ -224,7 +210,7 @@ runLevel({
       SUMMER ? barkMat() : addDetail(matte({ color: '#f0cda4', emissive: '#3a2a1c', vertexColors: true }), TEX.boulder, { scale: 0.9, strength: 1 }));
     bark.castShadow = bark.receiveShadow = true; scene.add(bark);
     if (SUMMER) { const m = new THREE.Mesh(ivy(trunk, [[3, 0, 20, 2.5], [8, 0, 14, 2], [13, 0, 24, 3], [18, 1, 17, 2], [21, 0, 11, 1.5]], K7), matte({ vertexColors: true, side: THREE.DoubleSide })); m.receiveShadow = true; m.name = 'ivy'; scene.add(m); }
-    let beams; const twig = []; // sunlit sprigs of every near tree
+    const twig = []; // sunlit sprigs of every near tree
     if (SUMMER) { // dense dark boughs, small sunlit sprigs round their rim
       const K = seeded(41), mass = [], heap = (c, r, n) => { const sunny = K() < 0.5 ? 1 : 0.35; for (let i = 0; i < n; i++) { // an uneven heap round c: n dark boughs inside, sunlit sprigs all over and past its rim
         const dir = () => { const a = K() * 6.28, y = K() * 2 - 1, q = Math.sqrt(1 - y * y); return V(Math.cos(a) * q, y * 0.62, Math.sin(a) * q).multiplyScalar(1 + 0.28 * Math.sin(a * 3 + c.x * 5)); };
@@ -253,7 +239,7 @@ runLevel({
       for (const [x, z, h] of [[-15, -24, 6.5], [24, 6, 7]]) tall.push({ p: V(x, base(x, z) - 0.1, z), h, turn: 0, k: 1.3, tint: '#ff9a28' }); // two trees already gold
       nearTrees(scene, tall, true);
       const foot = new THREE.InstancedMesh(mergeGeometries(spread(6, 0.13, 0.95, K7, V(0, 0, 0), () => 0)), bark.material, tall.length), M4 = new THREE.Matrix4(); tall.forEach(({ p, h }, i) => foot.setMatrixAt(i, M4.makeRotationY(i * 1.7).scale(V(h / 7, h / 7, h / 7)).setPosition(p.x, p.y + 0.06, p.z))); foot.computeBoundingSphere(); foot.receiveShadow = true; foot.name = 'tree feet'; scene.add(foot);
-      const from = [[-7, 7, 20, 0.7], [-4.6, 7.6, 19, 0.5], [-2.6, 6.6, 21, 0.8], [0.4, 6.6, 20, 0.6], [-10, 9, 21, 0.9], ...tall.filter((_, i) => i % 2).map(({ p, h }) => [p.x - Math.sign(p.x - cx(p.z)) * 2.4, p.y + h * 0.75, p.z + 1, 0.9])]; beams = shafts(scene, from);
+      const from = [[-7, 7, 20, 0.7], [-4.6, 7.6, 19, 0.5], [-2.6, 6.6, 21, 0.8], [0.4, 6.6, 20, 0.6], [-10, 9, 21, 0.9], ...tall.filter((_, i) => i % 2).map(({ p, h }) => [p.x - Math.sign(p.x - cx(p.z)) * 2.4, p.y + h * 0.75, p.z + 1, 0.9])]; shafts(scene, from);
       feet.push(...from.map(([x, y, z, w]) => { let k = (y + 0.3) / 0.545; for (let i = 0; i < 4; i++) k = (y - base(x - 0.203 * k, z + 0.814 * k)) / 0.545; return [x - 0.203 * k, z + 0.814 * k, w * 1.5]; }));
       for (const { p } of tall) wood.push([p.x, p.z, 3.2]); wood.push([OAK.x, OAK.z, 3.6]);
       const A = bedMesh.geometry.attributes.position, W = []; for (let i = 0; i < A.count; i++) W.push(woods(A.getX(i), A.getZ(i)), landing(A.getX(i), A.getZ(i))); bedMesh.geometry.setAttribute('aWood', new THREE.Float32BufferAttribute(W, 2)); tiled(bedMesh, 28); for (const m of scene.children) if (m.material === bedMat) m.renderOrder = 1; // after the turf that hides most of it
@@ -345,7 +331,7 @@ runLevel({
     }
 
     // pale ripple rings where the water meets the stepping slabs
-    if (SUMMER) return [(t) => { bedMesh.material.userData.uniforms.uTime.value = beams.material.uniforms.uTime.value = t; }]; // the mirror water draws its own shore
+    if (SUMMER) return [(t) => { bedMesh.material.userData.uniforms.uTime.value = t; }]; // the mirror water draws its own shore
     const wet = slabs.filter((s) => base(s.x, s.z) < -0.2);
     const foam = scatter(new THREE.RingGeometry(0.5, 0.525, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#eef8f4', transparent: true, opacity: 0.35, depthWrite: false }), wet.length,
       (i) => { const s = wet[i], k = 1.02 + R() * 0.12; return { p: V(s.x, 0.02, s.z), s: V(s.w * k, 1, s.d * k), rot: new THREE.Euler(0, s.rot, 0) }; }, { receive: false });
