@@ -1,0 +1,39 @@
+Draw calls and triangles of one frame (640x360)
+trail base "calls": 194.5 "tris": 450580.5
+trail new "calls": 195.5 "tris": 461371.5
+bluff base "calls": 159 "tris": 377381.5
+bluff new "calls": 160 "tris": 380388.5
+creek base "calls": 209 "tris": 491550
+creek new "calls": 208.5 "tris": 494984
+river base "calls": 136.5 "tris": 367843
+river new "calls": 136.5 "tris": 371609
+swimhole base "calls": 129.5 "tris": 198703
+swimhole new "calls": 165.5 "tris": 227001
+swimhole base "calls": 129.5 "tris": 198703
+swimhole new "calls": 165.5 "tris": 227001
+swimhole base "calls": 129.5 "tris": 198703
+swimhole new "calls": 129.5 "tris": 200800
+
+Console errors and warnings while taking the pictures (1280x720, 1920x1080, 390x844 in turn; ok = none)
+trail ok
+bluff ok
+creek ok
+river ok
+swimhole ok
+trail ok
+bluff ok
+creek ok
+river ok
+swimhole ok
+trail ok
+bluff ok
+creek ok
+river ok
+swimhole ok
+
+Page errors after changing breed
+trail page errors after breed keys 4, 5, 1: 0 
+bluff page errors after breed keys 4, 5, 1: 0 
+river page errors after breed keys 4, 5, 1: 0 
+creek page errors after breed keys 4, 5, 1: 0 
+swimhole page errors after breed keys 4, 5, 1: 0 

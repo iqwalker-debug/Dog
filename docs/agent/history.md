@@ -571,3 +571,12 @@ proof: proofs/swimhole-crisp.md
 What: the violet came mostly from the cloud tint in `SUMMER_FINAL` (`cinema.js`), less from the coat. The coat now marks itself in alpha (.75 skin, .5 loose hair) and gets a greyer cloud tint; white and cream shade in `dogmesh.js` goes from warm below to cool above. In `dogs.py` the curls carry two layers of short hairs and their group edges break into hair; heads have painted brow and cheek planes; eyes and noses are smaller with weaker glints. The husky's hind leg is dark to the hock outside; doodle legs are slimmer with less curl height. `ruff` repaints a dark lock that hangs over a white chest.
 Lessons: measure a color at one spot in sun, plain shade and cloud before changing the coat: the three have different owners. A white leg against a white belly has no knee, however good its shape; a marking gives it back. Smaller glints calm a face more than a smaller eye.
 proof: proofs/r4breeds-13.md
+
+## Trees of many shapes, people with loose hair • 2026-12-30
+What: `BROAD` and `broad()` in `trees.py` give each kind its own stems, lean, hanging strands and brush round the foot; `mixedTreeline` sets spots in clusters and multiplies heights by .62 to 1.3. Near spruces have fewer boughs, in tiers. The hedge at the creek's south end is taller, which hides most of the sea between the stems.
+Lessons: variety comes from the outline (stems, lean, lowest bough), not from leaf noise. Leaf cards wider than the gap between tiers close a spruce into a cone. A pointed bush that repeats looks like topiary: give it two uneven heads.
+proof: proofs/trees-variety.md
+
+What: `loose()` and `tufts()` in `people.py` add single strands and short standing locks; `drawn()` makes folds wide and soft; cloth has a soft light border and skin a warm one (`people.js`). `tools/posters.py` draws the posters of the halt (`posters.webp`), without lettering.
+Lessons: locks that all start near the crown make a plume; spread their roots. Thin strands break into dots at their ends: keep them at least 5 mm wide. A straight scalp edge needs short locks over it at the nape.
+proof: proofs/people-7.md
