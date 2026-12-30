@@ -96,12 +96,12 @@ export function crags(scene, blocks, stacks = []) {
         float tone = 0.40*a.r + 0.36*b.r + 0.24*c.r; // every border below is a hard one: broken stone, not a soft picture of it
         vec3 dry = mix(vec3(0.44,0.40,0.38), vec3(0.66,0.60,0.52), smoothstep(0.40, 0.44, tone)); dry = mix(dry, vec3(0.84,0.77,0.65), smoothstep(0.52, 0.55, tone));
         dry = mix(dry, vec3(0.62,0.42,0.22), 0.45*smoothstep(0.62, 0.65, a.b*0.6 + b.b*0.25 + c.r*0.15)); // rust
-        float rain = texture2D(uRock, vec2(q.x*1.1 + 0.2, q.y*0.33)).r; dry *= mix(1., 0.60, side*smoothstep(0.55, 0.60, rain + 0.25*(c.r - 0.5))*smoothstep(0., 0.9, vO.y)); // what the rain washed down from the edge
+        if (side > 0. && vO.y > 0.2) dry *= mix(1., 0.60, side*smoothstep(0.55, 0.60, texture2D(uRock, vec2(q.x*1.1 + 0.2, q.y*0.33)).r + 0.25*(c.r - 0.5))*smoothstep(0.2, 0.9, vO.y)); // what the rain washed down from the edge
         float chip = smoothstep(0.60, 0.62, b.b*0.7 + c.b*0.3), rim = smoothstep(0.86, 0.90, vO.x + 0.10*(b.r - 0.5) + 0.06*(c.r - 0.5)); // the worn edge of the block
         float crack = max(near*smoothstep(0.80, 0.90, b.g)*smoothstep(0.50, 0.54, a.r), dist < 26. && a.b > 0.47 ? smoothstep(0.66, 0.76, texture2D(uRock, q*vec2(0.27, 0.10) + 0.03*b.rb + 0.31).g)*smoothstep(26., 12., dist) : 0.); // big cracks show from the water, small ones close by
         dry *= 1. - 0.28*chip; dry = mix(dry, vec3(0.93,0.87,0.75), 0.6*rim); dry *= 1. - 0.78*crack; dry *= mix(vec3(0.42,0.38,0.42), vec3(1.), smoothstep(0.02, 0.24, vO.y + 0.16*(b.r - 0.5))); // the joint under a bed lies in the dark
         float moss = smoothstep(0.47, 0.51, vO.z*(0.34 + 0.62*max(n.y, 0.)) + 0.45*(b.r - 0.5) + 0.35*(a.r - 0.5)); dry = mix(dry, mix(vec3(0.12,0.20,0.05), vec3(0.30,0.40,0.10), smoothstep(0.44, 0.56, 0.6*c.r + 0.4*b.b + 0.12*n.y)), moss); // the cap is green and hangs over the edge in tatters
-        if (near > 0.) { vec2 g = q*13., i = floor(g), o = g - i - 0.25 - 0.5*fract(sin(vec2(dot(i, vec2(127.1, 311.7)), dot(i, vec2(269.5, 183.3))))*43758.5); float h = fract(sin(dot(i, vec2(41.3, 289.1)))*43758.5); dry *= 1. + near*step(length(o), 0.06 + 0.16*h*h)*(fract(h*7.3) < 0.4 ? 0.45 : -0.45); } // pebbles in the stone, and the pits they left
+        if (near > 0. && moss < 1.) { vec2 g = q*13., i = floor(g); vec3 u = fract(i.xyx*vec3(0.1031, 0.1030, 0.0973)); u += dot(u, u.yzx + 33.33); u = fract((u.xxy + u.yzz)*u.zyx); vec2 o = g - i - 0.25 - 0.5*u.xy; float h = u.z; dry *= 1. + near*step(length(o), 0.06 + 0.16*h*h)*(fract(h*7.3) < 0.4 ? 0.45 : -0.45); } // pebbles in the stone, and the pits they left
         bump = tone*0.020 - chip*0.022 - crack*0.030 + rim*0.008; dry = mix(dry, vec3(0.16,0.19,0.10), 0.75*smoothstep(0.34, 0.26, wY + 0.22*(b.r - 0.5) + 0.12*(c.r - 0.5))); // dark weed at the water's edge
         float lap = wY - 0.10 - 0.12*(b.r - 0.5) - 0.05*sin(vW.x*2.3 + vW.z*1.9); float foam = step(0., wY)*side*smoothstep(0.13, 0.10, abs(lap) + 0.12*b.b*step(0.02, lap))*(0.55 + 0.45*step(0.45, a.b)); dry = mix(dry, vec3(0.92,0.97,0.96), foam); // broken foam where the water laps
         diffuseColor.rgb = dry*vec3(1.14,1.04,0.88)*mix(${DRINK}, vec3(1.), foam); }`)
@@ -113,7 +113,8 @@ export function crags(scene, blocks, stacks = []) {
 let cragMat;
 function cragMesh(scene, blocks, stacks) {
   const geo = [[7, 0], [12, 0], [16, 0], [23, 0], ...(stacks.length ? [[44, 1], [58, 1]] : [])].map(([k, tall]) => limestone(k, tall)), b = new THREE.BatchedMesh(blocks.length + stacks.length, geo.reduce((n, g) => n + g.attributes.position.count, 0), 0, cragMat), id = geo.map((g) => b.addGeometry(g)), lips = []; // blocks out of view are skipped one by one
-  blocks.forEach((m, i) => b.setMatrixAt(b.addInstance(id[i % 4]), m)); stacks.forEach((m, i) => { b.setMatrixAt(b.addInstance(id[4 + i % 2]), m); for (const k of ['lips', 'tops']) for (const [x, y, z] of geo[4 + i % 2][k]) lips.push(Object.assign(new THREE.Vector3(x, y, z).applyMatrix4(m), { top: k === 'tops' })); });
+  stacks.forEach((m, i) => { b.setMatrixAt(b.addInstance(id[4 + i % 2]), m); for (const k of ['lips', 'tops']) for (const [x, y, z] of geo[4 + i % 2][k]) lips.push(Object.assign(new THREE.Vector3(x, y, z).applyMatrix4(m), { top: k === 'tops' })); }); // the big ones first: they hide what lies behind
+  blocks.forEach((m, i) => b.setMatrixAt(b.addInstance(id[i % 4]), m));
   b.sortObjects = false; b.castShadow = b.receiveShadow = true; b.name = 'crags'; scene.add(b); return lips;
 }
 
