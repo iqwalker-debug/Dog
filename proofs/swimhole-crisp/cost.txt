@@ -1,0 +1,15 @@
+pool, 36 paired rounds, start then south view:
+n 36; means 942 and 943 ms: +0.1% +- 0.3%; medians +0.0%; paired median +0.0%
+n 36; means 899 and 904 ms: +0.6% +- 0.3%; medians +1.2%; paired median +0.6%
+cpu.cjs, ms per frame, 5313 = af5ad96, 5312 = this work:
+swimhole http://127.0.0.1:5313 1072 1073 1022
+swimhole http://127.0.0.1:5312 940 1048 1006
+swimhole http://127.0.0.1:5313 969 1016 1101
+swimhole http://127.0.0.1:5312 964 1039 1110
+swimhole http://127.0.0.1:5313 1012 1113 1072
+swimhole http://127.0.0.1:5312 1204 1140 1365
+river, cpu.cjs:
+river http://127.0.0.1:5313 1252 1217 1112
+river http://127.0.0.1:5312 1270 1233 1144
+river http://127.0.0.1:5313 1248 1339 1397
+river http://127.0.0.1:5312 1285 1123 1259

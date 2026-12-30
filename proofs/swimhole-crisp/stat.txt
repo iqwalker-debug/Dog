@@ -1,0 +1,4 @@
+5312
+"calls":169,"tris":237736,"calls":109,"tris":104719,"calls":180,"tris":200945.5,"calls":141.5,"tris":222177,"calls":123.5,"tris":157919,
+5313
+"calls":169,"tris":237736,"calls":86,"tris":92935,"calls":142,"tris":178517,"calls":141.5,"tris":221827,"calls":103,"tris":140343,

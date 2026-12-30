@@ -8,7 +8,7 @@ import { SUN } from '../cinema.js';
 /** GLSL. drowned(): a color as seen through the water in the way. netLight(): the net of light on a bed. They need uReef, uNet and uTime. */
 export const REEF_SKIN = /* glsl */`uniform sampler2D uReef; // the brush marks of tools/plates.py, 4 m wide
       float netLight(vec2 p, float dist){ vec2 q = p*0.42; float lod = log2(1. + dist*0.25); return smoothstep(10., 5., dist)*smoothstep(0.22, 0.75, min(textureLod(uNet, q + vec2(0.013, 0.021)*uTime, lod).r, textureLod(uNet, q.yx*1.13 + vec2(-0.017, 0.011)*uTime, lod).r)); } // few thin lines, no haze
-      vec3 drowned(vec3 c, float y, float vy){ return mix(vec3(0.01,0.27,0.40), c, exp(0.075*min(y, 0.)/max(vy, 0.05))); }`;
+      vec3 drowned(vec3 c, float y, float vy){ return mix(vec3(0.01,0.27,0.40), c, exp(0.045*min(y, 0.)/max(vy, 0.05))); }`;
 
 const N3 = new ImprovedNoise(), nz = (v, k, o = 0) => N3.noise(v.x * k + o, v.y * k + o * 1.7, v.z * k - o);
 const soft = (g, f) => { const P = g.attributes.position, a = new Float32Array(P.count), v = new THREE.Vector3(); for (let i = 0; i < P.count; i++) a[i] = f(v.fromBufferAttribute(P, i)); g.setAttribute('soft', new THREE.BufferAttribute(a, 1)); g.deleteAttribute('uv'); return g; };

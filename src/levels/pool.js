@@ -59,10 +59,10 @@ export function reefWater(water) {
   const draw = water.render; let n = -1; // the mirror picture is redrawn every fourth frame, the shadows every second
   water.render = (r, cam, dt) => { n = (n + 1) % 4; if (n < 2) draw(r, cam, dt * 2); else { r.shadowMap.needsUpdate = n === 3; water.wakes?.(); } };
   m.fragmentShader = m.fragmentShader.replaceAll('i < 4;', 'i < 3;'); // three dogs swim here
-  Object.assign(m.uniforms, { uPlates: { value: plates }, uCoral: { value: coral }, uSlope: { value: slopes() } });
+  Object.assign(m.uniforms, { uPlates: { value: plates }, uCoral: { value: coral }, uDabs: { value: dabs }, uSlope: { value: slopes() } });
   const noise = m.fragmentShader.indexOf('vec3 w_d(vec2 p){ // noise value'), end = m.fragmentShader.indexOf('#define w_n', noise);
   if (noise < 0 || end < 0) console.warn('reefWater: w_d'); // the noise comes from a small picture: working it out took a third of the water's time
-  else m.fragmentShader = `${m.fragmentShader.slice(0, noise)}uniform sampler2D uSlope, uPlates, uCoral;
+  else m.fragmentShader = `${m.fragmentShader.slice(0, noise)}uniform sampler2D uSlope, uPlates, uCoral, uDabs;
   vec3 w_d(vec2 p){ vec3 t = textureLod(uSlope, p/16., 0.).rgb; return vec3(t.x, (t.yz - 0.5)*4.); }
   ${m.fragmentShader.slice(end)}`;
   swap('for (int i = 0; i < 3; i++) { rel = uDogs[i].xz - p; float along = dot(rel, vd), t = max(along, 0.);', `bool seen = dist > 5. || p.y < -12.; // right under the camera the mirror is about 1% strong: leave it out, except by the wall
@@ -75,12 +75,12 @@ export function reefWater(water) {
   swap('thick *= wade;', `thick = mix(0.10, 0.97, low)*wade; body = mix(body, vec3(0.02,0.36,0.46), low); { // the reef shows all the way; the wall lies in its own reflection, found by following the mirrored ray to it
       float t = (p.y - (${WALL.z.toFixed(1)}))/max(V.z, 0.02), x = p.x - V.x*t, y = V.y*t, wall = step(0., V.z)*smoothstep(${(WALL.x - 1).toFixed(1)}, ${(WALL.x + 0.5).toFixed(1)}, x)*smoothstep(${(WALL.x + WALL.w + 0.8).toFixed(1)}, ${(WALL.x + WALL.w - 1).toFixed(1)}, x)*smoothstep(3.4, 2.1, y);
       fres = mix(fres*(0.10 + 0.30*smoothstep(6., 26., dist)), max(fres, 0.35)*0.92, wall); fres = mix(fres, 0.90, low); } // near and below: the bed; where the eye skims the water, from about 7 m: a calm mirror`);
-  swap('// a soft line at the edge', `if (low < 1. || p.y < -17.) { vec2 o = p + s*3. + 0.10*vec2(sin(uTime*0.23 + p.y*0.5), sin(uTime*0.31 + p.x*0.4)); float torn = smoothstep(0.42, 0.60, n1*0.55 + n4*0.45)*(1. - low), k = 0.;
-      if (torn > 0.02) { vec4 r = ${plateAt('o', '2.5')}; torn *= smoothstep(0.60, 0.74, r.b)*step(r.b, 0.93)*step(0.2, r.a); // the ochre plates come close to the surface: the water breaks along their rims in thin threads
-        if (torn > 0.02) { float e = (r.a - 0.5)*1.2 + (textureLod(uCoral, o*0.21, log2(max(dist*0.35, 1.))).r - 0.45)*0.40 + 0.06, thin = 0.012 + 0.0022*dist;
-          k = torn*max(smoothstep(thin, 0.3*thin, abs(e - 0.04 - 0.05*sin(uTime*0.5 + p.x*0.6 + p.y*0.8))), 0.6*smoothstep(thin, 0., abs(e + 0.16 + 0.04*sin(uTime*0.4 + p.x)))*step(0.5, n4)); } }
+  swap('// a soft line at the edge', `if (low < 1. || p.y < -17.) { vec2 o = p - V.xz/max(V.y, 0.15)*max(bed.r*3.2 - 0.16, 0.) + s*0.6; /* the plate seen through this spot, so the foam lies on its rim */ float torn = smoothstep(0.34, 0.50, n1*0.60 + n4*0.40)*(1. - low)*nearDog, k = 0.;
+      if (torn > 0.02) { vec4 r = ${plateAt('o', '1.8')}; torn *= smoothstep(0.38, 0.56, r.b)*step(r.b, 0.93)*step(abs(r.a - 0.47), 0.17); // the high plates come close to the surface: the water breaks along their rims
+        if (torn > 0.02) { float e = (r.a - 0.5)*1.2 + (textureLod(uDabs, o*0.25, log2(max(dist*sqrt(dist)*0.11, 1.))).r - 0.5)*0.20 + 0.03 + 0.03*sin(uTime*0.5 + p.x*0.6 + p.y*0.8), thin = 0.022 + 0.0045*dist; // the same rim as in reefAt: one bright line that swells and tears
+          k = torn*smoothstep(thin, 0.3*thin, abs(e)); } }
       float over = 0.9*smoothstep(0.55, 0.05, abs(p.y + 20.1 + 0.4*n1))*step(-4., p.x)*step(p.x, 9.); if (over > 0.05) k = max(k, smoothstep(0., 0.25, over*0.95 + 0.95*textureLod(uCoral, o*0.62, log2(max(dist*0.9, 1.))).g - 1.35)); // and where it runs over the lip
-      foam = max(foam, 0.80*k*mix(0.4, 1., smoothstep(3., 7., dist))); }
+      foam = max(foam, 0.90*k*mix(0.5, 1., smoothstep(3., 6., dist))); }
     // a soft line at the edge`);
 }
 /** A picture of smooth noise that repeats every 16 cells: its value, and its slope along both axes. */
@@ -99,15 +99,17 @@ const DEEP = -0.62, SUNLIT = 'vec3(0.98, 1.02, 1.24)'; // DEEP: below this the b
 const REEF = /* glsl */`uniform sampler2D uPlates, uCoral, uNet; uniform float uTime; ${REEF_SKIN}
       vec3 reefAt(vec2 p, float dist){ // plates of coral on pale sand and deep blue: tools/plates.py drew the whole pool, uReef holds the brush marks
         vec2 d = cameraPosition.xz - p; float h = cameraPosition.y - vW.y, vy = h/dist; if (vy < 0.13) return vec3(0.02,0.30,0.40); // the water is a mirror there (low in reefWater)
-        vec2 q = p + d*min(0.16/h, 0.20/max(length(d), 0.1)); float far = dist*sqrt(dist), l1 = log2(max(far*0.030, 1.)), l2 = log2(max(far*0.28, 1.)); // q: a plate stands a hand above the sand, so its top lies nearer to the lens than the sand in the same line
-        vec3 t = textureLod(uReef, q*0.25, l2).rgb; vec4 m = ${plateAt('q', 'l1')}, f = m; if (dist < 13. && m.a < 0.75) f = ${plateAt('p', 'l1')};
-        float rag = (t.r - 0.5)*0.22*smoothstep(26., 8., dist), soft = 0.012 + 0.0035*dist, top = smoothstep(-soft, soft, (m.a - 0.5)*1.2 + rag), wall = smoothstep(-soft, soft, (f.a - 0.5)*1.2 + rag)*(1. - top); // the rim follows the brush marks: sharp at any distance
-        vec3 bed = f.r < 0.45 ? mix(vec3(0.36,0.74,0.62), vec3(0.03,0.52,0.66), smoothstep(0.02, 0.40, f.r)) : mix(vec3(0.03,0.52,0.66), vec3(0.01,0.13,0.50), smoothstep(0.45, 0.85, f.r)); bed *= (0.78 + 0.44*t.r)*mix(vec3(0.40,0.55,0.80), vec3(1.05), smoothstep(0.12, 0.50, f.g));
-        bed = mix(bed, mix(vec3(0.05,0.26,0.27), vec3(0.03,0.12,0.14), smoothstep(0.2, 0.6, f.r)) + 0.08*t.r, max(0.80*wall, 0.35*smoothstep(0.42, 0.49, f.a))); // the foot of a plate and the cracks in it lie in its shade
-        vec3 c = bed; if (top > 0.) { float g = m.b + (t.b - 0.5)*0.26 + (t.r - 0.5)*0.12; if (m.b > 0.93) g = 1.; else g = min(g, 0.86);
-          vec3 live = g < 0.35 ? mix(vec3(0.06,0.42,0.27), vec3(0.11,0.27,0.08), clamp(g/0.35, 0., 1.)) : g < 0.55 ? mix(vec3(0.11,0.27,0.08), vec3(0.30,0.34,0.05), (g - 0.35)*5.) : g < 0.87 ? mix(vec3(0.30,0.34,0.05), vec3(0.46,0.31,0.05), (g - 0.55)*4.) : mix(vec3(0.62,0.20,0.30), vec3(0.34,0.20,0.52), step(0.5, t.b));
-          float lit = smoothstep(0.24, 0.74, 0.5 + (m.g - 0.5)*0.75 + (t.r - 0.5)*0.95); live *= mix(vec3(0.72,0.78,0.62), vec3(1.65,1.55,1.15), lit); live = mix(live, live*vec3(0.30,0.36,0.30), 0.8*t.g); // a sunny and a blue side; dark flecks between the marks
-          c = mix(c, mix(live, live*vec3(0.55,0.85,1.05) + vec3(0.,0.03,0.07), 0.45*smoothstep(0.50, 1.0, m.r)), top); } // the deep takes the warm colors
+        vec2 q = p + d*min(0.16/h, 0.20/max(length(d), 0.1)); float far = dist*sqrt(dist), l1 = log2(max(far*0.014, 1.)), l2 = log2(max(far*0.11, 1.)); // q: a plate stands a hand above the sand, so its top lies nearer to the lens than the sand in the same line. The levels follow the width of a pixel, not its length on the ground: a little grain is better than smear
+        vec3 t = textureLod(uReef, q*0.25, l2).rgb; vec4 m = ${plateAt('q', 'l1')}, f = m; if (dist < 13. && m.a < 0.60) f = ${plateAt('p', 'l1')};
+        float mark = t.r - 0.5, soft = 0.006 + 0.0020*dist, e = (m.a - 0.5)*1.2 + mark*0.20, top = smoothstep(-soft, soft, e); // e = metres inside the rim, which follows the brush marks
+        float z = f.r + mark*0.07, w = 0.006 + 0.0012*dist; vec3 bed = mix(vec3(0.38,0.78,0.66), vec3(0.06,0.60,0.70), smoothstep(0.15 - w, 0.15 + w, z)); bed = mix(bed, vec3(0.01,0.36,0.66), smoothstep(0.40 - w, 0.40 + w, z)); bed = mix(bed, vec3(0.005,0.15,0.50), smoothstep(0.62 - w, 0.62 + w, z)); // the floor falls in steps, each with a clean border
+        bed *= (0.86 + 0.28*t.r)*mix(vec3(0.45,0.60,0.82), vec3(1.05), smoothstep(0.12, 0.50, f.g));
+        bed = mix(bed, mix(vec3(0.02,0.27,0.34), vec3(0.004,0.045,0.17), smoothstep(0.12, 0.45, f.r)), 0.92*smoothstep(-0.17, -0.02, (f.a - 0.5)*1.2 + mark*0.20)); // a dark gap round every plate, and in its cracks
+        vec3 c = bed; if (top > 0.) { float g = m.b + (t.b - 0.5)*0.26; if (m.b > 0.93) g = 1.; else g = min(g, 0.86);
+          vec3 live = g < 0.35 ? mix(vec3(0.05,0.38,0.24), vec3(0.10,0.26,0.07), clamp(g/0.35, 0., 1.)) : g < 0.55 ? mix(vec3(0.10,0.26,0.07), vec3(0.29,0.33,0.04), (g - 0.35)*5.) : g < 0.87 ? mix(vec3(0.29,0.33,0.04), vec3(0.45,0.30,0.05), (g - 0.55)*4.) : mix(vec3(0.55,0.24,0.26), vec3(0.34,0.24,0.46), step(0.5, t.b));
+          float v = 0.5 + (m.g - 0.5)*0.70 + mark*0.72, u = 0.012 + 0.003*dist; live *= mix(vec3(0.46,0.56,0.60), vec3(1.0), smoothstep(0.39 - u, 0.39 + u, v)); live = mix(live, live*vec3(1.75,1.65,1.30) + vec3(0.02), smoothstep(0.60 - u, 0.60 + u, v)); live = mix(live, live*vec3(0.26,0.34,0.34), 0.85*t.g); // three flat tones with clean borders, and dark flecks
+          live = mix(live, vec3(0.62,0.66,0.34)*(0.75 + 0.5*t.r), 0.65*smoothstep(0.085, 0.055, e)*smoothstep(0.35, 0.55, m.g)); // the pale growing rim
+          c = mix(c, mix(live, live*vec3(0.60,0.88,1.02), 0.5*smoothstep(0.50, 1.0, m.r)), top); }
         if (dist < 10.) c *= 1. + 1.2*netLight(p, dist); // the net of light
         return drowned(c, vW.y, vy); } // the more water in the way, the bluer
       vec3 rockAt(vec3 p, vec3 n, float dist, float under){ // the sides of the pool: worn layers of limestone, painted from the side, so nothing stretches
@@ -117,7 +119,7 @@ const REEF = /* glsl */`uniform sampler2D uPlates, uCoral, uNet; uniform float u
         vec3 c = mix(dry, mix(wet, vec3(0.0,0.10,0.42), smoothstep(-0.7, -1.9, p.y)*0.7), under); c = mix(c, c*vec3(0.55,0.95,0.45), smoothstep(0.55, 0.8, b)*0.6); // weed in the hollows
         return c*lump*(1. - 0.65*crack)*(1. + 0.35*smoothstep(0.35, 0.05, layer)); }
       float steep(vec3 n){ return smoothstep(0.955, 0.86, normalize(n).y); }`;
-let picture = null, coral = null, plates = null;
+let picture = null, coral = null, plates = null, dabs = null;
 
 export function buildPool(scene, rnd) {
   picture = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'bake/swimhole.webp', () => { wall.visible = true; }, undefined, () => console.warn('swimhole.webp'));
@@ -129,7 +131,7 @@ export function buildPool(scene, rnd) {
   const tile = (f, color) => { const t = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}bake/${f}.webp`); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (color) t.colorSpace = THREE.SRGBColorSpace; return t; };
   coral = tile('rock'); // painted grain of tools/rock.py: the river's reef.webp is all cells
   coral.anisotropy = 2; plates = tile('plates'); plates.premultiplyAlpha = false; plates.wrapS = plates.wrapT = THREE.ClampToEdgeWrapping;
-  const maps = { uPlates: { value: plates }, uCoral: { value: coral }, uReef: { value: tile('dabs') }, uBed: { value: tile('bed', true) }, uSand: { value: tile('sand', true) }, uNet: { value: tile('net') }, uTime: time };
+  const maps = { uPlates: { value: plates }, uCoral: { value: coral }, uReef: { value: dabs = tile('dabs') }, uBed: { value: tile('bed', true) }, uSand: { value: tile('sand', true) }, uNet: { value: tile('net') }, uTime: time };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, maps);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float green; varying float vGreen; varying vec3 vW, vN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGreen = green; vW = (modelMatrix*vec4(position, 1.)).xyz; vN = normal;');

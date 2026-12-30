@@ -81,6 +81,6 @@ def wave(lo, hi, slope=0.): n = np.fft.ifft2(np.fft.fft2(rng.standard_normal((M,
 rough, slow = wave(20, 120, .5), wave(2, 6); base = wave(3, 14, .5)
 for r in sorted(.022 + .20 * rng.random(5200) ** 5, reverse=True):
     cx, cy = rng.random(2) * T; w = int(r * 1.7 / T * M) + 2; ix, iy = np.arange(int(cx / T * M) - w, int(cx / T * M) + w + 1), np.arange(int(cy / T * M) - w, int(cy / T * M) + w + 1); I = np.ix_(iy % M, ix % M); u, v = np.meshgrid(ix * T / M - cx, iy * T / M - cy)
-    t = .5 + rng.standard_normal() * .5; u, v = u * np.cos(t) + v * np.sin(t), (v * np.cos(t) - u * np.sin(t)) * (1.7 + rng.random()); d = np.hypot(u, v) / r + .16 * rough[I]; c = .5 + .17 * base[int(cy / T * M) % M, int(cx / T * M) % M] + .17 * rng.standard_normal()
+    t = 6.28 * rng.random(); u, v = u * np.cos(t) + v * np.sin(t), (v * np.cos(t) - u * np.sin(t)) * (1.05 + .7 * rng.random()); d = np.hypot(u, v) / r + .16 * rough[I]; c = .5 + .17 * base[int(cy / T * M) % M, int(cx / T * M) % M] + .17 * rng.standard_normal()
     a = S(d, 1.0, .86); tone[I] += (c + .10 * S(d, .9, .2) - tone[I]) * a; dark = rng.random() < .10 and r < .08; fleck[I] += ((1. if dark else 0.) - fleck[I]) * a
 out = np.dstack([np.clip(tone, 0, 1), fleck, np.clip(.5 + .22 * slow, 0, 1)]); p = 'public/bake/dabs.webp'; Image.fromarray((out * 255 + .5).astype('uint8')).save(p, quality=72, method=6, use_sharp_yuv=True); print(os.path.getsize(p))
