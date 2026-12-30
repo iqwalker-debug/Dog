@@ -107,7 +107,7 @@ function summerGround(scene) {
     put(a0, 0.52, 0.10, 0.56, 0.52, 0.62); put(a0 + 2.2, 0.60, 0.02, 0.58, 0.50, 0.52); put(a0 + 4.1, 0.58, 0.14, 0.60, 0.54, 0.50); put(a0 + 0.9, 0.24, 0.76, 0.62, 0.22, 0.58, 0.07); put(a0 + 3.9, 0.36, 0.82, 0.44, 0.24, 0.40, 0.12);
     for (let i = 0; i < 4; i++) { const k = 0.16 + K() * 0.20; put(a0 + 0.7 + i * 1.6 + K(), 1.12 + K() * 0.35, k * 0.3, k * 1.3, k * 0.8, k, 0.45); }
   }
-  crags(scene, blocks); farms(scene, [[-17, 4.0, 66.5, 1.25, 0.72], [-11.5, 4.3, 67.5, 2.0, 0.55], [9, 3.6, 66.5, 1.95, 0.68], [34, 3.8, 67, 1.3, 0.72], [-41, 4.2, 34, 0.35, 0.75], [-40, 3.9, -8, -0.3, 0.75]]);
+  crags(scene, blocks); farms(scene, [[-19, 68, 1.25, 0.36], [-16.4, 66.5, 2.3, 0.30, '#8c8f98'], [-12.5, 69, 1.9, 0.40, '#b49a86'], [-9.6, 67, 0.6, 0.28, '#94897f'], [3, 70, 1.4, 0.34, '#8c8f98'], [8.5, 67, 1.95, 0.38], [11.2, 68.5, 0.9, 0.29, '#b49a86'], [22, 69, 2.6, 0.32, '#94897f'], [34, 67, 1.3, 0.36], [36.5, 69, 2.2, 0.30, '#8c8f98'], [-41, 34, 0.35, 0.36], [-42.5, 30.5, 1.2, 0.30, '#8c8f98'], [-41, 12, 0.8, 0.34, '#b49a86'], [-40, -8, -0.3, 0.36, '#94897f'], [-41.5, -11.5, 0.9, 0.30]].map(([x, z, ...q]) => [x, bedH(x, z) - 0.05, z, ...q]));
   placeProps(scene, (add) => add('house', HOUSE.x, 0, HOUSE.z, { c: new THREE.Color(1.9, 1.75, 1.5), big: true }), 'boathouse');
   return (t, dt) => { time.value = t; for (const o of [BOAT, DOCK]) if (o.set) rock(o, t, dt); };
 }
@@ -185,7 +185,9 @@ runLevel({
     if (SUMMER) { nearTrees(scene, tall, true); [[56, 38, 12, 2, 5], [38, 14, 9, 3, 6.5], [14, -6, 9, 1.8, 3.4], [-19, -30, 6, 3, 6], [-30, -70, 14, 2, 4.5], [-70, -106, 10, 3, 6]].forEach(([a, b, n, lo, hi]) => line(V(bankR(a) + 2.6, 1.5, a), V(bankR(b) + 2.6, 1.5, b), { n, h: [lo, hi], depth: 2.4, bush: true })); line(V(-29, 2, 62), V(-31, 2, -105), { n: 54, h: [3, 6], depth: 4, bush: true });
       line(V(-44, 2.4, 63), V(48, 2.2, 62), { n: 22, h: [1.6, 3.4], depth: 4, bush: true }); // hedges and orchard bushes on the fields
       line(V(-40, -0.5, 58), V(45, -0.5, 57), { n: 24, h: [4, 7], depth: 2, bush: true });
-      mixedTreeline(scene, V(-38, -0.2, 55.5), V(45, -0.2, 54.5), { n: 60, h: [3.5, 5.5], depth: 0.5, bush: true, r: seeded(31) }); } // closes the pale strip under the wood behind the start
+      mixedTreeline(scene, V(-38, -0.2, 55.5), V(45, -0.2, 54.5), { n: 60, h: [3.5, 5.5], depth: 0.5, bush: true, r: seeded(31) });
+      const copse = seeded(64), dusk = ['#8fb0a8', '#7fa3a6', '#a3bba0'], row = (a, b, z, n, lo, hi) => mixedTreeline(scene, V(a, bedH(a, z) - 0.12, z), V(b, bedH(b, z) - 0.12, z), { n, h: [lo, hi], depth: 0.9, bush: true, cols: dusk, r: copse });
+      for (const [z, k, lo, hi] of [[61.5, 0.8, 0.7, 1.5], [65, 1, 0.8, 1.7], [70.5, 1.5, 1.4, 3.0]]) { row(-46, -14, z, 13 * k | 0, lo, hi); row(-13, 25, z, 16 * k | 0, lo, hi); row(28, 46, z, 8 * k | 0, lo, hi); } } // hedgerows and copses between the far fields
     // the river bends away behind trees at both ends; the skyline just clears them
     line(V(-40, SUMMER ? 4 : 0, SUMMER ? 70 : 64), V(45, SUMMER ? 4 : 0, SUMMER ? 69 : 62), { n: 44, h: [8, 13], depth: SUMMER ? 3 : 8, cols: greens });
     if (!SUMMER) line(V(-40, 0, -106), V(45, 0, -120), { n: 56, h: [8, 14], depth: 10, cols: ['#8fae4c', '#a9ba50', '#6d9a4a', '#5c8c4c'] }); // summer: open water, headlands and a bridge (horizon in props.js)

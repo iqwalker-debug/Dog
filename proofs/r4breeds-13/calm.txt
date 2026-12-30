@@ -1,0 +1,13 @@
+12 frames at 16.7 ms, bluff, same clock and path; crop on the coat; change = mean grey change per frame, detail = mean gradient; before = af5ad96
+doodle      walk side    before: change 4.86 detail 4.51 | after: change 9.27 detail 10.77
+doodle      walk behind  before: change 7.79 detail 7.54 | after: change 8.91 detail 11.61
+doodle      run  side    before: change 10.25 detail 4.82 | after: change 13.31 detail 10.88
+doodle      run  behind  before: change 14.06 detail 9.02 | after: change 15.98 detail 13.21
+whiteDoodle walk side    before: change 6.92 detail 5.07 | after: change 10.70 detail 11.76
+whiteDoodle walk behind  before: change 7.22 detail 7.43 | after: change 8.49 detail 12.08
+whiteDoodle run  side    before: change 10.47 detail 5.12 | after: change 13.28 detail 11.64
+whiteDoodle run  behind  before: change 14.01 detail 8.84 | after: change 14.96 detail 14.08
+bernedoodle walk side    before: change 3.24 detail 2.85 | after: change 7.64 detail 8.29
+bernedoodle walk behind  before: change 6.19 detail 5.58 | after: change 9.10 detail 10.16
+bernedoodle run  side    before: change 7.81 detail 3.31 | after: change 11.41 detail 8.24
+bernedoodle run  behind  before: change 11.56 detail 5.36 | after: change 14.40 detail 9.74

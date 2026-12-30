@@ -13,6 +13,9 @@ const picture = (f, color = true, repeat = false, done) => {
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
 };
+const AIR = /* glsl */`
+      #define AIR(d) (0.36*smoothstep(12., 75., d))
+      #define SKYAIR vec3(0.15, 0.36, 0.66)`; // blue summer air over the far farmland
 const DRINK = 'exp(min(wY, 0.)*vec3(2.6, 0.25, 0.35)) * mix(0.62, 1., max(smoothstep(0.03, 0.12, wY), smoothstep(-0.02, -0.20, wY)))'; // water drinks the red; a dark wet band at the waterline
 
 /** Cut an instanced scatter into n pieces along z, so that the view and the shadow box skip the ones they cannot see. Same picture. */
@@ -67,22 +70,24 @@ function crisp(seed, n = 6) {
   for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); if (v.y > 0.2) { v.x *= 0.95; v.z *= 0.93; } for (const [m, d] of cuts) { const o = v.dot(m) - d; if (o > 0) v.addScaledVector(m, -o); } P.setXYZ(i, v.x, v.y, v.z); }
   const g = g0.toNonIndexed(); g.deleteAttribute('uv'); g.computeVertexNormals(); return g;
 }
-/** Outcrops of such blocks. list = [Matrix4]: one draw call; n = how finely the blocks are cut. Painted in the shader from the two noises and the cracks of rock.webp: beds, chips, rain stains, ochre, a little moss, a wet foot. */
+/** Outcrops of such blocks. list = [Matrix4]: one draw call; n = how finely the blocks are cut. Painted in the shader from the two noises and the cracks of rock.webp: chips, worn edges, pebbles, rain stains, rust, a dark weedy foot. */
 export function crags(scene, list, n = 6) {
   if (cragMat) return cragMesh(scene, list, n);
   const mat = cragMat = new THREE.MeshLambertMaterial(), map = { value: picture('bake/rock.webp', false, true) };
   mat.onBeforeCompile = (sh) => { sh.uniforms.uRock = map;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW, vN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nmat4 at = modelMatrix*batchingMatrix; vW = (at*vec4(transformed, 1.)).xyz; vN = mat3(at)*(normal/vec3(dot(at[0].xyz, at[0].xyz), dot(at[1].xyz, at[1].xyz), dot(at[2].xyz, at[2].xyz)));');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uRock; varying vec3 vW, vN; float bump = 0.;').replace('#include <map_fragment>', `
-      { vec3 n = normalize(vN), f = abs(n); float wY = vW.y; vec2 q = f.y > max(f.x, f.z) ? vW.xz : f.x > f.z ? vW.zy : vW.xy; float near = smoothstep(9., 5., distance(vW, cameraPosition)), side = 1. - smoothstep(0.55, 0.85, n.y);
-        vec3 a = texture2D(uRock, q*0.31 + 0.17).rgb, b = texture2D(uRock, q.yx*0.97 + 0.4).rgb, c = near > 0. ? texture2D(uRock, q*2.7).rgb : vec3(0.5, 0., 0.5); c.rb = mix(vec2(0.5), c.rb, near);
-        float bed = 0.5 + 0.5*sin(wY*15. + a.r*5. + b.b*1.5), tone = 0.46*a.r + 0.34*b.r + 0.20*c.r;
-        vec3 dry = mix(vec3(0.42,0.37,0.35), vec3(0.93,0.83,0.68), smoothstep(0.30, 0.62, tone + 0.07*side*(bed - 0.5))); // two tones with a brushed border
-        dry = mix(dry, vec3(0.80,0.52,0.24)*(0.7 + 0.6*b.r), 0.55*smoothstep(0.58, 0.70, a.b*0.7 + b.b*0.3)); // ochre
-        float rain = texture2D(uRock, vec2(q.x*0.47 + 0.2, q.y*0.10)).b; dry *= mix(vec3(1.), vec3(0.50,0.47,0.48), side*smoothstep(0.56, 0.72, rain + 0.35*(b.r - 0.5) + 0.2*(c.r - 0.5))); // what the rain washed down
-        float crack = smoothstep(0.62, 0.86, a.g)*smoothstep(0.42, 0.52, b.b) + 0.7*near*smoothstep(0.66, 0.9, b.g)*smoothstep(0.50, 0.58, a.r) + side*0.8*smoothstep(0.10, 0.03, bed)*smoothstep(0.45, 0.6, b.r), chip = near*smoothstep(0.66, 0.72, c.b)*smoothstep(0.45, 0.6, c.r); crack = min(crack, 1.);
-        dry *= 1. - 0.70*crack; dry *= 1. - 0.40*chip; bump = b.r*0.024 + c.r*0.005 - crack*0.030 - chip*0.010;
-        float moss = smoothstep(0.60, 0.74, n.y*0.62 + 0.50*(a.b - 0.4) + 0.35*(b.r - 0.45))*smoothstep(0.25, 0.5, wY); dry = mix(dry, mix(vec3(0.10,0.17,0.04), vec3(0.36,0.44,0.10), smoothstep(0.35, 0.65, c.r*0.6 + b.r*0.4)), moss);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW, vN, vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO = position; mat4 at = modelMatrix*batchingMatrix; vW = (at*vec4(transformed, 1.)).xyz; vN = mat3(at)*(normal/vec3(dot(at[0].xyz, at[0].xyz), dot(at[1].xyz, at[1].xyz), dot(at[2].xyz, at[2].xyz)));');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uRock; varying vec3 vW, vN, vO; float bump = 0.;').replace('#include <map_fragment>', `
+      { vec3 n = normalize(vN), f = abs(n), e = abs(vO); float wY = vW.y; vec2 q = f.y > max(f.x, f.z) ? vW.xz : f.x > f.z ? vW.zy : vW.xy; float dist = distance(vW, cameraPosition), near = smoothstep(11., 6., dist), side = 1. - smoothstep(0.55, 0.85, n.y);
+        vec3 a = texture2D(uRock, q*0.43 + 0.17).rgb, b = texture2D(uRock, q.yx*1.31 + 0.4).rgb, c = near > 0. ? texture2D(uRock, q*3.7).rgb : vec3(0.5, 0., 0.5); c.rb = mix(vec2(0.5), c.rb, near);
+        float tone = 0.40*a.r + 0.36*b.r + 0.24*c.r; // every border below is a hard one: broken stone, not a soft picture of it
+        vec3 dry = mix(vec3(0.44,0.40,0.38), vec3(0.66,0.60,0.52), smoothstep(0.40, 0.44, tone)); dry = mix(dry, vec3(0.84,0.77,0.65), smoothstep(0.52, 0.55, tone));
+        dry = mix(dry, vec3(0.62,0.42,0.22), 0.45*smoothstep(0.62, 0.65, a.b*0.6 + b.b*0.25 + c.r*0.15)); // rust
+        float rain = texture2D(uRock, vec2(q.x*1.1 + 0.2, q.y*0.33)).r; dry *= mix(1., 0.60, side*smoothstep(0.55, 0.60, rain + 0.25*(c.r - 0.5))*smoothstep(-1., 0.9, vO.y)); // what the rain washed down from the edge
+        float chip = smoothstep(0.60, 0.62, b.b*0.7 + c.b*0.3), rim = max(max(min(e.x, e.y), min(e.y, e.z)), min(e.x, e.z)); rim = smoothstep(0.86, 0.90, rim + 0.10*(b.r - 0.5) + 0.06*(c.r - 0.5)); // the worn edge of the block
+        float crack = near*smoothstep(0.80, 0.90, b.g)*smoothstep(0.50, 0.54, a.r);
+        dry *= 1. - 0.28*chip; dry = mix(dry, vec3(0.93,0.87,0.75), 0.6*rim); dry *= 1. - 0.65*crack;
+        if (near > 0.) { vec2 g = q*13., i = floor(g), o = g - i - 0.25 - 0.5*fract(sin(vec2(dot(i, vec2(127.1, 311.7)), dot(i, vec2(269.5, 183.3))))*43758.5); float h = fract(sin(dot(i, vec2(41.3, 289.1)))*43758.5); dry *= 1. + near*step(length(o), 0.06 + 0.16*h*h)*(fract(h*7.3) < 0.4 ? 0.45 : -0.45); } // pebbles in the stone, and the pits they left
+        bump = tone*0.020 - chip*0.022 - crack*0.030 + rim*0.008; dry = mix(dry, vec3(0.16,0.19,0.10), 0.75*smoothstep(0.34, 0.26, wY + 0.22*(b.r - 0.5) + 0.12*(c.r - 0.5))); // dark weed at the water's edge
         diffuseColor.rgb = dry*vec3(1.14,1.04,0.88)*${DRINK}; }`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1), k = smoothstep(14., 6., vViewPosition.z), g = dot(normal, directionalLights[0].direction), dim = smoothstep(0.34, 0.20, g); if (k > 0.) normal = normalize(abs(det)*normal - k*sign(det)*(dFdx(bump)*r1 + dFdy(bump)*r2)); if (dim > 0.) normal = normalize(normal - directionalLights[0].direction*dim*(max(dot(normal, directionalLights[0].direction), 0.) + 0.05)); } // edges of chips catch the light; a side the sun only grazes is a shaded side')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb*vec3(0.38,0.27,0.17);');
@@ -95,21 +100,21 @@ function cragMesh(scene, list, n) {
   list.forEach((m, i) => b.setMatrixAt(b.addInstance(id[i % 2]), m)); b.sortObjects = false; b.castShadow = b.receiveShadow = true; b.name = 'crags'; scene.add(b);
 }
 
-/** Small farmhouses far off: list = [x, y, z, turn, size]. Limewashed walls, tiled roofs, a chimney. One draw call. */
+/** Small farmhouses far off: list = [x, y, z, turn, size]. Pale walls and weathered roofs that fade into blue air. One draw call. */
 export function farms(scene, list) {
   const P = [], C = [], c = new THREE.Color(), M = new THREE.Matrix4(), v = new THREE.Vector3();
-  for (const [x, y, z, turn, s] of list) { M.makeRotationY(turn).scale(v.set(s, s, s)).setPosition(x, y, z);
+  for (const [x, y, z, turn, s, tile = '#a88474'] of list) { M.makeRotationY(turn).scale(v.set(s, s, s)).setPosition(x, y, z);
     const quad = (col, ...q) => { for (const i of q.length < 4 ? [0, 1, 2] : [0, 1, 2, 0, 2, 3]) { v.set(...q[i]).applyMatrix4(M); P.push(v.x, v.y, v.z); C.push(...c.set(col).toArray()); } };
     const hall = (X, Z, w, h, l, top) => { const a = X - w, b = X + w, e = Z - l, f = Z + l, t = h + top, o = 0.22, d = h - o * top / w;
       quad('#fff1d6', [a, -2, f], [b, -2, f], [b, h, f], [a, h, f]); quad('#e9d6b4', [b, -2, e], [a, -2, e], [a, h, e], [b, h, e]); quad('#d9c39c', [b, -2, f], [b, -2, e], [b, h, e], [b, h, f]); quad('#f6e4c2', [a, -2, e], [a, -2, f], [a, h, f], [a, h, e]); quad('#fff1d6', [a, h, f], [b, h, f], [X, t, f]); quad('#e9d6b4', [b, h, e], [a, h, e], [X, t, e]);
-      quad('#c9502c', [b + o, d, f + o], [b + o, d, e - o], [X, t, e - o], [X, t, f + o]); quad('#e8743e', [a - o, d, e - o], [a - o, d, f + o], [X, t, f + o], [X, t, e - o]);
-      for (let k = 0; k < 3; k++) { const q = e + (k + 0.5) * 2 * l / 3; quad('#35506a', [b + 0.02, 0.7, q + 0.32], [b + 0.02, 0.7, q - 0.32], [b + 0.02, 1.6, q - 0.32], [b + 0.02, 1.6, q + 0.32]); quad('#35506a', [a - 0.02, 0.7, q - 0.32], [a - 0.02, 0.7, q + 0.32], [a - 0.02, 1.6, q + 0.32], [a - 0.02, 1.6, q - 0.32]); }
-      for (const q of [-0.5, 0.5]) { quad('#35506a', [X + q * w - 0.3, 0.7, f + 0.02], [X + q * w + 0.3, 0.7, f + 0.02], [X + q * w + 0.3, 1.6, f + 0.02], [X + q * w - 0.3, 1.6, f + 0.02]); quad('#2f4960', [X + q * w + 0.3, 0.7, e - 0.02], [X + q * w - 0.3, 0.7, e - 0.02], [X + q * w - 0.3, 1.6, e - 0.02], [X + q * w + 0.3, 1.6, e - 0.02]); } };
+      quad(tile, [b + o, d, f + o], [b + o, d, e - o], [X, t, e - o], [X, t, f + o]); quad(new THREE.Color(tile).multiplyScalar(1.35), [a - o, d, e - o], [a - o, d, f + o], [X, t, f + o], [X, t, e - o]);
+      for (let k = 0; k < 3; k++) { const q = e + (k + 0.5) * 2 * l / 3; quad('#9aa9b4', [b + 0.02, 0.7, q + 0.32], [b + 0.02, 0.7, q - 0.32], [b + 0.02, 1.6, q - 0.32], [b + 0.02, 1.6, q + 0.32]); quad('#9aa9b4', [a - 0.02, 0.7, q - 0.32], [a - 0.02, 0.7, q + 0.32], [a - 0.02, 1.6, q + 0.32], [a - 0.02, 1.6, q - 0.32]); }
+      for (const q of [-0.5, 0.5]) { quad('#9aa9b4', [X + q * w - 0.3, 0.7, f + 0.02], [X + q * w + 0.3, 0.7, f + 0.02], [X + q * w + 0.3, 1.6, f + 0.02], [X + q * w - 0.3, 1.6, f + 0.02]); quad('#8d9ca8', [X + q * w + 0.3, 0.7, e - 0.02], [X + q * w - 0.3, 0.7, e - 0.02], [X + q * w - 0.3, 1.6, e - 0.02], [X + q * w + 0.3, 1.6, e - 0.02]); } };
     hall(0, 0, 1.9, 2.4, 3.1, 1.5); hall(3.0, 1.2, 1.3, 1.7, 1.7, 1.0); for (const [a, b, d, e] of [[-0.9, 0.9, -0.4, 0.9], [-0.4, 0.9, -0.4, 1.4], [-0.4, 1.4, -0.9, 1.4], [-0.9, 1.4, -0.9, 0.9]]) quad('#e2cfae', [d, 2.6, e], [a, 2.6, b], [a, 4.4, b], [d, 4.4, e]); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals();
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, color: '#cfc4b4' }), map = { value: picture('bake/rock.webp', false, true) }; mat.onBeforeCompile = (sh) => { sh.uniforms.uRock = map; // weather on the walls, courses on the tiles
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, color: '#d8d6d0' }), map = { value: picture('bake/rock.webp', false, true) }; mat.onBeforeCompile = (sh) => { sh.uniforms.uRock = map; // weather on the walls, courses on the tiles
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uRock; varying vec3 vW;').replace('#include <color_fragment>', '#include <color_fragment>\n{ float roof = step(vColor.g*2., vColor.r), k = texture2D(uRock, vec2(vW.x + vW.z, vW.y)*0.13).r, j = texture2D(uRock, vec2(vW.x - vW.z, vW.y*2.)*0.4).b; diffuseColor.rgb *= mix(mix(vec3(0.62,0.56,0.52), vec3(1.05), smoothstep(0.30, 0.55, 0.6*k + 0.4*j)), vec3(0.62 + 0.75*j)*(0.72 + 0.4*smoothstep(0.1, 0.5, fract(vW.y*4.5))), roof); }'); };
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>${AIR}\nuniform sampler2D uRock; varying vec3 vW;`).replace('#include <color_fragment>', '#include <color_fragment>\n{ float roof = step(vColor.g*1.25, vColor.r), k = texture2D(uRock, vec2(vW.x + vW.z, vW.y)*0.13).r, j = texture2D(uRock, vec2(vW.x - vW.z, vW.y*2.)*0.4).b; diffuseColor.rgb *= mix(vec3(0.88 + 0.25*k), vec3(0.80 + 0.4*j), roof); }').replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, SKYAIR, AIR(distance(vW, cameraPosition)));\n#include <opaque_fragment>'); };
   const m = new THREE.Mesh(g, mat); m.name = 'farms'; scene.add(m);
 }
 
@@ -208,10 +213,13 @@ export function bedMaterial() {
   const maps = { uBed: { value: picture('bake/bed.webp', true, true) }, uSand: { value: picture('bake/sand.webp', true, true) }, uNet: { value: picture('bake/net.webp', false, true) }, uTime: time };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, maps); turfed(sh);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, SKYAIR, air_);\n#include <opaque_fragment>');
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float green; varying float vGreen; varying vec3 vW;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGreen = green; vW = (modelMatrix*vec4(position, 1.)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       uniform sampler2D uBed, uSand, uNet; uniform float uTime; varying float vGreen; varying vec3 vW;
+      ${AIR}
+      float air_ = 0.;
       float bh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5453); }
       float bn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(bh(i), bh(i+vec2(1,0)), f.x), mix(bh(i+vec2(0,1)), bh(i+vec2(1,1)), f.x), f.y); }
       vec3 strewn(sampler2D t, vec2 uv, float k, float lod){ // the picture jumps to a new place every few metres, so the tile never shows
@@ -228,9 +236,11 @@ export function bedMaterial() {
         if (stony > 0. && meadow < 1.) bed = strewn(uBed, uv, n1, lod);
         if (stony < 1. && meadow < 1.) sand = strewn(uSand, uv, n1, lod);
         vec3 soil = vec3(0.); float farm = smoothstep(2.35, 2.65, wY + 0.5*(n1 - 0.5)); if (meadow > 0. && farm < 1.) soil = turf(vW.xz, bn(vW.xz*0.13 + 9.), dist, lod);
-        if (farm > 0.) { vec2 p = mat2(0.94, 0.34, -0.34, 0.94)*vW.xz/vec2(8.5, 6.) + 0.22*vec2(n1, bn(vW.zx*0.31)); p.x += 0.5*floor(p.y); vec2 i = floor(p), f = abs(p - i - 0.5); float k = bh(i), row = 0.5 + 0.5*sin((k > 0.5 ? p.x*8.5 : p.y*6. + p.x*1.5)*4.6), soft_ = smoothstep(90., 25., dist); // fields on the hills: ripe corn, hay, crops in rows, dark hedges between them
-          vec3 crop = k < 0.30 ? vec3(0.50,0.36,0.09) : k < 0.52 ? vec3(0.17,0.30,0.05) : k < 0.74 ? vec3(0.33,0.40,0.09) : k < 0.86 ? vec3(0.30,0.20,0.34) : vec3(0.10,0.23,0.06);
-          crop *= (0.45 + 0.35*n2 + 1.5*textureLod(uTurf, vW.xz/1.7, lod).g)*mix(1., 0.66 + 0.55*row, soft_); crop = mix(crop, vec3(0.03,0.08,0.02), smoothstep(0.40, 0.46, max(f.x, f.y) + 0.05*(n2 - 0.5))); soil = mix(soil, crop*1.5, farm); }
+        if (farm > 0.) { vec2 w = vW.xz + 2.6*vec2(n1 - 0.5, bn(vW.zx*0.31) - 0.5), p = mat2(0.94, 0.34, -0.34, 0.94)*w/vec2(9., 3.6), i = floor(p), f = p - i, id = i; float a = 9., b = 9.; // small fields of uneven shape on the far hills, each one soft tone, dark along the hedges
+          for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(x, y), o = g + 0.15 + 0.7*vec2(bh(i + g), bh(i + g + 57.)) - f; float d = dot(o, o); if (d < a) { b = a; a = d; id = i + g; } else b = min(b, d); }
+          float k = bh(id + 3.), edge = smoothstep(0.16, 0.02, sqrt(b) - sqrt(a) + 0.08*(n2 - 0.5));
+          vec3 crop = k < 0.28 ? vec3(0.09,0.21,0.03) : k < 0.50 ? vec3(0.22,0.42,0.06) : k < 0.72 ? vec3(0.14,0.31,0.04) : k < 0.88 ? vec3(0.32,0.44,0.08) : vec3(0.44,0.43,0.12);
+          soil = mix(soil, mix(crop*(0.50 + 0.18*n1 + 0.16*n2 + 1.1*textureLod(uTurf, vW.xz/2.9, lod).g), vec3(0.05,0.13,0.05), 0.6*edge*smoothstep(0.42, 0.60, bn(vW.xz*0.45 + 3.)))*1.5, farm); air_ = farm*AIR(dist); }
         diffuseColor.rgb *= mix(mix(sand, bed, stony), soil, meadow) * ${DRINK.replaceAll('wY)', '(wY + (n2 - 0.6)*0.10))')};
         if (wY > 0. && meadow < 1.) diffuseColor.rgb *= mix(vec3(1.), vec3(0.40, 0.46, 0.55), smoothstep(0., 0.08, wY)*smoothstep(0.40, 0.52, 0.65*bn(vW.xz*7.) + 0.35*bn(vW.xz*17.))); // leaf shade on the bare rim`)
       .replace('#include <emissivemap_fragment>', `

@@ -562,6 +562,30 @@ After the merge the slab at the bluff's start had a smeared brown side: `stone()
 
 The painted wall of the swimming hole lost its reflection to a gray box at 1920 x 1080 (not at 1280 x 720): the stone core stood 2.5 cm behind the picture, too little for the mirror's depth. The core now stands 27 cm behind. Look at the levels at more than one size.
 
+## Pool and river bed: cut edges, dark gaps, depth steps, foam on the rims • 2026-12-30
+What: `reefAt` in `src/levels/pool.js` and the `REEF` branch in `src/mirror.js` now draw flat tones with clean borders: plate tops in three tones with a pale rim, a dark gap round each plate, a floor that falls in steps from pale turquoise to deep blue. Foam breaks on the plate rims; in the pool it is looked up where the line of sight meets the bed, so it lies on the edge you see. `dabs.webp` has rounder marks.
+Lessons: measure what blurs before repainting: in the pool it was the mip level (chosen for the length of a pixel on the ground, not its width) and the blue veil; refraction and mirror hardly mattered. Edges need a soft width that grows with distance, not a fixed one. Read a second texture only where it can change the pixel: that paid for the foam.
+proof: proofs/swimhole-crisp.md
+
+## Dogs: light grey whites, short hair on the curls, calmer faces, legs that read • 2026-12-30
+What: the violet came mostly from the cloud tint in `SUMMER_FINAL` (`cinema.js`), less from the coat. The coat now marks itself in alpha (.75 skin, .5 loose hair) and gets a greyer cloud tint; white and cream shade in `dogmesh.js` goes from warm below to cool above. In `dogs.py` the curls carry two layers of short hairs and their group edges break into hair; heads have painted brow and cheek planes; eyes and noses are smaller with weaker glints. The husky's hind leg is dark to the hock outside; doodle legs are slimmer with less curl height. `ruff` repaints a dark lock that hangs over a white chest.
+Lessons: measure a color at one spot in sun, plain shade and cloud before changing the coat: the three have different owners. A white leg against a white belly has no knee, however good its shape; a marking gives it back. Smaller glints calm a face more than a smaller eye.
+proof: proofs/r4breeds-13.md
+
+## Trees of many shapes, people with loose hair • 2026-12-30
+What: `BROAD` and `broad()` in `trees.py` give each kind its own stems, lean, hanging strands and brush round the foot; `mixedTreeline` sets spots in clusters and multiplies heights by .62 to 1.3. Near spruces have fewer boughs, in tiers. The hedge at the creek's south end is taller, which hides most of the sea between the stems.
+Lessons: variety comes from the outline (stems, lean, lowest bough), not from leaf noise. Leaf cards wider than the gap between tiers close a spruce into a cone. A pointed bush that repeats looks like topiary: give it two uneven heads.
+proof: proofs/trees-variety.md
+
+What: `loose()` and `tufts()` in `people.py` add single strands and short standing locks; `drawn()` makes folds wide and soft; cloth has a soft light border and skin a warm one (`people.js`). `tools/posters.py` draws the posters of the halt (`posters.webp`), without lettering.
+Lessons: locks that all start near the crown make a plume; spread their roots. Thin strands break into dots at their ends: keep them at least 5 mm wide. A straight scalp edge needs short locks over it at the nape.
+proof: proofs/people-7.md
+
+## The horizon stays in the picture; far fields in blue air; chipped river rock • 2026-12-30
+What: `clearWay` in `src/sight.js` ends its lift where the sky would leave the picture (`tilt`, `high`), and `keepIn` never looks steeper than that. Where a steep bank would hide the dog's back, the lens steps round it, at most 1 radian a second. Plants on the line of sight bow to the dog's paws (`stoop`). In `props.js` the far fields are uneven cells of one soft tone, `farms()` has small pale houses, both fade into `AIR`; hedgerows in `river.js` stand between them. `crags()` paints chips, worn edges, pebbles and stains with hard borders, without moss.
+Lessons: the lift was divided by the distance to the obstacle, so a low stone at the dog's heels asked for metres. Give every camera correction a limit in the picture, not in metres. Stepping round every stone brought plants into the view: do it for banks only. A dark line round each field reads as cracked earth, and dark blotches read as camouflage: let real bushes draw the borders. Check that the port you measure serves your own build.
+proof: proofs/r4river-12.md
+
 ## Meadows as one picture: quiet slopes, bands, tiny far, cloud shade • 2026-12-30
 What: `drift`, `drifts` and `beds` in `src/flora.js` take `calm` (0..1, the share of quiet grass): then flowers lie in bands some 25 m by 8 m aslant over the slope, with large even grass between them. Bluff and creek use 0.4, the trail 0.08; without it the river and the pool keep their old drifts. In the shader of the wild meadow a flower shrinks to half its size at 36 m, grass to three quarters, and a plant between the lens and the dog stands a little lower. `clouds` in `src/cinema.js` (0 = as before; bluff and trail 1, creek 0.6) draws few large cloud shades aslant over land, trees and dogs, weaker near the lens. Rock on the bluff has flakes, hairline cracks and grit within 7 m. In the strip outside the bluff's walk, where the lens stands, flowers stay low.
 Lessons: after moving where flowers grow, run the test at the limits again: a band that lands on a limit hides the dog, and flowers 15 % larger near the lens cost good views on every level. Pick the offset of the bands from a map of the level, then look. Even grass on a wide slope shows its rows; bands of flowers hide them, so do not make a slope quieter than it needs.

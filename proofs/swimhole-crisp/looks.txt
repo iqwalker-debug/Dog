@@ -1,0 +1,13 @@
+golden swimhole
+swimhole-wide (1280, 720) mean 0.00  >8: 0.00%  >24: 0.00%  >64: 0.000%
+golden river
+river-wide (1280, 720) mean 0.00  >8: 0.00%  >24: 0.00%  >64: 0.000%
+paint swimhole
+swimhole-wide (1280, 720) mean 0.00  >8: 0.00%  >24: 0.00%  >64: 0.000%
+paint river
+river-wide (1280, 720) mean 0.00  >8: 0.00%  >24: 0.00%  >64: 0.000%
+again on the final build, pool:
+golden swimhole
+swimhole-wide (1280, 720) mean 0.00  >8: 0.00%  >24: 0.00%  >64: 0.000%
+paint swimhole
+swimhole-wide (1280, 720) mean 0.00  >8: 0.00%  >24: 0.00%  >64: 0.000%

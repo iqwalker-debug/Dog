@@ -11,6 +11,7 @@
 - `public/bake/turf.webp`: made for this game by `tools/blender/plants.py` (Blender, no outside models or textures).
 - `public/bake/wild.webp`: made for this game by `tools/blender/plants.py wild` (Blender for the plants, NumPy for the bark; no outside models or textures).
 - `public/bake/belltown.webp`: made for this game by `tools/blender/belltown.py` (Blender; invented tower and village, no outside models or textures).
+- `public/bake/posters.webp`: drawn for this game by `tools/posters.py` (Pillow, no outside pictures).
 - `public/models/people.glb`, `public/bake/people.webp`: made for this game by `tools/blender/people.py` (Blender, no outside models or textures).
 - `public/bake/{vista,coast}.webp`: made for this game by `tools/blender/vista.py` (Blender, no outside models or textures).
 - `public/models/halt.glb`, `public/bake/halt.webp`: made for this game by `tools/blender/halt.py` (Blender, no outside models or textures).

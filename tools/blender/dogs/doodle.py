@@ -1,7 +1,7 @@
 # Goldendoodle, 57 cm: the frame of a golden under large soft curls; a round topknot that falls over the brow, a short square muzzle with a beard,
 # long hanging ears, legs like columns, a plume
-SPEC = dict(coat='wool', fur='tufts', cards=(95, 60, 70, 26), wisps=0, sn=.150, nose=.172, nose_size=1.02, tail=(4, .10, .60, .22), tr=(.034, .040), ear='flop', ear_size=(.190, .070, .0170, .08), ear_at=(.108, .060, -.040), ear_shape=(.46, .78, .92, 1, 1.02, .92, .66), ear_fold=(-.030, .000, .010, .014), ear_tip=.012, ear_edge=.008, gear='harness', tris=(10400, 2600),
-    head=1.24, corner=.060, stop=False, eye=(.0500, .0385, .0630), eye_r=.0244, eye_out=-.03, eye_round=.95, glint=1.35, whisk=0, clean=True, fuzz=160, eye_yaw=.44, eye_open=(.70, .68, .02), smile=(.75, 1), lids=(0, 0), tongue=(.027, .060, .58),
+SPEC = dict(coat='wool', fur='tufts', cards=(95, 60, 70, 26), wisps=0, sn=.150, nose=.172, nose_size=.88, tail=(4, .10, .60, .22), tr=(.034, .040), ear='flop', ear_size=(.190, .070, .0170, .08), ear_at=(.108, .060, -.040), ear_shape=(.46, .78, .92, 1, 1.02, .92, .66), ear_fold=(-.030, .000, .010, .014), ear_tip=.012, ear_edge=.008, gear='harness', tris=(10400, 2600),
+    head=1.24, corner=.060, stop=False, eye=(.0500, .0385, .0630), eye_r=.0216, eye_out=-.03, eye_round=.95, glint=1.35, whisk=0, clean=True, fuzz=160, eye_yaw=.44, eye_open=(.70, .68, .02), smile=(.75, 1), lids=(0, 0), tongue=(.027, .060, .58),
     at=dict(g=-.655, bone=1.16, paw_r=1.24, tuck=(-.110, -.170), loin=.092, hips=.148, chest=.150, neck=(0, .335, .560), neck_r=(.116, .092)))
 
 # the head, drawn as in golden.py: a rounder skull and a shorter, deeper muzzle
@@ -9,8 +9,9 @@ HEAD = [(-.150, .060, -.060, .062, .000, 2, 2), (-.120, .084, -.084, .094, -.004
     (.028, .092, -.090, .108, -.024, 2.5, 2.6), (.046, .078, -.082, .092, -.025, 2.4, 2.7), (.060, .053, -.076, .077, -.025, 2.2, 2.9), (.074, .036, -.072, .067, -.026, 2.1, 3.1), (.090, .029, -.070, .062, -.026, 2.1, 2.7), (.118, .027, -.069, .060, -.027, 2.2, 2.5),
     (.144, .023, -.068, .056, -.028, 2.3, 2.5), (.160, .015, -.063, .046, -.029, 2.4, 2.4), (.170, .000, -.054, .034, -.029, 2.2, 2.5), (.176, -.012, -.044, .020, -.029, 2, 2)]
 JAW_ = [(-.030, -.050, -.080, .034, -.064, 2.2, 2), (.040, -.052, -.092, .042, -.068, 2.4, 2.1), (.080, -.053, -.096, .040, -.070, 2.4, 2.1), (.110, -.054, -.094, .034, -.070, 2.3, 2.1), (.130, -.056, -.086, .024, -.069, 2.2, 2.1), (.142, -.062, -.074, .011, -.068, 2, 2)]
+slim = lambda K: [(z, t, b, w * float(np.interp(z, (.050, .085, .18), (1, .87, .88))), *n) for z, t, b, w, *n in K]; HEAD, JAW_ = slim(HEAD), slim(JAW_)
 LIP = ((.171, -.0500), (.160, -.0580), (.136, -.0640), (.114, -.0620), (.096, -.0550), (.081, -.0440), (.072, -.0350))
-def head(): return [loft('head', HEAD), E('head', H(0, .098, -.028), (.104, .052, .092), .08, .045), E('head', H(.042, .096, .040), (.046, .022, .030), .35, .026),      # the topknot, and its fringe over the brow
+def head(): return [loft('head', HEAD), E('head', H(0, .098, -.028), (.104, .052, .092), .08, .045), E('head', H(.036, .092, .034), (.050, .020, .030), .30, .045),      # the topknot, and its fringe over the brow
     E('head', H(.092, -.038, -.004), (.036, .052, .052), 0, .045)]                                                                                                      # hair of the cheek
 def bare(q): return (np.abs(q[:, 0]) < .030) & (q[:, 1] > .055) & (q[:, 2] > .0)      # no lock grows on the blaze: a white one would fall over the brow
 def grooves(): return []
@@ -25,8 +26,8 @@ def jaws(): return [loft('jaw', JAW_, .01), E('jaw', H(0, -.096, .092), (.034, .
 def extra():
     ex, _, ez = SM['elbow']; hx, _, hz = SM['hip']; s = [
         C('neck', (0, .130, .280), (0, .275, .470), .134, .112, .10), E('body', (0, -.050, .430), (.112, .160, .096), .20, .08), E('body', (0, -.160, .180), (.098, .070, .200), .06, .08),       # mane and chest
-        E('body', (0, .080, hz + .010), (.140, .100, .120), .3, .06), E('hu', (hx + .014, -.080, hz - .045), (.076, .160, .086), -.10, .06), C('hl', (.118, -.230, hz + .050), (HO[0], -.420, HO[2] + .006), .058, .040, .05),      # round rump, breeches
-        C('fl', (ex, -.170, ez + .004), (SM['wrist'][0], -.540, SM['wrist'][2]), .058, .047, .05), C('hm', (HO[0], HO[1], HO[2]), (HO[0], g + .080, HO[2] + .020), .038, .042, .04)]       # legs like columns
+        E('body', (0, .080, hz + .010), (.140, .100, .120), .3, .06), E('hu', (hx + .014, -.080, hz - .045), (.076, .160, .086), -.10, .06), C('hl', (.118, -.230, hz + .050), (HO[0], -.420, HO[2] + .006), .050, .029, .04),      # round rump, breeches
+        C('fl', (ex, -.170, ez + .004), (SM['wrist'][0], -.540, SM['wrist'][2]), .050, .035, .04), C('hm', (HO[0], HO[1], HO[2]), (HO[0], g + .080, HO[2] + .020), .028, .031, .03)]       # full legs, but knee, hock and wrist show, or a run has no joints
     for i in range(4):        # the plume
         d = tail_pts[i + 1] - tail_pts[i]; d = d / np.linalg.norm(d); w0 = (.040, .056, .064, .056)[i]; s.append(C(f'tail{i}', tail_pts[i], tail_pts[i + 1], w0, w0, .04))
     return s + [E('tail3', tail_pts[4] + d * .015, (.030, .034, .046), 0, .04)]

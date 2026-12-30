@@ -254,6 +254,15 @@ function halt() {
   const box = onPath(HALT[1] - 4.6, 2.0).clone(); put('cabinet', box, { turn: t2 + 0.15 }); const box2 = onPath(HALT[0] - 1.5, -2.1).clone(); put('cabinet', box2, { turn: t2 - 0.3, s: [0.8, 0.8, 0.8] });
   for (const g of signs) put('sign', g.p, { turn: g.turn });
   placeProps(scene, (add) => spots.forEach((o) => add(...o)), 'halt', true);
+  { // pictures on the walls (tools/posters.py): [corner of the picture, along its width, up its height, x, y, w, h in the 1024 x 768 sheet]; the tall one lies on its side there
+    const pos = [], uv = [], idx = [], wall = (z, h, w, t, ...q) => [new THREE.Vector3(0.826, h - t / 2, -z - w / 2), new THREE.Vector3(0, 0, w), new THREE.Vector3(0, t, 0), ...q];
+    for (const [o, u, v, sx, sy, sw, sh, side] of [wall(0.05, 1.50, 0.48, 0.67, 0, 0, 364, 512), wall(-0.55, 1.46, 0.39, 0.565, 364, 0, 354, 512), wall(1.45, 1.55, 0.375, 0.53, 718, 0, 306, 432), wall(-1.12, 1.55, 0.44, 0.33, 0, 512, 341, 256), [new THREE.Vector3(-0.165, 1.065, 2.095), new THREE.Vector3(-0.33, 0, 0), new THREE.Vector3(0, 0.79, 0), 364, 512, 660, 256, true]]) {
+      for (const [i, j] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { const k = o.clone().addScaledVector(u, i).addScaledVector(v, j); pos.push(...at(k.x, y + k.y, k.z).toArray()); const [e, f] = side ? [1 - j, 1 - i] : [i, 1 - j]; uv.push((sx + 1 + (sw - 2) * e) / 1024, 1 - (sy + 1 + (sh - 2) * f) / 768); }
+      const n = pos.length / 3 - 4; idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
+    }
+    const g = new THREE.BufferGeometry().setIndex(idx); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    const map = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}bake/posters.webp`); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map, color: '#c4bfc8', side: THREE.DoubleSide })); m.name = 'posters'; scene.add(m);
+  }
   const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), new THREE.MeshBasicMaterial({ color: '#ff4a30' })); lamp.position.copy(pin).add(new THREE.Vector3(-0.07, -0.02, 0).applyAxisAngle(Y, t2)); scene.add(lamp);
   signal = { s: HALT[1] - 2, clear: false, tick(dt) {
     const to = this.clear ? -0.9 : 0; if (Math.abs(to - tip) > 1e-3) { tip += (to - tip) * (1 - Math.exp(-dt * 4)); set?.(M.compose(pin, Q.setFromEuler(E.set(0, t2, tip, 'YXZ')), one)); E.order = 'XYZ'; }
