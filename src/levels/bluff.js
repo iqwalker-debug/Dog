@@ -1,7 +1,7 @@
 // Level 6 — Dry limestone creek bed under a layered limestone bluff (painting 12). Boulder hopping.
 import { runLevel, THREE, seeded, addDetail, matte, TEX } from '../world.js';
 import { SUMMER } from '../cinema.js';
-import { drifts, leafMass, lensBlooms, mixedTreeline, nearTrees, plantMeadow, turfed } from '../flora.js';
+import { drifts, leafMass, lensBlooms, mixedTreeline, nearTrees, plantMeadow, shafts, turfed } from '../flora.js';
 import { seedGrass } from '../props.js';
 import { GREENS, STONE, storedNoise, tiled } from './anime.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -186,7 +186,11 @@ function summerWoods({ scene, terrain, rnd, tone, V, C, onBed }) {
   const row = (x0, z0, x1, z1, runs, o, ground = base) => { for (let k = 0; k < runs; k++) { const p = (q) => new THREE.Vector3(x0 + (x1 - x0) * q / runs, 0, z0 + (z1 - z0) * q / runs); mixedTreeline(scene, p(k), p(k + 1), { cols: GREENS, r: rnd, ...o }); foot(ground); } };
   row(82, -37, 33, -45, 3, { n: 14, h: [4, 8], depth: 4 }, () => cliff.top); // on the bluff, and at its foot
   row(70, -31, 34, -32, 2, { n: 14, h: [2.5, 6], depth: 4 }); row(31, -34, 17, -58, 3, { n: 12, h: [3, 6.5], depth: 7 }, (x, z) => (base(x, z) < SEA + 3 ? -90 : base(x, z))); // none in the sea
-  row(56, -26, 56, 36, 4, { n: 13, h: [7, 12], depth: 6 }); row(61, -28, 61, 40, 2, { n: 26, h: [4, 7], depth: 3, bush: true }); // no sky between the trunks
+  { // the wood on the right, in layers: dark trunks, a sunlit middle, pale trees in the air behind, and two gaps where the sky comes down to a low hedge
+    const r = seeded(41), hole = ({ x, z }) => [-9, 15].some((c, i) => Math.abs(z - c - (x - 50) * (i ? 0.12 : -0.2)) < 3 + (x - 50) * 0.12); for (let i = 0; i < 624; i++) rnd(); // 624: what the old rows drew, so everything planted after them keeps its place
+    row(68, -34, 68, 48, 2, { n: 17, h: [9, 14], depth: 5, r, hole, lit: 1.12, veil: '#a9cfe0' }); row(58, -28, 58, 40, 3, { n: 10, h: [6.5, 10.5], depth: 4, r, hole, lit: 1.08 }); row(53, -26, 53, 36, 2, { n: 6, h: [9, 13], depth: 3, r, hole, lit: 0.5 });
+    row(63, -30, 63, 44, 2, { n: 20, h: [3.6, 6], depth: 3, bush: true, r, hole, lit: 0.62 }); row(61, -30, 61, 44, 1, { n: 24, h: [1.6, 2.8], depth: 4, bush: true, r });
+    shafts(scene, [[50, -5, 0.9], [51.5, -9, 1.3], [53, -13, 0.8], [47.5, 3, 0.7], [50, 17, 1.2], [51.5, 13, 0.9], [48, 24, 0.8]].map(([x, z, w]) => [x, base(x, z) + 6.8, z - 4, w])); }
   row(-42, 34, 58, 34, 3, { n: 15, h: [7, 12], depth: 5 }); row(-46, 39, 62, 39, 2, { n: 28, h: [4, 7], depth: 3, bush: true });
   row(-51, -20, -51, 34, 4, { n: 14, h: [8, 13], depth: 6 }); row(-57, -20, -57, 38, 2, { n: 24, h: [4, 7], depth: 3, bush: true });
   row(-50, -22, -71, -56, 3, { n: 14, h: [9, 14], depth: 8 }); row(-46, -25, -58, -57, 2, { n: 17, h: [3, 6], depth: 7, bush: true }); row(-38, -27, -44, -57, 2, { n: 20, h: [3, 6], depth: 7, bush: true }); row(-29, -29, -39, -54, 2, { n: 24, h: [3, 6], depth: 9, bush: true }); // the far picture is coarse from here on round

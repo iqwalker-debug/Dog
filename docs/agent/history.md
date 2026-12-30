@@ -585,3 +585,12 @@ proof: proofs/people-7.md
 What: `clearWay` in `src/sight.js` ends its lift where the sky would leave the picture (`tilt`, `high`), and `keepIn` never looks steeper than that. Where a steep bank would hide the dog's back, the lens steps round it, at most 1 radian a second. Plants on the line of sight bow to the dog's paws (`stoop`). In `props.js` the far fields are uneven cells of one soft tone, `farms()` has small pale houses, both fade into `AIR`; hedgerows in `river.js` stand between them. `crags()` paints chips, worn edges, pebbles and stains with hard borders, without moss.
 Lessons: the lift was divided by the distance to the obstacle, so a low stone at the dog's heels asked for metres. Give every camera correction a limit in the picture, not in metres. Stepping round every stone brought plants into the view: do it for banks only. A dark line round each field reads as cracked earth, and dark blotches read as camouflage: let real bushes draw the borders. Check that the port you measure serves your own build.
 proof: proofs/r4river-12.md
+
+## People close up; the bluff's wood in layers • 2026-12-30
+What: `tee()` in `people.py` is a straight tube with short wide sleeves, and `sewn()` paints seams, hems and collar. `lock_paint()` gives hair a calm mass with one soft sheen band; the silver hair starts at the hairline. Beard, nose, lips and blush are softer.
+Lessons: a shirt shaped after the body balloons; a straight tube hangs. Gray patches on the forehead were the coarse edge of the skull cap: set the cap back and start the locks at the hairline. Stripes in light hair come from dark partings, so keep them close to the main tone.
+proof: proofs/people-8.md
+
+What: `mixedTreeline` takes `lit`, `veil` and `hole`; the bluff's east wood is dark trunks, a sunlit middle and pale trees behind, with two sky gaps. `shafts()` moved from `creek.js` to `flora.js` and serves both levels.
+Lessons: depth comes from the light and air color of each row, not from more trees. Beams that start above the crowns show as stripes on the sky. A new row that uses `rnd` moves everything planted after it: give it its own seed and burn the old number of calls. Count draw calls over four frames, because the pool's mirror draws every fourth.
+proof: proofs/bluff-wood.md

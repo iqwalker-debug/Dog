@@ -1,0 +1,39 @@
+Draw calls and triangles, mean of four frames in a row (640x360); the pool redraws its mirror every fourth frame and its shadows every second
+swimhole base "calls": 147.5 "tris": 213821.25
+swimhole new "calls": 147.5 "tris": 213821.25
+swimhole base "calls": 147.5 "tris": 213821.25
+swimhole new "calls": 147.5 "tris": 213821.25
+swimhole base "calls": 147.5 "tris": 213821.25
+swimhole new "calls": 147.5 "tris": 213821.25
+trail base "calls": 195.5 "tris": 460704.5
+trail new "calls": 195.5 "tris": 458288.5
+bluff base "calls": 160 "tris": 379805.5
+bluff new "calls": 163 "tris": 379855.5
+creek base "calls": 208.5 "tris": 494310
+creek new "calls": 208.5 "tris": 494310
+river base "calls": 136.5 "tris": 370520
+river new "calls": 136.5 "tris": 370520
+
+Console errors and warnings while taking the pictures (1280x720, 1920x1080, 390x844 in turn; ok = none)
+bluff ok
+trail ok
+bluff ok
+creek ok
+river ok
+swimhole ok
+trail ok
+bluff ok
+creek ok
+river ok
+swimhole ok
+trail ok
+bluff ok
+creek ok
+river ok
+swimhole ok
+
+trail page errors after breed keys 4, 5, 1: 0
+bluff page errors after breed keys 4, 5, 1: 0
+river page errors after breed keys 4, 5, 1: 0
+creek page errors after breed keys 4, 5, 1: 0
+swimhole page errors after breed keys 4, 5, 1: 0
