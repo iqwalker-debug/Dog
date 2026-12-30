@@ -67,8 +67,8 @@ def legcloth(P):
 def drawn(P, L):         # folds as an artist sets them: a dark wedge that thins out, with a light crest along one side
     h = np.zeros(len(P))
     for x0, y0, x1, y1, bend, wd in L:
-        a, d = A3(x0, y0), A3(x1 - x0, y1 - y0); ln = math.hypot(*d); d = d / ln; Q = P[:, :2] - a; t = Q @ d / ln; o = Q[:, 0] * d[1] - Q[:, 1] * d[0] + bend * 4 * t * (1 - t) ; k = 1.35 * wd * np.clip(1.08 - t, 0, 1) ** .7 * sm(t, -.06, .10) * (t < 1.08) + 1e-5; u = o / k
-        h -= 1.9 * sm(u, -.14, .34) * (1 - sm(u, .66, 1.14)) * sm(k, .001, .006) + .75 * np.exp(-((u + .55) / .45) ** 2) * (k > .001)
+        a, d = A3(x0, y0), A3(x1 - x0, y1 - y0); ln = math.hypot(*d); d = d / ln; Q = P[:, :2] - a; t = Q @ d / ln; o = Q[:, 0] * d[1] - Q[:, 1] * d[0] + bend * 4 * t * (1 - t); k = 2.1 * wd * np.clip(1.08 - t, 0, 1) ** .7 * sm(t, -.06, .10) * (t < 1.08) + 1e-5; u = o / k
+        h += -1.35 * sm(u, -.25, .45) * (1 - sm(u, .50, 1.25)) * sm(k, .001, .006) + .60 * np.exp(-((u + .60) / .50) ** 2) * (k > .001)
     return np.clip(h, -1.5, 1)
 # ---------------------------------------------------------------- weights
 def W(P, **k):
@@ -157,7 +157,7 @@ def face_paint(tone, blush, iris, brow, lash, eye_=1., long=1., grown=0, brim=0)
     return f
 
 # ---------------------------------------------------------------- pieces the three have in common
-TORSO = lambda q, wide=1., g=0.: melt(.085, ell(q, (0, 1.275, -.005), (.122 * wide + g, .165, .094 + g)), ell(q, (0, 1.06, 0), (.100 * (1 + (wide - 1) * 1.6) + g, .15, .080 + g)), cap(q, (0, 1.370, -.02), SH * (.86, 1, 1), .048 + g * .5, .042 + g * .5), cap(q, (0, 1.440, -.024), SH * (.80, 1, 1) + (0, -.004, 0), .032 + g * .4, .034 + g * .4))
+TORSO = lambda q, wide=1., g=0.: melt(.085, ell(q, (0, 1.275, -.005), (.122 * wide + g, .165, .094 + g)), ell(q, (0, 1.06, 0), (.100 * (1 + (wide - 1) * 1.6) + g, .15, .080 + g)), cap(q, (0, 1.370, -.02), SH * (.78, .990, 1), .048 + g * .4, .034 + g * .4), cap(q, (0, 1.440, -.024), SH * (.80, 1, 1) + (0, -.004, 0), .032 + g * .4, .034 + g * .4))
 SKIRTED = lambda q: melt(.07, ell(q, (0, .90, -.012), (.146, .13, .110)), ell(q, (0, 1.02, 0), (.106, .09, .088)))
 def arm_f(r=1.): return lambda P: (lambda q: melt(.03, cap(q, SH, SH + D * UP, .045 * r, .036 * r), cap(q, SH + D * (UP - .01), SH + D * (UP + LOW * .45), .037 * r, .036 * r), cap(q, SH + D * (UP + LOW * .4), SH + D * (UP + LOW + .01), .036 * r, .0245 * r)))(mir(P))
 def hand_f(r=1.):
@@ -204,13 +204,21 @@ def flow(rng, n, a, e, long, wind, back, wd, r=1.02, curl=.3, jit=.5, m=10):
         for _ in range(5): P[4:-1] = (P[3:-2] + 2 * P[4:-1] + P[5:]) / 4
         out.append((P, wd * rng.uniform(.8, 1.2), (math.degrees(az) % 360) / 360 * .8 + .1 + rng.uniform(-.05, .05)))
     return out
+def loose(rng, n, a, e, long, wd=.0068, wind=1.1, back=.4): return [q for w_ in (1.0, .7) for q in flow(rng, n, a, e, long * w_, wind, back, wd * w_, 1.12, .9, 1.2)]          # single strands that leave the head and move on their own
+def tufts(rng, n, a, e, long, wd):          # short locks that stand up from the skull and bend over in the wind: they break the round outline
+    out = []
+    for i in range(n):
+        az, h = math.radians(rng.uniform(*a)), math.radians(rng.uniform(*e)); d = A3(math.sin(az) * math.cos(h), math.sin(h), math.cos(az) * math.cos(h)); p = CROWN + d * SKULL * .97; L = long * rng.uniform(.6, 1.25); v = d * .75 + A3(-.5 * math.cos(az), .25, .5 * math.sin(az)) * rng.uniform(-.8, .8); P = [p]
+        for k in range(8): u = k / 8; g = v * (1 - u) + A3(1.25, -.35, -.45) * u; P.append(P[-1] + g / np.linalg.norm(g) * L / 8)
+        out.append((np.array(P), wd * rng.uniform(.7, 1.2), rng.uniform(.2, .8)))
+    return out
 def hair(who, L, w, paint, big=.85):          # each lock: a tapering blade with three sides, lit as part of one round head of hair
     Vs, Ts, Ns, As, Fs = [], [], [], [], []; rng = np.random.default_rng(5)
     for P, wd, phase in L:
         P = np.asarray(P, float); k = len(P); t = np.linspace(0, 1, k); tn = np.gradient(P, axis=0); tn /= np.linalg.norm(tn, axis=1, keepdims=True); ra = P - (CROWN - (0, .02, 0)); ra = ra * (1, .35, 1); ra /= np.linalg.norm(ra, axis=1, keepdims=True); sd = np.cross(tn, ra); sd /= np.linalg.norm(sd, axis=1, keepdims=True); up = np.cross(sd, tn); wi = (wd * np.minimum(1, .30 + 2.6 * t) * 1.18 * (1 - t ** 1.7) ** .9 + .0004)[:, None]
         G = np.stack([P + sd * wi, P + up * wi * .30, P - sd * wi], 1); I = np.arange(k * 3).reshape(k, 3); q = np.roll(I, -1, 1); T = np.concatenate([np.stack([I[:-1], q[:-1], q[1:]], -1).reshape(-1, 3), np.stack([I[:-1], q[1:], I[1:]], -1).reshape(-1, 3)]); V = G.reshape(-1, 3); fn = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); mid = np.repeat(P - up * wi * .05, 3, 0)
         if (fn * (V[T].mean(1) - mid[T[:, 0]])).sum() < 0: T = T[:, ::-1]
-        N = np.repeat(ra, 3, 0) + .45 * np.stack([sd, 0 * sd, -sd], 1).reshape(-1, 3); Ts.append(T + sum(map(len, Vs))); Vs.append(V); Ns.append(N / np.linalg.norm(N, axis=1, keepdims=True)); As.append(np.stack([np.repeat(t, 3), np.tile([1., 0, -1], k), np.full(3 * k, rng.random()), np.full(3 * k, phase)], 1)); Fs.append(np.repeat(np.clip((t - .42) / .58, 0, 1) ** 1.6 * min(1, np.linalg.norm(P[-1] - P[4]) / .30), 3))
+        N = np.repeat(ra, 3, 0) + .45 * np.stack([sd, 0 * sd, -sd], 1).reshape(-1, 3); Ts.append(T + sum(map(len, Vs))); Vs.append(V); Ns.append(N / np.linalg.norm(N, axis=1, keepdims=True)); As.append(np.stack([np.repeat(t, 3), np.tile([1., 0, -1], k), np.full(3 * k, rng.random()), np.full(3 * k, phase)], 1)); Fs.append(np.repeat(np.clip((t - .42) / .58, 0, 1) ** 1.6 * min(1, np.linalg.norm(P[-1] - P[4]) / (.30 if wd > .005 else .12)), 3))
     F = np.concatenate(Fs); keep(who, np.concatenate(Vs), np.concatenate(Ts), np.concatenate(Ns), w, paint, flap=lambda V: F, lock=np.concatenate(As), big=big); log(who, 'locks', len(L), sum(map(len, Ts)))
 def lock_paint(dark, mid, light, top):      # few long strokes on each lock, dark where locks part, and one broken band of light with pointed ends round the head
     def f(P, N, A):
@@ -229,7 +237,7 @@ SK1, BL1 = '#f6c9a2', '#ee9680'
 ROUND = A3(-.024, -.022, 0)              # a sleeve begins inside and below the joint: the shoulder slopes and rounds off, it is no box corner
 sleeve = lambda P: sm(arm_at(P)[0], -.02, .05) * (1 - sm(np.linalg.norm(arm_at(P)[1], axis=1), .075, .10))
 def split(P, end, reach=.078):          # arm or trunk, by whichever shape is nearer
-    a = sm(TORSO(mir(P)) - (cap(mir(P), SH, SH + D * .4, .05, .05)), -.055, .04) * (1 - (1 - sm(P[:, 1], 1.06, 1.16)) * (1 - sm(np.abs(P[:, 0]), .20, .24))) * (1 - sm(np.linalg.norm(arm_at(P)[1], axis=1), .078, .10) * sm(arm_at(P)[0], .06, .12)); a = a[:, None]; return trunk_w(P) * (1 - a) + arm_w(P) * a
+    a = sm(TORSO(mir(P)) - (cap(mir(P), SH, SH + D * .4, .05, .05)), -.080, .055) * (1 - (1 - sm(P[:, 1], 1.06, 1.16)) * (1 - sm(np.abs(P[:, 0]), .20, .24))) * (1 - sm(np.linalg.norm(arm_at(P)[1], axis=1), .078, .10) * sm(arm_at(P)[0], .06, .12)); a = a[:, None]; return trunk_w(P) * (1 - a) + arm_w(P) * a
 def placed(front, back, ring=30.):          # a few folds, each set by hand; on the sleeves broad rings that break off
     def f(P):
         s = sleeve(P); t, q = arm_at(P); a = np.arctan2(q[:, 2], q[:, 0]); body = np.where(P[:, 2] < 0, drawn(P, back), drawn(P, front)); n = noise(np.stack([t * ring + np.sin(a + .6) * 1.5, np.sin(a) * 1.3, np.cos(a) * 1.3 + np.sign(P[:, 0]) * 7], 1)); return body * (1 - s) + (-1.5 * sm(n, .58, .72) + .7 * np.exp(-((n - .52) / .06) ** 2)) * sm(t, .02, .08) * s
@@ -259,7 +267,7 @@ loft('hat', np.array(rows), skirt_w, skirt_paint, flap=lambda P: sm(1.0 - P[:, 1
 limbs('hat', SK1, BL1, .82, from_=.15, upto=.66); head('hat', SK1, BL1, ('#4a2a1c', '#a8683a'), '#5a3626', brim=1)
 rng = np.random.default_rng(3); HAIR1 = ('#3a2019', '#5f3626', '#d09a6c')     # long hair: down the back and over one shoulder, the ends carried off to the left
 L1 = flow(rng, 12, (56, 292), (62, -4), .42, .12, .16, .046, 1.00, .10) + flow(rng, 11, (66, 276), (48, -2), .46, .36, .28, .042, 1.05, .25) + flow(rng, 9, (62, 256), (40, 4), .50, .80, .42, .034, 1.09, .35) + flow(rng, 6, (70, 230), (30, 0), .52, 1.05, .46, .024, 1.10, .3)
-L1 += flow(rng, 2, (54, 74), (50, -8), .24, .10, -.10, .017, 1.03, .15) + flow(rng, 2, (-74, -54), (50, -8), .27, .04, -.12, .018, 1.03, .15) + fringe(rng, (-.060, -.044, -.027, -.010, .009, .028, .046, .062), 1.598, .006)
+L1 += flow(rng, 2, (54, 74), (50, -8), .24, .10, -.10, .017, 1.03, .15) + flow(rng, 2, (-74, -54), (50, -8), .27, .04, -.12, .018, 1.03, .15) + loose(rng, 5, (50, 280), (60, 0), .46) + fringe(rng, (-.060, -.044, -.027, -.010, .009, .028, .046, .062), 1.598, .010, .0145) + fringe(rng, (-.036, .002, .038), 1.586, .018, .0055)
 hair_w = lambda P: ramp(P, -P[:, 1], ['head', 'hair0', 'hair1'], [-1.53, -1.36], .05)
 scalp('hat', HAIR1[0], 1.53); hair('hat', L1, hair_w, lock_paint(*HAIR1, 1.602))
 prof = [(.086, 1.655, 0), (.120, 1.650, .3), (.215, 1.628, 1), (.2215, 1.6305, 1), (.215, 1.636, 1), (.150, 1.654, .5), (.103, 1.668, 0), (.098, 1.692, 0), (.0935, 1.722, 0), (.080, 1.748, 0), (.048, 1.760, 0), (.004, 1.757, 0)]
@@ -281,7 +289,7 @@ def strap(who, pts, wide, thick, w, color, body, lift=.004):  # a band laid on t
     up = grad(body, P, .02); tn = np.gradient(P, axis=0); tn /= np.linalg.norm(tn, axis=1, keepdims=True); sd = np.cross(tn, up); sd /= np.linalg.norm(sd, axis=1, keepdims=True)
     loft(who, np.stack([P + sd * wide + up * -.004, P + sd * wide * .9 + up * thick, P - sd * wide * .9 + up * thick, P - sd * wide + up * -.004], 1), w, lambda P, N: (flat(P, color), 0 * P[:, 0]))
 under1 = lambda P: melt(.04, blouse(P), SKIRTED(mir(P)))
-for z in (1, -1): strap('hat', [(-.150, .985, BAG[2] + z * .055), (-.100, 1.09, z * .085), (0, 1.21, z * .11), (.075, 1.33, z * .085), (.098, 1.42, z * .018)], .0085, .004, trunk_w, '#8a5836', under1)
+for z in (1, -1): strap('hat', [(-.150, .985, BAG[2] + z * .055), (-.100, 1.09, z * .085), (0, 1.21, z * .11), (.075, 1.33, z * .085), (.098, 1.42, z * .018)], .0085, .005, trunk_w, '#8a5836', under1, .008)
 
 # ================================================================ 2. 'pack': blue T-shirt, khaki shorts, backpack, short black hair, trainers
 SK2, BL2 = '#eeb891', '#dc8a6c'
@@ -302,7 +310,7 @@ def shorts_paint(P, N):
 soft('pack', shorts, (-.23, .51, -.17), (.23, 1.02, .17), .0055, 600, leg_split, shorts_paint)
 limbs('pack', SK2, BL2, 1.02, from_=.13, upto=.66); head('pack', SK2, BL2, ('#2f1d18', '#7a4a30'), '#1d1a22', w=1.10, eye_=.84, long=1.28, grown=1, jaw=1)
 HAIR2 = ('#1d1a2a', '#353246', '#9fb2de'); rng = np.random.default_rng(8)          # short hair, ruffled by the wind
-L2 = flow(rng, 15, (66, 294), (60, -2), .030, .20, .10, .024, 1.00, .08) + flow(rng, 14, (52, 308), (66, 26), .058, .8, .35, .024, 1.06, .20) + flow(rng, 9, (40, 320), (80, 44), .085, 1.4, .5, .024, 1.10, .35) + flow(rng, 5, (60, 200), (50, 10), .10, 1.8, .6, .018, 1.11, .3) + fringe(rng, (-.050, -.030, -.010, .012, .032), 1.628, .034, .021)
+L2 = tufts(rng, 26, (20, 340), (34, 84), .064, .0125) + flow(rng, 13, (112, 248), (-14, -34), .042, .5, .2, .010, 1.0, .5, .9) + flow(rng, 17, (62, 298), (60, -16), .038, .25, .10, .020, 1.00, .25, .9) + flow(rng, 15, (52, 308), (66, 22), .075, .9, .35, .020, 1.07, .40, .9) + flow(rng, 13, (30, 330), (82, 46), .105, 1.4, .5, .017, 1.14, .65, 1.1) + flow(rng, 9, (20, 230), (74, 34), .125, 1.8, .6, .012, 1.17, .7, 1.2) + loose(rng, 7, (20, 300), (76, 30), .15) + fringe(rng, (-.056, -.040, -.018, .004, .020, .044), 1.618, .040, .0125) + fringe(rng, (-.048, -.010, .034), 1.600, .052, .0060)
 scalp('pack', HAIR2[0], 1.575); hair('pack', L2, lambda P: W(P, head=1), lock_paint(*HAIR2, 1.672))
 feet('pack', sneaker('#e4553f'), fat=1.10)
 def pack(P): q = mir(P); return melt(.012, box(P, (0, 1.215, -.190), (.140, .200, .072), .060), box(P, (0, 1.12, -.262), (.105, .085, .034), .028), cap(q, (0, 1.405, -.20), (.085, 1.385, -.195), .046, .040), cap(q, (.138, 1.06, -.19), (.138, 1.14, -.19), .030, .030)) - .003 * ridge(P * (9, 5, 9))
@@ -340,7 +348,7 @@ limbs('bob', SK3, BL3, .90, from_=.28, legs=False)
 soft('bob', lambda P: np.maximum(cap(mir(P), (.085, .26, -.012), (.084, .09, -.02), .043, .033), np.maximum(P[:, 1] - .24, .08 - P[:, 1])), (-.15, .06, -.08), (.15, .26, .05), .005, 130, leg_w, skin_paint(SK3, BL3), skin=1)
 head('bob', SK3, BL3, ('#2c1a18', '#8a5236'), '#2a2028')
 HAIR3 = ('#2a1d24', '#493639', '#c9a79a'); rng = np.random.default_rng(12)          # hair to the jaw: hangs on the lee side, flies on the other
-L3 = flow(rng, 13, (50, 310), (60, -10), .115, .10, .08, .030, 1.02, .08) + flow(rng, 14, (60, 296), (52, -2), .135, .55, .25, .026, 1.08, .25) + flow(rng, 9, (56, 230), (42, 4), .165, 1.4, .5, .026, 1.11, .35) + flow(rng, 6, (60, 220), (34, 6), .19, 1.7, .6, .020, 1.12, .3) + fringe(rng, (-.060, -.043, -.025, -.006, .014, .034, .054), 1.599, .008, .0175)
+L3 = tufts(rng, 9, (40, 320), (28, 72), .050, .009) + flow(rng, 13, (50, 310), (60, -10), .115, .10, .08, .030, 1.02, .08) + flow(rng, 14, (60, 296), (52, -2), .135, .55, .25, .026, 1.08, .25) + flow(rng, 9, (56, 230), (42, 4), .165, 1.4, .5, .026, 1.11, .35) + flow(rng, 6, (60, 220), (34, 6), .19, 1.7, .6, .020, 1.12, .3) + loose(rng, 7, (40, 300), (70, 10), .20) + fringe(rng, (-.060, -.043, -.025, -.006, .014, .034, .054), 1.599, .014, .0140) + fringe(rng, (-.050, -.016, .024, .046), 1.588, .024, .0055)
 scalp('bob', HAIR3[0], 1.525); hair('bob', L3, lambda P: ramp(P, -P[:, 1], ['head', 'hair0'], [-1.535], .045), lock_paint(*HAIR3, 1.655))
 feet('bob', sneaker('#e3cf9f', lace='#fffaf0', sock='#f3c09a'), fat=1.0)
 
@@ -362,7 +370,7 @@ for ring, (r, n) in enumerate(((1.01, 17), (1.05, 14))):
         a = math.radians(-118 + 236 * (i + .5) / n); e = math.radians(48 * math.cos(a) + 2 + rng.uniform(-3, 3)) if abs(a) < 1.6 else math.radians(-8); d0 = A3(math.sin(a) * math.cos(e), math.sin(e), math.cos(a) * math.cos(e)); d1 = A3(.10 * math.sin(a), -.22, -1); top = A3(.55 * math.sin(a), 1.25 * max(0, math.cos(a)) + .25, -.10); P = []
         for t in np.linspace(0, 1, 9): d = d0 * (1 - t) ** 2 + 2 * top * t * (1 - t) + d1 * t * t; P.append(CROWN + d / np.linalg.norm(d) * SKULL * (r + .03 * math.sin(math.pi * t)))
         L4.append((np.array(P), .026 * rng.uniform(.85, 1.15), .1))
-L4 += flow(rng, 2, (62, 80), (30, 2), .11, .5, .2, .012, 1.03, .2) + flow(rng, 2, (-80, -62), (30, 2), .09, .2, .1, .012, 1.03, .2)
+L4 += flow(rng, 2, (62, 80), (30, 2), .11, .5, .2, .012, 1.03, .2) + flow(rng, 2, (-80, -62), (30, 2), .09, .2, .1, .012, 1.03, .2) + loose(rng, 7, (30, 330), (60, 0), .075, .0055)
 for i in range(9): a = 2 * math.pi * i / 9; L4.append((np.array([A3(0, 1.612, -.128) + A3(math.cos(a + u * 1.9), math.sin(a + u * 1.9), 0) * .040 * math.sin(.35 + u * 2.3) + A3(0, 0, -.034 * math.sin(u * 1.75)) for u in np.linspace(0, 1, 7)]), .021, .1))
 scalp('bun', '#d6cdc4', 1.545, .3); soft('bun', lambda P: ell(P, (0, 1.612, -.128), (.038, .038, .030)), (-.06, 1.55, -.18), (.06, 1.67, -.07), .005, 120, lambda P: W(P, head=1), cap_paint(HAIR4[1]), big=.5); hair('bun', L4, lambda P: W(P, head=1), lock_paint(*HAIR4, 1.672))
 feet('bun', sneaker('#35548f', sock='#efbf9b'), fat=.98)
