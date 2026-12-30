@@ -37,7 +37,7 @@ const TO_SUN = SUMMER ? SUN.offset : CINEMA ? [-10, 17, -24] : [-8, 34, 6];
 // ---------- light: shadows follow the walker so the canopy dapples the path ----------
 scene.add(SUMMER ? new THREE.HemisphereLight('#bccbff', '#c8ba94', 3.4) : new THREE.HemisphereLight('#e2e2ea', '#c8c08a', 2.1));
 const sun = new THREE.DirectionalLight('#ffe6b8', 4.2);
-if (CINEMA) { sun.color.set(SUN.color); R.painterly.toSun = TO_SUN; R.painterly.uniforms.mistY.value = SUMMER ? -200 : -50; if (SUMMER) R.painterly.uniforms.beyond.value = -165; }
+if (CINEMA) { sun.color.set(SUN.color); R.painterly.toSun = TO_SUN; R.painterly.uniforms.mistY.value = SUMMER ? -200 : -50; if (SUMMER) R.painterly.uniforms.beyond.value = -165, R.painterly.uniforms.clouds.value.set(1, 40.64); }
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 90 });
@@ -161,7 +161,7 @@ function onPath(s, lateral = 0, out = new THREE.Vector3()) {
 const cols = (...a) => a.map((c) => new THREE.Color(c)), midLeaf = cols('#93b45a', '#aec262', '#83a65a', '#c3cc66'), lowLeaf = cols('#7ba372', '#8fb07c', '#6b9870', '#a8bb7c');
 /** Summer trail: an open way through tall trees, so the sky and its cloud show; flowers and grass crowd both edges. */
 function summerWood() {
-  oldRailway(); const grow = (x, z, r) => drifts(x + 119.7, z + 100.7, r); // this part of the pattern has a drift on both sides of the first view
+  oldRailway(); const grow = (x, z, r) => drifts(x + 119.7, z + 100.7, r, true); // this part of the pattern has a drift on both sides of the first view
   const at = (s, d) => onPath(s, d), line = { r: rnd, cols: GREENS }, tall = [], wood = [], firs = [], heap = [], N = 24;
   for (let s = WOOD[0], i = 0; s < WOOD[1]; s += 5.6, i++) wood.push({ p: at(s, i % 2 ? 6.2 + i * 1.7 + rnd() * 0.6 : -(4.4 + rnd())), h: (i % 2 ? 8.4 : 8.6) + rnd() * 1.2, turn: i * 1.3, k: 0.8 + 0.3 * rnd(), kind: i % 2 ? 0 : 2 }); // crowns over the rails; the ones on the sea side stand back, so the halt far below shows between them
   for (let s = 9, i = 0; s < PATH_LEN; s += (s > 112 ? 15 : 8.5) + rnd() * 3, i++) if (!within(WOOD, s, 1)) tall.push({ p: at(s, -(within(HALT, s, 3) ? 8 + rnd() * 3 : 5 + rnd() * 7)), h: 3.4 + rnd() * 3, turn: i, k: 0.65 + rnd() * 0.35, kind: [0, 1, 2, 0, 3, 1][i % 6] }); // round leafy trees up the bank
@@ -202,7 +202,7 @@ function summerWood() {
   for (let i = 0; i < 220; i++) { const h = (k) => { const v = Math.sin((i + 1) * k) * 43758.5453; return v - Math.floor(v); }, s = i < 100 ? 1.5 + h(12.99) * 15 : 17 + h(12.99) * 75, d = 1.9 + h(78.23) * 5.5, p = at(s, -d); if (pathDist(p.x, p.z) > 1.6) { const q = grow(p.x, p.z, seeded(400 + i)); beds.push({ kind: 'clump', x: p.x, z: p.z, ...q, s: q.s + d * 0.05 }); } } // the bank on the left, thickest in the first view: grass right up it (own numbers, so the rest of the line stays where it was)
   const thick = (x, z) => Math.sin(x * 0.9 + 1.7 * Math.sin(z * 0.5)) * Math.sin(z * 0.8 + 1.3 * Math.sin(x * 0.7)); // -1..1: dark gaps to crowds of flowers
   plantMeadow(scene, {
-    z0: -150, z1: 20, ground: (x, z) => groundH(x, z), tone: (x, z) => groundTone(x, z), floor: -60, middle: true, rootShade: true, wild: true, full: 17, r: rnd, counts: { clump: 860, hibiscus: 3, sunflower: 4 }, extra: beds,
+    z0: -150, z1: 20, ground: (x, z) => groundH(x, z), tone: (x, z) => groundTone(x, z), floor: -60, middle: true, rootShade: true, wild: true, full: 16, r: rnd, counts: { clump: 860, hibiscus: 3, sunflower: 4 }, extra: beds,
     where: (kind, z, r) => {
       if (kind === 'clump' && r() < 0.12) { const x = mid(z) + (r() - 0.5) * 0.95; return thick(x * 3, z * 1.6) < 0 ? null : { x, z, s: 0.14 + r() * 0.16, cell: r() < 0.6 ? 6 : 1 }; } // tufts between the rails
       const d = 1.0 + (kind === 'clump' ? (r() < 0.22 ? r() * 0.7 : r() ** 1.2 * 9) : 0.15 + r() ** 1.8 * 4.6), left = r() < 0.62, x = mid(z) + (left ? -d * (kind === 'clump' ? 1.7 : 1.3) : d), clear = pathDist(x, z), k = thick(x, z), big = r() ** 3;
