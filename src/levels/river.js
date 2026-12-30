@@ -3,7 +3,7 @@ import { runLevel, THREE, seeded, upright, makeRiverbedMaterial, addDetail, TEX 
 import { foliageMaterial, leafTexture, brush } from '../scenery.js';
 import { SUMMER } from '../cinema.js';
 import { lensBlooms, beds, plantMeadow, mixedTreeline, nearTrees } from '../flora.js';
-import { chunk, placeProps, horizon, bedMaterial, bankMesh, reefMap, glints, seedGrass, roots, crags, farms } from '../props.js';
+import { chunk, placeProps, horizon, bedMaterial, bankMesh, reefMap, glints, seedGrass, roots, crags, farms, hazed } from '../props.js';
 
 const rnd = seeded(81);
 const bankL = (z) => -14 + Math.sin(z * 0.04) * 3;   // rocky beach side
@@ -21,6 +21,9 @@ const DOCK = { x: bankL(11) - 0.9, z: 11, on: false }, BOAT = { x: DOCK.x + 4.3,
 // Both give under a dog: a damped spring in height (y), roll (a, about the length) and pitch (b). The boat also rides its own small waves, higher while a dog swims by.
 const rocker = (o, long, wide, soft, k, c) => Object.assign(o, { long, wide, soft, k, c, y: 0, a: 0, b: 0, vy: 0, va: 0, vb: 0, stir: 0 });
 rocker(BOAT, 1.6, 0.6, [0.02, 0.09, 0.03], 26, 1.7); rocker(DOCK, 5.6, 0.78, [0.004, 0, 0.007], 220, 9);
+// beyond the wood behind the start: a dip, a second ridge and a high third one. Nobody walks there.
+const farH = (x, z) => { const e = THREE.MathUtils.smoothstep, w = 7 * Math.sin(x * 0.045 + 0.6) + 3 * Math.sin(x * 0.12); return THREE.MathUtils.lerp(bedH(x, Math.min(z, 70)) - 0.05, 2.5, e(z, 70, 77)) + (8.2 + 1.8 * Math.sin(x * 0.06 + 2) + 0.6 * Math.sin(x * 0.19)) * e(z + w, 77, 97) - 4 * e(z + w, 98, 108) + (19 + 4 * Math.sin(x * 0.035 + 1.2) + 1.6 * Math.sin(x * 0.1)) * e(z - w * 1.4, 104, 142); };
+const MOORED = [[HOUSE.x - 2.4, HOUSE.z + 6.4, 0.25], [HOUSE.x - 5.4, HOUSE.z - 5.6, 1.9], [bankR(33) - 2.2, 33, 1.3]]; // boats at the landing and along the bank: x, z, turn
 const local = (o, x, z) => { const c = Math.cos(o.turn || 0), n = Math.sin(o.turn || 0), dx = x - o.x, dz = z - o.z; return [dx * c - dz * n, dx * n + dz * c]; };
 const give = (o, u, v) => o.y - v * o.a + u * o.b; // how far that spot of the deck has moved up
 const HULL = new THREE.Vector4(BOAT.x, BOAT.z, BOAT.turn, 0.4); // tells the water where the boat is: x, z, turn, height of its rim
@@ -66,7 +69,7 @@ function bedH(x, z) {
   if (SUMMER) for (const [X, Z, s] of STACKS) { const q = ((x - X) ** 2 + (z - Z) ** 2) / (s * s); if (q < 6) h = Math.max(h, THREE.MathUtils.lerp(h, 0.84 * s, Math.exp(-q * q * 4.5))); }
   if (SUMMER && z < -88 && h > 0.3) h = THREE.MathUtils.lerp(h, 0.3, THREE.MathUtils.smoothstep(-z, 88, 108)); // the banks sink away, so that the headlands beyond them stand clear
   if (SUMMER && z > 47) h = Math.max(h, THREE.MathUtils.lerp(h, 0.55 + 0.15 * Math.sin(x * 0.4), THREE.MathUtils.smoothstep(z + 1.6 * Math.sin(x * 0.31) + 0.7 * Math.sin(x * 0.9), 48.5, 51.5))); // the reach behind the start ends at a meadow
-  if (SUMMER && z > 58) h += 4.5 * THREE.MathUtils.smoothstep(z, 58, 70); // and a rise under the wood, so no strip of far water shows between the trunks
+  if (SUMMER && z > 57) h += 4.5 * THREE.MathUtils.smoothstep(z + 2.2 * Math.sin(x * 0.17 + 1) + 1.1 * Math.sin(x * 0.43), 58, 71) * (0.86 + 0.24 * Math.sin(x * 0.11 + 2.2)); // and a rise under the wood, so no strip of far water shows between the trunks
   return h;
 }
 
@@ -88,7 +91,7 @@ function summerGround(scene) {
     crags(scene, heap.map((q) => block(...q)), 4);
     for (let i = 0; i < 40; i++) { const back = i > 27, x = back ? -8 + (i - 28 + T()) * 2.7 : 0, z = back ? 49 + T() : 29 + T() * 20, s = 0.16 + T() * T() * 0.55; at('rock' + (i % 5), back ? x : bankL(z) + 0.7 - T() * 0.9, z, 0, { turn: T() * 6.28, s: [s * 1.3, s * 0.8, s * 1.1], c: C0, big: i % 3 > 0 }); } // the bank behind the start
     for (let i = 0; i < 20; i++) if (!GAPS.includes(i)) { const z = -106 + i * 7.96, a = bankR(z) - 0.3, b = bankR(z + 8) - 0.3; add(i % 2 ? 'wall1' : 'wall0', a, 0.2, z, { turn: Math.atan2(-8, b - a), s: [1.002, 1.08, 1], c: new THREE.Color(2.15, 1.65, 1.1), big: true }); }
-    for (const [x, z, a] of [[HOUSE.x - 2.4, HOUSE.z + 6.4, 0.25], [HOUSE.x - 5.4, HOUSE.z - 5.6, 1.9], [bankR(33) - 2.2, 33, 1.3]]) add('boat', x, 0.02, z, { turn: a, c: warm, big: true }); // boats at the landing and along the bank
+    for (const [x, z, a] of MOORED) add('boat', x, 0.02, z, { turn: a, c: warm, big: true });
     add('dock', bankR(31) + 0.6, 0, 31, { turn: Math.PI, c: warm, big: true });
     for (let i = 0; i < 46; i++) { const z = -100 + R() * 140, s = 0.25 + R() * 0.4; add('rock' + (i % 5), bankR(z) - 0.9 - R() * 0.9, 0, z, { turn: turn(), s: [s, s * 0.8, s], c: warm, big: true }); }                    // fallen blocks under the wall
     for (let i = 0; i < 9; i++) { const s = 0.3 + R() * 0.5; add('rock' + (i % 5), -4 + i * 2.2 + R(), 0.05, -45 - i * 0.9 + R() * 2, { turn: turn(), s, c: warm, big: true }); }                                        // stone bar downstream
@@ -107,7 +110,12 @@ function summerGround(scene) {
     put(a0, 0.52, 0.10, 0.56, 0.52, 0.62); put(a0 + 2.2, 0.60, 0.02, 0.58, 0.50, 0.52); put(a0 + 4.1, 0.58, 0.14, 0.60, 0.54, 0.50); put(a0 + 0.9, 0.24, 0.76, 0.62, 0.22, 0.58, 0.07); put(a0 + 3.9, 0.36, 0.82, 0.44, 0.24, 0.40, 0.12);
     for (let i = 0; i < 4; i++) { const k = 0.16 + K() * 0.20; put(a0 + 0.7 + i * 1.6 + K(), 1.12 + K() * 0.35, k * 0.3, k * 1.3, k * 0.8, k, 0.45); }
   }
-  crags(scene, blocks); farms(scene, [[-19, 68, 1.25, 0.36], [-16.4, 66.5, 2.3, 0.30, '#8c8f98'], [-12.5, 69, 1.9, 0.40, '#b49a86'], [-9.6, 67, 0.6, 0.28, '#94897f'], [3, 70, 1.4, 0.34, '#8c8f98'], [8.5, 67, 1.95, 0.38], [11.2, 68.5, 0.9, 0.29, '#b49a86'], [22, 69, 2.6, 0.32, '#94897f'], [34, 67, 1.3, 0.36], [36.5, 69, 2.2, 0.30, '#8c8f98'], [-41, 34, 0.35, 0.36], [-42.5, 30.5, 1.2, 0.30, '#8c8f98'], [-41, 12, 0.8, 0.34, '#b49a86'], [-40, -8, -0.3, 0.36, '#94897f'], [-41.5, -11.5, 0.9, 0.30]].map(([x, z, ...q]) => [x, bedH(x, z) - 0.05, z, ...q]));
+  crags(scene, blocks);
+  bankMesh(scene, mat, steps(70, 152, 3.4), () => steps(-100, 104, 4), farH, () => 1);
+  const H = seeded(71), tiles = ['#a88474', '#8c8f98', '#b49a86', '#94897f', '#b08d7a'], homes = [], hamlet = (x, z, n, wide, s, chapel) => { for (let i = 0; i < n; i++) { const a = x + (H() - 0.5) * wide, b = z + (H() - 0.5) * wide * 0.55; homes.push([a, (b > 70 ? farH : bedH)(a, b) - 0.1, b, H() * 6.28, s * (0.8 + H() * 0.4), tiles[(H() * 5) | 0], chapel && !i ? 4 : (H() * 4) | 0]); } }; // small groups, each a different size
+  hamlet(-17, 66, 3, 6, 0.33); hamlet(12, 65, 2, 4, 0.33); hamlet(33, 67, 2, 5, 0.33); hamlet(-42, 32, 2, 4, 0.33); hamlet(-41, -9, 2, 4, 0.33);
+  hamlet(-9, 87, 6, 13, 0.40, true); hamlet(13, 91, 3, 8, 0.38); hamlet(-32, 90, 4, 10, 0.4); hamlet(38, 88, 4, 10, 0.4); hamlet(2, 124, 7, 20, 0.55, true); hamlet(-26, 130, 6, 18, 0.55); hamlet(30, 128, 6, 18, 0.55); hamlet(62, 124, 5, 18, 0.55); hamlet(-62, 126, 5, 18, 0.55);
+  farms(scene, homes);
   placeProps(scene, (add) => add('house', HOUSE.x, 0, HOUSE.z, { c: new THREE.Color(1.9, 1.75, 1.5), big: true }), 'boathouse');
   return (t, dt) => { time.value = t; for (const o of [BOAT, DOCK]) if (o.set) rock(o, t, dt); };
 }
@@ -119,7 +127,7 @@ runLevel({
   posts: SUMMER ? STACKS.map(([x, z, s]) => [x, z, s * 0.95]) : undefined, // the lens does not stand in the rocks
   petals: SUMMER ? (x, z) => inland(x, z) > 0.4 && Math.abs(inland(x, z) - pathAt(z)) > 0.8 : null, // off the sandy path
   bounds: { x0: -26, x1: 25, z0: -70, z1: 40 },
-  blocked: (x, z) => SUMMER && (inland(x, z) > 7 || (x > bankR(z) - 1.9 && Math.abs(z - HOUSE.z) > 6.5 && Math.abs(z - 31) > 2) || STACKS.some(([a, b, s]) => Math.hypot(x - a, z - b) < s * 1.3 + 0.35) || (x > HOUSE.x - 4.5 && Math.abs(z - HOUSE.z) < 5.2 && !onPorch(x - HOUSE.x, Math.abs(z - HOUSE.z)))), // stop before the trunks, the boulders under the far wall, the rocks in the river and the boathouse
+  blocked: (x, z) => SUMMER && (inland(x, z) > 7 || (x > bankR(z) - 2.4 && Math.abs(z - HOUSE.z) > 6.5) || (x > bankR(31) - 5.4 && Math.abs(z - 31) < 1.2) || MOORED.some(([a, b]) => Math.hypot(x - a, z - b) < 1.6) || STACKS.some(([a, b, s]) => Math.hypot(x - a, z - b) < s * 1.3 + 0.35) || (x > HOUSE.x - 4.5 && Math.abs(z - HOUSE.z) < 5.2 && !onPorch(x - HOUSE.x, Math.abs(z - HOUSE.z)))), // stop before the trunks, the boulders under the far wall, the second dock, the moored boats, the rocks in the river and the boathouse
   start: { x: -9 - upright() * 1.4, z: 24, heading: Math.PI * (0.92 + 0.1 * upright()) }, // a narrow screen turns to the flower bank
   way: SUMMER ? way : null,
   player: 'lab', buddies: ['whiteDoodle', 'doodle'],
@@ -186,10 +194,12 @@ runLevel({
       line(V(-44, 2.4, 63), V(48, 2.2, 62), { n: 22, h: [1.6, 3.4], depth: 4, bush: true }); // hedges and orchard bushes on the fields
       line(V(-40, -0.5, 58), V(45, -0.5, 57), { n: 24, h: [4, 7], depth: 2, bush: true });
       mixedTreeline(scene, V(-38, -0.2, 55.5), V(45, -0.2, 54.5), { n: 60, h: [3.5, 5.5], depth: 0.5, bush: true, r: seeded(31) });
-      const copse = seeded(64), dusk = ['#8fb0a8', '#7fa3a6', '#a3bba0'], row = (a, b, z, n, lo, hi) => mixedTreeline(scene, V(a, bedH(a, z) - 0.12, z), V(b, bedH(b, z) - 0.12, z), { n, h: [lo, hi], depth: 0.9, bush: true, cols: dusk, r: copse });
-      for (const [z, k, lo, hi] of [[61.5, 0.8, 0.7, 1.5], [65, 1, 0.8, 1.7], [70.5, 1.5, 1.4, 3.0]]) { row(-46, -14, z, 13 * k | 0, lo, hi); row(-13, 25, z, 16 * k | 0, lo, hi); row(28, 46, z, 8 * k | 0, lo, hi); } } // hedgerows and copses between the far fields
+      const copse = seeded(64), rows = [], row = (a, b, z, n, lo, hi, depth = 0.9, Y = bedH, bush = true) => { const v = (x) => V(x, Y(x, z) - 0.12, z); mixedTreeline(scene, v(a), v(b), { n, h: [lo, hi], depth, bush, r: copse }); rows.push(scene.children.at(-1)); };
+      for (const [a, b, z, n, lo, hi] of [[-46, -36, 63, 5, 1, 2], [-34, -22, 67.5, 9, 1, 2.4], [-23, -15, 69.5, 9, 1.6, 3.6], [-13, -4, 63.5, 8, 0.8, 1.8], [-8, 2, 68.5, 10, 1, 2.2], [4, 9, 64, 5, 0.9, 1.9], [8, 18, 69, 11, 1.4, 3.4], [16, 27, 65.5, 9, 0.9, 2], [30, 46, 69, 12, 1.4, 3]]) row(a, b, z, n, lo, hi);
+      for (let x = -78; x < 80; x += 12) { row(x, x + 9, 82 + copse() * 6, 9, 1.4, 3, 3, farH); row(x + 3, x + 14, 93 + copse() * 4, 12, 2, 4.5, 3, farH); row(x, x + 13, 116 + copse() * 8, 11, 2, 4.5, 5, farH); row(x + 2, x + 13, 130 + copse() * 8, 12, 2.5, 5, 5, farH); } hazed(rows); } // hedgerows and copses between the far fields
     // the river bends away behind trees at both ends; the skyline just clears them
-    line(V(-40, SUMMER ? 4 : 0, SUMMER ? 70 : 64), V(45, SUMMER ? 4 : 0, SUMMER ? 69 : 62), { n: 44, h: [8, 13], depth: SUMMER ? 3 : 8, cols: greens });
+    if (SUMMER) { for (let i = 0; i < 264; i++) R(); /* the rolls of the closed wood that stood here */ const w = seeded(65); mixedTreeline(scene, V(-46, 4, 70), V(-24, 4, 70), { n: 13, h: [8, 13], depth: 3, r: w }); mixedTreeline(scene, V(22, 3.6, 69), V(47, 4, 69), { n: 15, h: [8, 13], depth: 3, r: w }); mixedTreeline(scene, V(-22, 3.4, 70), V(-15, 3.4, 70), { n: 3, h: [5, 8], depth: 1, r: w }); } // it opens on the valley
+    else line(V(-40, 0, 64), V(45, 0, 62), { n: 44, h: [8, 13], depth: 8, cols: greens });
     if (!SUMMER) line(V(-40, 0, -106), V(45, 0, -120), { n: 56, h: [8, 14], depth: 10, cols: ['#8fae4c', '#a9ba50', '#6d9a4a', '#5c8c4c'] }); // summer: open water, headlands and a bridge (horizon in props.js)
     if (SUMMER) {
       const cam = (deep, right, kind, s, turn) => ({ kind, s, turn, x: -10.15 + 0.249 * deep + 0.969 * right, z: 28.45 - 0.969 * deep + 0.249 * right }); // metres from the start camera

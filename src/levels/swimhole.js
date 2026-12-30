@@ -335,7 +335,7 @@ function tick() {
   const up = SUMMER ? upright() : 0; let back = 5 + up * 1.4; // a phone held upright: step back and up
   if (SUMMER) while (back > 3.2 && crowded(p.x - Math.sin(heading) * back, p.z - Math.cos(heading) * back, 0.47)) back -= 0.3; // closer, before the lens is in the leaves; what is left of them melts (sight.js)
   camPos.set(p.x - Math.sin(heading) * back, camBase + 1.6 * Math.min(1, 0.45 + back / 9) + up * 0.7, p.z - Math.cos(heading) * back);
-  camPos.z = Math.max(camPos.z, SUMMER ? -18.6 : wallZ(camPos.x - 1) + 0.6); // never inside the wall or a bank
+  camPos.z = Math.max(camPos.z, SUMMER ? -18.6 - 6 * THREE.MathUtils.smoothstep(camPos.x, -2, 0.5) * THREE.MathUtils.smoothstep(-camPos.x, -14, -11.5) : wallZ(camPos.x - 1) + 0.6); // never inside the wall or a bank; out over the lip, where there is only air
   if (SUMMER) aside += (pastRails(p, camPos) - aside) * (1 - Math.exp(-dt * 4));
   camPos.y = Math.max(camPos.y, groundHeight(camPos.x, camPos.z) + 0.7);
   const ahead = 8 - 7.4 * aside; camLook.set(p.x + Math.sin(heading) * ahead, camBase + (SUMMER ? 1.1 : 0.2), p.z + Math.cos(heading) * ahead);
