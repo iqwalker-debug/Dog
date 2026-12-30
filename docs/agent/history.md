@@ -594,3 +594,8 @@ proof: proofs/people-8.md
 What: `mixedTreeline` takes `lit`, `veil` and `hole`; the bluff's east wood is dark trunks, a sunlit middle and pale trees behind, with two sky gaps. `shafts()` moved from `creek.js` to `flora.js` and serves both levels.
 Lessons: depth comes from the light and air color of each row, not from more trees. Beams that start above the crowns show as stripes on the sky. A new row that uses `rnd` moves everything planted after it: give it its own seed and burn the old number of calls. Count draw calls over four frames, because the pool's mirror draws every fourth.
 proof: proofs/bluff-wood.md
+
+## Dogs: drawn heads for lab, frenchie and goldens, black that is black • 2026-12-30
+What: new cross-sections in `lab.py` and `frenchie.py` (narrower skulls, clear stop, tapering muzzle, lip pads, bat ears set high), a narrower skull in `golden.py`, a nape that carries the head. These three have real lids (`lids`), an almond opening that faces forward (`eye_yaw=.36` to `.40`), a lighter iris, and in `features()` a fold over the upper lid. The frenchie is fawn with a dark mask (`honey: 0.4`: a number now, how much of the honey shade it takes). Black: most of the navy was the open shade in `SUMMER_FINAL`; it now skips coats, and `SLEEK` coats get a warm sheen. From play distance on, the short hairs of the curls melt into their groups (mip bias in `furMaterial`).
+Lessons: look at the head as grey clay from four sides before painting it: a minute per try instead of a bake, and wrong widths show at once. A skull as wide as it is long is a hamster. A lid fold that runs on toward the nose is a frown: leave it open there. The bernese starts from the golden's `SPEC`, so it pins its own eye values.
+proof: proofs/r4breeds-14.md

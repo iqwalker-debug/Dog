@@ -354,7 +354,7 @@ for s in (-1, 1):   # a folded flap: out from the skull, over, and down along th
     if SPEC['ear'] in ('erect', 'bat', 'tipped'):   # a standing shell, open to the front; 'tipped' folds its upper half over
         lean = th
         for t in np.linspace(0, 1, 15):
-            tip_ = SPEC['ear'] == 'tipped'; w = wd * ((1 - t) ** .86 * (.68 + .36 * float(sm(np.array(t), 0, .24))) if tip_ else (1 - t ** (4.5 if SPEC['ear'] == 'bat' else 1.7)) ** .8 * (1.0 + .25 * math.sin(math.pi * t))) + .003; fold = float(sm(np.array(t), .55, .95)) * .5 * tip_; u_ = np.linspace(0, t, 24); bow = 2.75 * sm(u_, .46, .66) * tip_      # half-tipped: the upper part bows forward and hangs
+            tip_ = SPEC['ear'] == 'tipped'; w = wd * ((1 - t) ** .86 * (.68 + .36 * float(sm(np.array(t), 0, .24))) if tip_ else (1 - t ** (4.5 if SPEC['ear'] == 'bat' else 1.7)) ** (.55 if SPEC['ear'] == 'bat' else .8) * (1.0 + .25 * math.sin(math.pi * t))) + .003; fold = float(sm(np.array(t), .55, .95)) * .5 * tip_; u_ = np.linspace(0, t, 24); bow = 2.75 * sm(u_, .46, .66) * tip_      # half-tipped: the upper part bows forward and hangs
             cx, cy, cz = lean * L * t * (1 - .3 * fold), L * t * np.cos(bow).mean() - .030, L * t * np.sin(bow).mean() - .012 * t; ring = []
             for a in np.linspace(0, 2 * math.pi, 14, endpoint=False):
                 X, Z_ = math.cos(a) * w, math.sin(a) * (.014 if SPEC['ear'] == 'bat' else .008) - .55 * w * (1 - (math.cos(a)) ** 2) * (1 - .8 * fold); Z_ += .25 * w
@@ -390,7 +390,7 @@ for s in (-1, 1):   # eye: the front of the ball, wider than its opening so the 
         if (np.cross(V[t[:, 1]] - V[t[:, 0]], V[t[:, 2]] - V[t[:, 0]]).sum(0) * EYE_DIR * (s, 1, 1)).sum() < 0: o.data.flip_normals()
         extras.append(o)
     b = np.linspace(0, 2 * math.pi, 24, endpoint=False); up_ = np.clip(np.sin(b), 0, 1); r_ = rim(b)     # the dark edge of the lids, drawn like a pen line: broad above, fine below
-    P, Q = grid(np.stack([on_skull(r_ * k_[:, None] * EYE_R, np.full(24, h_), skin_f) for k_, h_ in (((.90 + 0 * b, .0004), (1.03 + .04 * up_, .0036), (1.12 + .10 * up_, .0026)) if LIDS else ((.93 + 0 * b, .0002), (1.00 + .03 * up_, .0009), (1.02 + .05 * up_, .0002)))]), True)
+    P, Q = grid(np.stack([on_skull(r_ * k_[:, None] * EYE_R, np.full(24, h_), skin_f) for k_, h_ in (((.86 + 0 * b, .0012), (.96 + .03 * up_, .0034), (1.04 + .08 * up_, .0026)) if LIDS else ((.93 + 0 * b, .0002), (1.00 + .03 * up_, .0009), (1.02 + .05 * up_, .0002)))]), True)
     o = rigid(new_mesh('rim', P * (s, 1, 1), Q), 'head'); uvs(o, box(np.full((len(P), 2), .04) if LIDS else np.tile([.5, .95], (len(P), 1)), TILE['eye'])); t = tris(o); V = verts(o)
     if (np.cross(V[t[:, 1]] - V[t[:, 0]], V[t[:, 2]] - V[t[:, 0]]).sum(0) * EYE_DIR * (s, 1, 1)).sum() < 0: o.data.flip_normals()
     extras.append(o)
@@ -750,6 +750,8 @@ def features(col, P, N, w, pid, dark):        # lip line, mouth, claws, eye rims
     drawn = 'mouth' in OWN; pen = np.minimum(col, hexc('#4a2a20'))      # lips are dark brown, and never lighter than the coat
     col = lerp(col, dark, np.where(hd, .45 * (1 - sm(eye_rho(P), 1.0, 1.10)) if LIDS else .80 * (1 - sm(eye_rho(P), 1.0, 1.10)), 0))
     lip = hd & (q[:, 2] > max(.055, SPEC['corner'] + .010)) & (np.abs(q[:, 0]) < .075); col = lerp(col, pen if drawn else dark, np.where(lip, (.75 * sm(-N[:, 1], .74, .90) if drawn else .72 * sm(-N[:, 1], .66, .90)) + (0 if WOOL or drawn else .5) * sm(-N[:, 1], .25, .5) * (1 - sm(np.abs(q[:, 1] + .060 - .010 * sm(q[:, 2], .12, .22)), .002, .006)), 0)); col = lerp(col, hexc('#8c444a' if drawn else '#7c2f3a'), np.where(lip & (np.abs(q[:, 0]) < .038), sm(-N[:, 1], .8, .95), 0))
+    if drawn and LIDS:                        # the fold over the upper lid, and a little shade in its inner corner. The fold stays open toward the nose: closed, it is a frown
+        X, Y, z_ = eye_xy(P); up = np.hypot(X * .92, Y / (UP_H * 1.25)); col = lerp(col, col * (.50, .42, .38), np.where(hd & (z_ > -.03), .45 * sm(up, 1.12, 1.26) * (1 - sm(up, 1.30, 1.62)) * sm(Y, .05, .40) * sm(X, -1.0, .1) + .16 * np.exp(-((X + 1.30) / .42) ** 2 - ((Y + .12) / .38) ** 2), 0))
     if drawn:                                 # the line of the lips and the furrow under the nose, drawn with a pen
         A = np.array(OWN['mouth']()); Q_ = np.stack([np.abs(q[:, 0]), q[:, 1], q[:, 2]], 1); near = np.full(len(q), 9.); wide_ = np.zeros(len(q)); far_ = np.zeros(len(q))
         for i in range(len(A) - 1): ba = A[i + 1] - A[i]; h = np.clip((Q_ - A[i]) @ ba / (ba @ ba), 0, 1); e_ = np.linalg.norm(Q_ - A[i] - h[:, None] * ba, axis=1); wide_ = np.where(e_ < near, .0021 * (1 - .75 * (i + h) / (len(A) - 1)), wide_); far_ = np.where(e_ < near, (i + h) / (len(A) - 1), far_); near = np.minimum(near, e_)
@@ -915,7 +917,7 @@ def tiles(img, lid, GEAR, eyes):                          # eye, nose, webbing, 
         s_, u, v_ = sheet(tile); X, Y = (u * 2 - 1) * 1.15, (v_ * 2 - 1) * 1.15; r = np.hypot(X, Y - .02) * (.88 if ring else 1); iris = hexc(deep)      # in half widths of the opening: iris .76, pupil .33, and the shade of the upper lid across the top
         if ring:             # drawn like the eyes of the characters: a large iris, dark above under the lid, glowing below, one clear light
             r = np.hypot(X, Y + .02) / SPEC['iris']; I = mix(np.broadcast_to(iris, u.shape + (3,)), hexc(glow), sm(-Y, -.38, .22)); I = mix(I, hexc(ring[0]), .60 * sm(-Y, -.05, .46) * sm(r, .36, .62)); I = mix(I, iris * .55, sm(r, .80, .97)); c = mix(I, hexc('#0b0605'), 1 - sm(r, .38, .49))
-            c = mix(c, c * .22, sm(Y - .12 * X * X, .02, .50)); c = mix(c, hexc('#1a0e0a'), sm(r, .95, 1.02)); c = mix(c, hexc('#e9d9cf'), .28 * (1 - sm(np.hypot((X - .25) / 1.25, Y + .24), .040, .085)));      # the lid throws a shade; one clear light, and a small one across from it
+            c = mix(c, c * .30, sm(Y - .10 * X * X, .12, .50)) if LIDS else mix(c, c * .22, sm(Y - .12 * X * X, .02, .50)); c = mix(c, hexc('#1a0e0a'), sm(r, .95, 1.02)); c = mix(c, hexc('#e9d9cf'), .28 * (1 - sm(np.hypot((X - .25) / 1.25, Y + .24), .040, .085)));      # the lid throws a shade; one clear light, and a small one across from it
             c = mix(c, hexc('#fffdf8'), 1 - sm(np.hypot(X + .25, Y - .20) / SPEC['glint'], .080, .110)); img[s_] = c; continue
         c = flat(u, '#3a2a26'); I = mix(np.broadcast_to(iris, c.shape), hexc(glow), sm(-Y, -.38, .40) * sm(r, .30, .55)); I = mix(I, iris * .30, sm(r, .68, .78))
         if ring: I = mix(I, hexc(ring[0]), sm(r, .48, .56) * (1 - sm(r, .62, .72)) * sm(-Y, -.25, .30) * .9)
