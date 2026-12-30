@@ -5,6 +5,7 @@ import { wetShine } from './textures.js';
 import { wind, brush, BRUSH_GLSL } from './scenery.js';
 import { turfed } from './flora.js';
 import { seeded } from './world.js';
+import { PART_VERT, parts, sightUniforms } from './sight.js';
 
 const url = (f) => import.meta.env.BASE_URL + f;
 const picture = (f, color = true, repeat = false, done) => {
@@ -35,20 +36,20 @@ export function chunk(im, n = 6) {
  */
 export function placeProps(scene, build, file = 'river', dry = false) { // dry: a level without water, whose ground may lie below 0
   const map = picture(`bake/${file}.webp`, true, false, () => { mat.visible = true; }); map.flipY = false; // glTF's picture origin is the top left
-  const mat = new THREE.MeshLambertMaterial({ map, alphaTest: 0.5, visible: false, color: new THREE.Color(1.05, 1.05, 1.05) });
+  const mat = new THREE.MeshLambertMaterial({ map, alphaTest: 0.5, visible: false, color: new THREE.Color(1.05, 1.05, 1.05) }); mat.userData.parts = true;
   mat.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float wY;').replace('#include <project_vertex>', `#include <project_vertex>
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying float wY; ${PART_VERT}`).replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = fold(transformed, modelMatrix*batchingMatrix);').replace('#include <project_vertex>', `#include <project_vertex>
       { vec4 q = vec4(transformed, 1.);
       #ifdef USE_BATCHING
         q = batchingMatrix*q;
       #endif
       wY = (modelMatrix*q).y; }`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float wY;').replace('#include <map_fragment>', `#include <map_fragment>\n${dry ? '' : `diffuseColor.rgb *= ${DRINK};`}`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float wY, vBig;').replace('#include <map_fragment>', `#include <map_fragment>\n${dry ? '' : `diffuseColor.rgb *= ${DRINK};`}`);
     if (!dry) wetShine(sh);
   };
   new GLTFLoader().load(url(`models/${file}.glb`), ({ scene: glb }) => {
     const geo = {}, lists = [[], []], E = new THREE.Euler(), Q = new THREE.Quaternion();
-    glb.traverse((o) => { if (o.isMesh) geo[o.name] = o.geometry; });
+    glb.traverse((o) => { if (o.isMesh) geo[o.name] = parts(o.geometry); });
     build((name, x, y, z, { turn = 0, tilt = 0, s = 1, c = null, big = false, live } = {}) => {
       lists[+big].push({ name, c, live, m: new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), Q.setFromEuler(E.set(tilt, turn, tilt * 0.6, 'YXZ')), new THREE.Vector3(...(s.length ? s : [s, s, s]))) });
     });
@@ -102,16 +103,16 @@ export function crags(scene, blocks, stacks = []) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aO; varying vec3 vW, vN, vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO = aO; mat4 at = modelMatrix*batchingMatrix; vW = (at*vec4(transformed, 1.)).xyz; vN = mat3(at)*(normal/vec3(dot(at[0].xyz, at[0].xyz), dot(at[1].xyz, at[1].xyz), dot(at[2].xyz, at[2].xyz)));');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uRock; varying vec3 vW, vN, vO; float bump = 0.;').replace('#include <map_fragment>', `
       { vec3 n = normalize(vN), f = abs(n); float wY = vW.y; vec2 q = f.y > max(f.x, f.z) ? vW.xz : f.x > f.z ? vW.zy : vW.xy; float dist = distance(vW, cameraPosition), near = smoothstep(11., 6., dist), side = 1. - smoothstep(0.55, 0.85, n.y);
-        vec3 a = texture2D(uRock, q*0.43 + 0.17).rgb, b = texture2D(uRock, q.yx*1.31 + 0.4).rgb, c = near > 0. ? texture2D(uRock, q*3.7).rgb : vec3(0.5, 0., 0.5); c.rb = mix(vec2(0.5), c.rb, near);
-        float tone = mix(0.57, 0.40*a.r + 0.36*b.r + 0.24*c.r, mix(0.22, 1., smoothstep(17., 7., dist))); // from afar one pale stone, its flecks only close by; every border below is a hard one: broken stone, not a soft picture of it
-        vec3 dry = mix(vec3(0.44,0.40,0.38), vec3(0.66,0.60,0.52), smoothstep(0.40, 0.44, tone)); dry = mix(dry, vec3(0.84,0.77,0.65), smoothstep(0.52, 0.55, tone));
+        vec3 a = texture2D(uRock, q*0.24 + 0.17, 1.6).rgb, b = texture2D(uRock, q.yx*0.80 + 0.4, 1.6).rgb, c = near > 0. ? texture2D(uRock, q*3.7).rgb : vec3(0.5, 0., 0.5); c.rb = mix(vec2(0.5), c.rb, near);
+        float tone = mix(0.57, 0.70*a.r + 0.26*b.r + 0.04*c.r, mix(0.22, 1., smoothstep(17., 7., dist))) + 0.10*dot(normalize(vN), vec3(0.6, 0.25, -0.5)); // from afar one pale stone, its flecks only close by; every border below is a hard one: broken stone, not a soft picture of it
+        vec3 dry = mix(vec3(0.54,0.49,0.45), vec3(0.67,0.61,0.53), smoothstep(0.40, 0.44, tone)); dry = mix(dry, vec3(0.80,0.73,0.62), smoothstep(0.52, 0.55, tone));
         dry = mix(dry, vec3(0.62,0.42,0.22), 0.45*smoothstep(0.62, 0.65, a.b*0.6 + b.b*0.25 + c.r*0.15)); // rust
         if (side > 0. && vO.y > 0.2) dry *= mix(1., 0.60, side*smoothstep(0.55, 0.60, texture2D(uRock, vec2(q.x*1.1 + 0.2, q.y*0.33)).r + 0.25*(c.r - 0.5))*smoothstep(0.2, 0.9, vO.y)); // what the rain washed down from the edge
         float chip = smoothstep(0.60, 0.62, b.b*0.7 + c.b*0.3)*smoothstep(20., 9., dist), rim = smoothstep(0.86, 0.90, vO.x + 0.10*(b.r - 0.5) + 0.06*(c.r - 0.5)); // the worn edge of the block
         float crack = max(near*smoothstep(0.80, 0.90, b.g)*smoothstep(0.50, 0.54, a.r), dist < 26. && a.b > 0.47 ? smoothstep(0.66, 0.76, texture2D(uRock, q*vec2(0.27, 0.10) + 0.03*b.rb + 0.31).g)*smoothstep(26., 12., dist) : 0.); // big cracks show from the water, small ones close by
-        dry *= 1. - 0.28*chip; dry = mix(dry, vec3(0.93,0.87,0.75), 0.6*rim); dry *= 1. - 0.78*crack; dry *= mix(vec3(0.42,0.38,0.42), vec3(1.), smoothstep(0.02, 0.24, vO.y + 0.30*(a.r - 0.45) + 0.16*(b.r - 0.5))); // the joint under a bed lies in the dark
+        dry *= 1. - 0.14*chip; dry = mix(dry, vec3(0.93,0.87,0.75), 0.6*rim); dry *= 1. - 0.78*crack; dry *= mix(vec3(0.42,0.38,0.42), vec3(1.), smoothstep(0.02, 0.24, vO.y + 0.30*(a.r - 0.45) + 0.16*(b.r - 0.5))); // the joint under a bed lies in the dark
         float moss = smoothstep(0.47, 0.51, vO.z*(0.34 + 0.62*max(n.y, 0.)) + 0.45*(b.r - 0.5) + 0.35*(a.r - 0.5)); dry = mix(dry, mix(vec3(0.12,0.20,0.05), vec3(0.30,0.40,0.10), smoothstep(0.44, 0.56, 0.6*c.r + 0.4*b.b + 0.12*n.y)), moss); // the cap is green and hangs over the edge in tatters
-        if (near > 0. && moss < 1.) { vec2 g = q*13., i = floor(g); vec3 u = fract(i.xyx*vec3(0.1031, 0.1030, 0.0973)); u += dot(u, u.yzx + 33.33); u = fract((u.xxy + u.yzz)*u.zyx); vec2 o = g - i - 0.25 - 0.5*u.xy; float h = u.z; dry *= 1. + near*step(length(o), 0.06 + 0.16*h*h)*(fract(h*7.3) < 0.4 ? 0.45 : -0.45); } // pebbles in the stone, and the pits they left
+        if (near > 0. && moss < 1.) { vec2 g = q*13., i = floor(g); vec3 u = fract(i.xyx*vec3(0.1031, 0.1030, 0.0973)); u += dot(u, u.yzx + 33.33); u = fract((u.xxy + u.yzz)*u.zyx); vec2 o = g - i - 0.25 - 0.5*u.xy; float h = u.z; dry *= 1. + near*step(length(o), 0.06 + 0.16*h*h)*(fract(h*7.3) < 0.4 ? 0.10 : -0.20)*step(0.72, fract(h*13.7)); } // pebbles in the stone, and the pits they left
         bump = tone*0.020 - chip*0.022 - crack*0.030 + rim*0.008; dry = mix(dry, vec3(0.16,0.19,0.10), 0.75*smoothstep(0.34, 0.26, wY + 0.22*(b.r - 0.5) + 0.12*(c.r - 0.5))); // dark weed at the water's edge
         float lap = wY - 0.10 - 0.12*(b.r - 0.5) - 0.05*sin(vW.x*2.3 + vW.z*1.9); float foam = step(0., wY)*side*smoothstep(0.13, 0.10, abs(lap) + 0.12*b.b*step(0.02, lap))*(0.55 + 0.45*step(0.45, a.b)); dry = mix(dry, vec3(0.92,0.97,0.96), foam); // broken foam where the water laps
         diffuseColor.rgb = dry*vec3(1.14,1.04,0.88)*mix(${DRINK}, vec3(1.), foam); }`)
@@ -214,8 +215,8 @@ export function roots(scene, from, ground, r) {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: '#7a5c40', side: THREE.DoubleSide })); m.receiveShadow = true; m.name = 'roots'; m.layers.set(1); scene.add(m); // layer 1: not in the water mirror
 }
 
-/** Tall grass with feathery seed heads, and yellow flower stalks: thin blades in painted colors, no picture. spots = [{ x, y, z, s, turn }]. */
-export function seedGrass(scene, spots, r) {
+/** Tall grass with feathery seed heads, and yellow flower stalks: thin blades in painted colors, no picture. spots = [{ x, y, z, s, turn }]; soft = few stalks with slim smooth ears, for plants close to the lens. */
+export function seedGrass(scene, spots, r, soft = false) {
   const material = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
   material.onBeforeCompile = (sh) => {
     sh.uniforms.uWindT = wind; sh.uniforms.uBrush = brush;
@@ -230,9 +231,13 @@ export function seedGrass(scene, spots, r) {
       for (let i = 0; i < joints; i++) { const p = pts[i], q = pts[i + 1], A = [p[0] - sx * p[3], p[1], p[2] - sz * p[3]], B = [p[0] + sx * p[3], p[1], p[2] + sz * p[3]], D = [q[0] - sx * q[3], q[1], q[2] - sz * q[3]], E = [q[0] + sx * q[3], q[1], q[2] + sz * q[3]], u = k.clone().lerp(k2, i / joints), v = k.clone().lerp(k2, (i + 1) / joints); tri(A, B, D, u, u, v); if (i < joints - 1) tri(B, E, D, u, v, v); }
       return pts; };
     for (let i = 0; i < 22; i++) { const a = r() * 6.28, q = Math.sqrt(r()) * 0.16; blade(Math.cos(a) * q, Math.sin(a) * q, a + (r() - 0.5), 0.45 + r() * 0.5, 0.15 + r() * 0.42, 0.010 + r() * 0.007, '#1f3d10', ['#8fae3a', '#b8c257', '#6f9a34', '#d2c878'][(r() * 4) | 0]); }
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < (soft ? 3 : 5); i++) {
       const a = r() * 6.28, len = kind ? 0.6 + r() * 0.4 : 0.95 + r() * 0.35, pts = blade(Math.cos(a) * 0.05, Math.sin(a) * 0.05, a, len, kind ? 0.12 + r() * 0.15 : 0.3 + r() * 0.3, 0.005, '#4d6a22', kind ? '#6d8a34' : '#c9b06a', 6);
-      if (!kind) for (let j = 0; j < 34; j++) { // the plume: fine hairs that all fall to one side
+      if (!kind && soft) { // the ear up close: slim grains that lie along the stalk, one over the other, clean at every size
+        const at = (t) => { const k = Math.min(5, t | 0), f = t - k; return [0, 1, 2].map((m) => pts[k][m] + (pts[k + 1][m] - pts[k][m]) * f); };
+        for (let j = 0; j < 22; j++) { const u = j / 21, o = at(3 + u * 2.9), e = at(3.15 + u * 2.9), w = j * 2.4, T = e.map((v, m) => v - o[m]), n = Math.hypot(...T), L = len * 0.085 * (1 - 0.45 * u), W = L * 0.13, R = [Math.cos(w), 0, Math.sin(w)], A = [-R[2], 0, R[0]], tip = o.map((v, m) => v + T[m] / n * L + R[m] * L * 0.24), mid = o.map((v, m) => v + T[m] / n * L * 0.45 + R[m] * L * 0.16), c = j % 3 ? '#e6c98f' : '#cda768';
+          tri(o, mid.map((v, m) => v + A[m] * W), mid.map((v, m) => v - A[m] * W), '#b08c55', c, c); tri(mid.map((v, m) => v - A[m] * W), mid.map((v, m) => v + A[m] * W), tip, c, c, '#f3dfb4'); } }
+      else if (!kind) for (let j = 0; j < 34; j++) { // the plume: fine hairs that all fall to one side
         const t = 3 + (j / 34) * 2.99, k = t | 0, f = t - k, p = pts[k], q = pts[k + 1], at = [0, 1, 2].map((m) => p[m] + (q[m] - p[m]) * f), L = 0.20 * (1 - 0.6 * (j / 34)) * (0.7 + 0.6 * r()), b = a + (r() - 0.5) * 1.5, w = 0.007;
         tri([at[0] - w, at[1], at[2] + w], [at[0] + w, at[1] + w, at[2] - w], [at[0] + Math.cos(b) * L * 0.75, at[1] + L * (0.15 - 0.6 * r()), at[2] + Math.sin(b) * L * 0.75], '#c9a873', '#d8bd8c', j % 3 ? '#fbeecb' : '#ffffff'); }
       else for (let j = 0; j < 9; j++) { // small yellow flowers up the stalk

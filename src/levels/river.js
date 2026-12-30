@@ -222,7 +222,8 @@ runLevel({
     if (SUMMER) {
       const S = seeded(91), spots = [], put = (x, z, s, kind, y = bedH(x, z)) => { if (y > 0.02 && Math.hypot(x - DOCK.x, z - DOCK.z) > 1.6) spots.push({ x, z, y: y - 0.03, s, kind, turn: S() * 6.28 }); };
       for (let i = 0; i < 170; i++) { const z = i < 16 ? 22 + S() * 5 : 34 - S() ** 1.2 * 90, d = S() < 0.7 ? S() * 1.7 - 0.45 : 5.8 + S() * 6; if (turf(d, z) > 0.5) put(bankL(z) - d, z, 0.65 + S() * 0.45, i % 3 === 2 ? 1 : 0); } // seed heads and yellow stalks, thickest along the water
-      for (let i = 0; i < 9; i++) put(ISLET[0] + (S() - 0.5) * 1.3, ISLET[1] + (S() - 0.5) * 1.1, 0.75 + S() * 0.3, i % 3 === 2 ? 1 : 0);
+      const tall = spots.splice(0); for (let i = 0; i < 4; i++) put(ISLET[0] + 0.12 + S() * 0.40, ISLET[1] + (S() - 0.5) * 0.6, 0.8 + S() * 0.12, i === 3 ? 1 : 0); seedGrass(scene, spots.splice(0), S, true); // low and on the outer side: nothing crosses the dogs
+      spots.push(...tall);
       for (const q of joints) if (q.y > 0.35) put(q.x, q.z, 0.2 + S() * 0.32, S() < 0.35 ? 1 : 0, q.y); // on the rocks in the river
       seedGrass(scene, spots, S);
       roots(scene, Array.from({ length: 22 }, (_, i) => { const z = i < 7 ? 24.2 + i * 0.36 : 20 - (i - 7) * 3.1 - S() * 1.5; return [bankL(z) - 0.75, z]; }).filter(([, z]) => Math.abs(z - DOCK.z) > 1.6), bedH, S);

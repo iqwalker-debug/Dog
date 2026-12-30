@@ -12,10 +12,27 @@ export const SIGHT_VERT = /* glsl */`uniform vec4 uDog; uniform vec3 uDogV; unif
   ${CROWN}
   float stoop(vec3 p, float tall){ vec2 a = cameraPosition.xz, d = uDog.xz - a; float k = clamp(dot(p.xz - a, d)/max(dot(d, d), 0.01), 0., 1.); // a plant right in that line stands only as high as the line passes over it
     return mix(1., clamp((mix(cameraPosition.y, uDog.y - 0.85, k) - p.y - 0.08)/tall, 0.15, 1.), uDog.w*smoothstep(1.05 + 0.3*tall, 0.55 + 0.3*tall, distance(p.xz, a + d*k))*smoothstep(1., 0.94, k)); }`;
+/** For props made of loose parts (posts, boards, a parasol's cloth): a part on the line from lens to dog folds away whole, no dots. aMid, aHalf = middle and half size of the part (parts()); a wall, a hull or a canopy, wide both ways (aHalf.x < 0), opens in one clean round window instead (vBig). */
+export const PART_VERT = /* glsl */`uniform vec4 uDog; attribute vec3 aMid, aHalf; varying float vBig;
+  vec3 fold(vec3 p, mat4 at){ vBig = step(aHalf.x, 0.); if (vBig > 0. || uDog.w*step(uDog.y, cameraPosition.y) < 0.5) return p;
+    vec3 m = (at*vec4(aMid, 1.)).xyz, d = uDog.xyz - cameraPosition; float reach = length(aHalf)*length(at[0].xyz) + 0.3, t = clamp(dot(m - cameraPosition, d)/dot(d, d), 0., 1.); if (distance(m, cameraPosition + d*t) > reach) return p; // most parts end here
+    mat3 r = mat3(at); vec3 k2 = vec3(dot(r[0], r[0]), dot(r[1], r[1]), dot(r[2], r[2])), h = aHalf + vec3(0.20, 0.10, 0.20), a = ((cameraPosition - m)*r)/k2/h, b = (d*r)/k2/h; t = clamp(-dot(a, b)/dot(b, b), 0., 0.90);
+    vec3 c = abs(a + b*t); return mix(p, aMid, smoothstep(1.12, 1.0, max(c.x, max(c.y, c.z)))); }`;
+/** Finds the loose parts of a geometry and writes their middle and half size into it. */
+export function parts(g) {
+  const P = g.attributes.position, n = P.count, up = Int32Array.from({ length: n }, (_, i) => i), at = new Map(), find = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, box = new Map(), mid = new Float32Array(n * 3), half = new Float32Array(n * 3), v = new THREE.Vector3(), I = g.index;
+  for (let i = 0; i < n; i++) { const k = `${Math.round(P.getX(i) * 500)},${Math.round(P.getY(i) * 500)},${Math.round(P.getZ(i) * 500)}`; if (at.has(k)) up[find(i)] = find(at.get(k)); else at.set(k, i); }
+  for (let i = 0; i < I.count; i += 3) { const a = find(I.getX(i)); up[find(I.getX(i + 1))] = a; up[find(I.getX(i + 2))] = find(a); }
+  for (let i = 0; i < n; i++) { const r = find(i); if (!box.has(r)) box.set(r, new THREE.Box3()); box.get(r).expandByPoint(v.fromBufferAttribute(P, i)); }
+  const c = new THREE.Vector3(), s = new THREE.Vector3(), all = [...box], vol = (b) => b.getSize(s).x * s.y * s.z, slim = (b) => { b.getSize(s); return s.x + s.y + s.z - Math.max(s.x, s.y, s.z) - Math.min(s.x, s.y, s.z) < 0.7; };
+  for (const [r, b] of all) { b.getCenter(c); const host = all.find(([, h]) => h !== b && slim(h) && vol(h) > vol(b) * 2 && h.containsPoint(c) && h.clone().expandByScalar(0.06).containsBox(b)); if (host) box.set(r, host[1]); } // a band or a cap goes with its post
+  for (let i = 0; i < n; i++) { const b = box.get(find(i)); b.getCenter(c).toArray(mid, i * 3); b.getSize(s).multiplyScalar(0.5); if (s.x + s.y + s.z - Math.max(s.x, s.y, s.z) - Math.min(s.x, s.y, s.z) > 0.7) s.x = -1; s.toArray(half, i * 3); }
+  g.setAttribute('aMid', new THREE.BufferAttribute(mid, 3)); g.setAttribute('aHalf', new THREE.BufferAttribute(half, 3)); return g;
+}
 export const SIGHT_FRAG = /* glsl */`uniform vec4 uDog; uniform vec3 uDogV; uniform vec2 uLens; uniform float uHemY; varying vec3 vSee; varying float vRoot_;
   float cell_(vec2 p){ vec2 i = floor(p), f = fract(p); f *= f*(3. - 2.*f); vec4 h = fract(sin(vec4(dot(i, vec2(127.1,311.7))) + vec4(0., 127.1, 311.7, 438.8))*43758.5); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }
   float leafy(vec2 p){ return 0.03 + 0.92*(0.65*cell_(p) + 0.35*cell_(p*2.7)); } // a painted tree opens leaf by leaf
-  bool gone(float open_){ return open_ > 0. && open_ > 0.02 + 0.96*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))); } // a solid thing opens in one soft round spot: clear in the middle, evenly thinner toward the rim; inside and outside open at the same points of the picture
+  bool gone(float open_){ return open_ > 0. && open_ > 0.02 + 0.96*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))); } // leaves and trunks thin out evenly; solid things open in one round window with a clean edge (openSight)
   float tube(){ float k = vSee.z/min(uDogV.z, -0.5); if (k > 1.06) return 0.; float e = distance(vSee.xy, uDogV.xy*k); if (e > 0.28 + 0.60*k) return 0.; float y = cameraPosition.y + dot(vSee, viewMatrix[1].xyz) - uDog.y; return uDog.w*step(uDog.y, cameraPosition.y)*smoothstep(1.06, 1.0, k)*smoothstep(0.28 + 0.60*k, 0.15 + 0.49*k, e)*smoothstep(-0.42, -0.28, y); } // round the line from lens to dog; the ground under the paws stays
   ${CROWN}
   float stem(){ return uDog.w*step(uDog.y, cameraPosition.y)*max(smoothstep(1.20, 1.12, vRoot_), smoothstep(1.8, 1.4, -vSee.z)); } // a trunk goes whole or stays whole: no sawn ends, and nothing half gone
@@ -31,7 +48,7 @@ export function openSight(scene, dogs) {
       const inner = m.onBeforeCompile, key = m.customProgramCacheKey(); m.userData.sees = true; m.needsUpdate = true; m.customProgramCacheKey = () => key + 'sight';
       m.onBeforeCompile = (sh, r) => { inner.call(m, sh, r); sightUniforms(sh);
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSee; varying float vRoot_;').replace('#include <clipping_planes_vertex>', '#include <clipping_planes_vertex>\nvSee = mvPosition.xyz; vRoot_ = 0.;');
-        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${SIGHT_FRAG}`).replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (gone(tube())) discard;'); };
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${SIGHT_FRAG}`).replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\nif (${m.userData.parts ? 'vBig > 0.5 && ' : ''}tube() > 0.4) discard;`); };
     }
     o.children.forEach(visit); };
   visit(scene);
