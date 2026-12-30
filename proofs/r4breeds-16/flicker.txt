@@ -1,0 +1,13 @@
+camera drifts under a pixel a frame; what is left after the best sub-pixel shift, in grey levels: flicker (detail in brackets)
+whiteDoodle  3 m  project branch 2f97a79 1.27 (5.59) | this branch 1.20 (5.10)
+whiteDoodle  5 m  project branch 2f97a79 0.92 (6.01) | this branch 0.92 (5.60)
+whiteDoodle  8 m  project branch 2f97a79 1.18 (8.94) | this branch 1.17 (8.93)
+doodle       3 m  project branch 2f97a79 1.31 (8.52) | this branch 1.26 (7.96)
+doodle       5 m  project branch 2f97a79 1.13 (9.17) | this branch 1.10 (8.77)
+doodle       8 m  project branch 2f97a79 2.96 (10.49) | this branch 2.69 (10.14)
+bernedoodle  3 m  project branch 2f97a79 1.35 (8.09) | this branch 1.30 (7.91)
+bernedoodle  5 m  project branch 2f97a79 1.35 (8.75) | this branch 1.31 (8.49)
+bernedoodle  8 m  project branch 2f97a79 1.70 (10.32) | this branch 1.61 (10.36)
+
+the plants of the bluff changed in 2f97a79 and move behind the dog, so the unchanged white doodle rose from 0.89 to 1.27 at 3 m. In the older scene of 90174b3, where e8ee187 gave 0.87:
+whiteDoodle 3 m 0.84 (5.05) | 5 m 0.81 (5.63) | 8 m 1.25 (9.01), this branch's coat before the merge (same bake; two shader constants for black coats changed since)

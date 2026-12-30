@@ -1,0 +1,34 @@
+trail, fixed clock, 40 frames, least and most; 4981 = 2f97a79, 4982 = 4a58664
+4981 calls 171 to 202, triangles 426889 to 486966
+4982 calls 171 to 202, triangles 422451 to 482525
+   170126 public/bake/dog-aussie.webp
+   178678 public/bake/dog-bernedoodle.webp
+   247784 public/bake/dog-bernese-n.webp
+   170556 public/bake/dog-bernese.webp
+   220616 public/bake/dog-collie-n.webp
+   153598 public/bake/dog-collie.webp
+   120796 public/bake/dog-creamGolden.webp
+   192960 public/bake/dog-doodle-n.webp
+   181466 public/bake/dog-doodle.webp
+   146084 public/bake/dog-frenchie-n.webp
+   156428 public/bake/dog-frenchie.webp
+   245322 public/bake/dog-golden-n.webp
+   142240 public/bake/dog-golden.webp
+   222280 public/bake/dog-husky-n.webp
+   133732 public/bake/dog-husky.webp
+   150784 public/bake/dog-lab-n.webp
+   156466 public/bake/dog-lab.webp
+   134340 public/bake/dog-redGolden.webp
+    69520 public/bake/dog-tufts.webp
+   127870 public/bake/dog-whiteDoodle.webp
+  1143280 public/models/dog-bernese.glb
+  1055008 public/models/dog-collie.glb
+  1165628 public/models/dog-doodle.glb
+   901036 public/models/dog-frenchie.glb
+  1279576 public/models/dog-golden.glb
+  1086080 public/models/dog-husky.glb
+   992196 public/models/dog-lab.glb
+   514850 proofs/r4breeds-16/backs.jpg
+  1055419 proofs/r4breeds-16/heads.jpg
+   886959 proofs/r4breeds-16/play-phone.jpg
+  1094267 proofs/r4breeds-16/play.jpg
