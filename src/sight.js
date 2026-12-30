@@ -11,7 +11,7 @@ export const SIGHT_VERT = /* glsl */`uniform vec4 uDog; uniform vec3 uDogV; unif
   float lane(vec2 p){ vec2 a = cameraPosition.xz, d = uDog.xz - a; return distance(p, a + d*clamp(dot(p - a, d)/max(dot(d, d), 0.01), 0., 0.88)); } // metres from the line between lens and dog, seen from above
   ${CROWN}
   float stoop(vec3 p, float tall){ vec2 a = cameraPosition.xz, d = uDog.xz - a; float k = clamp(dot(p.xz - a, d)/max(dot(d, d), 0.01), 0., 1.); // a plant right in that line stands only as high as the line passes over it
-    return mix(1., clamp((mix(cameraPosition.y, uDog.y - 0.24, k) - p.y - 0.08)/tall, 0.15, 1.), uDog.w*smoothstep(0.95, 0.50, distance(p.xz, a + d*k))*smoothstep(1., 0.9, k)); }`;
+    return mix(1., clamp((mix(cameraPosition.y, uDog.y - 0.70, k) - p.y - 0.08)/tall, 0.15, 1.), uDog.w*smoothstep(0.95, 0.50, distance(p.xz, a + d*k))*smoothstep(1., 0.9, k)); }`;
 export const SIGHT_FRAG = /* glsl */`uniform vec4 uDog; uniform vec3 uDogV; uniform vec2 uLens; uniform float uHemY; varying vec3 vSee; varying float vRoot_;
   float cell_(vec2 p){ vec2 i = floor(p), f = fract(p); f *= f*(3. - 2.*f); vec4 h = fract(sin(vec4(dot(i, vec2(127.1,311.7))) + vec4(0., 127.1, 311.7, 438.8))*43758.5); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }
   float leafy(vec2 p){ return 0.03 + 0.92*(0.65*cell_(p) + 0.35*cell_(p*2.7)); } // a painted tree opens leaf by leaf
@@ -37,20 +37,25 @@ export function openSight(scene, dogs) {
   visit(scene);
 }
 
-let reach = 1, lift = 0;
-/** Keeps want (where the chase camera would like to be) and look out of a hillside behind the dog: over it where a small lift is enough, else nearer to the dog, a little at a time; and the dog stays in the picture. base = the dog's hips or the water, back = metres behind it; posts = [x, z, radius] of trunks as thick as a room. */
+let reach = 1, lift = 0, side = 0, swing = 0;
+const tilt = (camera) => 0.66 / camera.projectionMatrix.elements[5]; // the steepest the lens looks down: the horizon stays under the upper edge
+/** Keeps want (where the chase camera would like to be) and look out of a hillside behind the dog: over it where a small lift is enough, else nearer to the dog, else round it, a little at a time; the dog stays in the picture, and so does the sky. base = the dog's hips or the water, back = metres behind it; posts = [x, z, radius] of trunks as thick as a room. */
 export function clearWay(want, look, camera, p, base, heading, back, groundH, dt, posts = []) {
-  const sn = Math.sin(heading), cs = Math.cos(heading), rise = want.y - base, foot = base > p.y ? base + 0.3 : groundH(p.x, p.z) + 0.1, need = (r) => { let up = 0; for (let k = 0.1; k <= 1.01; k += 0.09) up = Math.max(up, (groundH(p.x - sn * back * r * k, p.z - cs * back * r * k) + 0.05 + 0.55 * k - foot - (want.y - foot) * k) / k); return up; }; // metres the line from the dog's paws to the lens must rise to pass over the ground
-  const shut = (r) => posts.some(([x, z, wide]) => { const u = x - p.x, v = z - p.z, k = -(u * sn + v * cs); return k > 0 && k < back * r + wide && Math.abs(u * cs - v * sn) < wide; }); // a trunk too thick to melt stands between dog and lens, or round the lens
-  let free = 1; while (free > 0.35 && shut(free)) free -= 0.05; while (free > 0.45 && need(free) > 1.6) free -= 0.1;
-  const e = 1 - Math.exp(-dt * 4); reach += (free - reach) * e; lift += (Math.min(need(free), 3) - lift) * e;
-  want.set(p.x - sn * back * reach, base + rise + lift, p.z - cs * back * reach);
+  const rise = want.y - base, paws = base > p.y ? base + 0.3 : groundH(p.x, p.z) + 0.1;
+  const need = (r, a = 0, foot = paws) => { const sn = Math.sin(heading + a) * back * r, cs = Math.cos(heading + a) * back * r; let up = 0; for (let k = 0.1; k <= 1.01; k += 0.09) up = Math.max(up, (groundH(p.x - sn * k, p.z - cs * k) + 0.05 + 0.55 * k - foot - (want.y - foot) * k) / k); return up; }; // metres the line from the dog's paws to the lens must rise to pass over the ground
+  const shut = (r, a = 0) => posts.some(([x, z, wide]) => { const sn = Math.sin(heading + a), cs = Math.cos(heading + a), u = x - p.x, v = z - p.z, k = -(u * sn + v * cs); return k > 0 && k < back * r + wide && Math.abs(u * cs - v * sn) < wide; }); // a trunk too thick to melt stands between dog and lens, or round the lens
+  const high = (r) => p.y + 0.3 + 2 * tilt(camera) * back * r - base - rise, ok = (r) => need(r) <= Math.min(high(r), 1.6), hid = (a) => need(free, a, paws + 0.5) > high(free); // high: how far the lens may rise and still see the sky over the dog; hid: from there the ground hides its back too
+  let free = 1; while (free > 0.35 && shut(free)) free -= 0.05; const most = free; while (free > 0.45 && !ok(free)) free -= 0.1;
+  if (ok(free)) side = 0; else { free = most; if (!hid(0)) side = 0; else if (!side || hid(side)) side = [0.5, -0.5, 1, -1, 1.5, -1.5].find((a) => !shut(free, a) && !hid(a)) ?? 0; } // a stone at the dog's heels may hide its paws, never the sky; from a steep bank the lens steps aside
+  const e = 1 - Math.exp(-dt * 4); reach += (free - reach) * e; lift += (Math.max(0, Math.min(need(free, side), high(free))) - lift) * e; swing += Math.min(Math.abs(side - swing) * e, dt) * Math.sign(side - swing); // no faster than 1 radian a second
+  const sn = Math.sin(heading + swing), cs = Math.cos(heading + swing), far = Math.hypot(look.x - p.x, look.z - p.z);
+  want.set(p.x - sn * back * reach, base + rise + lift, p.z - cs * back * reach); look.x = p.x + sn * far; look.z = p.z + cs * far;
   keepIn(look, camera, p);
 }
 
 /** Turns the lens down where it would lose the dog under the lower edge of the picture. */
 export function keepIn(look, camera, p) {
-  const c = camera.position, d = Math.max(Math.hypot(c.x - p.x, c.z - p.z), 0.8), low = (p.y + 0.3 - c.y) / d + 0.66 / camera.projectionMatrix.elements[5]; // the slope at which the dog stands low in the picture
+  const c = camera.position, d = Math.max(Math.hypot(c.x - p.x, c.z - p.z), 0.8), low = Math.max((p.y + 0.3 - c.y) / d + 0.66 / camera.projectionMatrix.elements[5], -tilt(camera)); // the slope at which the dog stands low in the picture
   look.y = Math.min(look.y, c.y + low * Math.hypot(look.x - c.x, look.z - c.z));
 }
 
