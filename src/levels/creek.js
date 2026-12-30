@@ -28,8 +28,8 @@ function base(x, z) {
 const hill = (x, z) => { const a = Math.atan2(x, z + 5); return smoothstep(Math.hypot(x, z + 5), 62, 150) * (28 + 8 * Math.sin(a * 3 + 1) + 4 * Math.sin(a * 7)); };
 
 // limestone (flat tops the dogs can stand on): stepping slabs, low rocks left, stacked ledges right. w = x, d = z.
-const slabs = [];
-const slab = (x, z, w, d, top, rot) => slabs.push({ x, z, w, d, top: top + (SUMMER ? 0.07 : 0), rot, v: slabs.length % 2 });
+const slabs = [], LIFT = SUMMER ? 0.07 : 0; // summer: the rocks stand a little higher out of the water; plants keep the places they had
+const slab = (x, z, w, d, top, rot) => slabs.push({ x, z, w, d, top: top + LIFT, rot, v: slabs.length % 2 });
 for (let z = -50; z < 40; z += 3 + rnd() * 4) for (let k = (rnd() * 3) | 0; k >= 0; k--) slab(cx(z) + (rnd() - 0.5) * 8, z + (rnd() - 0.5) * 2, 1 + rnd() * 1.5, 0.8 + rnd() * 0.9, 0.06 + rnd() * 0.16, rnd() * 3);
 for (let z = -50; z < 40; z += 1.6 + rnd() * 3) { const w = 0.7 + rnd() * 1.7; slab(cx(z) - 4.9 - rnd() * 0.8, z, w, w * 0.8, 0.2 + rnd() * 0.3, rnd() * 3); }
 for (let z = -50; z < 40; z += 5 + rnd() * 3.5) {
@@ -289,7 +289,7 @@ runLevel({
     // a dry spot on the bank, never on rock
     const bank = (minD, maxD, left = 0.6) => { for (;;) {
       const z = -48 + R() * 88, x = cx(z) + (R() < left ? -1 : 1) * (minD + R() ** 1.4 * (maxD - minD)), y = base(x, z);
-      if (y > 0.12 && y > slabTop(x, z)) return V(x, y - 0.05, z);
+      if (y > 0.12 && y > slabTop(x, z) - LIFT) return V(x, y - 0.05, z);
     } };
     if (!SUMMER) grass(15000, () => {
       let p = bank(4.6, 24); while (R() < onPath(p.x, p.z) * 1.6) p = bank(4.6, 24);
@@ -316,7 +316,7 @@ runLevel({
     }, { cast: true });
 
     if (SUMMER) {
-      const free = (x, z) => onPath(x, z) < 0.15 && slabTop(x, z) < base(x, z), soil = C('#4f8430'), count = { daisy: 50, cosmos: 34, hibiscus: 3, sunflower: 3, leafy: 10 };
+      const free = (x, z) => onPath(x, z) < 0.15 && slabTop(x, z) - LIFT < base(x, z), soil = C('#4f8430'), count = { daisy: 50, cosmos: 34, hibiscus: 3, sunflower: 3, leafy: 10 };
       const quiet = (x, z) => smoothstep(z, 39.5, 42) * smoothstep(cx(z) - 1 - x + 1.5 * Math.sin(z * 0.9), 0, 2.5); // where the trees stand close: no blooms, less light
       const grow = (kind, x, z, tall, r) => { const q = beds(kind, x + 160, z + 254, r, 0.92 * smoothstep(woods(x, z), 0.25, 0.6), true); const nook = quiet(x, z); if (q && z > 39.5 && (q.cell === 6 || q.cell === 7 || nook > 0.4)) { const k = Math.abs((x * 71 + z * 131) | 0) % 8; return nook > 0.4 && kind !== 'clump' ? null : { x, z, s: tall * (0.44 + 0.30 * r() + 0.30 * r() ** 4), cell: nook > 0.4 ? [7, 8, 9, 7, 9, 8, 7, 6][k] : [7, 7, 6, 7, 4, 7, 7, 6][k], lit: 0.18 - 0.42 * nook }; } // the slope at the south end: long blades all over, ferns in its shaded nook
         const low = q && x > cx(z) && q.cell === 6; return q && { x, z, s: tall * (low ? q.s + 0.18 : q.s), cell: low ? [7, 4, 7, 5, 9][Math.abs((x * 7 + z * 13) | 0) % 5] : q.cell, hue: q.hue, lit: 0.9 * landing(x, z) }; };
