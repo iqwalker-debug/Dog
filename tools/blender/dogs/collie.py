@@ -1,5 +1,5 @@
 # Border collie and blue merle aussie, 52 cm: one lean, feathered body with a drawn head (see golden.py), two paints
-SPEC = dict(ruff=True, coat='long', fur='tufts', cards=(300, 440, 54, 50), sn=.130, tail=(5, .10, -.55, -.12), tr=(.034, .034), ear='tipped', blade=.046, ear_size=(.196, .060, .24), ear_at=(.060, .076, -.036), wisps=0, lift=.008, gap=.012, clean=True, gear='', tris=(9000, 2600), stop=False,
+SPEC = dict(ruff=True, coat='long', fur='tufts', cards=(200, 220, 70, 50), sn=.130, tail=(5, .10, -.55, -.12), tr=(.034, .034), ear='tipped', blade=.046, ear_size=(.196, .060, .24), ear_at=(.060, .076, -.036), wisps=0, lift=.008, gap=.012, clean=True, gear='', tris=(9000, 2600), stop=False,
     head=1.22, nose=.186, nose_size=.83, corner=.060, eye=(.0405, .0330, .0590), eye_r=.0198, eye_out=-.03, eye_round=.45, eye_yaw=.40, eye_open=(.68, .55, .02), glint=1.3, whisk=0, fuzz=420, lids=(.0042, .0032), tongue=(.024, .046, .62),
     at=dict(g=-.681, bone=1.20, paw_r=1.22, tuck=(-.090, -.175), loin=.078, hips=.156, chest=.144, neck_r=(.114, .088)))
 

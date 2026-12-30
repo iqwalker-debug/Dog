@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { SUN } from './cinema.js';
 
-const { clamp, lerp, smoothstep } = THREE.MathUtils, url = (p) => import.meta.env.BASE_URL + p, clock = { value: 0 }, px = { value: 1 }, buf = new THREE.Vector2();
+const { clamp, lerp, smoothstep } = THREE.MathUtils, url = (p) => import.meta.env.BASE_URL + p, clock = { value: 0 }, px = { value: 1 }, dot = { value: 1 }, buf = new THREE.Vector2();
 let files;
 const load = () => (files ??= Promise.all([new GLTFLoader().loadAsync(url('models/people.glb')), new THREE.TextureLoader().loadAsync(url('bake/people.webp'))]).then(([g, map]) => {
   map.flipY = false; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; g.scene.updateMatrixWorld(true);
@@ -25,8 +25,10 @@ const LIGHT = /* glsl */`
     float shade = smoothstep(0.15, 0.8, dot(directLight.color, vec3(1.))/max(dot(directionalLights[0].color, vec3(1.)), 1e-3)), u = dot(normal, up);
     float nl = dot(normal, normalize(L + V*0.92)) + drawn*0.60, hair = step(0.05, vCol.a), cloth = (1. - vCol.b)*(1. - hair), w = max(fwidth(nl), 0.02 + 0.05*vCol.b + 0.16*cloth + 0.10*hair), sun = smoothstep(-w, w, nl - 0.34)*shade;
     float soft = 0.05 + 0.27*cloth, open = smoothstep(-soft, soft, drawn*1.2 + dot(normal, L)*0.30 + u*0.30 + 0.30), pale = smoothstep(0.30, 0.75, dot(D, vec3(0.33))), white = 1. - smoothstep(0.12, 0.35, 1. - min(D.r, D.b)/max(D.r, D.b));
-    vec3 dim = D*mix(mix(vec3(0.56,0.56,0.80), mix(vec3(0.82,0.72,0.74), vec3(0.68,0.75,0.95), white), pale), vec3(0.80,0.64,0.68), vCol.b)*mix(mix(vec3(0.64,0.65,0.80), vec3(0.80,0.80,0.90), pale), vec3(1.), open) + D*vec3(0.03,0.07,0.13)*saturate(u);
+    vec3 dim = D*mix(mix(vec3(0.56,0.56,0.80), mix(vec3(0.82,0.72,0.74), vec3(0.79,0.80,0.84), white), pale), vec3(0.80,0.64,0.68), vCol.b)*mix(mix(vec3(0.64,0.65,0.80), mix(vec3(0.80,0.80,0.90), vec3(0.84,0.84,0.86), white), pale), vec3(1.), open) + D*vec3(0.03,0.07,0.13)*saturate(u);
+    dim = mix(dim, D*vec3(0.70,0.69,0.68)*mix(0.86, 1., open), hair*white*smoothstep(0.10, 0.30, dot(D, vec3(0.33)))); // silver hair stays a neutral grey in the shade
     vec3 col = mix(dim, D*mix(vec3(1.0,0.97,0.92), vec3(0.93,0.91,0.88), pale), sun);
+    col = mix(col, D*mix(vec3(0.76,0.56,0.44), vec3(0.47,0.50,0.58), white), cloth*pale*smoothstep(-0.10, 0.06, -drawn)); // pale cloth: its few large folds stay one clear shade
     float edge = smoothstep(-0.13 - 0.14*cloth, 0., nl - 0.34)*(1. - sun)*shade; col = mix(col, D*vec3(1.02,0.72,0.60), edge*mix(0.5 - 0.3*pale*white, 0.2, hair)); // the shade begins warm
     col += D*vec3(0.20,0.11,0.05)*vCol.b*smoothstep(0.40, 1.05, nl)*(0.35 + 0.65*shade); // skin: light gathers softly on brow, cheek and arm
     float side = smoothstep(-0.2, 0.5, dot(normal, normalize(L - V*dot(L, V)))); col += (D*0.45 + 0.05 + 0.02*hair + 0.10*saturate(u)*(1. - vCol.b))*vec3(1.15,1.02,0.82)*smoothstep(0.58, 0.70, 1. - abs(dot(normal, V)) + drawn*0.1)*side*mix(0.35, 1., shade);
@@ -41,22 +43,23 @@ const SKIN = { hat: '#f6c9a2', pack: '#eeb891', bob: '#f3c09a', bun: '#efbf9b' }
 function materials(map, tint, model, eye) {
   const body = new THREE.MeshLambertMaterial({ map }), ink = new THREE.MeshBasicMaterial({ map, side: THREE.BackSide }), uTint = { value: new THREE.Color(tint) }, uSkin = { value: new THREE.Color(SKIN[model]) };
   const both = (sh) => {
-    Object.assign(sh.uniforms, { uTime: clock, uTint, uSkin, uEye: { value: eye }, uPx: px });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + SWAY).replace('#include <begin_vertex>', 'vec3 transformed = sway(position); vCol = color; vRest = position;');
+    Object.assign(sh.uniforms, { uTime: clock, uTint, uSkin, uEye: { value: eye }, uPx: px, uDot: dot });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uPx, uDot;\n' + SWAY).replace('#include <begin_vertex>', 'vec3 transformed = sway(position); vCol = color; vRest = position;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uTint, uSkin, uEye; varying vec4 vCol; varying vec3 vRest;')
       .replace('#include <map_fragment>', LIDS + 'float drawn = (diffuseColor.a - 0.75)*4.; diffuseColor.a = 1.; diffuseColor.rgb *= mix(vec3(1.), uTint, vCol.r);');
   };
   body.onBeforeCompile = (sh) => {
     both(sh); sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nif (color.b > 0.5) objectNormal = normalize(mix(objectNormal, vec3(0., 0.15, 1.), 0.72*smoothstep(1.485, 1.53, position.y)*smoothstep(-0.02, 0.05, position.z)));'); // a face takes one tone, not a patchwork
-    sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec4 deep = projectionMatrix*vec4(mvPosition.xy, mvPosition.z - under(), 1.); gl_Position.z = deep.z/deep.w*gl_Position.w;');
+    sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position = projectionMatrix*mvPosition; vec4 deep = projectionMatrix*vec4(mvPosition.xy, mvPosition.z - under(), 1.); gl_Position.z = deep.z/deep.w*gl_Position.w;');
+    sh.vertexShader = sh.vertexShader.replace('vRest = position;', `vRest = position;
+      if (color.a > 0.05) { vec3 ra = normalize((position - vec3(0., 1.612, -0.018))*vec3(1., 0.35, 1.)), s = (normal - ra*dot(normal, ra))/0.41; transformed += (s + (ra + vec3(0., 1., 0.))*max(0., 1. - length(s)))*smoothstep(0., 0.2, color.g)*min(-(modelViewMatrix*vec4(position, 1.)).z*uDot, 0.016); }`); // the ends of the hair open to both sides (their normal leans out from the head) and upward, so they stay about two drawn pixels wide, also where the wind lays them flat
     // the shadow is looked up 0.7 m toward the sun: trees shade a person, but the body does not blotch itself
     sh.vertexShader = sh.vertexShader.replace('#include <shadowmap_vertex>', `#if NUM_DIR_LIGHT_SHADOWS > 0\nworldPosition.xyz += vec3(${SUN.offset.map((c) => (c * 0.7 / Math.hypot(...SUN.offset)).toFixed(3))});\n#endif\n#include <shadowmap_vertex>`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', LIGHT);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', LIGHT).replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a = vCol.a > 0.05 ? 0.5 : vCol.b < 0.5 && min(diffuseColor.r, diffuseColor.b) > 0.55 ? 0.75 : 1.;'); // hair: the final picture gives it the grey cloud shade of the dogs' coats, and no second ink line, which broke thin strands into dots; white cloth gets that grey shade too
   };
   ink.onBeforeCompile = (sh) => { // the line: the back faces, pushed out about one pixel, in a dark tone of the color they surround
     both(sh); // it lies 3 cm behind, so creases do not fill with ink
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uPx;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nmvPosition.xyz += normalize(normalMatrix*objectNormal)*clamp(-mvPosition.z*uPx, 0.0012, 0.009)*(1. - 0.9*step(0.05, color.a)*color.g); /* no line round the ends of the hair */ gl_Position = projectionMatrix*mvPosition; vec4 back = projectionMatrix*vec4(mvPosition.xy, mvPosition.z - 0.03 - under(), 1.); gl_Position.z = back.z/back.w*gl_Position.w; ');
+    sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nmvPosition.xyz += normalize(normalMatrix*objectNormal)*clamp(-mvPosition.z*uPx, 0.0012, 0.009)*(1. - 0.9*step(0.05, color.a)*color.g); /* no line round the ends of the hair */ gl_Position = projectionMatrix*mvPosition; vec4 back = projectionMatrix*vec4(mvPosition.xy, mvPosition.z - 0.03 - under(), 1.); gl_Position.z = back.z/back.w*gl_Position.w; ');
     sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = outgoingLight*vec3(0.20,0.17,0.26) + vec3(0.010,0.010,0.028);\n#include <opaque_fragment>');
   };
   body.customProgramCacheKey = () => 'person'; ink.customProgramCacheKey = () => 'person-ink';
@@ -90,7 +93,7 @@ export function makeAdult({ model = 'bob', tint = '#ffffff', size = 1, ground = 
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.onBeforeRender = (r, s, cam) => { // from the next frame on: no line where it is thinner than a pixel, no shadow beyond the shadow box
       const far = v.setFromMatrixPosition(cam.matrixWorld).distanceTo(group.position); line.visible = far < 13; mesh.castShadow = far < 26;
-      px.value = 1.15 * 2 * Math.tan(cam.fov * Math.PI / 360) / 900; skeleton.update(); // 900 lines: the line keeps its share of the page
+      px.value = 1.15 * 2 * Math.tan(cam.fov * Math.PI / 360) / 900; dot.value = 3 * Math.tan(cam.fov * Math.PI / 360) / (r.getRenderTarget() ?? r.getDrawingBufferSize(buf)).height; skeleton.update(); // 900 lines: the line keeps its share of the page
     };
     J.head.scale.setScalar({ pack: 1.05, bun: 1.07 }[model] ?? 1.12); pose(0, 0);
   }, (e) => console.warn('people not loaded', e));
@@ -148,7 +151,7 @@ export function makeAdult({ model = 'bob', tint = '#ffffff', size = 1, ground = 
     J.chest.rotation.y += gaze.y * 0.22; J.chest.rotation.x += gaze.x * 0.12; J.neck.rotation.y += gaze.y * 0.25; J.neck.rotation.x += gaze.x * 0.3; J.head.rotation.y = lerp(J.head.rotation.y, 0, Math.min(1, Math.abs(gaze.x) * 4)) + gaze.y * 0.5; J.head.rotation.x += gaze.x * 0.5;
     if (act.sit) for (const l of legs) { J['arm' + l.k].rotation.set(-0.22, 0, l.s * -0.46); J['fore' + l.k].rotation.set(-0.50, 0, -l.s * 0.26); J['hand' + l.k].rotation.set(-0.25, 0, 0); }
     if (wave < 0.02) waver = act.sit && model !== 'hat' && gaze.y > 0 ? -1 : 1; // on a seat: the arm away from the one who is greeted
-    if (wave > 0.01) { const W = waver > 0 ? 'L' : 'R', beat = Math.sin(t * 8.5); for (const [n, x, y, z] of (act.sit ? [['arm', -1.05, 0, -0.14], ['fore', -1.55 + 0.14 * beat, 0, -0.36 + 0.22 * beat], ['hand', 0.10 * beat, 0, 0.18 * beat]] : [['arm', -0.45, 0, 0.55], ['fore', -0.35, 0, 1.75 + 0.26 * beat], ['hand', 0, 0, 0.18 * beat]])) { const r = J[n + W].rotation; r.set(lerp(r.x, x, wave), y, lerp(r.z, z * waver, wave)); } v.copy(LINE).x *= waver; J['fore' + W].quaternion.multiply(q.setFromAxisAngle(v, -0.8 * wave * waver)); J['hand' + W].quaternion.multiply(q.setFromAxisAngle(v, -0.7 * wave * waver)); }
+    if (wave > 0.01) { const W = waver > 0 ? 'L' : 'R', beat = Math.sin(t * 8.5); for (const [n, x, y, z] of (act.sit ? [['arm', -1.05, 0, -0.14], ['fore', -1.55 + 0.14 * beat, 0, -0.36 + 0.22 * beat], ['hand', 0.10 * beat, 0, 0.18 * beat]] : [['arm', -0.45, 0, 0.22], ['fore', -0.35, 0, 2.02 + 0.26 * beat], ['hand', 0, 0, 0.18 * beat]])) { const r = J[n + W].rotation; r.set(lerp(r.x, x, wave), y, lerp(r.z, z * waver, wave)); } v.copy(LINE).x *= waver; J['fore' + W].quaternion.multiply(q.setFromAxisAngle(v, -0.8 * wave * waver)); J['hand' + W].quaternion.multiply(q.setFromAxisAngle(v, -0.7 * wave * waver)); }
     const hang = (n, x, z, k, y = 0) => { const r = J[n].rotation; r.set(lerp(r.x, x, k), lerp(r.y, y, k), lerp(r.z, z, k)); };
     bend += ((act.pick ? 0.12 + 0.88 * smoothstep(Math.sin(t * 0.7), -0.5, 0.3) : 0) - bend) * (1 - Math.exp(-dt * 3)); shot += ((act.photo ? 1 : 0) - shot) * (1 - Math.exp(-dt * 4));
     if (act.pick || bend > 0.01) { J.spine.rotation.x += 0.42 * bend; J.chest.rotation.x += 0.28 * bend; J.head.rotation.x += 0.12; const k = Math.min(1, bend * 3); hang('armL', -1.25 * bend + 0.12 * Math.sin(t * 3) * bend, -0.40, k); hang('foreL', -0.30, 0, k); }

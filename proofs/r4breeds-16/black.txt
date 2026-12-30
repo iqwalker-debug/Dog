@@ -1,0 +1,17 @@
+mean RGB of the flank patch x 410 to 480, y 410 to 450, bluff, same spot and camera; p = project branch 2f97a79, b = this branch; sd = spread of brightness in the patch, lower is less streaking
+p_ sun collie [37.2 33.9 37.9] blue-red +0.7 sd 22.7
+p_ sun husky [53.4 48.8 52.8] blue-red -0.7 sd 21.1
+p_ sun bernese [46.9 43.3 46.7] blue-red -0.1 sd 24.5
+p_ sun bernedoodle [42.  36.4 41.4] blue-red -0.5 sd 28.9
+p_ cloud collie [32.2 31.  38.5] blue-red +6.4 sd 15.8
+p_ cloud husky [44.6 42.9 51.3] blue-red +6.7 sd 17.1
+p_ cloud bernese [39.5 39.  48.5] blue-red +9.0 sd 11.0
+p_ cloud bernedoodle [33.8 31.2 40.1] blue-red +6.3 sd 19.7
+b_ sun collie [28.5 25.3 27.3] blue-red -1.3 sd 15.9
+b_ sun husky [49.2 44.7 48. ] blue-red -1.2 sd 14.9
+b_ sun bernese [33.6 30.3 32.2] blue-red -1.4 sd 19.0
+b_ sun bernedoodle [59.1 52.4 55.4] blue-red -3.7 sd 23.8
+b_ cloud collie [25.  23.2 27.3] blue-red +2.3 sd 12.1
+b_ cloud husky [40.7 38.9 46.2] blue-red +5.5 sd 11.1
+b_ cloud bernese [30.1 28.8 34.3] blue-red +4.2 sd 9.6
+b_ cloud bernedoodle [46.5 43.3 50.9] blue-red +4.4 sd 15.9

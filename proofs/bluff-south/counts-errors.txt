@@ -1,0 +1,35 @@
+Draw calls and triangles averaged over four frames (4973 = base e8ee187, 4976 = new 100b6b0)
+trail http://127.0.0.1:4973 "calls": 195.5 "tris": 458337.5
+trail http://127.0.0.1:4976 "calls": 195.5 "tris": 456912.5
+bluff http://127.0.0.1:4973 "calls": 163 "tris": 379880
+bluff http://127.0.0.1:4976 "calls": 156 "tris": 379864
+creek http://127.0.0.1:4973 "calls": 208.5 "tris": 494311
+creek http://127.0.0.1:4976 "calls": 208.5 "tris": 494311
+river http://127.0.0.1:4973 "calls": 138.5 "tris": 378171
+river http://127.0.0.1:4976 "calls": 138.5 "tris": 378171
+swimhole http://127.0.0.1:4973 "calls": 147.5 "tris": 213847
+swimhole http://127.0.0.1:4976 "calls": 147.5 "tris": 213847
+
+Console, five levels at three sizes (1280x720, 1920x1080, 390x844), then breed keys, then golden and paint on trail and bluff
+bluff ok
+trail ok
+bluff ok
+creek ok
+river ok
+swimhole ok
+trail ok
+bluff ok
+creek ok
+river ok
+swimhole ok
+trail ok
+bluff ok
+creek ok
+river ok
+swimhole ok
+trail page errors after breed keys 4, 5, 1: 0 
+bluff page errors after breed keys 4, 5, 1: 0 
+river page errors after breed keys 4, 5, 1: 0 
+creek page errors after breed keys 4, 5, 1: 0 
+swimhole page errors after breed keys 4, 5, 1: 0 
+errors []

@@ -33,7 +33,7 @@ BREED, OUT = sys.argv[1], sys.argv[2]
 if BREED == 'all':       # each build in its own process, one after another
     import subprocess
     sys.exit(max(subprocess.run([sys.executable, __file__, f[:-3], OUT]).returncode for f in sorted(os.listdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'dogs'))) if f.endswith('.py')))
-SPEC = dict(open=True, grey=True, fold=2, gap=.007, tip=.07, bob=9, clean=False, glint=1, brow=(.062, .019, .026, .020), ear_tuft=0, whisk=0, fuzz=0, corner=.03, eye_out=0, eye_round=0, iris=1, smile=(.42, .92), yoke=(.05, .425, -.62), pad=0, ear_tip=.030, head=.92, muscle=1, bulk=None, eye=(.0590, .0400, .0560), eye_r=.0202, eye_yaw=.46, eye_open=(.70, .50, .08), lids=(.0042, .0032), ear_at=(.080, .078, -.030), ear_shape=(.58, .84, 1, .99, .84, .60, .30), ear_fold=(-.008, .000, .005, .004), ear_edge=.007, jaw_at=(0, -.050, -.020), tongue=(.026, .086, .78), face_k=(1, 1, 1, 1, 1, 1), stop=True, nose=None, nose_size=.88, fringe=1, wisps=110, lift=None, tr=(.04, .03))
+SPEC = dict(open=True, grey=True, fold=2, gap=.007, tip=.07, bob=9, clean=False, glint=1, brow=(.062, .019, .026, .020), ear_tuft=0, whisk=0, fuzz=0, corner=.03, eye_out=0, eye_round=0, iris=1, smile=(.42, .92), yoke=(.05, .425, -.62), pad=0, ear_tip=.030, head=.92, muscle=1, bulk=None, eye=(.0590, .0400, .0560), eye_r=.0202, eye_yaw=.46, eye_open=(.70, .50, .08), lids=(.0042, .0032), ear_at=(.080, .078, -.030), ear_shape=(.58, .84, 1, .99, .84, .60, .30), ear_fold=(-.008, .000, .005, .004), ear_edge=.007, jaw_at=(0, -.050, -.020), tongue=(.026, .086, .78), face_k=(1, 1, 1, 1, 1, 1), stop=True, nose=None, hair=1, nose_size=.88, fringe=1, wisps=110, lift=None, tr=(.04, .03))
 BROWN, BLUE = ('#2b130a', '#74421f'), ('#3f7fae', '#a9dcf5')      # eyes: deep, glow
 def extra(): return []        # a breed file may add shapes, replace head() or jaws(), cut grooves, and paint markings
 def grooves(): return []
@@ -378,7 +378,9 @@ for s in (-1, 1):   # a folded flap: out from the skull, over, and down along th
                 c_ = math.cos(a); ring.append((s * (np.interp(c_, v_, X_[i]) + math.sin(a) * th * (.35 if i in (0, nR - 1) else 1) - EAR[0]), np.interp(c_, v_, Y_[i]) - EAR[1], np.interp(c_, v_, Z_[i]) - EAR[2]))
             rows.append(ring)
     P, Q = grid(np.array(rows), True); n, m_ = len(P), len(rows[0]); P = np.vstack([P, P[:m_].mean(0), P[-m_:].mean(0)]); Q += [(b, (b + 1) % m_, n) for b in range(m_)] + [(n - m_ + b, n - m_ + (b + 1) % m_, n + 1) for b in range(m_)]
-    o = new_mesh('ear', NECK + HEAD_S * (EAR * (s, 1, 1) + P), Q); face_out(o); rigid(o, 'ear0' if s < 0 else 'ear1'); ears.append(o)
+    o = new_mesh('ear', NECK + HEAD_S * (EAR * (s, 1, 1) + P), Q); face_out(o); V_, t_ = verts(o), tris(o)
+    if (V_[t_[:, 0]] * np.cross(V_[t_[:, 1]], V_[t_[:, 2]])).sum() < 0: o.data.flip_normals()      # the folded tip misleads Blender: a closed skin holds a positive volume
+    rigid(o, 'ear0' if s < 0 else 'ear1'); ears.append(o)
 extras = []
 for s in (-1, 1):   # eye: the front of the ball, wider than its opening so the lids lie over it; lid: a skin over the opening. It is modelled shut; dog.js keeps it shrunk inside the head until a blink
     for nm, big, high, bone, tile in (('eye', 1.12, .0004, 'head', 'eye' if s < 0 else 'eye2'), ('lid', 1.14, .0030, 'lid0' if s < 0 else 'lid1', 'lid')):
@@ -649,15 +651,15 @@ def cards(n_locks, n_strokes, n_tail, n_face):  # hair length and freedom per pl
     elif CURLS:                # wavy locks that leave the coat and turn back to it: they carry the outline; long ones at the ears, beard and tail
         face = (hd > .5) & (pid < 2); beard = (hd > .5) & (pid < 2) & (q[:, 1] < -.050) & np.where(pid == 1, (N[:, 1] < -.35) & (q[:, 1] < -.078) & (q[:, 2] < NZ - .025), (N[:, 1] < -.05) & (q[:, 2] < .045)) & (q[:, 2] > .02); top = face & (q[:, 1] > .040) & ((q[:, 2] < .010) | (q[:, 1] > .098)); ear = (pid >= 2) & (q[:, 1] < .020)
         sets = [lay((tail_ > .5), .085, .85, .10 + 0 * tail_, n_tail, True, S7, -.2, .10), lay((hd < .5) & (pid < 2) & (tail_ <= .5) & (low <= .6) & (paw < .5) & ~((q[:, 1] > -.19) & (q[:, 1] < .06) & (q[:, 2] > -.13) & (q[:, 2] < .05)), .060 - .012 * low, .85, .05 + 0 * hd, n_locks, True, S7, -.1, .10), lay((low > .6) & (paw < .4) & (pid < 2), .050, .85, .05 + 0 * hd, n_locks // 2, True, S7, -.1, .10), lay(ear, .095, .52, .45 + 0 * hd, n_strokes, True, S7, -.35, .065), lay(beard, .085, .42, .75 + 0 * hd, n_face, True, S7, -.35, .05), lay(top, .060, .80, .05 + 0 * hd, n_face * 2, True, S7, 0, .09)]
-    else: sets = [lay((tail_ > .5) & (B_('tail4') < SPEC['bob']) & ((N * (w @ FM)).sum(1) < .35), .27 - SPEC['tip'] * B_('tail4'), .24, .12 + 0 * tail_, n_tail, True, ((-.04, -.02), (.22, .025), (.48, .04), (.75, .055), (1., .065)), 0),
-        lay((fe > .30) & (tail_ <= .5) & ~((N[:, 1] > .25) & (B_('hu') < .5)), long_ * 1.3 * (1 - .40 * breast) * np.where(B_('hu', 'hl') > .5, SPEC.get('hose', 1), 1), .27, hangs, n_locks, True, S5),
-        lay((fe < .45) & (pid == 0) & (tail_ < .3) & (paw < .5) & (q[:, 2] < .060) & (breast < .5), np.where(hd > .5, .040, .062 - .018 * low), .62, 0 * fe, n_strokes, False, ((-.03, -.01), (.5, .10), (1., .27))),      # fine short hairs: they break the outline of skull, back and legs
-        lay(((pid >= 2) & (q[:, 1] < .012)) | ((hd > .5) & (pid == 0) & (q[:, 2] > -.045) & (q[:, 2] < .034) & (q[:, 1] < -.030) & (q[:, 1] > -.098)), np.where(pid >= 2, .105, .042 if SPEC['fuzz'] else .080), .32, np.where(pid >= 2, .65, .35), n_face, True, S5)]      # hair behind the mouth and along the lower edge of the ears
+    else: sets = [lay((tail_ > .5) & (B_('tail4') < SPEC['bob']) & ((N * (w @ FM)).sum(1) < .35), .27 - SPEC['tip'] * B_('tail4'), .15, .12 + 0 * tail_, n_tail, True, ((-.04, -.02), (.22, .025), (.48, .04), (.75, .055), (1., .065)), 0),
+        lay((fe > .30) & (tail_ <= .5) & ((B_('neck', 'hu', 'hl', 'fl') > .5) | (breast > .3)) & ~((N[:, 1] > .25) & (B_('hu') < .5)), long_ * 1.3 * (1 - .40 * breast) * np.where(B_('hu', 'hl') > .5, SPEC.get('hose', 1), 1), .27, hangs, n_locks, True, S5),
+        lay((fe < .45) & (pid == 0) & (tail_ < .3) & (paw < .5) & (q[:, 2] < .060) & (breast < .5), np.where(hd > .5, .040 * SPEC['hair'], .062 - .018 * low), .62, 0 * fe, n_strokes, False, ((-.03, -.01), (.5, .10), (1., .27))),      # fine short hairs: they break the outline of skull, back and legs
+        lay(((pid >= 2) & (q[:, 1] < .012)) | ((hd > .5) & (pid == 0) & (q[:, 2] > -.045) & (q[:, 2] < .034) & (q[:, 1] < -.030) & (q[:, 1] > -.098)), np.where(pid >= 2, .105 * SPEC['hair'] ** .7, .042 if SPEC['fuzz'] else .080), .32, np.where(pid >= 2, .65, .35), n_face, True, S5)]      # hair behind the mouth and along the lower edge of the ears
     if SPEC['fuzz']:         # fine hair along cheeks, chin, skull and ears: it breaks the pen line round the head. Standing ears get long hair at their base
         head_ok = (hd > .5) & (pid < 2) & (eye_rho(P) > 1.9) & (band_dist(P) > .010) & (q[:, 2] < NZ - .050) & ~((pid == 1) & (N[:, 1] > .1)) & ~((pid == 0) & (q[:, 2] > .045) & (N[:, 1] < -.55)) & ~((np.abs(q[:, 0]) < .032) & (q[:, 2] > .030) & (q[:, 1] > .0)) & ((not SHORT) | ((q[:, 1] < -.035) & (q[:, 2] < .050))); S3 = ((-.03, -.01), (.5, .13), (1., .34)); far_ = sm(q[:, 2], -.02, .10)
-        sets.append(lay(head_ok, .026 - .010 * far_ if SHORT else .042 - .020 * far_, .60, .15 + 0 * hd, SPEC['fuzz'], False, S3, ok=head_ok))
+        sets.append(lay(head_ok, .026 - .010 * far_ if SHORT else .042 * SPEC['hair'] ** .5 - .020 * far_, .60, .15 + 0 * hd, SPEC['fuzz'], False, S3, ok=head_ok))
         if not SHORT or SPEC['ear'] == 'flop': sets.append(lay((pid >= 2) & ((not SHORT) | (q[:, 1] < -.045)), .022 if SHORT else .034, .60, .15 + 0 * hd, SPEC['fuzz'] // 3, False, S3))
-        if SPEC['ear'] in ('erect', 'tipped'): in_ = (pid >= 2) & (N[:, 2] > .0) & (q[:, 1] < EAR[1] + .022); sets.append(lay(in_, .080, .26, .25 + 0 * hd, 26, True, S5, .9, ok=in_))
+        if SPEC['ear'] == 'erect': in_ = (pid >= 2) & (N[:, 2] > .0) & (q[:, 1] < EAR[1] + .022); sets.append(lay(in_, .080, .26, .25 + 0 * hd, 26, True, S5, .9, ok=in_))
         if SPEC['ear'] == 'tipped': sets.append(lay((pid >= 2) & (q[:, 1] > EAR[1] + .030), .052, .42, .30 + 0 * hd, 44, True, S5))      # feathered edge of the folded tip
     at = 0; V, F, UV_, along, idx, grp = [], [], [], [], [], []
     for I, v, f, u, al, gr, k in sets: grp.append(np.repeat(gr, k)); V.append(v); F.append(f + at); UV_.append(u); along.append(al); idx.append(np.repeat(I, k)); at += len(v)
@@ -855,23 +857,23 @@ elif TUFTS:                  # painted fur: strokes that follow the form. Broad 
     st = np.clip(.5 + .13 * broad + .17 * mid + .24 * fine, 0, 1); broad = .6 * broad + .8 * mid; log('fur strokes')
 if TUFTS:
     k_ = np.nonzero((pid == 0) & (np.abs(q - (0, -.03, -.04)).max(1) < .16))[0]; et = T[(part_id[T] >= 2).all(1)]; bt = BVHTree.FromPolygons([tuple(p) for p in V1.tolist()], [tuple(t) for t in et.tolist()]); under = 0 * v
-    under[k_] = [1 - sm(h[3], .003, .020) if h[3] is not None else 0 for h in (bt.find_nearest(tuple(p), .03) for p in P[k_].tolist())]
+    under[k_] = [1 - sm(h[3], .003, .020 if WOOL or SPEC['ear'] != 'flop' else .030) if h[3] is not None else 0 for h in (bt.find_nearest(tuple(p), .03) for p in P[k_].tolist())]
 # a coat is never one color: long soft streaks along the hair, a deeper back, paler flanks and under side, a tone of its own for each drawn lock
-trunk_ = 1 - np.clip(hdw + (pid >= 1), 0, 1); streak = hair(P + 7, Fl, 17, .15) - .5; cloud = noise(P * 5.5 + 3) - .5
-v = v + (.05 * streak + .185 * broad + .04 * fine if CURLS else .06 * streak + (.20 - .06 * hdw) * broad + (.26 - .02 * hdw) * fine if SHORT and TUFTS else .22 * streak + (.105 + .010 * hdw) * broad + .085 * fine if TUFTS else .26 * streak) + .08 * cloud + trunk_ * (.15 * sm(-Nb[:, 1] + .16 * broad, -.1, .7) - (.17 if TUFTS else .16) * sm(Nb[:, 1] - .20 * broad + .5 * cloud, .40, .90)) - (1 - trunk_) * .10 * sm(Nb[:, 1], .3, .9) * (q[:, 2] < .10)
+trunk_ = 1 - np.clip(hdw + (pid >= 1), 0, 1); streak = hair(P + 7, Fl, 17, .15) - .5; still = 1 - .62 * trunk_ if LONG else 1; cloud = noise(P * 5.5 + 3) - .5
+v = v + (.05 * streak + .185 * broad + .04 * fine if CURLS else .06 * streak + (.20 - .06 * hdw) * broad + (.26 - .02 * hdw) * fine if SHORT and TUFTS else still * (.22 * streak + (.105 + .010 * hdw) * broad + .085 * fine) if TUFTS else .26 * streak) + .08 * cloud + trunk_ * (.15 * sm(-Nb[:, 1] + (.05 if LONG else .16) * broad, -.1, .7) - (.17 if TUFTS else .16) * sm(Nb[:, 1] - (.06 if LONG else .20) * broad + .5 * cloud, .40, .90)) - (1 - trunk_) * .10 * sm(Nb[:, 1], .3, .9) * (q[:, 2] < .10)
 for name, pt in PAINTS.items():
     vv = np.clip(v + pt.get('muzzle', 0) * (hdw * sm(q[:, 2], .08, .16) + (pid == 1)), 0, 1); tone = lambda k: np.stack([np.interp(vv, [0, .22, .45, .72, 1], ramp_of(k)[:, i]) for i in range(3)], 1); COLS = tone(pt['coat'])
     if 'shine' in pt:        # black hair is never one black: broad blue-grey shapes, and long soft strands of sky that gather in groups, in the shade too
-        mid, high = (hexc(h) for h in pt['shine']); group = sm(noise(P * (5, 7, 4) + 11), .42, .62) * (1 - .55 * hdw); shape = sm(noise(P * (6, 9, 4) + 3) + .10 * broad + .05 * fine, .50, .58); COLS = lerp(COLS, mid, .70 * shape); long_ = 0 * v
+        mid, high = (hexc(h) for h in pt['shine']); group = sm(noise(P * (5, 7, 4) + 11), .42, .62) * (1 - .55 * hdw); shape = sm(noise(P * (6, 9, 4) + 3) + .10 * broad + .05 * fine, .50, .58); COLS = lerp(COLS, mid, .28 * shape); long_ = 0 * v
         for inside, t, own in () if CURLS else marks_on(P, N, .021, .230, .0042, .05, .22, 8, 31): long_ = np.maximum(long_, sm(inside, 0, .0022) * sm(t, 0, .25) * (1 - sm(t, .70, 1)) * (own > .35) * (.55 + .45 * own))
-        COLS = lerp(COLS, high, .62 * sm(broad, .05, .60) * (.45 + .55 * group) * (1 - .6 * hdw) if CURLS else long_ * (.25 + .75 * group))      # on curls the sky lies on the top of each clump
+        COLS = lerp(COLS, high, .62 * sm(broad, .05, .60) * (.45 + .55 * group) * (1 - .6 * hdw) if CURLS else .36 * long_ * (.25 + .75 * group))      # on curls the sky lies on the top of each clump
     if 'ears' in pt: COLS = lerp(COLS, COLS * np.array(pt['ears']), (1 if TUFTS else .7) * (pid >= 2))      # ears a little deeper than the coat
     if TUFTS: COLS = COLS * (1 - under[:, None] * lerp(np.tile([.38, .50, .58], (len(COLS), 1)), np.array([.36, .34, .24]), 1 - sm((COLS[:, 0] - COLS[:, 2]) / COLS[:, 0].clip(1e-3), .06, .13)))      # the shade line under the ears
     c_ = places(P, N, w, pid, rn); c_.G = Nb       # G: the true normal; N is smoothed for the light
     for k, m_ in marks(name, c_): COLS = lerp(COLS, tone(k), np.clip(m_, 0, 1))
     if TUFTS:                # the body's own form, painted: light on blade, ribs and hip, shade in the waist and between the muscles
-        lum = COLS @ (.3, .6, .1); cl = 1 - sm((COLS[:, 0] - COLS[:, 2]) / COLS[:, 0].clip(1e-3), .06, .13); COLS = COLS * (1 - (.74 * hollow)[:, None] * (1 - lerp(np.tile([.76, .62, .52], (len(P), 1)), np.array([.68, .69, .84]), cl)))
-        lit_ = hexc(pt['shine'][0]) * .62 + hexc(pt['shine'][1]) * .42 if 'shine' in pt else COLS * 1.28; COLS = lerp(COLS, lit_, bulge * (1 - sm(lum, .22, .34)) * (.72 + .28 * np.clip(fine + broad, -1, 1)))      # its light is laid on in hairs
+        lum = COLS @ (.3, .6, .1); cl = 1 - sm((COLS[:, 0] - COLS[:, 2]) / COLS[:, 0].clip(1e-3), .06, .13); COLS = COLS * (1 - ((.50 if LONG else .74) * hollow)[:, None] * (1 - lerp(np.tile([.76, .62, .52], (len(P), 1)), np.array([.68, .69, .84]), cl)))
+        lit_ = hexc(pt['shine'][0]) * .62 + hexc(pt['shine'][1]) * .42 if 'shine' in pt else COLS * 1.28; COLS = lerp(COLS, lit_, bulge * (.55 if LONG else 1) * (1 - sm(lum, .22, .34)) * (.72 + .28 * np.clip(fine + broad, -1, 1)))      # its light is laid on in hairs
     if TUFTS: lum = (COLS @ (.3, .6, .1))[:, None]; COLS = COLS * (1 - sm(-plane, .10, .80)[:, None] * (1 - lerp(np.tile([.80, .68, .60], (len(P), 1)), np.array([.76, .76, .84]), cl))) * (1 + (.03 if CURLS else .09) * sm(plane, .25, .85) * (hdw > .5))[:, None] + (.030 * sm(plane, .25, .85))[:, None] * (.75, .85, 1.1) * (lum < .3)
     if 'mouth' in OWN: COLS = modelled(COLS, P, Nb, w, pid, Fl)
     plain = COLS; COLS = features(COLS, P, Nb, w, pid, hexc(pt['dark'])); DRAWN = np.maximum(DRAWN, np.abs(COLS - plain).max(1))
@@ -884,8 +886,8 @@ if TUFTS:                    # a lock is painted with one blurred texel at its r
     good = np.nonzero(clean)[0]; move = np.nonzero(~clean)[0]
     to = [good[((10 if SPEC['clean'] else 1) * ((P_[roots[good]] - P_[roots[i]]) ** 2).sum(1) + 4 * ((sharp[good] - sharp[i]) ** 2).sum(1)).argmin()] for i in move]; U_ = uv_[roots].copy(); U_[move] = U_[to]
     uvs(fluff[0], U_[inv]); log('locks repainted', len(move), 'of', len(roots))
-    if SPEC.get('ruff'):      # a dark lock that hangs over white hair looks pasted on: it takes the white under its tip
-        U_ = U_[inv]; V_ = verts(fluff[0]); q_ = head_local(P_); HEADW_ = (q_[:, 2] > -.06) & (np.abs(q_).max(1) < .16); lum_ = lambda u: at_(img, u)[:, :3] @ (.3, .6, .1); gl = lum_(uv_[roots[good]]); n_ = 0
+    if SPEC.get('ruff'):      # a dark lock that hangs over white hair looks pasted on: it takes the white under its tip. Not on the nape: a raised head shows its root
+        U_ = U_[inv]; V_ = verts(fluff[0]); q_ = head_local(P_); HEADW_ = ((q_[:, 2] > -.06) | (q_[:, 1] > .0)) & (np.abs(q_).max(1) < .19); lum_ = lambda u: at_(img, u)[:, :3] @ (.3, .6, .1); gl = lum_(uv_[roots[good]]); n_ = 0
         for j, k_ in [(sum(many[:i]) + o, k) for i, k in enumerate(CARD_N) for o in range(0, many[i], k)]:
             tips = V_[[j + k_ - 1, j + k_ // 2]]; under_ = [0, 0] if HEADW_[idx[j]] > .4 else [lum_(uv_[[((P_ - t_) ** 2).sum(1).argmin()]])[0] for t_ in tips]
             if max(under_) - lum_(U_[[j]])[0] > .28 and tips[0][2] > .15: d_ = ((P_[roots[good]] - tips[int(np.argmax(under_))]) ** 2).sum(1) + 9 * (gl < max(under_) - .12); U_[j:j + k_] = uv_[roots[good[d_.argmin()]]]; n_ += 1
@@ -910,7 +912,7 @@ def tiles(img, lid, GEAR, eyes):                          # eye, nose, webbing, 
     s_, u, v_ = sheet('metal'); img[s_] = mix(flat(u, '#8f97a8'), hexc('#f4f8ff'), .5 + .5 * np.sin(u * 19))
     s_, u, v_ = sheet('tongue'); c = mix(flat(u, '#e8707f'), hexc('#ffa3a6'), sm(u, .4, 1) * .6); c = mix(c, hexc('#b8455c'), 1 - sm(np.abs(v_ - .5), .01, .05)); img[s_] = c
     s_, u, v_ = sheet('lid'); c = flat(u, lid); X, Y = u * 2 - 1, v_ * 2 - 1; c = mix(c, hexc(lid) * .25, (1 - sm(np.abs(Y + .30 - .45 * X * X), .06, .12)) * (1 - sm(np.abs(X), .66, .78))); img[s_] = c   # shut: one soft curved line
-    s_, u, v_ = sheet('nose'); X, Y = u * .08 - .04, v_ * .08 - .045; c = flat(u, '#2b2227'); c = mix(c, hexc('#7b7f92'), .55 * (1 - sm(np.hypot(X / .019, (Y - .019) / .0070), .35, 1.1)))      # leather: sky on its flat top, nostrils that run out to the side, the furrow down to the lip
+    s_, u, v_ = sheet('nose'); X, Y = u * .08 - .04, v_ * .08 - .045; c = flat(u, '#2a1d1b'); c = mix(c, hexc('#7b7f92'), .55 * (1 - sm(np.hypot(X / .019, (Y - .019) / .0070), .35, 1.1)))      # leather: sky on its flat top, nostrils that run out to the side, the furrow down to the lip
     c = mix(c, hexc('#060406'), 1 - sm(np.hypot((np.abs(X) - .0120) / .0062, (Y - .0030 + .35 * (np.abs(X) - .0120)) / .0046), .7, 1.1)); c = mix(c, hexc('#060406'), (np.abs(X) > .012) * (1 - sm(np.abs(Y + .0010 + .30 * (np.abs(X) - .014)), .0006, .0022)) * (1 - sm(np.abs(X), .021, .025)))
     c = mix(c, hexc('#0c080b'), (Y < .004) * (1 - sm(np.abs(X), .0006, .0020))); c = mix(c, hexc('#141014'), 1 - sm(Y, -.040, -.018)); img[s_] = c
     for tile, (deep, glow, *ring) in zip(('eye', 'eye2'), eyes):
