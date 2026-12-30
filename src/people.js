@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { SUN } from './cinema.js';
 
-const { clamp, lerp, smoothstep } = THREE.MathUtils, url = (p) => import.meta.env.BASE_URL + p, clock = { value: 0 }, px = { value: 1 }, buf = new THREE.Vector2();
+const { clamp, lerp, smoothstep } = THREE.MathUtils, url = (p) => import.meta.env.BASE_URL + p, clock = { value: 0 }, px = { value: 1 }, dot = { value: 1 }, buf = new THREE.Vector2();
 let files;
 const load = () => (files ??= Promise.all([new GLTFLoader().loadAsync(url('models/people.glb')), new THREE.TextureLoader().loadAsync(url('bake/people.webp'))]).then(([g, map]) => {
   map.flipY = false; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; g.scene.updateMatrixWorld(true);
@@ -43,14 +43,16 @@ const SKIN = { hat: '#f6c9a2', pack: '#eeb891', bob: '#f3c09a', bun: '#efbf9b' }
 function materials(map, tint, model, eye) {
   const body = new THREE.MeshLambertMaterial({ map }), ink = new THREE.MeshBasicMaterial({ map, side: THREE.BackSide }), uTint = { value: new THREE.Color(tint) }, uSkin = { value: new THREE.Color(SKIN[model]) };
   const both = (sh) => {
-    Object.assign(sh.uniforms, { uTime: clock, uTint, uSkin, uEye: { value: eye }, uPx: px });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uPx;\n' + SWAY).replace('#include <begin_vertex>', 'vec3 transformed = sway(position); vCol = color; vRest = position;');
+    Object.assign(sh.uniforms, { uTime: clock, uTint, uSkin, uEye: { value: eye }, uPx: px, uDot: dot });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uPx, uDot;\n' + SWAY).replace('#include <begin_vertex>', 'vec3 transformed = sway(position); vCol = color; vRest = position;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uTint, uSkin, uEye; varying vec4 vCol; varying vec3 vRest;')
       .replace('#include <map_fragment>', LIDS + 'float drawn = (diffuseColor.a - 0.75)*4.; diffuseColor.a = 1.; diffuseColor.rgb *= mix(vec3(1.), uTint, vCol.r);');
   };
   body.onBeforeCompile = (sh) => {
     both(sh); sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nif (color.b > 0.5) objectNormal = normalize(mix(objectNormal, vec3(0., 0.15, 1.), 0.72*smoothstep(1.485, 1.53, position.y)*smoothstep(-0.02, 0.05, position.z)));'); // a face takes one tone, not a patchwork
-    sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nmvPosition.xyz += normalize(normalMatrix*objectNormal)*step(0.05, color.a)*color.g*min(-mvPosition.z*uPx*1.6, 0.016); /* the ends of the hair never get thinner than a pixel */ gl_Position = projectionMatrix*mvPosition; vec4 deep = projectionMatrix*vec4(mvPosition.xy, mvPosition.z - under(), 1.); gl_Position.z = deep.z/deep.w*gl_Position.w;');
+    sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position = projectionMatrix*mvPosition; vec4 deep = projectionMatrix*vec4(mvPosition.xy, mvPosition.z - under(), 1.); gl_Position.z = deep.z/deep.w*gl_Position.w;');
+    sh.vertexShader = sh.vertexShader.replace('vRest = position;', `vRest = position;
+      if (color.a > 0.05) { vec3 ra = normalize((position - vec3(0., 1.612, -0.018))*vec3(1., 0.35, 1.)), s = (normal - ra*dot(normal, ra))/0.41; transformed += (s + (ra + vec3(0., 1., 0.))*max(0., 1. - length(s)))*smoothstep(0., 0.2, color.g)*min(-(modelViewMatrix*vec4(position, 1.)).z*uDot, 0.016); }`); // the ends of the hair open to both sides (their normal leans out from the head) and upward, so they stay about two drawn pixels wide, also where the wind lays them flat
     // the shadow is looked up 0.7 m toward the sun: trees shade a person, but the body does not blotch itself
     sh.vertexShader = sh.vertexShader.replace('#include <shadowmap_vertex>', `#if NUM_DIR_LIGHT_SHADOWS > 0\nworldPosition.xyz += vec3(${SUN.offset.map((c) => (c * 0.7 / Math.hypot(...SUN.offset)).toFixed(3))});\n#endif\n#include <shadowmap_vertex>`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', LIGHT).replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a = vCol.a > 0.05 ? 0.5 : vCol.b < 0.5 && min(diffuseColor.r, diffuseColor.b) > 0.55 ? 0.75 : 1.;'); // hair: the final picture gives it the grey cloud shade of the dogs' coats, and no second ink line, which broke thin strands into dots; white cloth gets that grey shade too
@@ -91,7 +93,7 @@ export function makeAdult({ model = 'bob', tint = '#ffffff', size = 1, ground = 
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.onBeforeRender = (r, s, cam) => { // from the next frame on: no line where it is thinner than a pixel, no shadow beyond the shadow box
       const far = v.setFromMatrixPosition(cam.matrixWorld).distanceTo(group.position); line.visible = far < 13; mesh.castShadow = far < 26;
-      px.value = 1.15 * 2 * Math.tan(cam.fov * Math.PI / 360) / 900; skeleton.update(); // 900 lines: the line keeps its share of the page
+      px.value = 1.15 * 2 * Math.tan(cam.fov * Math.PI / 360) / 900; dot.value = 3 * Math.tan(cam.fov * Math.PI / 360) / (r.getRenderTarget() ?? r.getDrawingBufferSize(buf)).height; skeleton.update(); // 900 lines: the line keeps its share of the page
     };
     J.head.scale.setScalar({ pack: 1.05, bun: 1.07 }[model] ?? 1.12); pose(0, 0);
   }, (e) => console.warn('people not loaded', e));
