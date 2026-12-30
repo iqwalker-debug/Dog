@@ -580,3 +580,8 @@ proof: proofs/trees-variety.md
 What: `loose()` and `tufts()` in `people.py` add single strands and short standing locks; `drawn()` makes folds wide and soft; cloth has a soft light border and skin a warm one (`people.js`). `tools/posters.py` draws the posters of the halt (`posters.webp`), without lettering.
 Lessons: locks that all start near the crown make a plume; spread their roots. Thin strands break into dots at their ends: keep them at least 5 mm wide. A straight scalp edge needs short locks over it at the nape.
 proof: proofs/people-7.md
+
+## The horizon stays in the picture; far fields in blue air; chipped river rock • 2026-12-30
+What: `clearWay` in `src/sight.js` ends its lift where the sky would leave the picture (`tilt`, `high`), and `keepIn` never looks steeper than that. Where a steep bank would hide the dog's back, the lens steps round it, at most 1 radian a second. Plants on the line of sight bow to the dog's paws (`stoop`). In `props.js` the far fields are uneven cells of one soft tone, `farms()` has small pale houses, both fade into `AIR`; hedgerows in `river.js` stand between them. `crags()` paints chips, worn edges, pebbles and stains with hard borders, without moss.
+Lessons: the lift was divided by the distance to the obstacle, so a low stone at the dog's heels asked for metres. Give every camera correction a limit in the picture, not in metres. Stepping round every stone brought plants into the view: do it for banks only. A dark line round each field reads as cracked earth, and dark blotches read as camouflage: let real bushes draw the borders. Check that the port you measure serves your own build.
+proof: proofs/r4river-12.md

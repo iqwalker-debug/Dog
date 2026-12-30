@@ -1,0 +1,6 @@
+base creek frames 3584 camera step against the dog, m: p50 0.223 p99 0.369 max 0.441 | turn, deg: p50 3.387 p99 4.722 max 5.757 | down, deg: p99 64.474 max 69.243
+first version, before the turn was slowed: creek frames 3584 camera step against the dog, m: p50 0.227 p99 0.424 max 0.617 | turn, deg: p50 3.000 p99 7.246 max 14.010 | down, deg: p99 17.100 max 17.118
+base river frames 2688 camera step against the dog, m: p50 0.166 p99 0.307 max 0.326 | turn, deg: p50 2.596 p99 5.241 max 6.015 | down, deg: p99 67.816 max 68.732
+first version, before the turn was slowed: river frames 2688 camera step against the dog, m: p50 0.145 p99 0.611 max 0.709 | turn, deg: p50 2.130 p99 14.233 max 17.698 | down, deg: p99 17.111 max 17.143
+final, creek: frames 3584 camera step against the dog, m: p99 0.375 max 0.441 | turn, deg: p99 5.294 max 5.716 | down, deg: p99 17.100 max 17.118
+final, river: frames 2688 camera step against the dog, m: p99 0.377 max 0.386 | turn, deg: p99 5.729 max 5.772 | down, deg: p99 17.111 max 17.143
