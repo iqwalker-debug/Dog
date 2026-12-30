@@ -44,7 +44,7 @@ export function tiled(mesh, size) {
   for (const list of cells.values()) {
     const t = new THREE.BufferGeometry(), m = new THREE.Mesh(t, mesh.material), box = new THREE.Box3(); for (const k in g.attributes) t.setAttribute(k, g.attributes[k]); t.setIndex(list);
     for (const i of list) box.expandByPoint(v.fromBufferAttribute(P, i)); t.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
-    m.castShadow = mesh.castShadow; m.receiveShadow = mesh.receiveShadow; mesh.parent.add(m);
+    m.name = mesh.name; m.castShadow = mesh.castShadow; m.receiveShadow = mesh.receiveShadow; mesh.parent.add(m);
   }
   mesh.removeFromParent();
 }

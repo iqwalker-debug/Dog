@@ -261,6 +261,12 @@ def wildcard(g, h, blade=(.012, .024), greens=('#8fcf3c', '#a8dc4a', '#6fb436', 
             m.tube([(x, y, 0), (x + .008, y, L * .6), (x, y, L)], [r * .30, r * .22, r * .2], 10, lambda T, X_: mix(hexc('#b89a78'), hexc('#fff2dc'), T / 2)); m.grid(move(x, y, L - r * .1) @ turn(1, U(-.2, .2)), cap, mix(hexc('#ffcf8a'), hexc('#c4562a'), np.repeat(step(0, .8, q)[:, None], 25, 1)))
             for j in range(9): k = U(.2, .85); b = U(math.pi * 1.05, math.pi * 1.95); m.tube([(x + math.sin(k * 1.75) * math.cos(b) * r * 1.0, y + math.sin(k * 1.75) * math.sin(b) * r, L - r * .1 + math.cos(k * 1.75) * .72 * r), (x + math.sin(k * 1.75) * math.cos(b) * r * 1.06, y + math.sin(k * 1.75) * math.sin(b) * r * 1.06, L - r * .1 + math.cos(k * 1.75) * .75 * r)], [r * .11, r * .08], 6, hexc('#fff4dc'))
     return m
+def sward(n, h, lay=.9, greens=('#8fcf3c', '#a8dc4a', '#6fb436', '#d4ec7c', '#5aa038', '#e6e08a')): # a stretch of long grass, no tuft: blades rise from the whole width, lie across each other and leave dark gaps; the ends run out low, so neighbours close up
+    m = Mesh(); env = lambda x: 1 - .62 * step(.24, .49, abs(x)); root = hexc('#143d20')
+    for i in range(n):
+        x = U(-.47, .47); y = U(-.16, .16); s = 1 if U(0, 1) < .68 else -1; L = h * U(.35, 1.2) * env(x); L = min(L, (.495 - x * s) / math.sin(lay) * 1.15 + .04); c1 = hexc(greens[min(R.integers(len(greens) + 3), len(greens) + 2) % len(greens)]) * U(.7, 1.2) * (.72 + .28 * (y < .02))
+        m.ribbon(move(x, y, -.01) @ turn(1, s * lay * U(.15, .95)) @ turn(2, U(-.9, .9) + (math.pi if U(0, 1) < .3 else 0)), L, U(.008, .021), bladeW, 9, 2, U(.02, .22), U(.2, 1.0), .5, col=lambda T, X_: mix(root, c1, step(.05, .75, T)) * (1 + .22 * X_[..., None]))
+    return m
 def fern(m, n, size, x0=0, half=.42): # a crown of fronds that rise, arch and hang; plain long leaflets read at card size, pinnules did not
     for i in sorted(range(n), key=lambda i: -abs(i - (n - 1) / 2)):
         w = (i / max(1, n - 1) - .5) * 2 + U(-.12, .12); L = size * U(.80, 1.) * (1 - .12 * abs(w)); t = np.linspace(0, 1, 27); an = w * (.35 + 1.15 * t ** 1.3) + w * .15; dy = -.35 * np.cos(i * 2.4)
@@ -294,15 +300,15 @@ def wild():
     BELL.clear()
     for c in (('#4a3ad0', '#9a86ff'), ('#e0408a', '#ffa0cc'), ('#e85018', '#ffb868')): m = Mesh(); ringof(m, 5, .0, 1., .9, wide, rays(*c, 4, .8), a=.8, bend=.5); BELL.append(m)
     HEADS['dot'] = dot('#d8dcf0', '#ffffff'); broad = (.016, .034); shade = ('#3f8a3a', '#57a040', '#2f7038', '#7cbc4c')
-    cells = [wildcard(**a) for a in (
+    cells = [wildcard(**a) if isinstance(a, dict) else a for a in (
         dict(g=210, h=.55, blade=broad, stems=(('dot', 30, .013, .25, .80), ('coreopsis', 5, .050, .40, .78), ('cosmos', 3, .068, .60, .92), ('flax', 12, .022, .30, .7), ('pinkdot', 5, .022, .3, .7))),
         dict(g=200, h=.55, blade=broad, stems=(('flax', 46, .026, .28, .88), ('cornflower', 5, .046, .45, .85), ('spike', 2, .026, .75, .92), ('daisy', 3, .040, .3, .6), ('dot', 12, .012, .3, .8))),
         dict(g=200, h=.52, blade=broad, stems=(('cosmos', 6, .062, .40, .93), ('ball', 11, .034, .28, .72), ('dot', 14, .013, .3, .7), ('plume', 2, 0, .75, .9), ('flax', 6, .022, .3, .6))),
         dict(g=210, h=.55, blade=broad, stems=(('coreopsis', 6, .070, .42, .90), ('coreopsis', 9, .030, .25, .65), ('flax', 8, .024, .3, .7), ('dot', 14, .013, .3, .8), ('orange', 4, .034, .4, .75))),
         dict(g=190, h=.66, stems=(('plume', 13, 0, .55, .90), ('dot', 9, .012, .3, .6))),
         dict(g=170, h=.50, stems=(('umbel', 7, .085, .45, .92), ('dot', 46, .012, .25, .78), ('daisy', 3, .036, .3, .6))),
-        dict(g=300, h=.62, blade=(.014, .036), bend=(.5, 1.5)),
-        dict(g=290, h=.84, bend=(.3, 1.1)),
+        sward(330, .56),
+        sward(300, .80, .75),
         dict(g=60, h=.36, greens=shade, root='#123a28', ferns=(9, .82), stems=(('dot', 8, .012, .2, .5),)),
         dict(g=240, h=.86, blade=(.009, .017), greens=shade, root='#123a28', bend=(.9, 2.0), stems=(('spike', 3, .02, .5, .75), ('dot', 10, .013, .3, .7))),
         dict(g=70, h=.24, greens=shade, root='#123a28', tuft=(('broad', 5, .17),), ferns=(5, .40, .20, .20), low=1),

@@ -1,0 +1,74 @@
+Code 0959d0f (new) against 5ecf610 (old). Headless Chromium, SwiftShader, 2026-12-30.
+
+== cost: processor ms per frame of the software GPU, old -> new; every 5 rounds two fresh browsers, order swapped
+bluff rounds 60 median 797.0 -> 795.0 -0.3% | 95% range -1.1 to 1.1% | mean -0.1% | median of the paired ratios -0.3%
+trail rounds 60 median 973.0 -> 976.0 +0.3% | 95% range -1.6 to 2.1% | mean +0.7% | median of the paired ratios +0.5%
+creek rounds 60 median 1102.0 -> 1124.0 +2.0% | 95% range 0.6 to 2.9% | mean +2.0% | median of the paired ratios +2.2%
+river rounds 60 median 1043.0 -> 1052.0 +0.9% | 95% range -0.2 to 2.3% | mean +1.0% | median of the paired ratios +0.9%
+swimhole rounds 60 median 1070.0 -> 1058.0 -1.1% | 95% range -3.6 to 1.6% | mean -1.4% | median of the paired ratios -0.4%
+
+== old looks, old build against new build, and places at the limits (bad = dog less than 60 % seen or view blocked; w = wide, p = phone). The old swimhole line is from the round before, same old build.
+bluff golden pixels that differ 0 mean 94.1
+bluff paint pixels that differ 0 mean 115.7
+trail golden pixels that differ 0 mean 90.0
+trail paint pixels that differ 0 mean 81.3
+creek golden pixels that differ 0 mean 106.9
+creek paint pixels that differ 0 mean 94.5
+river golden pixels that differ 0 mean 128.1
+river paint pixels that differ 0 mean 116.4
+swimhole golden pixels that differ 0 mean 77.0
+swimhole paint pixels that differ 0 mean 87.6
+new creek w views 140 bad 41 near 0.009 lens 0.002 seen 0.746 min seen 0.16
+new creek p views 140 bad 52 near 0.007 lens 0.002 seen 0.691 min seen 0.13
+old creek w views 140 bad 43 near 0.009 lens 0.003 seen 0.733 min seen 0.16
+old creek p views 140 bad 55 near 0.007 lens 0.002 seen 0.678 min seen 0.13
+new river w views 108 bad 18 near 0.068 lens 0.029 seen 0.846 min seen 0.24
+new river p views 108 bad 25 near 0.062 lens 0.026 seen 0.816 min seen 0.21
+old river w views 108 bad 18 near 0.068 lens 0.030 seen 0.845 min seen 0.23
+old river p views 108 bad 25 near 0.063 lens 0.026 seen 0.815 min seen 0.2
+new swimhole w views 104 bad 17 near 0.035 lens 0.011 seen 0.859 min seen 0.1
+new swimhole p views 104 bad 20 near 0.025 lens 0.010 seen 0.829 min seen 0.1
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+page.evaluate: Target page, context or browser has been closed
+    at /tmp/claude-0/-home-user/4da5163b-4e50-5e0a-9fa6-48920615c0c1/scratchpad/r4rv/lim.cjs:42:20 {
+  log: []
+}
+
+Node.js v22.24.0
+old swimhole w views 104 bad 18 near 0.035 lens 0.011 seen 0.849 min seen 0.1
+old swimhole p views 104 bad 21 near 0.025 lens 0.010 seen 0.817 min seen 0.1
+
+== walk to the limits
+bluff 21 [[-0.5,18,0],[38,18,0.393],[38,0.5,1.571],[37.98,-20.99,1.963],[-0.5,-20.97,3.142],[-37.99,-21,3.534],[-38,0.5,4.712],[-38,18,5.105],[20,17.97,0],[37.97,6,1.571],[20,0.13,3.142],[-19.61,-20.93,3.534],[-37.99,6,4.712],[-18.85,17.97,5.89],[-25,17.98,0],[13.99,17.91,0.393],[1.35,14.85,1.178],[-20.18,4,1.571],[14.78,-20.9,2.749],[-25,-20.99,3.142],[-31.85,10.68,5.498]]
+new bluff w views 84 bad 9 near 0.006 lens 0.001 seen 0.838 min seen 0.24
+new bluff p views 84 bad 11 near 0.009 lens 0.005 seen 0.781 min seen 0.26
+old bluff w views 84 bad 15 near 0.007 lens 0.003 seen 0.813 min seen 0.11
+old bluff p views 84 bad 18 near 0.011 lens 0.006 seen 0.778 min seen 0.15
+== console
+swimhole errors and warnings: 0
+creek errors and warnings: 0
+river errors and warnings: 0
+bluff errors and warnings: 0
+trail errors and warnings: 0
+== rest
+foot of the rock {"x":9.5,"y":0.66,"z":8.7,"drinks":0,"treats":12,"hud":"0/12"}
+on the rock {"x":3.05,"y":1.72,"z":8.7,"drinks":0,"treats":12,"hud":"2/12"} highest 1.87
+at the bowl {"x":0.6,"y":0.57,"z":12.61,"drinks":26,"treats":12,"hud":"2/12"}
+against the bench (15.2) {"x":2.56,"y":0.71,"z":14.61,"drinks":38,"treats":12,"hud":"2/12"}
+swing {"seats":2,"windOnly":0.13,"afterDog":0.4}
+trail {"lampColorsNear":2,"lampColorsFar":1,"walked":2.2,"farthestDog":3.49,"pawGap":[-9.38,-9.5,-9.41,-9.49]}
+bluff 4968 "calls": 162.5 "tris": 459960.5 
+bluff 4966 "calls": 164.5 "tris": 395450 
+trail 4968 "calls": 200.5 "tris": 464386.5 
+trail 4966 "calls": 200.5 "tris": 464386.5 
+creek 4968 "calls": 216 "tris": 538766 
+creek 4966 "calls": 216 "tris": 538766 
+river 4968 "calls": 132.5 "tris": 398858 
+river 4966 "calls": 132.5 "tris": 398787 
+swimhole 4968 "calls": 171.5 "tris": 243321 
+swimhole 4966 "calls": 171.5 "tris": 243321 
+ALLDONE1
+(4968 = old, 4966 = new)
