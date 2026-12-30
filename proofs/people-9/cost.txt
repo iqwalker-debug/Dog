@@ -1,0 +1,60 @@
+GPU process CPU time per frame (ms), headless software rendering, 402x760 at 2x. Each line: 3 browser starts of 25 frames. 4973 = base e8ee187, 4976 = new 100b6b0. Other jobs shared the machine.
+
+bluff http://127.0.0.1:4973 852 917 915
+bluff http://127.0.0.1:4976 972 916 868
+bluff http://127.0.0.1:4976 887 1017 846
+bluff http://127.0.0.1:4973 979 892 880
+trail http://127.0.0.1:4973 946 972 946
+trail http://127.0.0.1:4976 993 971 980
+trail http://127.0.0.1:4976 1052 959 978
+trail http://127.0.0.1:4973 1032 931 950
+creek http://127.0.0.1:4973 1122 1238 1164
+creek http://127.0.0.1:4976 1225 1238 1149
+creek http://127.0.0.1:4976 1448 1093 1070
+creek http://127.0.0.1:4973 1266 1177 1045
+river http://127.0.0.1:4973 1048 1230 1052
+river http://127.0.0.1:4976 1025 1039 1066
+river http://127.0.0.1:4976 1024 1030 1046
+river http://127.0.0.1:4973 1045 1043 1043
+swimhole http://127.0.0.1:4973 963 974 972
+swimhole http://127.0.0.1:4976 956 1006 954
+swimhole http://127.0.0.1:4976 959 960 930
+swimhole http://127.0.0.1:4973 984 938 962
+bluff http://127.0.0.1:4973 841 828 911
+bluff http://127.0.0.1:4976 892 902 933
+bluff http://127.0.0.1:4976 947 953 1102
+bluff http://127.0.0.1:4973 931 942 932
+trail http://127.0.0.1:4973 1143 1220 1028
+trail http://127.0.0.1:4976 1251 1159 1034
+trail http://127.0.0.1:4976 964 1094 1025
+trail http://127.0.0.1:4973 1172 1286 1118
+trail http://127.0.0.1:4976 1156 1261 1009
+trail http://127.0.0.1:4973 1290 1093 950
+trail http://127.0.0.1:4973 1009 970 1184
+trail http://127.0.0.1:4976 1155 1065 1100
+bluff http://127.0.0.1:4976 918 1010 982
+bluff http://127.0.0.1:4973 863 904 983
+bluff http://127.0.0.1:4973 931 926 1117
+bluff http://127.0.0.1:4976 925 991 867
+trail http://127.0.0.1:4976 1030 1134 1335
+trail http://127.0.0.1:4973 1184 1307 1334
+trail http://127.0.0.1:4973 1303 1317 1326
+trail http://127.0.0.1:4976 1327 1101 1457
+bluff http://127.0.0.1:4976 1139 965 1007
+bluff http://127.0.0.1:4973 1034 1101 1034
+bluff http://127.0.0.1:4973 962 1083 968
+bluff http://127.0.0.1:4976 1004 978 882
+trail http://127.0.0.1:4976 1015 1021 1004
+trail http://127.0.0.1:4973 1052 1016 1028
+trail http://127.0.0.1:4973 1134 1170 1114
+trail http://127.0.0.1:4976 1070 1077 1041
+bluff http://127.0.0.1:4976 964 977 961
+bluff http://127.0.0.1:4973 1138 988 1059
+bluff http://127.0.0.1:4973 1004 897 914
+bluff http://127.0.0.1:4976 881 1052 1009
+
+bluff: 30 runs each, base mean 958 median 932, new mean 958 median 962; mean +0.1 %, median +3.3 %, standard error 2.1 %
+trail: 30 runs each, base mean 1118 median 1116, new mean 1094 median 1058; mean -2.1 %, median -5.2 %, standard error 3.0 %
+creek: 6 runs each, base mean 1169 median 1170, new mean 1204 median 1187; mean +3.0 %, median +1.4 %, standard error 5.6 %
+river: 6 runs each, base mean 1077 median 1046, new mean 1038 median 1034; mean -3.6 %, median -1.1 %, standard error 2.9 %
+swimhole: 6 runs each, base mean 966 median 968, new mean 961 median 958; mean -0.5 %, median -1.0 %, standard error 1.2 %

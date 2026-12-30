@@ -1,0 +1,8 @@
+river w 240 bad 2 -> 1 | over 25 down 0 -> 0 max 17.1 -> 17.1 | no sky 0 -> 0 min sky 7.9 min seen 0.42 -> 0.59
+river p 240 bad 10 -> 6 | over 25 down 0 -> 0 max 22.4 -> 22.4 | no sky 0 -> 0 min sky 9.6 min seen 0.36 -> 0.46
+creek w 376 bad 15 -> 1 | over 25 down 0 -> 0 max 17.1 -> 17.1 | no sky 0 -> 0 min sky 7.9 min seen 0.31 -> 0.59
+creek p 376 bad 49 -> 13 | over 25 down 0 -> 0 max 22.4 -> 22.4 | no sky 0 -> 0 min sky 9.6 min seen 0.29 -> 0.47
+swimhole w 220 bad 11 -> 5 | over 25 down 0 -> 0 max 17.1 -> 17.1 | no sky 0 -> 0 min sky 7.9 min seen 0.23 -> 0.39
+swimhole p 220 bad 21 -> 7 | over 25 down 0 -> 0 max 22.4 -> 22.4 | no sky 0 -> 0 min sky 9.6 min seen 0.27 -> 0.45
+bluff w 192 bad 5 -> 1 | over 25 down 0 -> 0 max 17.1 -> 17.1 | no sky 0 -> 0 min sky 7.9 min seen 0.36 -> 0.41
+bluff p 192 bad 10 -> 1 | over 25 down 0 -> 0 max 20.7 -> 20.7 | no sky 0 -> 0 min sky 11.3 min seen 0.41 -> 0.45

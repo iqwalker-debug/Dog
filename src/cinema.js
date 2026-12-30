@@ -91,7 +91,7 @@ const SUMMER_VERT = /* glsl */`uniform sampler2D tOpen; uniform vec2 sunUv; unif
   void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.);
     vSun = sunOn*(1.-flat_)*texture2D(tOpen, vec2(.5)).r*smoothstep(.75, .0, length(max(abs(sunUv-.5)-.5, 0.))); }`;
 const SUMMER_FINAL = /* glsl */`
-  uniform sampler2D tGlow; uniform float pool, beyond; ${DEPTH}
+  uniform sampler2D tGlow; uniform float pool, beyond; uniform vec2 clouds; ${DEPTH}
   vec3 T(vec2 uv){ return texture2D(tDiffuse, uv).rgb; }
   vec3 smoothEdge(vec2 uv, vec2 px){ // FXAA: the scene has no multisampling, and the paint filter that hid the stairs is gone
     vec3 m = T(uv); float a = luma(T(uv-px)), b = luma(T(uv+vec2(px.x,-px.y))), c = luma(T(uv+vec2(-px.x,px.y))), d = luma(T(uv+px)), l = luma(m), lo4 = min(min(a,b), min(c,d)), hi4 = max(max(a,b), max(c,d)), lo = min(l, lo4), hi = max(l, hi4);
@@ -108,8 +108,10 @@ const SUMMER_FINAL = /* glsl */`
       float gap = max(A.x, B.x) > max(A.y, B.y) ? min(far.x, far.x + min(far.y, 0.)) : min(far.y, far.y + min(far.x, 0.));
       col = mix(col, col*vec3(.50,.46,.66), smoothstep(.10, .35, gap/z)*smoothstep(22., 6., z)*.6*(1. - smoothstep(.0, .10, col.g - max(col.r, col.b)*.95))); } // not on leaves, where lines read as ink specks
     float shade = 0.; if (z < 399.) { float up = P.y - mistY; // cloud shadows cross the land, not the water
-      if (up > .02) { float big = noise(P.xz*.035 + time*vec2(.030,.012))*.8; if (big > .32) shade = (big > .60 ? 1. : smoothstep(.52, .60, big + noise(P.xz*.13 + time*.03)*.2))*smoothstep(.02, .3, up)*mix(1., .3, smoothstep(2.5, 6., up)); } } // the small noise only where it can matter
-    col *= mix(vec3(1.), mix(vec3(.60,.68,.86), vec3(.71,.745,.83), coat), shade); // on a coat a cloud only takes light: white hair under blue shade went violet
+      if (up > .02) { float big = noise(clouds.x > 0. ? vec2(P.x*.82 + P.z*.57, P.z*.82 - P.x*.57)*vec2(.021,.050) + time*vec2(.007,.004) + clouds.y : P.xz*.035 + time*vec2(.030,.012))*.8 + .09*clouds.x; // clouds = strength and place of large shapes that lie across the meadow, thin where the dogs are
+        if (big > .32) shade = (big > .60 ? 1. : smoothstep(.52, .60, big + noise(P.xz*.13 + time*.03)*.2))*smoothstep(.02, .3, up)*mix(1., .3, smoothstep(2.5, 6., up)*(1. - clouds.x)); } } // the small noise only where it can matter
+    float bare = clouds.x*smoothstep(.06, .0, col.g - max(col.r, col.b)); // rock, sand and blooms keep their warm colour in a cloud's shade
+    col *= mix(vec3(1.), mix(mix(vec3(.60,.68,.86), mix(vec3(.50,.63,.80), vec3(.82,.79,.80), bare), clouds.x), vec3(.71,.745,.83), coat), shade*mix(1., mix(.3, 1., smoothstep(6., 20., z)), clouds.x)); // on a coat a cloud only takes light: white hair under blue shade went violet
     if (z < 399.) col = mix(col, mix(vec3(.50,.73,.95), vec3(.21,.45,.72), smoothstep(beyond, beyond - 30., P.z)), .30*(1. - exp(-max(z - 14., 0.)*.012)) + .26*smoothstep(34., 120., z)); // blue air: each row of trees a step lighter, clearly so from 40 m; past "beyond" it is the deep blue of the painted coast
     float l = luma(col), leafy = smoothstep(.04, .30, col.g - max(col.r, col.b)), teal = smoothstep(.08, .40, min(col.g, col.b) - col.r);
     col = max(mix(vec3(l), col, 1.08 + .25*shade*(1. - coat) - .24*leafy - .16*teal), 0.)*1.03; col.r += .055*leafy*l; // greens lean to olive, never neon
@@ -144,7 +146,7 @@ export class CinemaPass extends Pass {
   constructor() {
     super();
     const shared = { tDiffuse: { value: null }, tDepth: { value: null }, resolution: { value: new THREE.Vector2(1, 1) }, near: { value: 0.1 }, far: { value: 800 },
-      time: { value: 0 }, unproj: { value: new THREE.Matrix4() }, sunUv: { value: new THREE.Vector2(0.3, 1.1) }, sunOn: { value: 0 }, tGlow: { value: null }, cut: { value: 0.62 }, flat_: { value: 0 }, mistY: { value: 0 }, pool: { value: -1e4 }, beyond: { value: -1e4 }, tOpen: { value: null }, ease: { value: 1 },
+      time: { value: 0 }, unproj: { value: new THREE.Matrix4() }, sunUv: { value: new THREE.Vector2(0.3, 1.1) }, sunOn: { value: 0 }, tGlow: { value: null }, cut: { value: 0.62 }, flat_: { value: 0 }, mistY: { value: 0 }, pool: { value: -1e4 }, beyond: { value: -1e4 }, clouds: { value: new THREE.Vector2() }, tOpen: { value: null }, ease: { value: 1 },
       saturation: { value: 1 }, glint: { value: 0 }, bleed: { value: 0 } }; // the last three keep the paint pass's interface
     this.uniforms = shared;
     const quad = (fragmentShader, uniforms, vertexShader = VERT) => new FullScreenQuad(new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, depthTest: false, depthWrite: false }));
