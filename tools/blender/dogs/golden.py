@@ -1,6 +1,6 @@
 # Golden retriever. Breed standard, dog of 58 cm (0.89 units) at the withers: length to height 12:11, chest to the elbow (45 % of the height), skull as long
 # as the muzzle, head 23 cm, eyes 2.5 cm wide and 7 cm apart, ears set at eye level and just long enough to cover the eye, tail to the hock.
-SPEC = dict(whisk=0, fuzz=420, coat='long', sn=.130, tail=(5, .10, -.50, .03), tr=(.040, .026), ear='flop', ear_size=(.136, .060, .0150, .04), ear_at=(.096, .044, -.036), ear_shape=(.40, .82, .98, .88, .70, .50, .28), ear_fold=(-.034, -.002, .008, .014), ear_edge=.008, stop=False, ear_tuft=0, lift=.008, wisps=60, gear='both', fur='tufts', cards=(260, 480, 54, 80), tris=(9000, 2600),
+SPEC = dict(whisk=0, fuzz=420, coat='long', sn=.130, tail=(5, .10, -.50, .03), tr=(.040, .026), ear='flop', ear_size=(.136, .060, .0150, .04), ear_at=(.093, .044, -.022), ear_shape=(.40, .82, .98, .88, .70, .50, .28), ear_fold=(-.034, -.004, .003, .006), ear_edge=.008, stop=False, ear_tuft=0, lift=.008, wisps=60, gear='both', fur='tufts', cards=(300, 480, 54, 80), tris=(9000, 2600),
     head=1.36, nose=.1690, nose_size=.95, corner=.060, eye=(.0420, .0330, .0570), eye_r=.0205, eye_out=-.03, eye_round=.45, ear_tip=.010, eye_yaw=.36, eye_open=(.68, .56, -.07), lids=(.0044, .0032), tongue=(.027, .060, .64),
     at=dict(bone=1.13, paw_r=1.42, keel=(-.215, .235), tuck=(-.128, -.125), chest=.150, loin=.108, hips=.164, wither=(.218, .225), back=(.200, .000), croup=(.196, -.232), rump=(.070, -.377), stern=(-.045, .478), neck=(0, .306, .538), neck_r=(.120, .100), tail=(0, .135, -.357),
         shoulder=(.112, -.030, .420), elbow=(.102, -.190, .252), wrist=(.108, -.540, .298), paw=(.110, 0, .330), hip=(.080, .055, -.267), knee=(.122, -.175, -.174), hock=(.106, -.405, -.367), hpaw=(.106, 0, -.314)))
@@ -14,7 +14,7 @@ LIP = ((.184, -.0495), (.172, -.0565), (.148, -.0600), (.122, -.0580), (.101, -.
 HEAD0, JAW0, LIP0 = HEAD, JAW_, LIP      # the bernese starts from these
 def shorter(HEAD0, JAW0, LIP0):      # a short, broad muzzle under a clear stop
     short = lambda z: z if z < .06 else .06 + (z - .06) * .872
-    return ([(short(z), t - .013 * (.05 < z < .08) + .003 * (z < .05), b, w * float(np.interp(z, (.00, .050, .085, .19), (.84, .84, .86, .84))), *n) for z, t, b, w, *n in HEAD0],
+    return ([(short(z), t - .013 * (.05 < z < .08) - .003 * (-.09 < z < .05), b, w * float(np.interp(z, (.00, .050, .085, .19), (.84, .84, .86, .84))), *n) for z, t, b, w, *n in HEAD0],
         [(short(z), t, b, w * (.83 if z > .06 else 1), *n) for z, t, b, w, *n in JAW0], tuple((short(z), y) for z, y in LIP0))
 HEAD, JAW_, LIP = shorter(HEAD0, JAW0, LIP0)
 def head(): return [loft('head', HEAD), E('head', H(.038, .064, .042), (.024, .012, .014), .32, .028), E('head', H(.070, -.034, .000), (.036, .040, .052), 0, .042), C('neck', H(0, -.026, -.075), H(0, -.080, -.215), .100, .128, .07)]      # and the brow over the eye, and the cheek
@@ -57,15 +57,15 @@ def extra():              # what the long coat adds to the body: a ruff from che
 DEEP = dict(golden='#6d3d15 #8a511d #a5672a #c0823f #dba664', redGolden='#603212 #7a4419 #935a24 #ae7436 #cc985a', creamGolden='#937551 #b09368 #c9ae84 #dfc9a2 #f0e2c4')
 PALE = dict(golden='#cfa669 #e4c189 #efd6a8 #f7e6c5 #fcf1da', redGolden='#bf9052 #d8ae70 #e6c48c #f1d8ab #f9e8c8', creamGolden='#c9b69c #e2d5c0 #f3eadb #fcf7ec #fffdf7')
 PAINTS = {
-    'golden': dict(coat='#9a6730 #bb8542 #d5a25c #e8be82 #f5d7a8', muzzle=.10, ears=(.87, .78, .68), eyes=(('#2e160b', '#6c3f1e', '#a26e3c'),) * 2, dark='#2a1610', lid='#dcaa6c', gear='#b7e34a'),
-    'redGolden': dict(coat='#8a5626 #a97036 #c48d4c #d9aa6b #ebc68f', muzzle=.05, ears=(.87, .78, .68), eyes=(('#2e160b', '#6c3f1e', '#a26e3c'),) * 2, dark='#2a120c', lid='#c98f50', gear='#26272b'),
-    'creamGolden': dict(coat='#b39c7e #d0bc9f #e8dac3 #f6eddd #fefaf0', muzzle=.10, ears=(.93, .87, .79), eyes=(('#2e160b', '#6c3f1e', '#a26e3c'),) * 2, dark='#2e1c16', lid='#e6d8be', gear='#d8364a'),
+    'golden': dict(coat='#9a6730 #bb8542 #d5a25c #e8be82 #f5d7a8', muzzle=.10, ears=(.80, .68, .56), eyes=(('#2e160b', '#6c3f1e', '#a26e3c'),) * 2, dark='#2a1610', lid='#dcaa6c', gear='#b7e34a'),
+    'redGolden': dict(coat='#8a5626 #a97036 #c48d4c #d9aa6b #ebc68f', muzzle=.05, ears=(.80, .68, .56), eyes=(('#2e160b', '#6c3f1e', '#a26e3c'),) * 2, dark='#2a120c', lid='#c98f50', gear='#26272b'),
+    'creamGolden': dict(coat='#b39c7e #d0bc9f #e8dac3 #f6eddd #fefaf0', muzzle=.10, ears=(.90, .81, .70), eyes=(('#2e160b', '#6c3f1e', '#a26e3c'),) * 2, dark='#2e1c16', lid='#e6d8be', gear='#d8364a'),
 }
 
 def marks(name, c):       # paler feathers, belly, cheeks and muzzle; the face is told by where it is, not by its bones, so no edge shows
     x, y, z = c.q.T; x = np.abs(x); j = (c.rn - .5) * .020 + (noise(c.P * 38) - .5) * .012; on = c.hd * (~c.ear); oval = lambda at, r: c.soft(1 - np.sqrt((((np.stack([x, y, z], 1) - at) / r) ** 2).sum(1)) + j * 14, .10)
     muzzle = c.soft(z - .084 + 1.6 * j, .014) * c.soft(.034 - y + 1.6 * j, .012); cheek = oval((.082, -.060, .020), (.050, .032, .056)); brow = oval((.036, .066, .055), (.021, .012, .022)); chin = c.soft(-.066 - y + j, .004)      # painted fields; their edges break along the strokes
     face = on * np.max([.85 * muzzle, .62 * cheek, .65 * brow, .7 * chin], 0); hang = c.feather * (1 - .80 * sel(c.w, 'tail')) * c.body * sm(c.P[:, 1], g + .10, g + .30) * (1 - .55 * sel(c.w, 'neck') * (1 - sm(c.N[:, 2], .2, .7)))
-    P = c.P; run = hair(P + 3, Fl, 9, .24) + .5 * (c.rn - .5); body = c.trunk * (1 - .6 * sel(c.w, 'neck')); spine = body * sm(c.N[:, 1], .1, .7) * c.soft(.078 + .12 * (run - .5) - np.abs(P[:, 0]), .016); bars = body * sm(run, .54, .66) * sm(P[:, 1], -.10, .08) * sm(.30 - P[:, 2], 0, .10)      # honey along the spine, in broken locks down the flanks, and in the feathers
-    fringe = (sel(c.w, 'hu', 'hl') * sm(-c.N[:, 2], .1, .6) + c.tail) * sm(run, .50, .62)
-    return [(DEEP[name], np.clip(np.maximum.reduce([.95 * spine, .75 * bars, .75 * fringe]), 0, 1) * (~c.ear)), (PALE[name], np.clip(np.maximum(.85 * hang + .30 * c.body * sm(-c.P[:, 1], .05, .2), face), 0, .92))]
+    P = c.P; run = hair(P + 3, Fl, 9, .24) + .14 * (c.rn - .5); body = c.trunk * (1 - .6 * sel(c.w, 'neck')); spine = body * sm(c.N[:, 1], .1, .7) * c.soft(.078 + .12 * (run - .5) - np.abs(P[:, 0]), .016); bars = body * sm(run, .46, .78) * sm(P[:, 1], -.10, .08) * sm(.30 - P[:, 2], 0, .10)      # honey along the spine, in broken locks down the flanks, and in the feathers
+    fringe = (sel(c.w, 'hu', 'hl') * sm(-c.N[:, 2], .1, .6) + .5 * c.tail) * sm(run, .44, .74)
+    return [(DEEP[name], np.clip(np.maximum.reduce([.95 * spine, .45 * bars, .50 * fringe]), 0, 1) * (~c.ear)), (PALE[name], np.clip(np.maximum(.85 * hang + .30 * c.body * sm(-c.P[:, 1], .05, .2), face), 0, .92))]

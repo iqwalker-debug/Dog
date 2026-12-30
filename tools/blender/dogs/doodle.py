@@ -1,7 +1,7 @@
 # Goldendoodle, 57 cm: the frame of a golden under large soft curls; a round topknot that falls over the brow, a short square muzzle with a beard,
 # long hanging ears, legs like columns, a plume
-SPEC = dict(coat='wool', fur='tufts', cards=(95, 60, 70, 26), wisps=0, sn=.150, nose=.172, nose_size=.88, tail=(4, .10, .60, .22), tr=(.034, .040), ear='flop', ear_size=(.190, .070, .0170, .08), ear_at=(.108, .060, -.040), ear_shape=(.46, .78, .92, 1, 1.02, .92, .66), ear_fold=(-.030, .000, .010, .014), ear_tip=.012, ear_edge=.008, gear='harness', tris=(10400, 2600),
-    head=1.24, corner=.060, stop=False, eye=(.0500, .0385, .0630), eye_r=.0216, eye_out=-.03, eye_round=.95, glint=1.35, whisk=0, clean=True, fuzz=160, eye_yaw=.44, eye_open=(.70, .68, .02), smile=(.75, 1), lids=(0, 0), tongue=(.027, .060, .58),
+SPEC = dict(coat='wool', fur='tufts', cards=(95, 60, 70, 26), wisps=0, sn=.150, nose=.172, nose_size=.88, tail=(4, .10, .60, .22), tr=(.034, .040), ear='flop', ear_size=(.190, .070, .0170, .08), ear_at=(.104, .052, -.026), ear_shape=(.46, .78, .92, 1, 1.02, .92, .66), ear_fold=(-.030, .000, .010, .014), ear_tip=.012, ear_edge=.008, gear='harness', tris=(10400, 2600),
+    head=1.24, corner=.060, stop=False, eye=(.0450, .0360, .0610), eye_r=.0208, eye_out=-.03, eye_round=.55, glint=1.3, whisk=0, clean=True, fuzz=160, eye_yaw=.38, eye_open=(.70, .60, -.05), smile=(.75, 1), lids=(.0044, .0032), tongue=(.027, .060, .58),
     at=dict(g=-.655, bone=1.16, paw_r=1.24, tuck=(-.110, -.170), loin=.092, hips=.148, chest=.150, neck=(0, .335, .560), neck_r=(.116, .092)))
 
 # the head, drawn as in golden.py: a rounder skull and a shorter, deeper muzzle
@@ -11,7 +11,7 @@ HEAD = [(-.150, .060, -.060, .062, .000, 2, 2), (-.120, .084, -.084, .094, -.004
 JAW_ = [(-.030, -.050, -.080, .034, -.064, 2.2, 2), (.040, -.052, -.092, .042, -.068, 2.4, 2.1), (.080, -.053, -.096, .040, -.070, 2.4, 2.1), (.110, -.054, -.094, .034, -.070, 2.3, 2.1), (.130, -.056, -.086, .024, -.069, 2.2, 2.1), (.142, -.062, -.074, .011, -.068, 2, 2)]
 slim = lambda K: [(z, t, b, w * float(np.interp(z, (.050, .085, .18), (1, .87, .88))), *n) for z, t, b, w, *n in K]; HEAD, JAW_ = slim(HEAD), slim(JAW_)
 LIP = ((.171, -.0500), (.160, -.0580), (.136, -.0640), (.114, -.0620), (.096, -.0550), (.081, -.0440), (.072, -.0350))
-def head(): return [loft('head', HEAD), E('head', H(0, .098, -.028), (.104, .052, .092), .08, .045), E('head', H(.036, .092, .034), (.050, .020, .030), .30, .045),      # the topknot, and its fringe over the brow
+def head(): return [loft('head', HEAD), E('head', H(0, .088, -.030), (.100, .044, .090), .06, .045), E('head', H(.036, .084, .032), (.048, .018, .028), .30, .045),      # the topknot, and its fringe over the brow
     E('head', H(.092, -.038, -.004), (.036, .052, .052), 0, .045)]                                                                                                      # hair of the cheek
 def bare(q): return (np.abs(q[:, 0]) < .030) & (q[:, 1] > .055) & (q[:, 2] > .0)      # no lock grows on the blaze: a white one would fall over the brow
 def grooves(): return []
@@ -32,11 +32,11 @@ def extra():
         d = tail_pts[i + 1] - tail_pts[i]; d = d / np.linalg.norm(d); w0 = (.040, .056, .064, .056)[i]; s.append(C(f'tail{i}', tail_pts[i], tail_pts[i + 1], w0, w0, .04))
     return s + [E('tail3', tail_pts[4] + d * .015, (.030, .034, .046), 0, .04)]
 
-EYES = (('#1f0f0a', '#4a2917', '#80573a'),) * 2
+EYES = (('#2a130a', '#603619', '#96633a'),) * 2
 PAINTS = {
     'doodle': dict(coat='#955a2c #bc7a40 #dc9d60 #efbf88 #fadeb2', muzzle=.12, ears=(.92, .83, .72), eyes=EYES, dark='#2a1410', lid='#dca868', gear='#2f63c9'),
     'whiteDoodle': dict(coat='#c0ad9d #d8c8ba #ede2d6 #f9f2e8 #fffdf8', muzzle=.06, ears=(.97, .92, .85), eyes=EYES, dark='#2b2226', lid='#ece2da'),
-    'bernedoodle': dict(coat='#141216 #211e22 #302b2f #433c40 #61565a', shine=('#322f38', '#686c7c'), eyes=(('#1c0d08', '#3c2217', '#7a5038'),) * 2, dark='#0a090b', lid='#2a2629', gear='#5d6b4a'),
+    'bernedoodle': dict(coat='#141214 #1f1d1e #2d2a2b #3f3b3c #5e5856', shine=('#302e31', '#68666b'), eyes=(('#2a130a', '#5c341b', '#925f38'),) * 2, dark='#0a090b', lid='#2a2629', gear='#5d6b4a'),
 }
 
 PALE = '#c99a62 #e2bc86 #f2d6aa #fae8c8 #fef5e0'
@@ -44,9 +44,9 @@ RUST = '#7a4220 #9a5a2c #b8753e #d0935a #e4b484'
 def marks(name, c):       # a pale face; the bernedoodle black, white and rust: brows, cheeks and legs rust; muzzle, blaze, chest, paws and tail tip white
     ax, y, z = np.abs(c.q[:, 0]), c.q[:, 1], c.q[:, 2]; soft = c.soft; j = (c.rn - .5) * .024 + (noise(c.P * 38) - .5) * .010; on = c.hd * (~c.ear)
     muzzle = on * soft(z - .078 + j, .005) * soft(.050 - y + j, .005); cheek = on * soft(.046 - np.hypot(np.hypot(ax - .088, y + .040), (z - .030) * .8) + j, .008); u, v_ = (ax - .047) * .98 + (y - .094) * .17, (y - .094) * .98 - (ax - .047) * .17; brow = on * soft(1 - np.hypot(u / .0160, (v_ + 14 * u * u) / .0100) + j * 16, .30) * sm(z, .01, .04)      # a short level arch: one that falls outward looks sad
-    if name == 'doodle': return [(PALE, .70 * np.maximum.reduce([muzzle, .55 * cheek, brow]))]
+    if name == 'doodle': return [(PALE, .70 * np.maximum.reduce([muzzle, .55 * cheek, .40 * brow]))]
     if name != 'bernedoodle': return []
-    rho = eye_rho(c.P); over = on * sm(rho, 1.12, 1.30) * (1 - sm(rho, 1.45, 2.1)) * (.45 + .55 * sm(eye_xy(c.P)[1], -.4, .5)); lid = ('#3c3f52 #474b5f #52576d #5f657c #6f768e', .75 * over)      # soft light on the lid: a dark one frowns
+    rho = eye_rho(c.P); over = on * sm(rho, 1.12, 1.30) * (1 - sm(rho, 1.45, 2.1)) * (.45 + .55 * sm(eye_xy(c.P)[1], -.4, .5)); lid = ('#302e30 #3b393b #484648 #5b585b #747175', .65 * over)      # soft light on the lid: a dark one frowns
     side = c.trunk * soft(.050 - np.hypot(np.hypot(ax * 1.08 - .135, c.P[:, 1] + .03), (c.P[:, 2] - .50) * .5) + j, .012)      # a rust patch each side of the white chest
     white = [muzzle, on * soft(.017 * (1 - .7 * sm(y, .10, .16)) + .012 * sm(z, .07, .11) - ax - j * .3, .004) * sm(z, -.03, .02), c.chest * soft(.090 - np.abs(c.P[:, 0]) + j, .012), c.legs(.12), c.tip * soft(c.tip - .35 + j * 3, .1)]
     crisp = lambda m: sm(np.maximum.reduce(m), .35, .65); return [lid, (RUST, crisp([brow, cheek, side, c.legs(.28)])), (PAINTS['whiteDoodle']['coat'], crisp(white))]

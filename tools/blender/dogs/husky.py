@@ -1,6 +1,6 @@
 # Siberian husky, 56 cm: light and leggy, a wedge of a head with almond eyes, thick ears set close and high, a full ruff, the tail a brush over the back
 SPEC = dict(hose=.5, blade=.048, fold=1, bob=.55, coat='long', fur='tufts', cards=(260, 460, 60, 40), sn=.130, tail=(5, .105, .95, .58), tr=(.040, .046), ear='erect', ear_size=(.118, .042, .075), ear_at=(.056, .070, -.030), wisps=0, lift=.010, gap=.012, clean=True, gear='collar', tris=(9000, 2600), stop=False,
-    head=1.28, nose=.1675, nose_size=.90, corner=.060, eye=(.0490, .0335, .0610), eye_r=.0222, eye_out=-.03, eye_round=.45, eye_yaw=.50, eye_open=(.53, .60, .05), iris=.76, glint=1.25, whisk=0, fuzz=420, lids=(0, 0), tongue=(.027, .054, .62),
+    head=1.28, nose=.1675, nose_size=.90, corner=.060, eye=(.0440, .0330, .0590), eye_r=.0205, eye_out=-.03, eye_round=.45, eye_yaw=.40, eye_open=(.66, .50, .10), iris=.88, glint=1.25, whisk=0, fuzz=420, lids=(.0042, .0032), tongue=(.027, .054, .62),
     at=dict(g=-.633, bone=1.20, paw_r=1.20, chest=.152, tuck=(-.100, -.150), loin=.081, hips=.160, neck=(0, .335, .545), neck_r=(.120, .096), croup=(.196, -.260), rump=(.070, -.405), stern=(-.045, .480), tail=(0, .150, -.385), hip=(.080, .055, -.295), knee=(.122, -.170, -.200), hock=(.106, -.386, -.392), hpaw=(.106, 0, -.340)))
 
 HEAD = [(-.150, .054, -.060, .062, .000, 2, 2), (-.115, .076, -.086, .096, -.008, 2.2, 2.2), (-.075, .086, -.098, .118, -.022, 2.3, 2.2), (-.035, .088, -.100, .124, -.034, 2.3, 2.3), (.005, .085, -.096, .117, -.036, 2.3, 2.4),
@@ -8,8 +8,9 @@ HEAD = [(-.150, .054, -.060, .062, .000, 2, 2), (-.115, .076, -.086, .096, -.008
     (.135, .021, -.062, .046, -.026, 2, 2.4), (.160, .013, -.059, .042, -.026, 2.1, 2.4), (.177, .002, -.052, .033, -.027, 2.1, 2.6), (.185, -.011, -.042, .019, -.028, 2, 2)]
 JAW_ = [(-.030, -.046, -.074, .032, -.060, 2.2, 2), (.040, -.044, -.079, .037, -.058, 2.5, 2.2), (.090, -.044, -.075, .030, -.057, 2.6, 2.3), (.125, -.045, -.071, .025, -.056, 2.6, 2.3), (.145, -.047, -.066, .018, -.056, 2.3, 2.2), (.152, -.052, -.060, .009, -.056, 2, 2)]
 LIP = ((.179, -.0465), (.166, -.0535), (.140, -.0578), (.116, -.0560), (.097, -.0500), (.082, -.0400), (.072, -.0310))
+HEAD = [(z, t, b, w * float(np.interp(z, (-.12, -.04, .05, .10, .18), (1, .94, .90, .94, .92))), *n) for z, t, b, w, *n in HEAD]      # a wedge: the lines run from the cheeks to the nose
 HEAD, JAW_ = ([(z if z < .06 else .06 + (z - .06) * .88, *r) for z, *r in k] for k in (HEAD, JAW_)); LIP = tuple((.06 + (z - .06) * .88, y) for z, y in LIP)      # a shorter muzzle
-def head(): return [loft('head', HEAD), E('head', H(.036, .064, .040), (.026, .010, .014), .22, .036), E('head', H(.088, -.030, -.020), (.040, .046, .056), 0, .05), E('head', H(.036, .066, -.040), (.052, .034, .034), 0, .04)]      # brow, cheek ruff, and the skull rising into the ears
+def head(): return [loft('head', HEAD), E('head', H(.036, .064, .040), (.026, .010, .014), .22, .036), E('head', H(.080, -.034, -.022), (.040, .044, .054), 0, .05), E('head', H(.036, .066, -.040), (.052, .034, .034), 0, .04)]      # brow, cheek ruff, and the skull rising into the ears
 
 def extra():
     hx = SM['hip'][0]; s = [
@@ -19,7 +20,7 @@ def extra():
     for i, r in enumerate((.050, .070, .080, .076, .056)): s.append(E(f'tail{i}', (tail_pts[i] + tail_pts[i + 1]) / 2, (r, r, r * 1.1), 0, .05))
     return s + [C('tail4', tail_pts[-1], tail_pts[-1] + (tail_pts[-1] - tail_pts[-2]) * .9, .046, .008, .03)]
 
-SLATE = '#252838 #313548 #3f445b #51576f #6b728b'
+SLATE = '#201f21 #2b2a2c #3a393b #504e52 #706e73'
 PAINTS = {'husky': dict(coat=SLATE, dark='#12101a', lid='#f0edea', gear='#2aa6a0', eyes=(('#17406a', '#3a86ba', '#9fd6ec'),) * 2)}
 
 def marks(name, c):       # white below, on the legs, the mask, under the tail; a dark cap with a peak between the brows
@@ -34,4 +35,4 @@ def marks(name, c):       # white below, on the legs, the mask, under the tail; 
     under = c.tail * soft((P[:, 2] + .285) + jig * 2, .02)
     out_ = sm(N[:, 0] * np.sign(P[:, 0]), -.1, .5) * (P[:, 2] < 0); fore = sm(P[:, 2], -.27, -.17); up_ = .37 - out_ * (.20 - .15 * fore); hip_ = c.trunk * (P[:, 2] < 0)      # behind, the dark of the thigh runs down the outside of the shin to the hock; white climbs the inside and the front of the knee
     legs = np.where(P[:, 2] < 0, hip_ * soft(g + up_ + jig * 2.2 - P[:, 1], .022), c.legs(.33)); veil = hip_ * out_ * soft(P[:, 1] - g - up_ + .02, .03) * soft(g + up_ + .13 + jig * 2 - P[:, 1], .05)
-    return [('#4b5066 #636981 #7f869e #9ea5b8 #bcc1cd', .65 * veil), ('white', np.maximum.reduce([low * (1 - out_ * sm(-P[:, 2] + jig * 2.5 + .5 * (P[:, 1] + .20), .08, .20)), legs, chest, face * (1 - bridge), under])), ('#a98790 #c3a0a4 #d9bcbb #e8d3cd #f2e3dc', inner)]
+    return [('#4c4a4e #656367 #838186 #a3a1a6 #c0bec3', .65 * veil), ('white', np.maximum.reduce([low * (1 - out_ * sm(-P[:, 2] + jig * 2.5 + .5 * (P[:, 1] + .20), .08, .20)), legs, chest, face * (1 - bridge), under])), ('#a98790 #c3a0a4 #d9bcbb #e8d3cd #f2e3dc', inner)]

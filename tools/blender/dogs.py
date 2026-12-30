@@ -647,7 +647,7 @@ def cards(n_locks, n_strokes, n_tail, n_face):  # hair length and freedom per pl
     breast = B_('body', 'neck', 'fu') * (1 - hd) * sm(N[:, 2], .15, .5) * sm(P[:, 2], .26, .34)      # shorter locks here lie in more layers
     if SHORT: sets = [lay((hd < .5) & (pid < 2) & (paw < .5), .050 - .015 * low, .55, 0 * hd, n_strokes, False, ((-.03, -.01), (.5, .06), (1., .12)))]      # no locks: only short hairs that soften the outline
     elif CURLS:                # wavy locks that leave the coat and turn back to it: they carry the outline; long ones at the ears, beard and tail
-        face = (hd > .5) & (pid < 2); beard = (hd > .5) & (pid < 2) & (q[:, 1] < -.050) & np.where(pid == 1, (N[:, 1] < -.35) & (q[:, 2] < NZ - .025), (N[:, 1] < -.05) & (q[:, 2] < .045)) & (q[:, 2] > .02); top = face & (q[:, 1] > .040) & ((q[:, 2] < .010) | (q[:, 1] > .115)); ear = (pid >= 2) & (q[:, 1] < .020)
+        face = (hd > .5) & (pid < 2); beard = (hd > .5) & (pid < 2) & (q[:, 1] < -.050) & np.where(pid == 1, (N[:, 1] < -.35) & (q[:, 1] < -.078) & (q[:, 2] < NZ - .025), (N[:, 1] < -.05) & (q[:, 2] < .045)) & (q[:, 2] > .02); top = face & (q[:, 1] > .040) & ((q[:, 2] < .010) | (q[:, 1] > .098)); ear = (pid >= 2) & (q[:, 1] < .020)
         sets = [lay((tail_ > .5), .085, .85, .10 + 0 * tail_, n_tail, True, S7, -.2, .10), lay((hd < .5) & (pid < 2) & (tail_ <= .5) & (low <= .6) & (paw < .5) & ~((q[:, 1] > -.19) & (q[:, 1] < .06) & (q[:, 2] > -.13) & (q[:, 2] < .05)), .060 - .012 * low, .85, .05 + 0 * hd, n_locks, True, S7, -.1, .10), lay((low > .6) & (paw < .4) & (pid < 2), .050, .85, .05 + 0 * hd, n_locks // 2, True, S7, -.1, .10), lay(ear, .095, .52, .45 + 0 * hd, n_strokes, True, S7, -.35, .065), lay(beard, .085, .42, .75 + 0 * hd, n_face, True, S7, -.35, .05), lay(top, .060, .80, .05 + 0 * hd, n_face * 2, True, S7, 0, .09)]
     else: sets = [lay((tail_ > .5) & (B_('tail4') < SPEC['bob']) & ((N * (w @ FM)).sum(1) < .35), .27 - SPEC['tip'] * B_('tail4'), .24, .12 + 0 * tail_, n_tail, True, ((-.04, -.02), (.22, .025), (.48, .04), (.75, .055), (1., .065)), 0),
         lay((fe > .30) & (tail_ <= .5) & ~((N[:, 1] > .25) & (B_('hu') < .5)), long_ * 1.3 * (1 - .40 * breast) * np.where(B_('hu', 'hl') > .5, SPEC.get('hose', 1), 1), .27, hangs, n_locks, True, S5),
@@ -767,7 +767,7 @@ def modelled(col, P, N, w, pid, Fl):         # a pale muzzle is no balloon: soft
     q = head_local(P); hd = ((w[:, BONES.index('head')] > .5) & (pid < 2)) | (pid == 1); ax, y, z = np.abs(q[:, 0]), q[:, 1], q[:, 2] / NZ; pale = hd * sm(col @ (.3, .6, .1), .42, .70); cool = 1 - sm((col[:, 0] - col[:, 2]) / col[:, 0].clip(1e-3), .06, .13); tint = lerp(np.tile([.84, .73, .64], (len(q), 1)), np.array([.74, .76, .87]), cool)
     front = sm(z, .36, .52); side = front * sm(np.abs(N[:, 0]), .30, .85) * (1 - sm(y, -.01, .03)); cheek = (1 - front) * sm(-y, .015, .060) * (1 - sm(-y, .062, .085)); under = front * np.exp(-(ax / .017) ** 2 - ((y + .034) / .020) ** 2); bridge = front * sm(y, -.02, .01) * sm(ax, .010, .030) * .5
     hairs = sm(hair(P, Fl, 105, .050), .60, .85); near = np.exp(-(np.maximum(0, np.linalg.norm(q - (0, -.004, NZ), axis=1) - .030 * NS) / .016) ** 2)
-    col = lerp(col, col * tint, pale * np.clip(.62 * side + .60 * cheek + .75 * under + bridge + .42 * hairs, 0, 1)); return lerp(col, col * (.97, .82, .81), .75 * near * pale)
+    col = lerp(col, col * tint, pale * np.clip(.62 * side + .60 * cheek + .75 * under + bridge + .28 * hairs, 0, 1)); return lerp(col, col * (.98, .87, .84), .45 * near * pale)
 
 RAMP = {k: v for k, v in dict(black='#1c1b1d #212022 #272526 #2f2c2e #3a3738', white='#d6d2da #e4e0e3 #f0edea #f7f5f1 #fdfcf9').items()}   # shared ramps, shade to light; others are written out in the breed files
 ramp_of = lambda k: np.array([hexc(c) for c in RAMP.get(k, k).split()])
@@ -885,9 +885,9 @@ if TUFTS:                    # a lock is painted with one blurred texel at its r
     to = [good[((10 if SPEC['clean'] else 1) * ((P_[roots[good]] - P_[roots[i]]) ** 2).sum(1) + 4 * ((sharp[good] - sharp[i]) ** 2).sum(1)).argmin()] for i in move]; U_ = uv_[roots].copy(); U_[move] = U_[to]
     uvs(fluff[0], U_[inv]); log('locks repainted', len(move), 'of', len(roots))
     if SPEC.get('ruff'):      # a dark lock that hangs over white hair looks pasted on: it takes the white under its tip
-        U_ = U_[inv]; V_ = verts(fluff[0]); lum_ = lambda u: at_(img, u)[:, :3] @ (.3, .6, .1); gl = lum_(uv_[roots[good]]); n_ = 0
+        U_ = U_[inv]; V_ = verts(fluff[0]); q_ = head_local(P_); HEADW_ = (q_[:, 2] > -.06) & (np.abs(q_).max(1) < .16); lum_ = lambda u: at_(img, u)[:, :3] @ (.3, .6, .1); gl = lum_(uv_[roots[good]]); n_ = 0
         for j, k_ in [(sum(many[:i]) + o, k) for i, k in enumerate(CARD_N) for o in range(0, many[i], k)]:
-            tips = V_[[j + k_ - 1, j + k_ // 2]]; under_ = [lum_(uv_[[((P_ - t_) ** 2).sum(1).argmin()]])[0] for t_ in tips]
+            tips = V_[[j + k_ - 1, j + k_ // 2]]; under_ = [0, 0] if HEADW_[idx[j]] > .4 else [lum_(uv_[[((P_ - t_) ** 2).sum(1).argmin()]])[0] for t_ in tips]
             if max(under_) - lum_(U_[[j]])[0] > .28 and tips[0][2] > .15: d_ = ((P_[roots[good]] - tips[int(np.argmax(under_))]) ** 2).sum(1) + 9 * (gl < max(under_) - .12); U_[j:j + k_] = uv_[roots[good[d_.argmin()]]]; n_ += 1
         uvs(fluff[0], U_); log('dark locks over white', n_)
     if SPEC['clean']:        # and a short one that crosses the edge of a marking is folded away
