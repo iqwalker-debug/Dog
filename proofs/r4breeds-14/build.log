@@ -1,0 +1,24 @@
+vite v5.4.21 building for production...
+transforming...
+✓ 56 modules transformed.
+rendering chunks...
+computing gzip size...
+../../dist-r4anat/index.html                          1.19 kB │ gzip:     0.71 kB
+../../dist-r4anat/assets/station-BPXjxyt5.js          0.67 kB │ gzip:     0.51 kB
+../../dist-r4anat/assets/swimstation-BlYuJyIk.js      0.69 kB │ gzip:     0.51 kB
+../../dist-r4anat/assets/index-DbWmPPbY.js            2.72 kB │ gzip:     1.28 kB
+../../dist-r4anat/assets/roadside-HJob6Ji3.js         5.33 kB │ gzip:     2.91 kB
+../../dist-r4anat/assets/vista-BJqUdtxu.js           11.18 kB │ gzip:     5.04 kB
+../../dist-r4anat/assets/river-us0o7yy1.js           15.68 kB │ gzip:     7.78 kB
+../../dist-r4anat/assets/props-nl9sftUC.js           21.46 kB │ gzip:     9.17 kB
+../../dist-r4anat/assets/creek-5RE9lQWA.js           25.69 kB │ gzip:    11.73 kB
+../../dist-r4anat/assets/bluff-BTrJjUB6.js           30.92 kB │ gzip:    14.18 kB
+../../dist-r4anat/assets/trail-CSBjCO8H.js           51.20 kB │ gzip:    22.53 kB
+../../dist-r4anat/assets/swimhole-BTnxOfAy.js        60.53 kB │ gzip:    25.81 kB
+../../dist-r4anat/assets/world-BIt97sJv.js        5,147.11 kB │ gzip: 3,356.87 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 5.94s

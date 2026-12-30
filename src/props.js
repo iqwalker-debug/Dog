@@ -14,7 +14,7 @@ const picture = (f, color = true, repeat = false, done) => {
   return t;
 };
 const AIR = /* glsl */`
-      #define AIR(d) (0.36*smoothstep(12., 75., d))
+      #define AIR(d) (0.20*smoothstep(14., 42., d) + 0.27*smoothstep(52., 72., d) + 0.27*smoothstep(84., 130., d))
       #define SKYAIR vec3(0.15, 0.36, 0.66)`; // blue summer air over the far farmland
 const DRINK = 'exp(min(wY, 0.)*vec3(2.6, 0.25, 0.35)) * mix(0.62, 1., max(smoothstep(0.03, 0.12, wY), smoothstep(-0.02, -0.20, wY)))'; // water drinks the red; a dark wet band at the waterline
 
@@ -84,13 +84,14 @@ export function crags(scene, list, n = 6) {
         dry = mix(dry, vec3(0.62,0.42,0.22), 0.45*smoothstep(0.62, 0.65, a.b*0.6 + b.b*0.25 + c.r*0.15)); // rust
         float rain = texture2D(uRock, vec2(q.x*1.1 + 0.2, q.y*0.33)).r; dry *= mix(1., 0.60, side*smoothstep(0.55, 0.60, rain + 0.25*(c.r - 0.5))*smoothstep(-1., 0.9, vO.y)); // what the rain washed down from the edge
         float chip = smoothstep(0.60, 0.62, b.b*0.7 + c.b*0.3), rim = max(max(min(e.x, e.y), min(e.y, e.z)), min(e.x, e.z)); rim = smoothstep(0.86, 0.90, rim + 0.10*(b.r - 0.5) + 0.06*(c.r - 0.5)); // the worn edge of the block
-        float crack = near*smoothstep(0.80, 0.90, b.g)*smoothstep(0.50, 0.54, a.r);
-        dry *= 1. - 0.28*chip; dry = mix(dry, vec3(0.93,0.87,0.75), 0.6*rim); dry *= 1. - 0.65*crack;
+        float crack = max(near*smoothstep(0.80, 0.90, b.g)*smoothstep(0.50, 0.54, a.r), dist < 26. && a.b > 0.47 ? smoothstep(0.66, 0.76, texture2D(uRock, q*vec2(0.27, 0.10) + 0.03*b.rb + 0.31).g)*smoothstep(26., 12., dist) : 0.); // big cracks show from the water, small ones close by
+        dry *= 1. - 0.28*chip; dry = mix(dry, vec3(0.93,0.87,0.75), 0.6*rim); dry *= 1. - 0.78*crack;
         if (near > 0.) { vec2 g = q*13., i = floor(g), o = g - i - 0.25 - 0.5*fract(sin(vec2(dot(i, vec2(127.1, 311.7)), dot(i, vec2(269.5, 183.3))))*43758.5); float h = fract(sin(dot(i, vec2(41.3, 289.1)))*43758.5); dry *= 1. + near*step(length(o), 0.06 + 0.16*h*h)*(fract(h*7.3) < 0.4 ? 0.45 : -0.45); } // pebbles in the stone, and the pits they left
         bump = tone*0.020 - chip*0.022 - crack*0.030 + rim*0.008; dry = mix(dry, vec3(0.16,0.19,0.10), 0.75*smoothstep(0.34, 0.26, wY + 0.22*(b.r - 0.5) + 0.12*(c.r - 0.5))); // dark weed at the water's edge
-        diffuseColor.rgb = dry*vec3(1.14,1.04,0.88)*${DRINK}; }`)
+        float lap = wY - 0.10 - 0.12*(b.r - 0.5) - 0.05*sin(vW.x*2.3 + vW.z*1.9); float foam = step(0., wY)*side*smoothstep(0.13, 0.10, abs(lap) + 0.12*b.b*step(0.02, lap))*(0.55 + 0.45*step(0.45, a.b)); dry = mix(dry, vec3(0.92,0.97,0.96), foam); // broken foam where the water laps
+        diffuseColor.rgb = dry*vec3(1.14,1.04,0.88)*mix(${DRINK}, vec3(1.), foam); }`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1), k = smoothstep(14., 6., vViewPosition.z), g = dot(normal, directionalLights[0].direction), dim = smoothstep(0.34, 0.20, g); if (k > 0.) normal = normalize(abs(det)*normal - k*sign(det)*(dFdx(bump)*r1 + dFdy(bump)*r2)); if (dim > 0.) normal = normalize(normal - directionalLights[0].direction*dim*(max(dot(normal, directionalLights[0].direction), 0.) + 0.05)); } // edges of chips catch the light; a side the sun only grazes is a shaded side')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb*vec3(0.38,0.27,0.17);');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float up = normalize(vN).y; totalEmissiveRadiance += diffuseColor.rgb*(mix(vec3(0.33,0.25,0.18), vec3(0.24,0.35,0.52), smoothstep(-0.1, 0.8, up)) + vec3(0.30,0.24,0.10)*smoothstep(0.7, -0.3, up)*exp(-1.1*max(vW.y, 0.))); } // blue sky on the tops, warm light off the water below');
     wetShine(sh); };
   cragMesh(scene, list, n);
 }
@@ -100,22 +101,32 @@ function cragMesh(scene, list, n) {
   list.forEach((m, i) => b.setMatrixAt(b.addInstance(id[i % 2]), m)); b.sortObjects = false; b.castShadow = b.receiveShadow = true; b.name = 'crags'; scene.add(b);
 }
 
-/** Small farmhouses far off: list = [x, y, z, turn, size]. Pale walls and weathered roofs that fade into blue air. One draw call. */
+/** Small farmhouses far off: list = [x, y, z, turn, size, roof color, kind]; kind: 0 house with a wing, 1 cottage, 2 long barn, 3 tall house, 4 chapel. Pale walls and weathered roofs that fade into blue air. One draw call. */
 export function farms(scene, list) {
   const P = [], C = [], c = new THREE.Color(), M = new THREE.Matrix4(), v = new THREE.Vector3();
-  for (const [x, y, z, turn, s, tile = '#a88474'] of list) { M.makeRotationY(turn).scale(v.set(s, s, s)).setPosition(x, y, z);
+  for (const [x, y, z, turn, s, tile = '#a88474', kind = 0] of list) { M.makeRotationY(turn).scale(v.set(s, s, s)).setPosition(x, y, z);
     const quad = (col, ...q) => { for (const i of q.length < 4 ? [0, 1, 2] : [0, 1, 2, 0, 2, 3]) { v.set(...q[i]).applyMatrix4(M); P.push(v.x, v.y, v.z); C.push(...c.set(col).toArray()); } };
     const hall = (X, Z, w, h, l, top) => { const a = X - w, b = X + w, e = Z - l, f = Z + l, t = h + top, o = 0.22, d = h - o * top / w;
       quad('#fff1d6', [a, -2, f], [b, -2, f], [b, h, f], [a, h, f]); quad('#e9d6b4', [b, -2, e], [a, -2, e], [a, h, e], [b, h, e]); quad('#d9c39c', [b, -2, f], [b, -2, e], [b, h, e], [b, h, f]); quad('#f6e4c2', [a, -2, e], [a, -2, f], [a, h, f], [a, h, e]); quad('#fff1d6', [a, h, f], [b, h, f], [X, t, f]); quad('#e9d6b4', [b, h, e], [a, h, e], [X, t, e]);
       quad(tile, [b + o, d, f + o], [b + o, d, e - o], [X, t, e - o], [X, t, f + o]); quad(new THREE.Color(tile).multiplyScalar(1.35), [a - o, d, e - o], [a - o, d, f + o], [X, t, f + o], [X, t, e - o]);
       for (let k = 0; k < 3; k++) { const q = e + (k + 0.5) * 2 * l / 3; quad('#9aa9b4', [b + 0.02, 0.7, q + 0.32], [b + 0.02, 0.7, q - 0.32], [b + 0.02, 1.6, q - 0.32], [b + 0.02, 1.6, q + 0.32]); quad('#9aa9b4', [a - 0.02, 0.7, q - 0.32], [a - 0.02, 0.7, q + 0.32], [a - 0.02, 1.6, q + 0.32], [a - 0.02, 1.6, q - 0.32]); }
       for (const q of [-0.5, 0.5]) { quad('#9aa9b4', [X + q * w - 0.3, 0.7, f + 0.02], [X + q * w + 0.3, 0.7, f + 0.02], [X + q * w + 0.3, 1.6, f + 0.02], [X + q * w - 0.3, 1.6, f + 0.02]); quad('#8d9ca8', [X + q * w + 0.3, 0.7, e - 0.02], [X + q * w - 0.3, 0.7, e - 0.02], [X + q * w - 0.3, 1.6, e - 0.02], [X + q * w + 0.3, 1.6, e - 0.02]); } };
-    hall(0, 0, 1.9, 2.4, 3.1, 1.5); hall(3.0, 1.2, 1.3, 1.7, 1.7, 1.0); for (const [a, b, d, e] of [[-0.9, 0.9, -0.4, 0.9], [-0.4, 0.9, -0.4, 1.4], [-0.4, 1.4, -0.9, 1.4], [-0.9, 1.4, -0.9, 0.9]]) quad('#e2cfae', [d, 2.6, e], [a, 2.6, b], [a, 4.4, b], [d, 4.4, e]); }
+    if (kind === 0) { hall(0, 0, 1.9, 2.4, 3.1, 1.5); hall(3.0, 1.2, 1.3, 1.7, 1.7, 1.0); } else if (kind === 1) hall(0, 0, 1.6, 1.9, 2.1, 1.3); else if (kind === 2) hall(0, 0, 1.7, 1.9, 4.6, 1.2); else if (kind === 3) hall(0, 0, 1.9, 3.9, 2.2, 1.4); else { hall(0, 0, 1.6, 2.4, 3.2, 1.9); hall(0, 3.9, 0.95, 5.2, 0.95, 2.6); }
+    for (const [a, b, d, e] of [[-0.9, 0.9, -0.4, 0.9], [-0.4, 0.9, -0.4, 1.4], [-0.4, 1.4, -0.9, 1.4], [-0.9, 1.4, -0.9, 0.9]]) quad('#e2cfae', [d, 2.6, e], [a, 2.6, b], [a, 4.4, b], [d, 4.4, e]); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals();
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, color: '#d8d6d0' }), map = { value: picture('bake/rock.webp', false, true) }; mat.onBeforeCompile = (sh) => { sh.uniforms.uRock = map; // weather on the walls, courses on the tiles
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>${AIR}\nuniform sampler2D uRock; varying vec3 vW;`).replace('#include <color_fragment>', '#include <color_fragment>\n{ float roof = step(vColor.g*1.25, vColor.r), k = texture2D(uRock, vec2(vW.x + vW.z, vW.y)*0.13).r, j = texture2D(uRock, vec2(vW.x - vW.z, vW.y*2.)*0.4).b; diffuseColor.rgb *= mix(vec3(0.88 + 0.25*k), vec3(0.80 + 0.4*j), roof); }').replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, SKYAIR, AIR(distance(vW, cameraPosition)));\n#include <opaque_fragment>'); };
-  const m = new THREE.Mesh(g, mat); m.name = 'farms'; scene.add(m);
+  const m = new THREE.Mesh(g, mat); m.name = 'farms'; m.layers.set(1); scene.add(m); // not in the mirror: the ground they stand on is not in it either
+}
+
+/** Joins rows of planted cards into one draw call and puts the blue air of the far fields over them. */
+export function hazed(rows) {
+  const g = rows[0].geometry.clone(), from = rows[0].material, m = from.clone(), key = from.customProgramCacheKey(), join = (get) => { const all = rows.map((o) => get(o).array), a = new Float32Array(all.reduce((k, q) => k + q.length, 0)); let i = 0; for (const q of all) { a.set(q, i); i += q.length; } return new THREE.InstancedBufferAttribute(a, get(rows[0]).itemSize); };
+  g.setAttribute('aRect', join((o) => o.geometry.attributes.aRect));
+  Object.defineProperty(m, 'visible', { get: () => from.visible, set() {} }); m.customProgramCacheKey = () => key + 'air'; // its picture may still be on the way
+  m.onBeforeCompile = (sh, r) => { from.onBeforeCompile.call(m, sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>${AIR}`).replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, SKYAIR, AIR(1./gl_FragCoord.w));\n#include <opaque_fragment>'); };
+  const im = new THREE.InstancedMesh(g, m, rows.reduce((k, o) => k + o.count, 0)); im.instanceMatrix = join((o) => o.instanceMatrix); im.instanceColor = join((o) => o.instanceColor); im.computeBoundingSphere(); im.name = 'bushes'; rows[0].parent.add(im); for (const o of rows) { o.removeFromParent(); o.dispose(); }
 }
 
 /** The far world in one picture (tools/blender/river_backdrop.py): a ring of blue hills and the city behind the water, then the bridge and two headlands standing on it. Two draw calls. */
@@ -235,7 +246,7 @@ export function bedMaterial() {
         float meadow = smoothstep(0.38, 0.56, vGreen + (n2 - 0.5)*0.5); vec3 bed = vec3(0.), sand = bed; // fetch only what shows here
         if (stony > 0. && meadow < 1.) bed = strewn(uBed, uv, n1, lod);
         if (stony < 1. && meadow < 1.) sand = strewn(uSand, uv, n1, lod);
-        vec3 soil = vec3(0.); float farm = smoothstep(2.35, 2.65, wY + 0.5*(n1 - 0.5)); if (meadow > 0. && farm < 1.) soil = turf(vW.xz, bn(vW.xz*0.13 + 9.), dist, lod);
+        vec3 soil = vec3(0.); float farm = smoothstep(2.25, 2.75, wY + 0.5*(n1 - 0.5) + 1.8*(bn(vW.xz*0.11 + 21.) - 0.5)); if (meadow > 0. && farm < 1.) soil = turf(vW.xz, bn(vW.xz*0.13 + 9.), dist, lod);
         if (farm > 0.) { vec2 w = vW.xz + 2.6*vec2(n1 - 0.5, bn(vW.zx*0.31) - 0.5), p = mat2(0.94, 0.34, -0.34, 0.94)*w/vec2(9., 3.6), i = floor(p), f = p - i, id = i; float a = 9., b = 9.; // small fields of uneven shape on the far hills, each one soft tone, dark along the hedges
           for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(x, y), o = g + 0.15 + 0.7*vec2(bh(i + g), bh(i + g + 57.)) - f; float d = dot(o, o); if (d < a) { b = a; a = d; id = i + g; } else b = min(b, d); }
           float k = bh(id + 3.), edge = smoothstep(0.16, 0.02, sqrt(b) - sqrt(a) + 0.08*(n2 - 0.5));

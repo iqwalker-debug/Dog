@@ -69,7 +69,7 @@ export const BREEDS = {
     gear: { type: 'harness', color: '#5d6b4a' },
   },
   frenchie: {
-    model: 'frenchie', name: 'French Bulldog', honey: true, size: 0.7, legH: 0.34, depth: 1.0, width: 1.25, snout: 0.035, ears: 'bat', tail: 'stub',
+    model: 'frenchie', name: 'French Bulldog', honey: 0.4, size: 0.7, legH: 0.34, depth: 1.0, width: 1.25, snout: 0.035, ears: 'bat', tail: 'stub',
     coat: '#e2b17a', second: '#352c2a', furLen: 0.024, curl: 0, shells: 11,
     mark: (p, part) => (part === 'head' ? THREE.MathUtils.smoothstep(p.z - Math.max(0, p.y) * 1.2, 0.07, 0.1) : 0), // black mask on muzzle
     gear: { type: 'harness', color: '#2f63c9' },
