@@ -1,0 +1,25 @@
+GPU-process CPU ms per frame, software rendering, 402x760 at 2x; 4977 = d23f81d, 4998 = last but one build, 4997 = final build
+river http://localhost:4977 median 1024 min 996 | 1008 1024 996 1022 998 1036 1002 1038 1012 1000 1042 1058 1026 1034 1014 1076
+river http://localhost:4998 median 1036 min 996 | 1028 1020 996 1012 1056 1068 1010 1058 1036 1008 1050 1056 1016 1034 1054 1100
+creek http://localhost:4977 median 1066 min 1040 | 1044 1142 1114 1048 1052 1102 1070 1054 1050 1136 1066 1058 1040 1078 1052 1104
+creek http://localhost:4998 median 1056 min 1040 | 1046 1228 1042 1046 1076 1068 1072 1052 1052 1056 1040 1068 1048 1056 1052 1062
+bluff http://localhost:4977 median 824 min 786 | 786 798 800 790 808 832 1126 882 810 816 892 816 856 824 878 1112
+bluff http://localhost:4998 median 862 min 768 | 826 788 796 768 796 794 890 828 904 816 1048 862 870 862 922 912
+swimhole http://localhost:4977 median 958 min 938 | 938 950 948 952 1050 950 942 1088 1022 1022 996 948 958 1106 952 970
+swimhole http://localhost:4998 median 956 min 928 | 928 942 946 956 1048 964 944 962 956 956 974 962 948 1196 964 956
+AT [2,38,0]
+river http://localhost:4977 median 850 min 834 | 836 842 844 906 1008 846 844 846 850 946 1030 934 856 842 834 876
+river http://localhost:4998 median 816 min 780 | 816 790 802 826 862 922 830 812 812 938 854 902 806 786 790 780
+AT [2.3,-27.7,11.17]
+river http://localhost:4977 median 864 min 846 | 856 978 864 858 870 950 888 860 854 846 864 862 854 888 870 864
+river http://localhost:4998 median 880 min 862 | 864 862 914 934 904 900 940 880 868 894 862 866 904 876 880 868
+Final build, crack texture read only where it shows. First pair: beside the rock; second: river start
+river http://localhost:4977 median 892 min 850 | 1100 970 13
+river http://localhost:4997 median 890 min 860 | 1032 1118 9
+river http://localhost:4977 median 1010 min 966 | 1000 970 9
+river http://localhost:4997 median 1016 min 962 | 1006 962 9
+
+before start draws 115 triangles 366271
+before hills draws 95 triangles 180283
+after start draws 117 triangles 371669
+after hills draws 85 triangles 187785
