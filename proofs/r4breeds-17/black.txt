@@ -1,0 +1,17 @@
+one flank patch, bluff; p_ = 82ee44a, b_ = 7ef68d2
+p_ sun collie [30.  26.8 28.7] blue-red -1.3 sd 17.3
+p_ sun husky [47.7 43.2 46.6] blue-red -1.2 sd 12.8
+p_ sun bernese [33.9 30.5 32.4] blue-red -1.4 sd 18.9
+p_ sun bernedoodle [63.  56.3 59.2] blue-red -3.8 sd 24.6
+p_ cloud collie [26.  24.3 28.4] blue-red +2.4 sd 12.9
+p_ cloud husky [40.  38.2 45.2] blue-red +5.3 sd 10.5
+p_ cloud bernese [30.5 29.2 34.8] blue-red +4.3 sd 9.6
+p_ cloud bernedoodle [47.8 44.8 52.7] blue-red +4.9 sd 15.3
+b_ sun collie [30.  26.8 28.7] blue-red -1.3 sd 17.3
+b_ sun husky [47.7 43.2 46.6] blue-red -1.2 sd 12.8
+b_ sun bernese [33.9 30.5 32.4] blue-red -1.4 sd 18.9
+b_ sun bernedoodle [49.5 43.5 46.5] blue-red -2.9 sd 25.1
+b_ cloud collie [26.  24.3 28.4] blue-red +2.4 sd 12.9
+b_ cloud husky [40.  38.2 45.2] blue-red +5.3 sd 10.5
+b_ cloud bernese [30.5 29.2 34.8] blue-red +4.3 sd 9.6
+b_ cloud bernedoodle [38.  35.  41.9] blue-red +3.9 sd 16.4

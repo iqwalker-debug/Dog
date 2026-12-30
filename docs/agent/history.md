@@ -642,3 +642,8 @@ proof: proofs/people-10.md
 What: `uCalm` in `pool.js` lays pale sand with a light net behind the dog as the lens sees it, and sunk corals shrink there; `tools/plates.py` has a wide sand channel at the start. South trees stand farther back over a brighter lawn. `reefWater` has two broken foam lines along the shore. The garden above the wall is nine pale rocks with tufts and rings of one flower each.
 Lessons: calm the bed behind the dog on the screen, not under its feet. Look at a rock's ground from the side, or a slope turns a group into a floating stack. Rocks between the viewer and the sun stay grey, however pale the paint.
 proof: proofs/pool-calm.md
+
+## Dogs: light and shade in every curl, flowing ruff, golden ear gap • 2026-12-30
+What: in `dogs.py` each middle-sized clump of a curly coat is light on top and darkens to its lower edge, where the next begins; clumps on the head are smaller, and quieter on the muzzle. SPEC `ruff` gives longer, narrower chest locks; `ear_gap` paints a deep shade in front of a flop ear and on its near edge. In `dogmesh.js` `round_` bends the light normal across each lock, so it has a light and a shade side; it fades with distance.
+Lessons: a flat patch on an ear was a lock whose root was multiplied by brown: keep the root near the coat's own color. A white ramp needs one even red-to-blue ratio, or the shader's warm and cool whites meet in patches. Shade above an ear reads as a ring. Locks must not take their color from shaded skin. The dither on the alpha test helps only where a card is small on the screen; close up it frays the edge.
+proof: proofs/r4breeds-17.md
