@@ -1,0 +1,28 @@
+4981 whiteDoodle walk side speed 3.06 m/s
+4981 whiteDoodle walk behind speed 2.99 m/s
+4981 whiteDoodle run side speed 6.44 m/s
+4981 whiteDoodle run behind speed 6.53 m/s
+4981 doodle walk side speed 3.48 m/s
+4981 doodle walk behind speed 2.99 m/s
+4981 doodle run side speed 6.44 m/s
+4981 doodle run behind speed 6.53 m/s
+[[-0.5,0.5],[5.6000000000000005,8.183000000000357],[5.2,8.183000000000337]]
+4981 bernedoodle walk side speed 3.48 m/s
+4981 bernedoodle walk behind speed 2.99 m/s
+4981 bernedoodle run side speed 6.44 m/s
+4981 bernedoodle run behind speed 6.53 m/s
+4981 errors []
+4982 doodle walk side speed 3.48 m/s
+4982 doodle walk behind speed 2.99 m/s
+4982 doodle run side speed 6.44 m/s
+4982 doodle run behind speed 6.53 m/s
+4982 whiteDoodle walk side speed 3.06 m/s
+4982 whiteDoodle walk behind speed 2.99 m/s
+4982 whiteDoodle run side speed 6.44 m/s
+4982 whiteDoodle run behind speed 6.53 m/s
+[[-0.5,0.5],[5.6000000000000005,8.183000000000357],[5.2,8.183000000000337]]
+4982 bernedoodle walk side speed 3.48 m/s
+4982 bernedoodle walk behind speed 2.99 m/s
+4982 bernedoodle run side speed 6.44 m/s
+4982 bernedoodle run behind speed 6.53 m/s
+4982 errors []

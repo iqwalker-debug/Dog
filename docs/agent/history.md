@@ -561,3 +561,8 @@ proof: proofs/r4river-11.md
 After the merge the slab at the bluff's start had a smeared brown side: `stone()` got `x - z` as its coordinate, and that is constant along a side that runs diagonally. It now takes x or z, whichever the side runs along, with thin beds. The passes were each good alone; look at the start view again after every merge.
 
 The painted wall of the swimming hole lost its reflection to a gray box at 1920 x 1080 (not at 1280 x 720): the stone core stood 2.5 cm behind the picture, too little for the mirror's depth. The core now stands 27 cm behind. Look at the levels at more than one size.
+
+## Dogs: light grey whites, short hair on the curls, calmer faces, legs that read • 2026-12-30
+What: the violet came mostly from the cloud tint in `SUMMER_FINAL` (`cinema.js`), less from the coat. The coat now marks itself in alpha (.75 skin, .5 loose hair) and gets a greyer cloud tint; white and cream shade in `dogmesh.js` goes from warm below to cool above. In `dogs.py` the curls carry two layers of short hairs and their group edges break into hair; heads have painted brow and cheek planes; eyes and noses are smaller with weaker glints. The husky's hind leg is dark to the hock outside; doodle legs are slimmer with less curl height. `ruff` repaints a dark lock that hangs over a white chest.
+Lessons: measure a color at one spot in sun, plain shade and cloud before changing the coat: the three have different owners. A white leg against a white belly has no knee, however good its shape; a marking gives it back. Smaller glints calm a face more than a smaller eye.
+proof: proofs/r4breeds-13.md
