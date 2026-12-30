@@ -254,26 +254,27 @@ export function nearTrees(scene, spots, bark = false) {
   for (const o of spots) { let q = luck(o.p, 1), c = 0; while (c < NEAR.length - 1 && (q -= NEAR[c][2]) > 0) c++; kinds[o.kind ?? (o.tint ? 3 : c)].push(o); }
   NEAR.forEach(([name, H,, hues], c) => {
     const mine = kinds[c]; if (!mine.length) return; const im = new THREE.InstancedMesh(model(name, H, 'trees'), treeMat(bark), mine.length);
-    mine.forEach(({ p, h, turn, k = 1, tint }, i) => { const s = h / H * (name === 'spruce' ? 1.15 : 1) * (0.85 + 0.35 * luck(p, 2)); im.setMatrixAt(i, M.compose(p, Q.setFromEuler(E.set(0, turn * 2 + luck(p, 5) * 6.28, 0)), S.setScalar(s))); im.setColorAt(i, hue(tint || hues[(luck(p, 3) * hues.length) | 0], (0.6 + 0.4 * k) * (0.72 + 0.34 * luck(p, 4)) * (name === 'spruce' ? 0.8 : 1))); });
+    mine.forEach((o, i) => { const { p, h, turn, k = 1, tint } = o, s = h / H * (name === 'spruce' ? 1.15 : 1) * (o.kind == null ? 0.76 + 0.52 * luck(p, 2) : 0.85 + 0.35 * luck(p, 2)); im.setMatrixAt(i, M.compose(p, Q.setFromEuler(E.set(0, turn * 2 + luck(p, 5) * 6.28, 0)), S.setScalar(s))); im.setColorAt(i, hue(tint || hues[(luck(p, 3) * hues.length) | 0], (0.6 + 0.4 * k) * (0.72 + 0.34 * luck(p, 4)) * (name === 'spruce' ? 1.05 : 1))); });
     im.computeBoundingSphere(); im.castShadow = true; im.customDepthMaterial = treeShade(); im.name = name; scene.add(im);
   });
 }
 
 // trees.webp, 4 x 4: [half width inside the cell, height factor, hues]
 const OAKS = [PLAIN, OLIVE, SEA, PLAIN], FIRS = [SEA, SEA, PLAIN], LIGHT = [LEMON, LEMON, GOLD, PLAIN, AMBER];
-const TREES = [[0.42, 1, OAKS], [0.45, 1, OAKS], [0.5, 0.82, OAKS], [0.36, 1.12, OAKS], [0.40, 1.1, OAKS], [0.36, 0.86, LIGHT], [0.36, 0.86, LIGHT], [0.16, 1.3, [PLAIN, LEMON]], [0.25, 1.3, FIRS], [0.30, 1.2, FIRS], [0.11, 1.35, FIRS], [0.5, 1, OAKS], [0.5, 1, [PLAIN, OLIVE, LEMON]], [0.5, 1, [PLAIN]], [0.44, 0.75, [PLAIN, SEA, LEMON, GOLD]], [0.5, 1, [OLIVE, PLAIN, LEMON]]];
+const TREES = [[0.49, 0.95, OAKS], [0.48, 1.05, OAKS], [0.49, 0.84, OAKS], [0.43, 1.22, OAKS], [0.33, 1.2, OAKS], [0.29, 0.9, LIGHT], [0.45, 0.92, LIGHT], [0.28, 1.25, [PLAIN, LEMON]], [0.26, 1.3, FIRS], [0.32, 1.15, FIRS], [0.15, 1.35, FIRS], [0.49, 1.05, OAKS], [0.5, 1, [PLAIN, OLIVE, LEMON]], [0.5, 1, [PLAIN]], [0.44, 0.75, [PLAIN, SEA, LEMON, GOLD]], [0.5, 1, [OLIVE, PLAIN, LEMON]]];
 const STANDS = [[0, 1, 2, 11, 0], [8, 9, 8, 10, 3], [3, 4, 11, 1, 5], [5, 6, 0, 3, 7], [1, 2, 9, 11, 4]], SHRUBS = [12, 12, 15, 14, 13, 15, 12, 14]; // like grows beside like
 /** A line of whole trees (or bushes) between a and b, one card each, front row first so that it hides the rest early. Kinds stand in groups, with a stray among them. */
+const clamp01 = (q) => Math.min(Math.max(q, 0), 1);
 export function mixedTreeline(scene, a, b, { n = 40, h = [7, 13], depth = 8, bush = false, bark = false, r }) {
   const back = new THREE.Vector3(b.z - a.z, 0, a.x - b.x).normalize(), long = a.distanceTo(b);
   const all = Array.from({ length: n }, (_, i) => {
-    const k = (i + r()) / n, d = (r() - 0.5) * depth, q = r(), v = r(), at = new THREE.Vector3().lerpVectors(a, b, k).addScaledVector(back, d), g = { x: Math.floor((k * long + a.x + a.z) / 13), z: Math.round(a.x) }; // g: one stand is 13 m long
+    const i_ = (i + r()) / n, k = clamp01(i_ + 1.5 / long * Math.sin(i_ * long * 0.75 + a.x)), d = (r() - 0.5) * depth, q = r(), v = r(), at = new THREE.Vector3().lerpVectors(a, b, k).addScaledVector(back, d), g = { x: Math.floor((k * long + a.x + a.z) / 13), z: Math.round(a.x) }; // g: one stand is 13 m long
     const stand = STANDS[(luck(g, luck(at, 1) < 0.16 ? 9 : 1) * STANDS.length) | 0], c = bush ? SHRUBS[(q * SHRUBS.length) | 0] : stand[(q * stand.length) | 0];
-    return { k, d, c, at, H: (h[0] + (0.25 * luck(g, 2) + 0.75 * v) * (h[1] - h[0])) * TREES[c][1] };
+    return { k, d, c, at, H: (h[0] + (0.25 * luck(g, 2) + 0.75 * v) * (h[1] - h[0])) * TREES[c][1] * (bush ? 1 : [0.62, 0.8, 0.95, 1, 1.1, 1.3][(luck(at, 7) * 6) | 0]) }; // they crowd and part along the line; young, grown and old ones stand together
   }).sort((p, q) => Math.abs(a.x + back.x * p.d) - Math.abs(a.x + back.x * q.d));
   const im = new THREE.InstancedMesh(quad(all.map(({ c }) => { const q = cell(c, TREES[c][0], 0.03, 1, 4); return r() < 0.5 ? q : [q[1], q[0], q[2], q[3]]; })), farTreeMat(bark && !bush), n);
   all.forEach(({ k, c, H, at }, i) => {
-    const w = TREES[c][0] * 2 * H * 1.06, hues = TREES[c][2]; im.setMatrixAt(i, M.compose(at.setY(a.y + (b.y - a.y) * k - H * 0.04), Q.identity(), S.set(w, H * 1.06 * 0.97, w))); im.setColorAt(i, hue(hues[(r() * hues.length) | 0], (0.70 + 0.34 * luck(at, 4)) * (c > 7 && c < 11 ? 0.8 : 1)));
+    const w = TREES[c][0] * 2 * H * 1.06, hues = TREES[c][2]; im.setMatrixAt(i, M.compose(at.setY(a.y + (b.y - a.y) * k - H * 0.04), Q.identity(), S.set(w, H * 1.06 * 0.97, w))); im.setColorAt(i, hue(hues[(r() * hues.length) | 0], (0.70 + 0.34 * luck(at, 4)) * (c > 7 && c < 11 ? 0.95 : 1)));
   });
   im.computeBoundingSphere(); im.name = bush ? 'bushes' : 'treeline'; scene.add(im);
 }
