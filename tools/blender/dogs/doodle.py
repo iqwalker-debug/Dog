@@ -42,11 +42,11 @@ PAINTS = {
 PALE = '#c99a62 #e2bc86 #f2d6aa #fae8c8 #fef5e0'
 RUST = '#7a4220 #9a5a2c #b8753e #d0935a #e4b484'
 def marks(name, c):       # a pale face; the bernedoodle black, white and rust: brows, cheeks and legs rust; muzzle, blaze, chest, paws and tail tip white
-    ax, y, z = np.abs(c.q[:, 0]), c.q[:, 1], c.q[:, 2]; soft = c.soft; j = (c.rn - .5) * .024 + (noise(c.P * 38) - .5) * .010; on = c.hd * (~c.ear)
+    ax, y, z = np.abs(c.q[:, 0]), c.q[:, 1], c.q[:, 2]; soft = c.soft; j = (c.rn - .5) * .010 + (noise(c.P * 38) - .5) * .010; on = c.hd * (~c.ear)
     muzzle = on * soft(z - .078 + j, .005) * soft(.050 - y + j, .005); cheek = on * soft(.046 - np.hypot(np.hypot(ax - .088, y + .040), (z - .030) * .8) + j, .008); u, v_ = (ax - .047) * .98 + (y - .094) * .17, (y - .094) * .98 - (ax - .047) * .17; brow = on * soft(1 - np.hypot(u / .0160, (v_ + 14 * u * u) / .0100) + j * 16, .30) * sm(z, .01, .04)      # a short level arch: one that falls outward looks sad
     if name == 'doodle': return [(PALE, .70 * np.maximum.reduce([muzzle, .55 * cheek, .40 * brow]))]
     if name != 'bernedoodle': return []
     rho = eye_rho(c.P); over = on * sm(rho, 1.12, 1.30) * (1 - sm(rho, 1.45, 2.1)) * (.45 + .55 * sm(eye_xy(c.P)[1], -.4, .5)); lid = ('#302e30 #3b393b #484648 #5b585b #747175', .65 * over)      # soft light on the lid: a dark one frowns
     side = c.trunk * soft(.050 - np.hypot(np.hypot(ax * 1.08 - .135, c.P[:, 1] + .03), (c.P[:, 2] - .50) * .5) + j, .012)      # a rust patch each side of the white chest
     white = [muzzle, on * soft(.017 * (1 - .7 * sm(y, .10, .16)) + .012 * sm(z, .07, .11) - ax - j * .3, .004) * sm(z, -.03, .02), c.chest * soft(.090 - np.abs(c.P[:, 0]) + j, .012), c.legs(.12), c.tip * soft(c.tip - .35 + j * 3, .1)]
-    crisp = lambda m: sm(np.maximum.reduce(m), .35, .65); return [lid, (RUST, crisp([brow, cheek, side, c.legs(.28)])), ('#b4afab #cfcac5 #e6e1da #f6f1ea #fffdf8', crisp(white))]
+    crisp = lambda m: sm(np.maximum.reduce(m), .35, .65); return [lid, (RUST, crisp([brow, cheek, side, c.legs(.28)])), ('#b6aea8 #d2c9c2 #e8dfd7 #f7ede4 #fff6ec', crisp(white))]
