@@ -378,7 +378,9 @@ for s in (-1, 1):   # a folded flap: out from the skull, over, and down along th
                 c_ = math.cos(a); ring.append((s * (np.interp(c_, v_, X_[i]) + math.sin(a) * th * (.35 if i in (0, nR - 1) else 1) - EAR[0]), np.interp(c_, v_, Y_[i]) - EAR[1], np.interp(c_, v_, Z_[i]) - EAR[2]))
             rows.append(ring)
     P, Q = grid(np.array(rows), True); n, m_ = len(P), len(rows[0]); P = np.vstack([P, P[:m_].mean(0), P[-m_:].mean(0)]); Q += [(b, (b + 1) % m_, n) for b in range(m_)] + [(n - m_ + b, n - m_ + (b + 1) % m_, n + 1) for b in range(m_)]
-    o = new_mesh('ear', NECK + HEAD_S * (EAR * (s, 1, 1) + P), Q); face_out(o); rigid(o, 'ear0' if s < 0 else 'ear1'); ears.append(o)
+    o = new_mesh('ear', NECK + HEAD_S * (EAR * (s, 1, 1) + P), Q); face_out(o); V_, t_ = verts(o), tris(o)
+    if (V_[t_[:, 0]] * np.cross(V_[t_[:, 1]], V_[t_[:, 2]])).sum() < 0: o.data.flip_normals()      # the folded tip misleads Blender: a closed skin holds a positive volume
+    rigid(o, 'ear0' if s < 0 else 'ear1'); ears.append(o)
 extras = []
 for s in (-1, 1):   # eye: the front of the ball, wider than its opening so the lids lie over it; lid: a skin over the opening. It is modelled shut; dog.js keeps it shrunk inside the head until a blink
     for nm, big, high, bone, tile in (('eye', 1.12, .0004, 'head', 'eye' if s < 0 else 'eye2'), ('lid', 1.14, .0030, 'lid0' if s < 0 else 'lid1', 'lid')):
@@ -631,6 +633,7 @@ def cards(n_locks, n_strokes, n_tail, n_face):  # hair length and freedom per pl
     B = np.stack([1 - r.sum(1), r[:, 0], r[:, 1]], 1)[..., None]; P, N, w, uv = ((X * B).sum(1) for X in (V1[T[tri]], N1[T[tri]], CW[T[tri]], TU[tri])); N /= np.linalg.norm(N, axis=1, keepdims=True); q = head_local(P); pid = part_id[T[tri][:, 0]]
     B_ = lambda *k: w[:, [i for i, b in enumerate(BONES) if b.startswith(k)]].sum(1); hd = B_('head', 'jaw'); fe = feather(P, N, w, pid) * (1 - hd) * (pid < 2); low = B_('fl', 'fm', 'hl', 'hm'); paw = B_('fp', 'hp'); tail_ = B_('tail'); rim = (pid >= 2) * sm(-q[:, 1], -.01, .05)
     ok = (P[:, 1] > g + .020) & (band_dist(P) > .010) & ~((pid >= 2) & (N[:, 0] * np.sign(P[:, 0]) < .05)) & ~((pid == 1) & (N[:, 1] > .2)) & ~((hd > .4) & (pid < 2) & ((eye_rho(P) < 1.6) | (np.linalg.norm((q - (0, 0, NZ)) * (1, 1, .9), axis=1) < .040 * NS) | ((q[:, 2] > .045) & (N[:, 1] < -.55))))
+    ok &= ~((hd > .4) & (pid < 2) & (q[:, 2] < -.05) & (N[:, 1] < -.6))       # the hidden floor of the skull inside the neck: its hairs came out at the nape as white chips
     if 'bare' in OWN: ok &= ~(OWN['bare'](q) & (hd > .5) & (pid < 2))       # painted markings that no lock may cross
     F_ = tangent(comb(P, w) + np.array([0, -.55, 0]) * np.clip(fe + .2, 0, 1)[:, None] * (1 - hd)[:, None], N); a = ((noise(P * 7) - .5) * .22 * (1 - .5 * hd))[:, None]; F_ = F_ * np.cos(a) + np.cross(N, F_) * np.sin(a)
     bt = BVHTree.FromPolygons([tuple(v) for v in V1.tolist()], [tuple(t) for t in T.tolist()])
