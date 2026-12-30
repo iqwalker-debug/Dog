@@ -18,17 +18,18 @@ const SWAY = /* glsl */`attribute vec4 color; float under(){ return 0.10*step(0.
     0.016*sin(uTime*5.2 + p.y*9. + a*3.) + 0.009*sin(uTime*7.9 + p.y*17. - a*2.)) + vec3(0.022, 0., -0.008)*color.g*sin(uTime*2.3 + p.y*6.)
     + step(color.a, 0.05)*color.g*(0.5 + 0.5*sin(uTime*1.7 - p.y*5. + a*1.4))*(vec3(sin(a), 0.1, cos(a))*0.026 + vec3(0.034, 0.006, -0.014)) // cloth fills and falls, only outward
     + step(0.05, color.a)*color.g*(vec3(0.060, 0.016, -0.034)*sin(uTime*2.9 - color.g*3.4 + color.a*11.) + vec3(0.020, 0.012, 0.024)*sin(uTime*5.7 - color.g*5.5 + color.a*29.)); }`; // hair (alpha: its place in the wind): waves run out along each lock
-// Drawn light: one clean border between a warm lit side and a blue-violet shade. Alpha of the picture shifts that border, so folds and
+// Drawn light: a warm lit side and a blue-violet shade, with a clean border on skin and hair and a soft one on cloth. Alpha of the picture shifts that border, so folds and
 // locks come out as drawn shapes. The light is turned a little toward the lens: people are mostly seen against the sun.
 const LIGHT = /* glsl */`
   { vec3 sunC = directionalLights[0].color*RECIPROCAL_PI, L = directionalLights[0].direction, up = normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz), V = normalize(vViewPosition), D = diffuseColor.rgb;
     float shade = smoothstep(0.15, 0.8, dot(directLight.color, vec3(1.))/max(dot(directionalLights[0].color, vec3(1.)), 1e-3)), u = dot(normal, up);
-    float nl = dot(normal, normalize(L + V*0.92)) + drawn*0.60, w = max(fwidth(nl), 0.02), sun = smoothstep(-w, w, nl - 0.34)*shade;
-    float open = smoothstep(-0.05, 0.05, drawn*1.2 + dot(normal, L)*0.30 + u*0.30 + 0.30), pale = smoothstep(0.30, 0.75, dot(D, vec3(0.33))), white = 1. - smoothstep(0.12, 0.35, 1. - min(D.r, D.b)/max(D.r, D.b));
+    float nl = dot(normal, normalize(L + V*0.92)) + drawn*0.60, hair = step(0.05, vCol.a), cloth = (1. - vCol.b)*(1. - hair), w = max(fwidth(nl), 0.02 + 0.05*vCol.b + 0.16*cloth + 0.10*hair), sun = smoothstep(-w, w, nl - 0.34)*shade;
+    float soft = 0.05 + 0.27*cloth, open = smoothstep(-soft, soft, drawn*1.2 + dot(normal, L)*0.30 + u*0.30 + 0.30), pale = smoothstep(0.30, 0.75, dot(D, vec3(0.33))), white = 1. - smoothstep(0.12, 0.35, 1. - min(D.r, D.b)/max(D.r, D.b));
     vec3 dim = D*mix(mix(vec3(0.56,0.56,0.80), mix(vec3(0.82,0.72,0.74), vec3(0.68,0.75,0.95), white), pale), vec3(0.80,0.64,0.68), vCol.b)*mix(mix(vec3(0.64,0.65,0.80), vec3(0.80,0.80,0.90), pale), vec3(1.), open) + D*vec3(0.03,0.07,0.13)*saturate(u);
     vec3 col = mix(dim, D*mix(vec3(1.0,0.97,0.92), vec3(0.93,0.91,0.88), pale), sun);
-    float hair = step(0.05, vCol.a), edge = smoothstep(-0.13, 0., nl - 0.34)*(1. - sun)*shade; col = mix(col, D*vec3(1.02,0.72,0.60), edge*mix(0.5 - 0.3*pale*white, 0.2, hair)); // the shade begins warm
-    float side = smoothstep(-0.2, 0.5, dot(normal, normalize(L - V*dot(L, V)))); col += (D*0.45 + 0.05 + 0.13*hair + 0.10*saturate(u)*(1. - vCol.b))*vec3(1.15,1.02,0.82)*smoothstep(0.58, 0.70, 1. - abs(dot(normal, V)) + drawn*0.1)*side*mix(0.35, 1., shade);
+    float edge = smoothstep(-0.13 - 0.14*cloth, 0., nl - 0.34)*(1. - sun)*shade; col = mix(col, D*vec3(1.02,0.72,0.60), edge*mix(0.5 - 0.3*pale*white, 0.2, hair)); // the shade begins warm
+    col += D*vec3(0.20,0.11,0.05)*vCol.b*smoothstep(0.40, 1.05, nl)*(0.35 + 0.65*shade); // skin: light gathers softly on brow, cheek and arm
+    float side = smoothstep(-0.2, 0.5, dot(normal, normalize(L - V*dot(L, V)))); col += (D*0.45 + 0.05 + 0.02*hair + 0.10*saturate(u)*(1. - vCol.b))*vec3(1.15,1.02,0.82)*smoothstep(0.58, 0.70, 1. - abs(dot(normal, V)) + drawn*0.1)*side*mix(0.35, 1., shade);
     reflectedLight.directDiffuse = col*mix(sunC, vec3(dot(sunC, vec3(0.33))), 0.5); reflectedLight.indirectDiffuse = vec3(0.); }`;
 // The picture is read a little sharper than usual, so faces hold at a distance. uEye: how far the lids are shut, size of the eyes, length of the face.
 const LIDS = /* glsl */`diffuseColor *= texture2D(map, vMapUv, -0.9);
@@ -46,7 +47,7 @@ function materials(map, tint, model, eye) {
       .replace('#include <map_fragment>', LIDS + 'float drawn = (diffuseColor.a - 0.75)*4.; diffuseColor.a = 1.; diffuseColor.rgb *= mix(vec3(1.), uTint, vCol.r);');
   };
   body.onBeforeCompile = (sh) => {
-    both(sh); sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nif (color.b > 0.5 && position.y > 1.51 && position.z > 0.02) objectNormal = normalize(mix(objectNormal, vec3(0., 0.15, 1.), 0.72));'); // a face takes one tone, not a patchwork
+    both(sh); sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nif (color.b > 0.5) objectNormal = normalize(mix(objectNormal, vec3(0., 0.15, 1.), 0.72*smoothstep(1.485, 1.53, position.y)*smoothstep(-0.02, 0.05, position.z)));'); // a face takes one tone, not a patchwork
     sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec4 deep = projectionMatrix*vec4(mvPosition.xy, mvPosition.z - under(), 1.); gl_Position.z = deep.z/deep.w*gl_Position.w;');
     // the shadow is looked up 0.7 m toward the sun: trees shade a person, but the body does not blotch itself
     sh.vertexShader = sh.vertexShader.replace('#include <shadowmap_vertex>', `#if NUM_DIR_LIGHT_SHADOWS > 0\nworldPosition.xyz += vec3(${SUN.offset.map((c) => (c * 0.7 / Math.hypot(...SUN.offset)).toFixed(3))});\n#endif\n#include <shadowmap_vertex>`);

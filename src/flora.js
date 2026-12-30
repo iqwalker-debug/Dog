@@ -228,6 +228,21 @@ export function lensBlooms(scene, spots) {
   spots.forEach((p, i) => im.setMatrixAt(i, M.makeTranslation(p.x, p.y, p.z))); im.frustumCulled = false; im.renderOrder = 6; im.layers.set(1); im.name = 'lens blooms'; scene.add(im);
 }
 
+// sunlight falling through leaves: soft planes that run down the sun's line from a crown (x, y, z) and turn round it to face the camera; one draw call
+export function shafts(scene, from) {
+  const pos = [], uv = [], idx = [];
+  from.forEach(([x, y, z, w], i) => { for (const [a, b] of [[-w, 0], [w, 0], [-w, 1], [w, 1]]) { pos.push(x, y, z); uv.push(a, b + i * 2); } const n = i * 4; idx.push(n, n + 1, n + 2, n + 2, n + 1, n + 3); });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uTime: wind },
+    vertexShader: `varying vec2 vQ; varying float vI, vFar, vNear; const vec3 D = vec3(-0.203,-0.545,0.814); void main(){ vI = floor(uv.y*0.5); vQ = vec2(sign(uv.x), uv.y - vI*2.);
+      vec3 p = position + D*vQ.y*(position.y + 0.3)/0.545, c = cameraPosition - p; p += normalize(cross(D, c))*uv.x*(1. + 0.5*vQ.y); vFar = distance(p, cameraPosition);
+      vec3 o = cameraPosition - position; vNear = smoothstep(1., 3.8, length(o - D*clamp(dot(o, D), 0., (position.y + 0.3)/0.545))); // a whole beam fades as the camera walks up to it; it used to fill the page and go out in 3 frames
+      gl_Position = projectionMatrix*viewMatrix*vec4(p, 1.); }`,
+    fragmentShader: `varying vec2 vQ; varying float vI, vFar, vNear; uniform float uTime; void main(){ float x = vQ.x, e = 1. - x*x, rays = 0.55 + 0.45*sin(x*7. + vI*2.3 + 0.25*uTime)*sin(x*3.1 - vI + 0.17*uTime);
+      gl_FragColor = vec4(vec3(1.,0.90,0.62)*0.22*e*(0.35 + 0.65*e)*rays*smoothstep(0., 0.25, vQ.y)*smoothstep(1., 0.45, vQ.y)*smoothstep(2., 6., vFar)*vNear*smoothstep(70., 30., vFar), 1.); }` }));
+  m.frustumCulled = false; m.renderOrder = 5; m.layers.set(1); scene.add(m); return m; // layer 1: not in the mirror
+}
+
 let shade;
 export const treeShade = () => { // the shadow of cards that open toward the lens
   if (!shade) { shade = foliageDepth(treeMat().map); shade.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color;').replace('#include <begin_vertex>', `#include <begin_vertex>\n${OPEN}`); }; }
@@ -254,26 +269,27 @@ export function nearTrees(scene, spots, bark = false) {
   for (const o of spots) { let q = luck(o.p, 1), c = 0; while (c < NEAR.length - 1 && (q -= NEAR[c][2]) > 0) c++; kinds[o.kind ?? (o.tint ? 3 : c)].push(o); }
   NEAR.forEach(([name, H,, hues], c) => {
     const mine = kinds[c]; if (!mine.length) return; const im = new THREE.InstancedMesh(model(name, H, 'trees'), treeMat(bark), mine.length);
-    mine.forEach(({ p, h, turn, k = 1, tint }, i) => { const s = h / H * (name === 'spruce' ? 1.15 : 1) * (0.85 + 0.35 * luck(p, 2)); im.setMatrixAt(i, M.compose(p, Q.setFromEuler(E.set(0, turn * 2 + luck(p, 5) * 6.28, 0)), S.setScalar(s))); im.setColorAt(i, hue(tint || hues[(luck(p, 3) * hues.length) | 0], (0.6 + 0.4 * k) * (0.72 + 0.34 * luck(p, 4)) * (name === 'spruce' ? 0.8 : 1))); });
+    mine.forEach((o, i) => { const { p, h, turn, k = 1, tint } = o, s = h / H * (name === 'spruce' ? 1.15 : 1) * (o.kind == null ? 0.76 + 0.52 * luck(p, 2) : 0.85 + 0.35 * luck(p, 2)); im.setMatrixAt(i, M.compose(p, Q.setFromEuler(E.set(0, turn * 2 + luck(p, 5) * 6.28, 0)), S.setScalar(s))); im.setColorAt(i, hue(tint || hues[(luck(p, 3) * hues.length) | 0], (0.6 + 0.4 * k) * (0.72 + 0.34 * luck(p, 4)) * (name === 'spruce' ? 1.05 : 1))); });
     im.computeBoundingSphere(); im.castShadow = true; im.customDepthMaterial = treeShade(); im.name = name; scene.add(im);
   });
 }
 
 // trees.webp, 4 x 4: [half width inside the cell, height factor, hues]
 const OAKS = [PLAIN, OLIVE, SEA, PLAIN], FIRS = [SEA, SEA, PLAIN], LIGHT = [LEMON, LEMON, GOLD, PLAIN, AMBER];
-const TREES = [[0.42, 1, OAKS], [0.45, 1, OAKS], [0.5, 0.82, OAKS], [0.36, 1.12, OAKS], [0.40, 1.1, OAKS], [0.36, 0.86, LIGHT], [0.36, 0.86, LIGHT], [0.16, 1.3, [PLAIN, LEMON]], [0.25, 1.3, FIRS], [0.30, 1.2, FIRS], [0.11, 1.35, FIRS], [0.5, 1, OAKS], [0.5, 1, [PLAIN, OLIVE, LEMON]], [0.5, 1, [PLAIN]], [0.44, 0.75, [PLAIN, SEA, LEMON, GOLD]], [0.5, 1, [OLIVE, PLAIN, LEMON]]];
+const TREES = [[0.49, 0.95, OAKS], [0.48, 1.05, OAKS], [0.49, 0.84, OAKS], [0.43, 1.22, OAKS], [0.33, 1.2, OAKS], [0.29, 0.9, LIGHT], [0.45, 0.92, LIGHT], [0.28, 1.25, [PLAIN, LEMON]], [0.26, 1.3, FIRS], [0.32, 1.15, FIRS], [0.15, 1.35, FIRS], [0.49, 1.05, OAKS], [0.5, 1, [PLAIN, OLIVE, LEMON]], [0.5, 1, [PLAIN]], [0.44, 0.75, [PLAIN, SEA, LEMON, GOLD]], [0.5, 1, [OLIVE, PLAIN, LEMON]]];
 const STANDS = [[0, 1, 2, 11, 0], [8, 9, 8, 10, 3], [3, 4, 11, 1, 5], [5, 6, 0, 3, 7], [1, 2, 9, 11, 4]], SHRUBS = [12, 12, 15, 14, 13, 15, 12, 14]; // like grows beside like
 /** A line of whole trees (or bushes) between a and b, one card each, front row first so that it hides the rest early. Kinds stand in groups, with a stray among them. */
-export function mixedTreeline(scene, a, b, { n = 40, h = [7, 13], depth = 8, bush = false, bark = false, r }) {
+const clamp01 = (q) => Math.min(Math.max(q, 0), 1);
+export function mixedTreeline(scene, a, b, { n = 40, h = [7, 13], depth = 8, bush = false, bark = false, r, lit = 1, veil, hole }) { // lit: light of the row; veil: the color of the air before it; hole(point): sky, nothing grows there
   const back = new THREE.Vector3(b.z - a.z, 0, a.x - b.x).normalize(), long = a.distanceTo(b);
   const all = Array.from({ length: n }, (_, i) => {
-    const k = (i + r()) / n, d = (r() - 0.5) * depth, q = r(), v = r(), at = new THREE.Vector3().lerpVectors(a, b, k).addScaledVector(back, d), g = { x: Math.floor((k * long + a.x + a.z) / 13), z: Math.round(a.x) }; // g: one stand is 13 m long
+    const i_ = (i + r()) / n, k = clamp01(i_ + 1.5 / long * Math.sin(i_ * long * 0.75 + a.x)), d = (r() - 0.5) * depth, q = r(), v = r(), at = new THREE.Vector3().lerpVectors(a, b, k).addScaledVector(back, d), g = { x: Math.floor((k * long + a.x + a.z) / 13), z: Math.round(a.x) }; // g: one stand is 13 m long
     const stand = STANDS[(luck(g, luck(at, 1) < 0.16 ? 9 : 1) * STANDS.length) | 0], c = bush ? SHRUBS[(q * SHRUBS.length) | 0] : stand[(q * stand.length) | 0];
-    return { k, d, c, at, H: (h[0] + (0.25 * luck(g, 2) + 0.75 * v) * (h[1] - h[0])) * TREES[c][1] };
-  }).sort((p, q) => Math.abs(a.x + back.x * p.d) - Math.abs(a.x + back.x * q.d));
-  const im = new THREE.InstancedMesh(quad(all.map(({ c }) => { const q = cell(c, TREES[c][0], 0.03, 1, 4); return r() < 0.5 ? q : [q[1], q[0], q[2], q[3]]; })), farTreeMat(bark && !bush), n);
+    return { k, d, c, at, H: (h[0] + (0.25 * luck(g, 2) + 0.75 * v) * (h[1] - h[0])) * TREES[c][1] * (bush ? 1 : [0.62, 0.8, 0.95, 1, 1.1, 1.3][(luck(at, 7) * 6) | 0]) }; // they crowd and part along the line; young, grown and old ones stand together
+  }).filter(({ at }) => !hole?.(at)).sort((p, q) => Math.abs(a.x + back.x * p.d) - Math.abs(a.x + back.x * q.d));
+  const im = new THREE.InstancedMesh(quad(all.map(({ c }) => { const q = cell(c, TREES[c][0], 0.03, 1, 4); return r() < 0.5 ? q : [q[1], q[0], q[2], q[3]]; })), farTreeMat(bark && !bush), all.length);
   all.forEach(({ k, c, H, at }, i) => {
-    const w = TREES[c][0] * 2 * H * 1.06, hues = TREES[c][2]; im.setMatrixAt(i, M.compose(at.setY(a.y + (b.y - a.y) * k - H * 0.04), Q.identity(), S.set(w, H * 1.06 * 0.97, w))); im.setColorAt(i, hue(hues[(r() * hues.length) | 0], (0.70 + 0.34 * luck(at, 4)) * (c > 7 && c < 11 ? 0.8 : 1)));
+    const w = TREES[c][0] * 2 * H * 1.06, hues = TREES[c][2]; im.setMatrixAt(i, M.compose(at.setY(a.y + (b.y - a.y) * k - H * 0.04), Q.identity(), S.set(w, H * 1.06 * 0.97, w))); im.setColorAt(i, hue(veil && luck(at, 6) < 0.8 ? veil : hues[(r() * hues.length) | 0], lit * (0.70 + 0.34 * luck(at, 4)) * (c > 7 && c < 11 ? 0.95 : 1)));
   });
   im.computeBoundingSphere(); im.name = bush ? 'bushes' : 'treeline'; scene.add(im);
 }

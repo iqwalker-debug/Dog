@@ -572,7 +572,35 @@ What: the violet came mostly from the cloud tint in `SUMMER_FINAL` (`cinema.js`)
 Lessons: measure a color at one spot in sun, plain shade and cloud before changing the coat: the three have different owners. A white leg against a white belly has no knee, however good its shape; a marking gives it back. Smaller glints calm a face more than a smaller eye.
 proof: proofs/r4breeds-13.md
 
+## Trees of many shapes, people with loose hair • 2026-12-30
+What: `BROAD` and `broad()` in `trees.py` give each kind its own stems, lean, hanging strands and brush round the foot; `mixedTreeline` sets spots in clusters and multiplies heights by .62 to 1.3. Near spruces have fewer boughs, in tiers. The hedge at the creek's south end is taller, which hides most of the sea between the stems.
+Lessons: variety comes from the outline (stems, lean, lowest bough), not from leaf noise. Leaf cards wider than the gap between tiers close a spruce into a cone. A pointed bush that repeats looks like topiary: give it two uneven heads.
+proof: proofs/trees-variety.md
+
+What: `loose()` and `tufts()` in `people.py` add single strands and short standing locks; `drawn()` makes folds wide and soft; cloth has a soft light border and skin a warm one (`people.js`). `tools/posters.py` draws the posters of the halt (`posters.webp`), without lettering.
+Lessons: locks that all start near the crown make a plume; spread their roots. Thin strands break into dots at their ends: keep them at least 5 mm wide. A straight scalp edge needs short locks over it at the nape.
+proof: proofs/people-7.md
+
+## The horizon stays in the picture; far fields in blue air; chipped river rock • 2026-12-30
+What: `clearWay` in `src/sight.js` ends its lift where the sky would leave the picture (`tilt`, `high`), and `keepIn` never looks steeper than that. Where a steep bank would hide the dog's back, the lens steps round it, at most 1 radian a second. Plants on the line of sight bow to the dog's paws (`stoop`). In `props.js` the far fields are uneven cells of one soft tone, `farms()` has small pale houses, both fade into `AIR`; hedgerows in `river.js` stand between them. `crags()` paints chips, worn edges, pebbles and stains with hard borders, without moss.
+Lessons: the lift was divided by the distance to the obstacle, so a low stone at the dog's heels asked for metres. Give every camera correction a limit in the picture, not in metres. Stepping round every stone brought plants into the view: do it for banks only. A dark line round each field reads as cracked earth, and dark blotches read as camouflage: let real bushes draw the borders. Check that the port you measure serves your own build.
+proof: proofs/r4river-12.md
+
+## People close up; the bluff's wood in layers • 2026-12-30
+What: `tee()` in `people.py` is a straight tube with short wide sleeves, and `sewn()` paints seams, hems and collar. `lock_paint()` gives hair a calm mass with one soft sheen band; the silver hair starts at the hairline. Beard, nose, lips and blush are softer.
+Lessons: a shirt shaped after the body balloons; a straight tube hangs. Gray patches on the forehead were the coarse edge of the skull cap: set the cap back and start the locks at the hairline. Stripes in light hair come from dark partings, so keep them close to the main tone.
+proof: proofs/people-8.md
+
+What: `mixedTreeline` takes `lit`, `veil` and `hole`; the bluff's east wood is dark trunks, a sunlit middle and pale trees behind, with two sky gaps. `shafts()` moved from `creek.js` to `flora.js` and serves both levels.
+Lessons: depth comes from the light and air color of each row, not from more trees. Beams that start above the crowns show as stripes on the sky. A new row that uses `rnd` moves everything planted after it: give it its own seed and burn the old number of calls. Count draw calls over four frames, because the pool's mirror draws every fourth.
+proof: proofs/bluff-wood.md
+
 ## Dogs: drawn heads for lab, frenchie and goldens, black that is black • 2026-12-30
 What: new cross-sections in `lab.py` and `frenchie.py` (narrower skulls, clear stop, tapering muzzle, lip pads, bat ears set high), a narrower skull in `golden.py`, a nape that carries the head. These three have real lids (`lids`), an almond opening that faces forward (`eye_yaw=.36` to `.40`), a lighter iris, and in `features()` a fold over the upper lid. The frenchie is fawn with a dark mask (`honey: 0.4`: a number now, how much of the honey shade it takes). Black: most of the navy was the open shade in `SUMMER_FINAL`; it now skips coats, and `SLEEK` coats get a warm sheen. From play distance on, the short hairs of the curls melt into their groups (mip bias in `furMaterial`).
 Lessons: look at the head as grey clay from four sides before painting it: a minute per try instead of a bake, and wrong widths show at once. A skull as wide as it is long is a hamster. A lid fold that runs on toward the nose is a frown: leave it open there. The bernese starts from the golden's `SPEC`, so it pins its own eye values.
 proof: proofs/r4breeds-14.md
+
+## A valley in three depths; rock with sky light and foam; the lens over the pool's lip • 2026-12-30
+What: `farH` in `river.js` adds a second and a third ridge behind the start, `hamlet()` sets houses of five kinds in groups, `AIR` rises in three steps, and `hazed()` in `props.js` joins all far bush rows into one draw call with that air. The wood behind the start opens on the valley. Far houses are not in the mirror. `crags()` has blue light on top faces, warm light near the water, long cracks and a foam line. The moored boats, the second dock and the outer boulders of the river stop the dog. In `swimhole.js` the lens may back out over the waterfall's lip.
+Lessons: walk to the limits again before a camera test: 6 of 54 river spots, with the worst view of all, were places a dog can no longer reach, and the new limits showed a real fault, a dog out of the picture at the lip. A thing in the mirror whose ground is not mirrored floats as a box. A comment put into a line of code swallows the rest of that line. A texture read behind a test costs only where it shows.
+proof: proofs/r4river-13.md

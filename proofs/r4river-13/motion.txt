@@ -1,0 +1,6 @@
+before river frames 2688 camera step against the dog, m: p50 0.168 p99 0.377 max 0.386 | turn, deg: p50 2.286 p99 5.729 max 5.772 | down, deg: p99 17.111 max 17.143
+after river frames 2688 camera step against the dog, m: p50 0.165 p99 0.377 max 0.386 | turn, deg: p50 2.226 p99 5.729 max 5.772 | down, deg: p99 17.111 max 17.143
+before creek frames 3584 camera step against the dog, m: p50 0.227 p99 0.375 max 0.441 | turn, deg: p50 2.933 p99 5.294 max 5.716 | down, deg: p99 17.100 max 17.118
+after creek frames 3584 camera step against the dog, m: p50 0.227 p99 0.375 max 0.441 | turn, deg: p50 2.933 p99 5.294 max 5.716 | down, deg: p99 17.100 max 17.118
+before swimhole frames 672 camera step against the dog, m: p50 0.168 p99 0.319 max 0.324 | turn, deg: p50 2.932 p99 4.565 max 5.026 | down, deg: p99 17.108 max 17.108
+after swimhole frames 672 camera step against the dog, m: p50 0.235 p99 0.322 max 0.326 | turn, deg: p50 3.204 p99 3.518 max 3.625 | down, deg: p99 4.295 max 6.031
