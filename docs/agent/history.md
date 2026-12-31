@@ -743,3 +743,9 @@ What: in `gait.js` the trunk of a skinned dog now looks ahead by the time its sp
 Check: `node tools/step_check.cjs URL [levels] [breeds] [spots]` drives every breed over steps of the real levels and measures paw height, bone length, joint turn and tilt from the drawn skeleton.
 Lessons: the paws were sent to the new ground half a stride ahead while the body rose behind two springs, so the target passed the hip and the two-bone leg turned over the back. It was never a fault of the goldens: all breeds did it, long hair only shows it more. Capping the target alone leaves the body lying on the rock; lift the body first. With a faked clock, Playwright's `waitForFunction` needs `polling`, or it waits for a frame that never comes.
 proof: proofs/gait-steps.md
+
+## No round hole, a lens beside the dog's back, trail dogs clear of the buttons • 2026-12-31
+What: `sight.js` opens stones with `pane()`: narrow, only in front of the dog, with a broken edge. Once the player has walked a few metres (`away`, `setOff`) the lens rests 0.36 rad to one side and 0.3 m higher (`rest`, `LEAN`), stones within 2 m of it open and plants fold sooner (`NEAR` in `flora.js`). The view a level starts with keeps its flowers and its angle. Broad leaves are green, not lime. Trail on an upright phone: narrower lanes that follow the walker, the lens turned a little to the right, and a sniffing dog keeps moving.
+Check: `node tools/trail_buttons.cjs URL` walks the trail at 390 x 844 and counts dogs behind buttons.
+Lessons: noise read on the stone itself leaves splinters, noise read where the line of sight passes the dog leaves fewer. The lime leaf looked like a lens problem but stood 5.4 m away: measure the distance first. Most dogs behind the buttons were sniffing dogs the walker had overtaken.
+proof: proofs/sight-camera.md

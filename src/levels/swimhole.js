@@ -8,7 +8,7 @@ import { updateTrees } from '../trees.js';
 import { makeSky, makeGrass, updateBrush } from '../scenery.js';
 import { CINEMA, LENS, SUMMER, SUN } from '../cinema.js';
 import { makeAir } from '../air.js';
-import { keepIn, openSight, stepAside, updateSight, veiled } from '../sight.js';
+import { keepIn, openSight, rest, stepAside, updateSight, veiled } from '../sight.js';
 import { createSpecks } from '../feel.js';
 import { sunBox } from './anime.js';
 import { LOW, buildPool, canGo, crowded, footing, groundHeight as poolBed, pastRails, reefWater } from './pool.js';
@@ -371,8 +371,9 @@ function tick() {
   const camBase = Math.max(0, p.y);
   const up = SUMMER ? upright() : 0; let back = 5 + up * 1.4; // a phone held upright: step back and up
   if (SUMMER) { // a boat between lens and dog: look past it from the side
-    side = stepAside(side, (a, more) => veiled(LOW, p, heading + a, back, camBase + 1.6 + up * 0.7, more) || (a !== 0 && crowded(p.x - Math.sin(heading + a) * back, p.z - Math.cos(heading + a) * back)));
-    swing += Math.min(Math.abs(side - swing) * (1 - Math.exp(-dt * 4)), dt) * Math.sign(side - swing);
+    const shut = (a, more) => veiled(LOW, p, heading + a, back, camBase + 1.6 + up * 0.7, more) || (a !== 0 && crowded(p.x - Math.sin(heading + a) * back, p.z - Math.cos(heading + a) * back));
+    side = stepAside(side, shut); const goal = side || rest((a) => shut(a, 0.1) || p.z - Math.cos(heading + a) * back < -18.6); // straight behind it where the wall holds the lens close
+    swing += Math.min(Math.abs(goal - swing) * (1 - Math.exp(-dt * 4)), dt) * Math.sign(goal - swing);
   }
   const view = heading + swing;
   if (SUMMER) while (back > 3.2 && crowded(p.x - Math.sin(view) * back, p.z - Math.cos(view) * back, 0.47)) back -= 0.3; // closer, before the lens is in the leaves; what is left of them melts (sight.js)
