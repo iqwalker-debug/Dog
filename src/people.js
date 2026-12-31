@@ -13,7 +13,10 @@ const load = () => (files ??= Promise.all([new GLTFLoader().loadAsync(url('model
   return { map, by };
 }));
 
-const SWAY = /* glsl */`attribute vec4 color; float under(){ return 0.10*step(0.5, color.b)*smoothstep(0.34, 0.44, position.y)*step(position.y, 0.72); } /* knee and thigh are drawn as if 10 cm further back: never through a skirt */ uniform float uTime; varying vec4 vCol; varying vec3 vRest;
+const SWAY = /* glsl */`attribute vec4 color; float under(){ return 0.10*step(0.5, color.b)*step(color.a, 0.05)*smoothstep(0.34, 0.44, position.y)*step(position.y, 0.72); } /* knee and thigh are drawn as if 10 cm further back: never through a skirt */ uniform float uTime; varying vec4 vCol; varying vec3 vRest; varying vec2 vLock;
+  uniform vec2 uGrip; vec3 grasp(vec3 p){ // the fingers bend round what the hand holds (a circle of 34 mm at a full grip)
+    vec3 X = vec3(0.814, 0.581, 0.), D = vec3(0.581, -0.814, 0.), q = vec3(abs(p.x), p.y, p.z) - vec3(0.4185, 0.953, -0.018); float s = dot(q, D) - 0.076, k = 29.*(p.x < 0. ? uGrip.x : uGrip.y); if (abs(p.x) < 0.3 || p.y > 1. || s < 0. || k < 0.5) return p;
+    float x = dot(q, X), a = s*k; vec2 c = vec2(sin(a), cos(a)); q = D*(0.076 + c.x*(1./k + x)) + X*((1./k + x)*c.y - 1./k) + vec3(0., 0., q.z); return vec3(0.4185, 0.953, -0.018)*vec3(sign(p.x), 1., 1.) + q*vec3(sign(p.x), 1., 1.); }
   vec3 sway(vec3 p){ float a = atan(p.x, p.z); return p + vec3(sin(a), 0.15, cos(a))*color.g*( // out from the middle, not along the normal: thin tips and both sides of a cloth stay together
     0.016*sin(uTime*5.2 + p.y*9. + a*3.) + 0.009*sin(uTime*7.9 + p.y*17. - a*2.)) + vec3(0.022, 0., -0.008)*color.g*sin(uTime*2.3 + p.y*6.)
     + step(color.a, 0.05)*color.g*(0.5 + 0.5*sin(uTime*1.7 - p.y*5. + a*1.4))*(vec3(sin(a), 0.1, cos(a))*0.026 + vec3(0.034, 0.006, -0.014)) // cloth fills and falls, only outward
@@ -23,33 +26,52 @@ const SWAY = /* glsl */`attribute vec4 color; float under(){ return 0.10*step(0.
 const LIGHT = /* glsl */`
   { vec3 sunC = directionalLights[0].color*RECIPROCAL_PI, L = directionalLights[0].direction, up = normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz), V = normalize(vViewPosition), D = diffuseColor.rgb;
     float shade = smoothstep(0.15, 0.8, dot(directLight.color, vec3(1.))/max(dot(directionalLights[0].color, vec3(1.)), 1e-3)), u = dot(normal, up);
-    float nl = dot(normal, normalize(L + V*0.92)) + drawn*0.60, hair = step(0.05, vCol.a), cloth = (1. - vCol.b)*(1. - hair), w = max(fwidth(nl), 0.02 + 0.05*vCol.b + 0.16*cloth + 0.10*hair), sun = smoothstep(-w, w, nl - 0.34)*shade;
+    float nl = dot(normal, normalize(L + V*mix(0.80, 0.62, vCol.b))) + drawn*0.60, hair = step(0.05, vCol.a), cloth = (1. - vCol.b)*(1. - hair), w = max(fwidth(nl), 0.02 + 0.05*vCol.b + 0.16*cloth + 0.10*hair), sun = smoothstep(-w, w, nl - 0.34)*shade;
     float soft = 0.05 + 0.27*cloth, open = smoothstep(-soft, soft, drawn*1.2 + dot(normal, L)*0.30 + u*0.30 + 0.30), pale = smoothstep(0.30, 0.75, dot(D, vec3(0.33))), white = 1. - smoothstep(0.12, 0.35, 1. - min(D.r, D.b)/max(D.r, D.b));
-    vec3 dim = D*mix(mix(vec3(0.56,0.56,0.80), mix(vec3(0.82,0.72,0.74), vec3(0.79,0.80,0.84), white), pale), vec3(0.80,0.64,0.68), vCol.b)*mix(mix(vec3(0.64,0.65,0.80), mix(vec3(0.80,0.80,0.90), vec3(0.84,0.84,0.86), white), pale), vec3(1.), open) + D*vec3(0.03,0.07,0.13)*saturate(u);
+    vec3 dim = D*mix(mix(vec3(0.56,0.56,0.80), mix(vec3(0.82,0.72,0.74), vec3(0.79,0.80,0.84), white), pale), vec3(0.90,0.79,0.83), vCol.b)*mix(mix(vec3(0.64,0.65,0.80), mix(vec3(0.80,0.80,0.90), vec3(0.84,0.84,0.86), white), pale), vec3(1.), open) + D*vec3(0.03,0.07,0.13)*saturate(u);
     dim = mix(dim, D*vec3(0.70,0.69,0.68)*mix(0.86, 1., open), hair*white*smoothstep(0.10, 0.30, dot(D, vec3(0.33)))); // silver hair stays a neutral grey in the shade
     vec3 col = mix(dim, D*mix(vec3(1.0,0.97,0.92), vec3(0.93,0.91,0.88), pale), sun);
-    col = mix(col, D*mix(vec3(0.76,0.56,0.44), vec3(0.47,0.50,0.58), white), cloth*pale*smoothstep(-0.10, 0.06, -drawn)); // pale cloth: its few large folds stay one clear shade
-    float edge = smoothstep(-0.13 - 0.14*cloth, 0., nl - 0.34)*(1. - sun)*shade; col = mix(col, D*vec3(1.02,0.72,0.60), edge*mix(0.5 - 0.3*pale*white, 0.2, hair)); // the shade begins warm
-    col += D*vec3(0.20,0.11,0.05)*vCol.b*smoothstep(0.40, 1.05, nl)*(0.35 + 0.65*shade); // skin: light gathers softly on brow, cheek and arm
-    float side = smoothstep(-0.2, 0.5, dot(normal, normalize(L - V*dot(L, V)))); col += (D*0.45 + 0.05 + 0.12*hair + 0.10*saturate(u)*(1. - vCol.b))*vec3(1.15,1.02,0.82)*smoothstep(0.58 - 0.12*hair, 0.70, 1. - abs(dot(normal, V)) + drawn*0.1)*side*mix(0.35, 1., shade);
+    col = mix(col, D*mix(vec3(0.76,0.56,0.44), vec3(0.47,0.50,0.58), white), cloth*pale*smoothstep(-0.04, 0.20, -drawn)); // pale cloth: its few large folds stay one clear shade
+    float edge = smoothstep(-0.13 - 0.14*cloth, 0., nl - 0.34)*(1. - sun)*shade; col = mix(col, D*mix(vec3(1.02,0.72,0.60), vec3(1.0,0.72,0.68), vCol.b), edge*mix(0.5 - 0.3*pale*white - 0.2*vCol.b, 0.2, hair)); // the shade begins warm
+    col += D*vec3(0.12,0.10,0.08)*vCol.b*smoothstep(0.40, 1.05, nl)*(0.35 + 0.65*shade); // skin: light gathers softly on brow, cheek and arm
+    if (hair > 0.5) { float ring = dot(normal, normalize(up*0.95 + L*0.45 + V*0.9)) + comb*0.07; col += (D*1.5 + vec3(0.10,0.11,0.13))*smoothstep(0.80, 0.84, ring)*(1. - smoothstep(0.90, 0.93, ring))*smoothstep(-0.05, 0.25, comb + 0.12)*mix(0.4, 1., shade)*smoothstep(0.05, 0.16, vLock.y)*(1. - smoothstep(0.35, 0.7, vLock.y)); } // the ring of light, in strokes along the strands
+    float side = smoothstep(-0.2, 0.5, dot(normal, normalize(L - V*dot(L, V)))); col += (D*0.45 + 0.05 + 0.10*saturate(u)*(1. - vCol.b))*vec3(1.15,1.02,0.82)*(1. - 0.75*hair)*smoothstep(0.58, 0.70, 1. - abs(dot(normal, V)) + drawn*0.1)*side*mix(0.35, 1., shade);
     reflectedLight.directDiffuse = col*mix(sunC, vec3(dot(sunC, vec3(0.33))), 0.5); reflectedLight.indirectDiffuse = vec3(0.); }`;
+// A lock of hair is one wide blade. Here it is combed: fine strands run along it, and toward its end it parts into pointed tips with air between them. vLock: across (-1..1), along (0..1).
+const STRANDS = `
+  float chance(float n){ return fract(sin(n*12.9898)*43758.5453); }
+  float strand(float x){ float i = floor(x), f = x - i; return mix(chance(i), chance(i + 1.), f*f*(3. - 2.*f)); }`;
+const LOCKS = /* glsl */`
+  if (vCol.a > 0.05) {
+    float id = floor(vCol.a*255. + 0.5), px = fwidth(vLock.x), thin = 17.*uDot/gl_FragCoord.w, k = vLock.x*1.5 + chance(id)*0.9, tip = floor(k), gap = abs(fract(k) - 0.5)*2., end = 0.82 + 0.24*chance(tip + id*3.), wide = 1.02 - 1.02*pow(clamp((vLock.y - 0.36)/(end - 0.36), 0., 1.), 1.5)*(1. - smoothstep(0.12, 0.34, thin)), cut = 1.02 - wide;
+    if (gap > wide || wide < 2.4*thin) discard; // each tip ends at its own length, and before it gets too thin for the drawn pixels
+    comb = (strand(vLock.x*9. + id*7.) - 0.5)*(1. - smoothstep(0.06, 0.20, px)) + (strand(vLock.x*3.5 + id*3.) - 0.5)*(1. - smoothstep(0.2, 0.6, px));
+    drawn += comb*0.55 - 0.7*smoothstep(0.70, 1.0, gap + cut*0.6)*step(gap, 1.02)*(1. - smoothstep(0.10, 0.30, px))*smoothstep(0.1, 0.4, vLock.y);
+  }`;
+// Cloth answers the pose. uBend: how far the right and the left arm have left the body, how far the right and the left knee are bent. Creases fan out from the armpit and lie round the knee.
+const FOLDS = /* glsl */`
+  if (vCol.a < 0.05 && vCol.b < 0.5) {
+    float s = step(0., vRest.x); vec2 d = vec2(abs(vRest.x) - 0.125, vRest.y - 1.285); float l = length(d), a = atan(d.y, -d.x), pull = mix(uBend.x, uBend.y, s);
+    if (vRest.y > 1.0 && vRest.y < 1.42) drawn -= pull*smoothstep(0.02, 0.06, l)*(1. - smoothstep(0.09, 0.24, l))*smoothstep(0.25, 0.95, sin(a*5.5 + l*9. + s*1.3 + step(0., vRest.z)));
+    float knee = mix(uBend.z, uBend.w, s), y = vRest.y - 0.50; drawn -= knee*exp(-y*y*130.)*smoothstep(0.2, 0.95, sin(y*62. + (abs(vRest.x) - 0.09)*sign(vRest.z)*34. + s));
+  }`;
 // The picture is read a little sharper than usual, so faces hold at a distance. uEye: how far the lids are shut, size of the eyes, length of the face.
 const LIDS = /* glsl */`diffuseColor *= texture2D(map, vMapUv, -0.9);
   if (uEye.x > 0.01 && vCol.b > 0.5 && vRest.z > 0.045 && abs(vRest.y - 1.578) < 0.022) {
     float ex = (abs(vRest.x) - 0.0335)/(0.0192*uEye.y), y0 = (vRest.y < 1.577 ? (vRest.y - 1.577)/uEye.z : vRest.y - 1.577)/uEye.y, lid = mix(0.0165, -0.0085, uEye.x) - 0.004*ex*ex*uEye.x;
     if (abs(ex) < 1.08 && y0 > lid - 0.0024 && y0 < 0.0195) diffuseColor.rgb = y0 < lid + 0.0014 ? vec3(0.02, 0.012, 0.014) : uSkin; }
   `;
-const SKIN = { hat: '#f6c9a2', pack: '#eeb891', bob: '#f3c09a', bun: '#efbf9b' }, EYES = { hat: [1, 1], pack: [0.84, 1.28], bob: [1, 1], bun: [0.88, 1.08] };
-function materials(map, tint, model, eye) {
+const SKIN = { hat: '#fbdac2', pack: '#f0c3a4', bob: '#f9d3b9', bun: '#f4cdb3' }, EYES = { hat: [1, 1], pack: [0.84, 1.28], bob: [1, 1], bun: [0.88, 1.08] };
+function materials(map, tint, model, eye, folds, grip) {
   const body = new THREE.MeshLambertMaterial({ map }), ink = new THREE.MeshBasicMaterial({ map, side: THREE.BackSide }), uTint = { value: new THREE.Color(tint) }, uSkin = { value: new THREE.Color(SKIN[model]) };
   const both = (sh) => {
-    Object.assign(sh.uniforms, { uTime: clock, uTint, uSkin, uEye: { value: eye }, uPx: px, uDot: dot });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uPx, uDot;\n' + SWAY).replace('#include <begin_vertex>', 'vec3 transformed = sway(position); vCol = color; vRest = position;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uTint, uSkin, uEye; varying vec4 vCol; varying vec3 vRest;')
-      .replace('#include <map_fragment>', LIDS + 'float drawn = (diffuseColor.a - 0.75)*4.; diffuseColor.a = 1.; diffuseColor.rgb *= mix(vec3(1.), uTint, vCol.r);');
+    Object.assign(sh.uniforms, { uTime: clock, uTint, uSkin, uEye: { value: eye }, uBend: { value: folds }, uGrip: { value: grip }, uPx: px, uDot: dot });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uPx, uDot;\n' + SWAY).replace('#include <begin_vertex>', 'vec3 transformed = color.b > 0.5 && color.a < 0.05 ? grasp(position) : sway(position); vCol = color; vRest = position; vLock = vec2(color.r*2. - 1., color.b); if (color.a > 0.05) vCol.rb = vec2(0.);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uTint, uSkin, uEye; uniform vec4 uBend; uniform float uDot; varying vec4 vCol; varying vec3 vRest; varying vec2 vLock;' + STRANDS)
+      .replace('#include <map_fragment>', LIDS + 'float drawn = (diffuseColor.a - 0.75)*4., comb = 0.;' + LOCKS + FOLDS + ' diffuseColor.a = 1.; diffuseColor.rgb *= mix(vec3(1.), uTint, vCol.r);');
   };
   body.onBeforeCompile = (sh) => {
-    both(sh); sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nif (color.b > 0.5) objectNormal = normalize(mix(objectNormal, vec3(0., 0.15, 1.), 0.72*smoothstep(1.485, 1.53, position.y)*smoothstep(-0.02, 0.05, position.z)));'); // a face takes one tone, not a patchwork
+    both(sh); sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nif (color.b > 0.5 && color.a < 0.05) objectNormal = normalize(mix(objectNormal, vec3(0., 0.15, 1.), 0.72*smoothstep(1.485, 1.53, position.y)*smoothstep(-0.02, 0.05, position.z)));'); // a face takes one tone, not a patchwork
     sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position = projectionMatrix*mvPosition; vec4 deep = projectionMatrix*vec4(mvPosition.xy, mvPosition.z - under(), 1.); gl_Position.z = deep.z/deep.w*gl_Position.w;');
     sh.vertexShader = sh.vertexShader.replace('vRest = position;', `vRest = position;
       if (color.a > 0.05) { vec3 ra = normalize((position - vec3(0., 1.612, -0.018))*vec3(1., 0.35, 1.)), s = (normal - ra*dot(normal, ra))/0.41; transformed += (s + (ra + vec3(0., 1., 0.))*max(0., 1. - length(s)))*smoothstep(0., 0.2, color.g)*min(-(modelViewMatrix*vec4(position, 1.)).z*uDot, 0.016); }`); // the ends of the hair open to both sides (their normal leans out from the head) and upward, so they stay about two drawn pixels wide, also where the wind lays them flat
@@ -60,7 +82,7 @@ function materials(map, tint, model, eye) {
   ink.onBeforeCompile = (sh) => { // the line: the back faces, pushed out about one pixel, in a dark tone of the color they surround
     both(sh); // it lies 3 cm behind, so creases do not fill with ink
     sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nmvPosition.xyz += normalize(normalMatrix*objectNormal)*clamp(-mvPosition.z*uPx, 0.0012, 0.009)*(1. - 0.9*step(0.05, color.a)*color.g); /* no line round the ends of the hair */ gl_Position = projectionMatrix*mvPosition; vec4 back = projectionMatrix*vec4(mvPosition.xy, mvPosition.z - 0.03 - under(), 1.); gl_Position.z = back.z/back.w*gl_Position.w; ');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = outgoingLight*vec3(0.20,0.17,0.26) + vec3(0.010,0.010,0.028);\n#include <opaque_fragment>');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'if (vCol.a > 0.05 && vLock.y > 0.4) discard; outgoingLight = outgoingLight*vec3(0.20,0.17,0.26) + vec3(0.010,0.010,0.028);\n#include <opaque_fragment>');
   };
   body.customProgramCacheKey = () => 'person'; ink.customProgramCacheKey = () => 'person-ink';
   return [body, ink];
@@ -80,16 +102,16 @@ const phone = () => new THREE.Mesh(mergeGeometries([piece(new THREE.BoxGeometry(
 
 /** An adult: model 'hat' | 'pack' | 'bob' | 'bun'; tint colors the top; ground(x, z) is the height under a foot. Same shape as the older makePerson. */
 export function makeAdult({ model = 'bob', tint = '#ffffff', size = 1, ground = null } = {}) {
-  const group = new THREE.Group(), gaze = { x: 0, y: 0 }, rig = new THREE.Group(), eye = new THREE.Vector3(); group.add(rig); rig.scale.setScalar(size);
+  const group = new THREE.Group(), gaze = { x: 0, y: 0 }, rig = new THREE.Group(), eye = new THREE.Vector3(), folds = new THREE.Vector4(), grip = new THREE.Vector2(0.25, 0.25); group.add(rig); rig.scale.setScalar(size);
   let J = null, prop = null, home = null, hold = 0, wave = 0, waver = 1, bend = 0, shot = 0, wink = 2, act = {}, ph = Math.random(), go = 0, t = Math.random() * 9, yaw = 0, turn = 0;
   const last = new THREE.Vector3(NaN), vel = new THREE.Vector3(), legs = [-1, 1].map((s) => ({ s, k: s < 0 ? 'R' : 'L', off: s < 0 ? 0 : 0.5, at: new THREE.Vector3(NaN), from: new THREE.Vector3(), to: new THREE.Vector3(), down: true, yaw: 0 }));
   const sk = Array.from({ length: 6 }, (_, i) => ({ a: i / 6 * Math.PI * 2, x: 0, v: 0 })), hair = [{ x: 0, v: 0 }, { x: 0, v: 0 }];
   load().then(({ map, by }) => {
     const src = by[model], bones = src.skeleton.bones.map((o) => o.clone(false)), at = new Map(src.skeleton.bones.map((o, i) => [o, bones[i]])); J = {}; home = {};
     src.skeleton.bones.forEach((o, i) => { (at.get(o.parent) || rig).add(bones[i]); J[o.name] = bones[i]; home[o.name] = o.getWorldPosition(new THREE.Vector3()); });
-    const skeleton = new THREE.Skeleton(bones, src.skeleton.boneInverses), mats = materials(map, tint, model, eye.set(0, ...EYES[model])), [mesh, line] = mats.map((m) => new THREE.SkinnedMesh(src.geometry, m));
+    const skeleton = new THREE.Skeleton(bones, src.skeleton.boneInverses), mats = materials(map, tint, model, eye.set(0, ...EYES[model]), folds, grip), [mesh, line] = mats.map((m) => new THREE.SkinnedMesh(src.geometry, m));
     for (const o of [mesh, line]) { o.name = 'person'; o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.3); o.bind(skeleton, new THREE.Matrix4()); rig.add(o); }
-    prop = model === 'hat' ? posy() : model === 'pack' ? phone() : null; if (model === 'hat') { prop.position.set(-OUT * 0.07, -0.062, 0.03); J.handR.add(prop); } else if (prop) rig.add(prop);
+    prop = model === 'hat' ? posy() : model === 'pack' ? phone() : null; if (model === 'hat') { prop.position.set(-0.020, -0.084, 0.03); J.handR.add(prop); } else if (prop) rig.add(prop);
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.onBeforeRender = (r, s, cam) => { // from the next frame on: no line where it is thinner than a pixel, no shadow beyond the shadow box
       const far = v.setFromMatrixPosition(cam.matrixWorld).distanceTo(group.position); line.visible = far < 13; mesh.castShadow = far < 26;
@@ -142,8 +164,8 @@ export function makeAdult({ model = 'bob', tint = '#ffffff', size = 1, ground = 
     J.neck.rotation.set(-0.02 * go, -swing * 0.05 * go, 0); J.head.rotation.set(-0.02 + 0.012 * bob * go - breath, -swing * 0.05 * go + Math.sin(t * 0.31) * Math.sin(t * 0.17 + 2) * 0.35 + turn * 0.3, Math.sin(t * 0.23) * 0.03);
     for (const l of legs) {
       const f = Math.sin((ph + l.off + 0.18) * Math.PI * 2), amp = go * (0.34 + 0.25 * run), arm = J['arm' + l.k], fore = J['fore' + l.k], hand = J['hand' + l.k]; // the arm goes back while its own leg goes forward
-      arm.rotation.set(lerp(0.03 + f * amp, -0.42 + f * 0.04 * go, hold), 0, l.s * (model === 'pack' || model === 'bun' ? -0.50 : -0.44));
-      fore.rotation.set(lerp(-0.22 - 0.22 * go * clamp(0.5 - f, 0, 1) - 0.8 * run, -0.72 + f * 0.05 * go, hold), 0, -l.s * 0.10); hand.rotation.set(-0.08, 0, l.s * -0.06);
+      arm.rotation.set(lerp(0.03 + f * amp, -0.42 + f * 0.04 * go, hold), 0, l.s * (model === 'hat' ? -0.26 : model === 'pack' || model === 'bun' ? -0.48 : -0.42));
+      fore.rotation.set(lerp(-0.40 - 0.10 * lean * l.s * rest - 0.34 * go * clamp(0.5 - f, 0, 1) - 0.8 * run, -0.72 + f * 0.05 * go, hold), 0, -l.s * 0.16); hand.rotation.set(-0.16 - 0.10 * f * go, l.s * -0.35 * hold, l.s * -0.12);
     }
     // the head follows what it looks at (act.look), the chest a little; act.wave lifts an arm; on a seat it reaches forward and never covers the face
     let gx = 0, gy = 0; if (act.look) { const dx = act.look.x - g.x, dz = act.look.z - g.z, x = cy * dx - sy * dz, z = sy * dx + cy * dz; gy = clamp(Math.atan2(x, z), -1.25, 1.25); gx = clamp(Math.atan2(g.y + 1.55 * size - act.look.y, Math.hypot(x, z)), -0.3, 0.75); }
@@ -159,6 +181,8 @@ export function makeAdult({ model = 'bob', tint = '#ffffff', size = 1, ground = 
     if (shot > 0.01) for (const l of legs) { hang('arm' + l.k, -0.78, l.s * -0.38, shot, l.s * -0.34); hang('fore' + l.k, -1.76, l.s * -0.71, shot, l.s * -0.55); hang('hand' + l.k, -0.10, 0, shot); }
     if (prop && model !== 'hat' && (prop.visible = shot > 0.5)) { rig.updateMatrixWorld(true); for (const [n, s, p] of [['handR', -1, a], ['handL', 1, b]]) rig.worldToLocal(J[n].localToWorld(p.set(OUT * 0.09 * s, -0.085, 0))); prop.position.addVectors(a, b).multiplyScalar(0.5); prop.position.y += 0.035; } // held between the fingers
     wink -= dt; if (wink < -0.17) wink = 1.6 + Math.random() * 3.6; eye.x = wink < 0 ? Math.sin(Math.PI * Math.min(1, -wink / 0.17)) ** 0.5 : 0; // blink
+    const arms = (k) => clamp(Math.abs(J['arm' + k].rotation.x) * 1.3 + Math.max(0, 0.15 + J['arm' + k].rotation.z * (k === 'L' ? 1 : -1)) * 2 + 0.12, 0, 1), knees = (l) => clamp((0.80 - v.copy(l.ankle).sub(a.set(l.s * 0.088, home['thigh' + l.k].y - home.hips.y, 0).applyMatrix4(J.hips.matrix)).length()) * 7, 0, 1); folds.set(arms('R'), arms('L'), knees(legs[0]), knees(legs[1]));
+    const open = (k, held) => lerp(grip[k], held ? 1 : 0.22, 1 - Math.exp(-dt * 8)); grip.set(open('x', hold || model === 'hat'), open('y', hold)); const free = wave * (waver > 0 ? 1 : 0); if (free) grip.y *= 1 - free; if (wave && waver < 0) grip.x *= 1 - wave;
     // skirt: each panel gives way to the legs behind it, then swings back
     const waist = J.hips.position.y + 0.1, gust = 0.11 + 0.10 * Math.sin(t * 0.9) + 0.06 * Math.sin(t * 2.1 + 1); // the wind blows to the person's left and back
     for (const s of sk) {
@@ -168,13 +192,13 @@ export function makeAdult({ model = 'bob', tint = '#ffffff', size = 1, ground = 
       J['skirt' + sk.indexOf(s)].quaternion.setFromAxisAngle(v.set(-dz, 0, dx), s.x);
     }
     spring(hair[0], (0.05 + 0.10 * run) * go + bob * 0.05 * go + 0.03 * Math.sin(t * 1.3), 9, dt, 0.35); spring(hair[1], hair[0].x * 1.4 + 0.05 * Math.sin(t * 1.9 + 1), 7, dt, 0.3);
-    J.hair0.rotation.set(Math.max(0, hair[0].x), 0, 0.03 * Math.sin(t * 1.1) - swing * 0.03 * go); J.hair1.rotation.set(Math.max(-0.02, hair[1].x), 0, 0.09 * Math.sin(t * 1.5 + 0.8) - swing * 0.05 * go);
+    J.hair0.rotation.set(Math.max(0, hair[0].x) - 0.8 * Math.max(0, J.head.rotation.x + J.neck.rotation.x), 0, 0.03 * Math.sin(t * 1.1) - swing * 0.03 * go); J.hair1.rotation.set(Math.max(-0.02, hair[1].x), 0, 0.09 * Math.sin(t * 1.5 + 0.8) - swing * 0.05 * go);
   }
   let was = 0;
   return {
     group,
     /** side > 0: the right hand (the trail's right as the person walks along it). */
-    hand: (side, out = new THREE.Vector3()) => (J ? J[side > 0 ? 'handR' : 'handL'].localToWorld(out.set(OUT * 0.08 * (side > 0 ? -1 : 1), -0.075, 0.012)) : group.localToWorld(out.set(side > 0 ? -0.24 : 0.24, 0.95, 0.3))),
+    hand: (side, out = new THREE.Vector3()) => (J ? J[side > 0 ? 'handR' : 'handL'].localToWorld(out.set(0.020 * (side > 0 ? -1 : 1), -0.084, 0.005)) : group.localToWorld(out.set(side > 0 ? -0.24 : 0.24, 0.95, 0.3))),
     update(dt, speed, holdLeashes = false, doing = {}) { // doing: look (a point in the world), wave, pick, photo, sit (height of the seat over the ground)
       if (!group.visible) { last.x = NaN; return; }
       t += dt; clock.value = t; act = doing; hold = holdLeashes ? 1 : 0; const p = group.position;
