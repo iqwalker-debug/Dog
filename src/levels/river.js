@@ -121,7 +121,7 @@ function summerGround(scene) {
 runLevel({
   id: 'river', name: 'Golden River', seed: 82, feel: true, clearAir: true,
   sky: { cover: 0.12 }, fog: ['#a9cbd2', 60, 330], groundTint: '#a39556',
-  groundH, bedH: SUMMER ? bedH : null, waterY: 0, waterOpts: { w: 400, d: 400, color: '#2f8f78', deep: '#0b5064', clear: 0.16, maxDepth: 1.7, trees: '#4f8a2e', ...(SUMMER && { reef: { ...reefMap(bankL, bankR, HULL), uRocks: { value: STACKS.map((q) => new THREE.Vector3(...q)) } } }) }, lift: SUMMER ? 0.25 : 0,
+  groundH, bedH: SUMMER ? bedH : null, waterY: 0, waterOpts: { w: 400, d: 400, color: '#2f8f78', deep: '#0b5064', clear: 0.16, maxDepth: 1.7, trees: '#4f8a2e', ...(SUMMER && { reef: { ...reefMap(bankL, bankR, HULL), uRocks: { value: [(q) => q[0], (q) => q[1], (q) => (q[2] * 1.22 + 2.4) ** 2].map((f) => new THREE.Vector4(...STACKS.map(f))) } } }) }, lift: SUMMER ? 0.25 : 0,
   posts: SUMMER ? STACKS.map(([x, z, s]) => [x, z, s * 0.95]) : undefined, // the lens does not stand in the rocks
   petals: SUMMER ? (x, z) => inland(x, z) > 0.4 && Math.abs(inland(x, z) - pathAt(z)) > 0.8 : null, // off the sandy path
   bounds: { x0: -26, x1: 25, z0: -70, z1: 40 },
