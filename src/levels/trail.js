@@ -203,7 +203,7 @@ function summerWood() {
   for (let i = 0; i < 220; i++) { const h = (k) => { const v = Math.sin((i + 1) * k) * 43758.5453; return v - Math.floor(v); }, s = i < 100 ? 1.5 + h(12.99) * 15 : 17 + h(12.99) * 75, d = 1.9 + h(78.23) * 5.5, p = at(s, -d); if (pathDist(p.x, p.z) > 1.6) { const q = grow(p.x, p.z, seeded(400 + i)); beds.push({ kind: 'clump', x: p.x, z: p.z, ...q, s: q.s + d * 0.05 }); } } // the bank on the left, thickest in the first view: grass right up it (own numbers, so the rest of the line stays where it was)
   const thick = (x, z) => Math.sin(x * 0.9 + 1.7 * Math.sin(z * 0.5)) * Math.sin(z * 0.8 + 1.3 * Math.sin(x * 0.7)); // -1..1: dark gaps to crowds of flowers
   plantMeadow(scene, {
-    z0: -150, z1: 20, ground: (x, z) => groundH(x, z), tone: (x, z) => groundTone(x, z), floor: -60, middle: true, rootShade: true, wild: true, full: 16, r: rnd, counts: { clump: 860, hibiscus: 3, sunflower: 4 }, extra: beds,
+    z0: -150, z1: 20, ground: (x, z) => groundH(x, z), tone: (x, z) => groundTone(x, z), floor: -60, middle: true, rootShade: true, wild: true, full: 14, r: rnd, counts: { clump: 860, hibiscus: 3, sunflower: 4 }, extra: beds,
     where: (kind, z, r) => {
       if (kind === 'clump' && r() < 0.12) { const x = mid(z) + (r() - 0.5) * 0.95; return thick(x * 3, z * 1.6) < 0 ? null : { x, z, s: 0.001 * r(), cell: r() < 0.6 ? 6 : 1 }; } // the same
       const d = 1.0 + (kind === 'clump' ? (r() < 0.22 ? r() * 0.7 : r() ** 1.2 * 9) : 0.15 + r() ** 1.8 * 4.6), left = r() < 0.62, x = mid(z) + (left ? -d * (kind === 'clump' ? 1.7 : 1.3) : d), clear = pathDist(x, z), k = thick(x, z), big = r() ** 3;
@@ -220,7 +220,7 @@ function summerWood() {
       D[q] = half(wide ? baseH(x, z) : groundH(x, z, d)); D[q + 1] = half(verge * (0.8 + 0.2 * n)); D[q + 2] = half(verge * 0.6); D[q + 3] = half(0);
     }
     const map = new THREE.DataTexture(D, W, H, THREE.RGBAFormat, THREE.HalfFloatType); map.minFilter = map.magFilter = THREE.LinearFilter; map.needsUpdate = true;
-    sward(scene, { r: seeded(83), n: 2100, sun: new THREE.Vector3(...SUN.offset), follow: { size: 11, map, rect }, spot: (r) => { const x = r() * 11, z = r() * 11, k = r(); return k < 0.08 ? { x, z, kind: 'head', tall: 0.34 + 0.32 * r() } : k < 0.24 ? { x, z, kind: 'bloom', tall: 0.20 + 0.16 * r() } : { x, z, kind: 'grass', blades: 5, tall: 0.24 + 0.30 * r() }; } });
+    sward(scene, { r: seeded(83), n: 1450, sun: new THREE.Vector3(...SUN.offset), follow: { size: [8, 11], map, rect }, spot: (r) => { const x = r() * 8, z = r() * 11, k = r(); return k < 0.08 ? { x, z, kind: 'head', tall: 0.34 + 0.32 * r() } : k < 0.24 ? { x, z, kind: 'bloom', tall: 0.20 + 0.16 * r() } : { x, z, kind: 'grass', blades: 5, tall: 0.24 + 0.30 * r() }; } });
   }
   tiled(sward(scene, { r: seeded(41), n: 16000, ground: groundH, sun: new THREE.Vector3(...SUN.offset), spot: (r) => { // tufts, clover and small flowers between the sleepers, low enough for every paw
     const s = 1 + r() * (PATH_LEN - 2), d = (r() - 0.5) * 1.6, k = r(), gap = Math.abs((s - 0.3) / 0.64 % 1 - 0.5) < 0.30, wild = Math.sin(s * 1.9 + 2.2 * Math.sin(s * 0.7)) + 0.9 * Math.sin(d * 5 + s * 1.3) + 0.5 * Math.abs(d); if (!gap || Math.abs(Math.abs(d) - 0.6) < 0.1 || wild < 0.25) return null; const { x, z } = at(s, d);
@@ -293,7 +293,7 @@ function oldRailway() {
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
   };
-  const stones = new THREE.Mesh(strip(Array.from({ length: 13 }, (_, i) => { const lat = (i / 12 - 0.5) * bed.W; return [lat, -0.045 + 0.05 * THREE.MathUtils.smoothstep(Math.abs(lat), 0.9, 1.4)]; }), (i) => i / 12), bed.material(rnd)); stones.receiveShadow = true; scene.add(stones);
+  const stones = new THREE.Mesh(strip(Array.from({ length: 13 }, (_, i) => { const lat = (i / 12 - 0.5) * bed.W; return [lat, -0.045 + 0.05 * THREE.MathUtils.smoothstep(Math.abs(lat), 0.9, 1.4)]; }), (i) => i / 12), bed.material(rnd)); stones.receiveShadow = true; stones.name = 'track'; scene.add(stones);
   const G = 0.6, prof = [[-0.062, 0.01], [-0.05, 0.026], [-0.011, 0.04], [-0.011, 0.105], [-0.034, 0.115], [-0.034, 0.142], [-0.022, 0.15], [0.022, 0.15], [0.034, 0.142], [0.034, 0.115], [0.011, 0.105], [0.011, 0.04], [0.05, 0.026], [0.062, 0.01]]; // a rail cut through
   for (const side of [-1, 1]) {
     let g = strip(prof.map(([x, h]) => [side * G + x, h]), () => 0); const P = g.attributes.position, col = [], [rust, brown, steel] = cols('#b56a3a', '#7a4527', '#a9b0b8'), c = new THREE.Color();
@@ -541,6 +541,7 @@ let s = 6, lateral = 0, speed = 0, t = 0;
 const wp = new THREE.Vector3(), tan = new THREE.Vector3(), hand = new THREE.Vector3(), collar = new THREE.Vector3(), tgt = new THREE.Vector3(), look = new THREE.Vector3();
 
 let odd = false;
+if (SUMMER) for (const m of scene.children) if (m.material === groundMat || m.name === 'track') m.renderOrder = 1; // after the plants and dogs, so hidden ground is never painted
 const paws = underPaws(scene);
 function tick() {
   const dt = Math.min(clock.getDelta(), 0.05); t += dt;

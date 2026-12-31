@@ -6,7 +6,7 @@ const S = THREE.MathUtils.smoothstep;
 /**
  * spot(r) -> null or { x, z, tall, kind }: tall = metres, kind = 'grass' (a tuft of blades), 'clover', 'bloom' or 'stone' (tall = its half width); blades = how many in a tuft; plain = each blade one triangle, for the distance; hue = 0..4: white, cream, yellow, pink, blue for a bloom.
  * ground(x, z) = height; n = how often spot is asked; sun = direction to the sun.
- * follow = { size, map, rect }: the piece of size x size metres (spots lie in 0..size, ground is 0) goes with the lens instead: every plant that falls behind comes up again ahead, small at first.
+ * follow = { size, map, rect }: the piece of size[0] x size[1] metres (spots lie in 0..size, ground is 0) goes with the lens instead: every plant that falls behind comes up again ahead, small at first.
  * map = height, how tall grass grows (0..1), how many flowers (0..1), shade (0..1) over rect = [x, z, w, d]. 'head' = one tall flower with a big open head, for the sides of the picture.
  */
 export function sward(scene, { r, n, spot, ground = () => 0, sun, follow }) {
@@ -55,7 +55,7 @@ export function sward(scene, { r, n, spot, ground = () => 0, sun, follow }) {
       transformed = vec3(root_.x + (position.x - aRoot.x)*grow_, g_.r + position.y*grow_, root_.y + (position.z - aRoot.y)*grow_); vColor.rgb *= mix(vec3(1.), vec3(0.40, 0.52, 0.66), g_.a);` : ''}
       if (tall_ > 0.) { vec3 b_ = brushed(root_, tall_)*tall_*k_; transformed += vec3(b_.x, -b_.z, b_.y); // a dog's feet part it
         transformed.xz += (0.6 + 0.4*sin(uWindT*0.7 + root_.x*0.15 + root_.y*0.1))*vec2(sin(uWindT*1.9 + root_.x*0.9 + root_.y*0.6), 0.7*cos(uWindT*1.5 + root_.y*0.8 + root_.x*0.3))*0.16*tall_*k_; }
-      vRim = k_*step(1e-4, tall_)*smoothstep(0.1, 0.9, dot(normalize(transformed - cameraPosition), uSun));`.replaceAll('SIZE', follow ? follow.size.toFixed(1) : ''));
+      vRim = k_*step(1e-4, tall_)*smoothstep(0.1, 0.9, dot(normalize(transformed - cameraPosition), uSun));`.replaceAll('SIZE', follow ? `vec2(${follow.size.map((v) => v.toFixed(1))})` : ''));
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vRim;')
       .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;') // both faces lit alike
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb*(vec3(0.20, 0.25, 0.30) + vRim*vec3(1.00, 0.78, 0.26));'); // light through the tips, warm toward the sun
