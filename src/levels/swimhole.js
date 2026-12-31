@@ -11,7 +11,7 @@ import { makeAir } from '../air.js';
 import { keepIn, openSight, rest, stepAside, updateSight, veiled } from '../sight.js';
 import { createSpecks } from '../feel.js';
 import { sunBox } from './anime.js';
-import { LOW, buildPool, canGo, crowded, footing, groundHeight as poolBed, pastRails, reefWater } from './pool.js';
+import { LOW, buildPool, canGo, crowded, footing, groundHeight as poolBed, pastRails, reefWater, sliding } from './pool.js';
 import { WET } from '../textures.js';
 import { addDetail, matte, TEX, terrain, scatter, makeForest, makeWater, seeded, upright } from '../world.js';
 import { touchButtons, BREED_KEYS } from '../touch.js';
@@ -65,7 +65,7 @@ const C = (h) => new THREE.Color(h);
 let splash = null; // summer: ring and drops at (x, z)
 let water, tickScene; // tickScene(t, dt): what moves in the scenery
 if (SUMMER) { // everything you see is in pool.js
-  water = makeWater(scene, { w: 124, d: 68.9, cz: 13.5, ground: poolBed, maxDepth: 3.2, mirror: true, wake: true });
+  water = makeWater(scene, { w: 64, d: 46.95, cz: 2.525, area: { x0: -62, x1: 62, z0: -20.95, z1: 47.95 }, ground: poolBed, maxDepth: 3.2, mirror: true, wake: true });
   const scenery = buildPool(scene, rnd), specks = createSpecks(scene); reefWater(water);
   splash = (x, z, n = 10) => { spawnRipple(x, z, 1.4); specks.burst(x, 0.05, z, { n, speed: 1.6, up: 2.6 }); };
   tickScene = (t, dt) => { scenery(t, dt, [dog, ...buddies], splash, camera); specks.update(dt); };
@@ -298,6 +298,7 @@ function tick() {
   const top = onLand ? (keys.ShiftLeft || keys.ShiftRight ? 7 : 3.2) : 4.5;
   speed = THREE.MathUtils.lerp(speed, thrust * top, dt * (onLand ? 4 : 2));
   const p = dog.group.position;
+  if (SUMMER && sliding(p.x, p.z)) { speed = Math.min(Math.max(speed, 1) + dt * 14, 6.5); heading += Math.atan2(Math.sin(Math.PI - heading), Math.cos(Math.PI - heading)) * (1 - Math.exp(-dt * 8)); } // down the wet rock
   const nx = p.x + Math.sin(heading) * speed * dt, nz = p.z + Math.cos(heading) * speed * dt;
   const free = (x, z) => walkable(x, z) && !(SUMMER && groundHeight(x, z) - groundHeight(p.x, p.z) > 0.6); // the side of the jumping stone is a wall from below
   if (free(nx, nz)) { p.x = nx; p.z = nz; } else { // summer: slide along what is in the way

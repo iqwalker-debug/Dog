@@ -1,5 +1,6 @@
-"""Summer trees and bushes, grown, modelled and baked by script: python trees.py [far] [leaf] [glb]
+"""Summer trees and bushes, grown, modelled and baked by script: python trees.py [far] [crown] [leaf] [glb]
 far  -> bake/trees.webp: 16 whole trees and bushes, one card each in the far lines
+crown -> bake/trees-open.webp: the same with one closed, round-headed tree more, for creek and swimming hole
 leaf -> bake/leaf.webp: leafy clumps, loose sprays, a conifer bough and bark, worn by the near trees
 glb  -> models/trees.glb: the near trees (trunk, limbs, one quad per clump that the shader opens toward the lens)
 The pictures hold no color, only light: red = how sunlit; green below red = bark; blue below red = blossom. src/flora.js turns
@@ -118,6 +119,16 @@ def far():
         cells.append(light(pl.shot(me, mat, 512, 1.06, (0, 1, -.05), (0, 0, .50)))); print(kind, flush=True)
     pl.save(cells, 4, 'trees', 84); preview(np.vstack([np.hstack(cells[i:i + 4]) for i in range(0, 16, 4)]), os.environ.get('PREVIEW', '/tmp') + '/trees.jpg')
 
+def crown(): # for the woods that stand open: the far pictures again, with one closed tree of four round heads in the place of the group (cell 11). far first
+    me = Mesh(); s = .95; T = lambda p: np.asarray(p) * s; mat = lit(); heads = [((.0, .03, .775), (.185, .17, .165)), ((-.215, 0, .575), (.195, .17, .150)), ((.225, .02, .545), (.190, .17, .150)), ((.015, -.06, .500), (.235, .17, .170)), ((-.03, .0, .335), (.235, .16, .105))]
+    me.tube(T([[0, 0, -.03], [.006, 0, .15], [-.004, 0, .35], [0, 0, .7]]), .030 * np.array([1.5, 1, .8, .3]), 8, BARK)
+    for c, r in heads:
+        c, r = np.array(c), np.array(r); sheet(me, T(c), r * s, 4200, .0145, shape((LV, LF)), loose=.05, k0=.50); heart(me, T(c), r * s, 420, .030)
+        for i in range(13): # small heads over the large one: lit on the sunny shoulder, dark below, so each of the four reads as a ball
+            d = unit(R.normal(0, 1, 3) * [1, .6, 1] + [0, -.45, .15]); q = r[0] * U(.30, .44); sheet(me, T(c + d * r * .80), np.array([q, q, q * .8]) * s, int(q * q * 62000), .0145, shape((LV, LF)), loose=.10, k0=float(np.clip(.60 + .52 * (d @ unit(np.array(SUN))) + U(-.10, .10), .30, 1.14)))
+    for i in range(10): a = i * 2.4; d = .04 + .024 * i; z = U(.045, .100) * (1.15 - .06 * i); sheet(me, T([math.cos(a) * d, -.05 + math.sin(a) * d * .4, z * .55]), np.array([z * 1.25, z, z]) * s, int(z * z * 60000), .012, shape((LV, LF)), k0=U(.45, .85))
+    A = np.asarray(pl.Image.open(os.path.join(pl.ROOT, 'bake', 'trees.webp')).convert('RGBA')).astype('f') / 255; A = A.copy(); A[1024:1536, 1536:] = pl.bleed(light(pl.shot(me, mat, 512, 1.06, (0, 1, -.05), (0, 0, .50)))); pl.put(A, 'trees-open', 84)
+
 def leaf():
     cells = []; S = 2.3 # metres across a picture whose clump reaches about 1 m
     for k in range(3): # clumps: a bough that forks into eight or nine heads of leaves, each lit on top; wood and sky between them, single leaves round the rim
@@ -153,7 +164,8 @@ def near(kind, H):
         return np.exp(-T / (.09 * H))
     rows = [i for i, (p, r) in enumerate(limbs) if not (con and i)]
     for i in rows:
-        p, r = limbs[i]; P = np.asarray(p) * H; n = 7 if i == 0 else 5 if r[0] > .006 else 3; k = len(me.v); me.tube(P, np.asarray(r) * H, n, (1, 1, 1), lambda T, X_: np.stack([(3 + .03 + .94 * np.abs(X_ * 2 - 1)) / 4, .52 + .46 * np.abs((T * (.9 if i == 0 else .6)) % 2 - 1)], -1))
+        # the bark is mirrored round the limb; the fold lies on a corner: between two corners one side would show a single line of it, drawn out into bands
+        p, r = limbs[i]; P = np.asarray(p) * H; n = 7 if i == 0 else 5 if r[0] > .006 else 3; k = len(me.v); me.tube(P, np.asarray(r) * H, n, (1, 1, 1), lambda T, X_: np.stack([(3 + .03 + .94 * np.abs(np.round(X_ * n) * 2 / (n + 1) - 1)) / 4, .52 + .46 * np.abs((T * (.9 if i == 0 else .6)) % 2 - 1)], -1))
         v, N = me.v[k], me.n[k]; l = np.clip(.30 + .52 * np.clip(N @ sun * .7 + .3, 0, 1) * (.25 + .75 * seen(v + N * .05)), .05, 1); me.c[k] = np.c_[l, l * 0, l * 0]
     def quad(c, z, l, cell): u, v = cell % 4, cell // 4; q = U(0, 1); me.add(np.repeat(c[None], 4, 0), np.array([[0, 1, 2, 3]]), np.array([[np.clip(l * e, 0, 1), z / 4, q] for e in (.35, .35, 1.45, 1.45)]), (np.array([[.015, .015], [.985, .015], [.985, .985], [.015, .985]]) + [u, 1 - v]) / [4, 2])
     order = sorted(B, key=lambda b: -np.linalg.norm(b[0] - mid)) # outside first: it hides the inside
