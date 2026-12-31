@@ -1,0 +1,6 @@
+PASS  bluff: 12 treats and 4 checkpoints can be reached  74003 cells  
+PASS  creek: 12 treats and 4 checkpoints can be reached  48700 cells  
+PASS  river: 12 treats and 4 checkpoints can be reached  118984 cells  
+PASS  station: 12 treats and 0 checkpoints can be reached  547 cells  
+PASS  swimhole: 8 treats and 0 checkpoints can be reached  36625 cells  
+PASS  swimstation: 12 treats and 0 checkpoints can be reached  2303 cells  

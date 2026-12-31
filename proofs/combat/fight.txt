@@ -1,0 +1,33 @@
+PASS bluff: three camps, each with a treat 
+PASS bluff: starts with 5 hearts, no fight 
+PASS bluff: camp 1 wakes near the player 
+PASS bluff: an untouched player gets hit 
+PASS bluff: camp 1 can be cleared with the two buttons {"on":true,"hearts":5,"meter":1,"barkT":1.7800000000000151,"hits":6,"barks":1,"counters":0,"combo":6,"down":0,
+PASS bluff: camp 2 can be cleared tries 1
+PASS bluff: camp 3 can be cleared tries 1
+PASS bluff: all camps are done hits 24 counters 1
+PASS bluff: treats of the camps are still in the level or eaten 
+PASS bluff: no page errors 
+ALL PASS
+PASS creek: three camps, each with a treat 
+PASS creek: starts with 5 hearts, no fight 
+PASS creek: camp 1 wakes near the player 
+PASS creek: an untouched player gets hit 
+PASS creek: camp 1 can be cleared with the two buttons {"on":true,"hearts":5,"meter":6,"barkT":5.3850000000000025,"hits":5,"barks":2,"counters":1,"combo":5,"down":0,
+PASS creek: camp 2 can be cleared tries 1
+PASS creek: camp 3 can be cleared tries 1
+PASS creek: all camps are done hits 18 counters 2
+PASS creek: treats of the camps are still in the level or eaten 
+PASS creek: no page errors 
+ALL PASS
+PASS river: three camps, each with a treat 
+PASS river: starts with 5 hearts, no fight 
+PASS river: camp 1 wakes near the player 
+PASS river: an untouched player gets hit 
+PASS river: camp 1 can be cleared with the two buttons {"on":true,"hearts":5,"meter":6,"barkT":5.330000000000003,"hits":5,"barks":2,"counters":1,"combo":5,"down":0,"
+PASS river: camp 2 can be cleared tries 1
+PASS river: camp 3 can be cleared tries 1
+PASS river: all camps are done hits 18 counters 2
+PASS river: treats of the camps are still in the level or eaten 
+PASS river: no page errors 
+ALL PASS

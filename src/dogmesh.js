@@ -54,7 +54,7 @@ function whiskerMaterial(map, thin) {
   return mat;
 }
 // Seen from the lens behind it a dog is a barrel on legs that stand apart, not a post: trunk, hips and legs grow wider, the head keeps its size.
-const WIDE = { golden: 1.16, lab: 1.18, doodle: 1.14, husky: 1.14, collie: 1.14, bernese: 1.12, frenchie: 1.16 };
+const WIDE = { golden: 1.16, lab: 1.18, doodle: 1.14, husky: 1.14, collie: 1.14, bernese: 1.12, frenchie: 1.16, raccoon: 1.1 };
 function broad(geo, bones, wide) {
   const { smoothstep } = THREE.MathUtils, { position: P, normal: N } = geo.attributes, head = bones.find((b) => b.name === 'head').at, up = head.y - NECK_BASE[1], on = head.z - NECK_BASE[2], long = up * up + on * on, v = new THREE.Vector3();
   const by = (y, z) => 1 + (wide - 1) * (1 - smoothstep(((y - NECK_BASE[1]) * up + (z - NECK_BASE[2]) * on) / long, -0.2, 0.7));
@@ -80,7 +80,7 @@ const texture = (p, srgb) => new THREE.TextureLoader().loadAsync(url(p)).then((t
 /** Calls ready(skin) at once when the files are there already, else when they arrive; fail() when they cannot be loaded. */
 export function loadBaked(key, ready, fail) {
   if (skins[key]?.model) return ready(skins[key]);
-  (skins[key + '…'] ??= Promise.all([model(BREEDS[key].model), texture(`bake/dog-${key}.webp`, true), texture(`bake/dog-${BREEDS[key].model}-n.webp`)])
+  (skins[key + '…'] ??= Promise.all([model(BREEDS[key].model), texture(`bake/dog-${BREEDS[key].paintOf || key}.webp`, true), texture(`bake/dog-${BREEDS[key].model}-n.webp`)])
     .then(async ([m, map, hair]) => (skins[key] = { model: m, map, hair, warm: BREEDS[key].honey, cream: key === 'creamGolden' || key === 'whiteDoodle', tufts: m.geo.attributes.uv1 && await (tuftPicture ??= texture('bake/dog-tufts.webp')) }))).then(ready, (e) => { console.warn('dog model not loaded, using the built one', e); fail(); });
 }
 
@@ -376,6 +376,12 @@ export function wear(skin, { rig, group, joints, inv, legs, flop, gear, coat, S,
       c.B.position.y = wy + Math.cos(t2) * c.l2; c.B.position.z = wz + Math.sin(t2) * c.l2; c.B.rotation.x = t2 - c.b0; // measured from the paw, so a stretched leg gives at the elbow and never slides on the ground
       c.C.position.y = wy; c.C.position.z = wz; c.C.rotation.x = heel;
       c.D.position.y = dy; c.D.position.z = dz; c.D.rotation.x = toe;
+      const out = l.hip.rotation.z; // a leg lifted sideways: the whole chain turns about the hip
+      if (out || c.out) for (const j of [c.A, c.B, c.C, c.D]) {
+        const X = j.position.x - ax, Y = j.position.y - ay, co = Math.cos(out), si = Math.sin(out);
+        j.rotation.order = 'ZYX'; j.rotation.z = (j === c.A || j === c.B ? lean : 0) + out; j.position.x = ax + X * co - Y * si; j.position.y = ay + X * si + Y * co;
+      }
+      c.out = out;
       for (let k = 0; k < 4; k++) { // world coordinates: the quad lies along the slope
         const v = i * 4 + k, u = quad.at.getX(v) * 0.105 * S, w = quad.at.getY(v) * 0.135 * S, X = x * S + u, Z = zf + w;
         quad.position.setXYZ(v, g.x + cy * X + sy * Z, floorY - Math.tan(slope) * w + 0.012, g.z - sy * X + cy * Z); quad.at.setZ(v, (1 - lift) * (1 - swim));

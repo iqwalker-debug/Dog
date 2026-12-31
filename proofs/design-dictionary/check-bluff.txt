@@ -1,0 +1,13 @@
+PASS  bluff: the first hint says how to move  Drag up to walk, sideways to turn
+PASS  bluff: walking answers it with a tick  
+PASS  bluff: the menu holds the level still  
+PASS  bluff: it shows every goal and five levels  3 goals
+PASS  bluff: it fits the phone  
+PASS  bluff: Continue goes on  
+PASS  bluff: the next hint names the goal and the sniff  Find all 12 treats. Tap Sniff to smell the nearest
+PASS  bluff: paw prints lead to the nearest treat  12 prints, treat 11.3 m away
+PASS  bluff: the main goal opens the end card  Next: Hill-Country Creek
+PASS  bluff: the paws are saved  {"bluff":1}
+PASS  bluff: Next opens another level by tap  level=creek
+PASS  bluff: a learned hint does not come back  Stop beside the hydrant or cone to mark it and save
+PASS  bluff: no page errors  

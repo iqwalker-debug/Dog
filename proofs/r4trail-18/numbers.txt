@@ -1,0 +1,70 @@
+Old = adf48ce1337a82be0723507d48e3827aa8fc27a8, new = 2542f13dc11475440cc75365fe08cf0298e0ca33. Everything below was run on the new build.
+
+COST, GPU process CPU ms, 402x760 dpr 2, SwiftShader, builds in turn, both orders
+bluff pairs 20 median -3.7 % 95% -6.1 to -1.8
+trail pairs 20 median -2.1 % 95% -3.5 to -1.2
+
+DRAW CALLS AND TRIANGLES at the start (5168 = old, 5166 = new); four readings, they move with the pack
+bluff 5168 "calls": 146 "tris": 289136 
+bluff 5166 "calls": 154.5 "tris": 305305.5 
+trail 5168 "calls": 174.5 "tris": 262083 
+trail 5166 "calls": 197.5 "tris": 399208 
+bluff 5168 "calls": 146.5 "tris": 290767 
+bluff 5166 "calls": 154 "tris": 301449.5 
+bluff 5168 "calls": 146.5 "tris": 290767 
+bluff 5166 "calls": 153.5 "tris": 290344.5 
+trail 5168 "calls": 182.5 "tris": 339672 
+trail 5166 "calls": 193.5 "tris": 374240 
+trail 5168 "calls": 182.5 "tris": 339672 
+trail 5166 "calls": 197.5 "tris": 399208 
+highest reading earlier this round at b302665: bluff new 164.5 / 412k, trail new 201.5 / 452k
+
+SHARE OF THE DOG SEEN AT THE LIMITS (w = wide, p = phone): views, mean old new, lowest old new; then every view that lost more than .05
+bluff w 84 mean 0.986 0.987 lowest 0.85 0.87 gained more than .05: 1
+bluff p 84 mean 0.934 0.926 lowest 0.75 0.77 gained more than .05: 7
+  at [38, 0.5, 1.6] 0.93 -> 0.81
+  at [38, 0.5, 6.3] 0.97 -> 0.91
+  at [-38, -21, 8.2] 0.94 -> 0.88
+  at [-38, 0.5, 9.4] 0.96 -> 0.9
+  at [20, 18, 0] 0.98 -> 0.88
+  at [38, 6, 6.3] 0.95 -> 0.82
+  at [20, 0.1, 6.3] 0.99 -> 0.93
+  at [-38, 6, 6.3] 0.93 -> 0.8
+  at [-25, 18, 1.6] 0.92 -> 0.86
+  at [-25, -21, 7.9] 0.99 -> 0.88
+b12 bluff w views 84 bad 0 near 0.003 lens 0.001 seen 0.986 min seen 0.85
+b12 bluff p views 84 bad 0 near 0.005 lens 0.001 seen 0.934 min seen 0.75
+n12 bluff w views 84 bad 0 near 0.004 lens 0.001 seen 0.987 min seen 0.87
+n12 bluff p views 84 bad 0 near 0.004 lens 0.001 seen 0.926 min seen 0.77
+
+PIXELS, CONSOLE, PLAY
+bluff_golden pixels that differ 0 mean 94.1
+bluff_paint pixels that differ 0 mean 115.7
+creek_golden pixels that differ 0 mean 106.9
+creek_paint pixels that differ 0 mean 94.5
+creek_summer pixels that differ 2613 mean 113.3
+river_golden pixels that differ 0 mean 128.1
+river_paint pixels that differ 0 mean 116.4
+river_summer pixels that differ 0 mean 123.5
+swimhole_golden pixels that differ 0 mean 77.0
+swimhole_paint pixels that differ 0 mean 87.6
+swimhole_summer pixels that differ 0 mean 127.0
+trail_golden pixels that differ 0 mean 90.0
+trail_paint pixels that differ 0 mean 81.3
+swimhole errors and warnings: 0
+creek errors and warnings: 0
+river errors and warnings: 0
+bluff errors and warnings: 0
+trail errors and warnings: 0
+foot of the rock {"x":9.5,"y":0.64,"z":8.7,"drinks":0,"treats":12,"hud":"0/12"}
+on the rock {"x":3.18,"y":1.78,"z":8.7,"drinks":0,"treats":12,"hud":"1/12"} highest 1.87
+at the bowl {"x":0.6,"y":0.57,"z":12.62,"drinks":21,"treats":12,"hud":"1/12"}
+against the bench (15.2) {"x":2.56,"y":0.71,"z":14.61,"drinks":32,"treats":12,"hud":"1/12"}
+swing {"seats":2,"windOnly":0.1,"afterDog":1}
+trail {"lampColorsNear":2,"lampColorsFar":1,"walked":1.1,"farthestDog":3.5,"pawGap":[-8.67,-8.99,-9.21,-9.11]}
+creek summer again, three pairs: 0 pixels differ in all six pictures
+
+OPEN PLACES: 1 m cells within 5 m, steepest climb inside a cell, lowest and highest ground (metres)
+14,0.5 steepest 0.15, ground -0.03 to 0.35
+-17.5,12.5 steepest 0.41, ground -0.16 to 0.59
+-32.5,-4 steepest 0.17, ground -0.78 to 0.33

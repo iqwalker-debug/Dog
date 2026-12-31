@@ -1,0 +1,11 @@
+PASS  trail: the first hint says how to move  Drag up to walk the pack down the line
+PASS  trail: walking answers it with a tick  
+PASS  trail: the menu holds the level still  
+PASS  trail: it shows every goal and five levels  3 goals
+PASS  trail: it fits the phone  
+PASS  trail: Continue goes on  
+PASS  trail: the main goal opens the end card  Next: Limestone Bluff
+PASS  trail: the paws are saved  {"trail":1}
+PASS  trail: Next opens another level by tap  level=bluff
+PASS  trail: a learned hint does not come back  (none)
+PASS  trail: no page errors  
