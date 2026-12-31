@@ -13,11 +13,12 @@ export function createScent(scene, ground) {
   const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace;
   const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.5, map, alphaTest: 0.5, fog: false })); // it writes depth, so the drawn outlines do not run through it
   pts.name = 'scent'; pts.frustumCulled = false; pts.visible = false; scene.add(pts);
-  let t = -1, n = 0; const way = [];
+  let t = -1, n = 0, goal = null; const way = [];
   return {
     get shown() { return t >= 0 ? n : 0; },
-    /** The way leaves the nose straight ahead and bends to the treat, so it starts in the picture also when the treat is behind. Returns an arrow for the side it lies on. */
-    start(from, to, heading) {
+    /** The way leaves the nose straight ahead and bends to the treat, so it starts in the picture also when the treat is behind. */
+    start(from, treat, heading) {
+      goal = treat; const to = treat.position;
       const d = Math.hypot(to.x - from.x, to.z - from.z), k = Math.min(6, 1.5 + d * 0.5), mx = from.x + Math.sin(heading) * k, mz = from.z + Math.cos(heading) * k;
       const on = (u) => [(1 - u) ** 2 * from.x + 2 * u * (1 - u) * mx + u * u * to.x, (1 - u) ** 2 * from.z + 2 * u * (1 - u) * mz + u * u * to.z];
       way.length = 0; let last = on(0), gone = 0, next = SCENT.first;
@@ -26,7 +27,12 @@ export function createScent(scene, ground) {
         if (gone >= next || (i === 200 && !way.length)) { const w = (way.length % 2 ? 1 : -1) * 0.16 / l; way.push([p[0] - dz * w, p[1] + dx * w]); next += SCENT.step; }
       }
       n = way.length; pos.fill(-999); t = 0; pts.visible = true;
-      const a = Math.atan2(to.x - from.x, to.z - from.z) - heading; return '⬆↖⬅↙⬇↘➡↗'[((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8];
+    },
+    /** Where the treat lies now, seen from the dog: read it every frame, so the arrow turns with the dog. */
+    say(from, heading) {
+      if (t < 0 || !goal.visible) return '';
+      const dx = goal.position.x - from.x, dz = goal.position.z - from.z, a = Math.atan2(dx, dz) - heading;
+      return `${'⬆↖⬅↙⬇↘➡↗'[((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8]} Treat ${Math.round(Math.hypot(dx, dz))} m away`;
     },
     update(dt) {
       if (t < 0) return; t += dt;

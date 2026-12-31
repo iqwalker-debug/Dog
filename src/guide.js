@@ -13,7 +13,7 @@ const paws = (n, of) => '🐾'.repeat(n) + '<s>🐾</s>'.repeat(Math.max(0, of -
 
 const CSS = `#menu-btn{position:fixed;left:14px;bottom:12px;height:44px;padding:0 16px;border:0;border-radius:22px;background:#0b2e3a99;color:#fff;font:600 14px system-ui;cursor:pointer}
 #hint{position:fixed;left:50%;top:max(84px,13vh);transform:translateX(-50%);max-width:min(78vw,430px);padding:10px 18px;border-radius:18px;background:#0b2e3acc;color:#fff;font:600 16px/1.35 system-ui;text-align:center;text-wrap:balance;pointer-events:none;transition:opacity .25s}
-#hint:empty{opacity:0} #goal-hud{position:fixed;top:14px;right:14px;font:600 15px system-ui;color:#fff;text-shadow:0 1px 3px #0009;white-space:pre;text-align:right;pointer-events:none} #help{display:none!important}
+#hint:empty{opacity:0} #goal-hud{position:fixed;top:10px;right:10px;padding:5px 12px;border-radius:15px;background:#0b2e3a80;font:600 15px system-ui;color:#fff;white-space:pre;text-align:right;pointer-events:none} #goal-hud:empty{display:none} #help{display:none!important}
 #panel{position:fixed;inset:0;display:grid;place-items:center;padding:14px;background:#06203066;z-index:5;overflow:auto;touch-action:auto} #panel[hidden]{display:none}
 #panel>div{width:min(100%,400px);box-sizing:border-box;padding:20px;border-radius:24px;background:#fffaf0;color:#17323c;font:500 15px/1.4 system-ui;box-shadow:0 12px 40px #0006}
 #panel h2{margin:0 0 2px;font:800 24px/1.2 system-ui;text-wrap:balance} #panel h2:focus{outline:none} #panel p{margin:0 0 12px} #panel s{opacity:.2;text-decoration:none}
@@ -26,15 +26,16 @@ const CSS = `#menu-btn{position:fixed;left:14px;bottom:12px;height:44px;padding:
 /**
  * goals: [{ icon, text, done() -> bool, count?() -> '3/12' }]; the first one ends the level. Each goal is one paw.
  * hints: [{ id, text, done() -> bool, when?() -> bool }], shown one at a time in this order; one that was once done never comes back.
+ * busy() -> what the dog is doing now, if the player must wait for it; shown in place of the hint.
  * hud() -> the line at the top right, for a level that has none of its own. extra: buttons for the menu (elements). Every frame call update(dt); while `open` is true the level must stand still.
  */
-export function createGuide({ id, goals, hints = [], extra = [], hud = null }) {
+export function createGuide({ id, goals, hints = [], extra = [], busy = () => '', hud = null }) {
   document.head.append(el('style', { textContent: CSS }));
   const paused = el('div', { id: 'panel', hidden: true }), hintEl = el('div', { id: 'hint' }), btn = el('button', { id: 'menu-btn', type: 'button', textContent: '☰ Menu', title: 'Menu and pause (P)' });
   hintEl.setAttribute('role', 'status'); paused.setAttribute('role', 'dialog'); paused.setAttribute('aria-modal', 'true');
   const line = el('div', { id: 'goal-hud' }); document.body.append(hintEl, line, btn, paused);
   const keyList = document.getElementById('help')?.textContent || '', learned = new Set(read('dog-learned', []));
-  let best = read('dog-paws', {}), ended = false, endT = -1, open = false, shown = null, okT = 0;
+  let best = read('dog-paws', {}), ended = false, endT = -1, open = false, shown = null, okT = 0, had = null, wait = '';
   const learn = (h) => { learned.add(h.id); write('dog-learned', [...learned]); return true; };
   const got = () => goals.filter((g) => g.done()).length;
   const keep = () => { const n = got(); if (n > (best[id] || 0)) { best = { ...read('dog-paws', {}), [id]: n }; write('dog-paws', best); } };
@@ -68,12 +69,15 @@ export function createGuide({ id, goals, hints = [], extra = [], hud = null }) {
     get open() { return open; }, close,
     get state() { return { paws: got(), ended, hint: shown && shown.id, best: { ...best } }; }, // read by tests
     /** The level starts again: it can be won again. */
-    again() { ended = false; endT = -1; close(); },
+    again() { ended = false; endT = -1; had = null; close(); },
     update(dt) {
       if (hud) line.textContent = hud();
       if (!ended && goals[0].done()) { ended = true; endT = 1.4; } // first the sparkle and the sound, then the card
       if (endT > 0 && (endT -= dt) <= 0) show(true);
       keep();
+      const now = goals.map((g) => g.done()), fresh = had && now.findIndex((d, i) => i > 0 && d && !had[i]); had = now;
+      if (fresh > 0) { shown = null; okT = 2; hintEl.textContent = `🐾 ${goals[fresh].text}`; } // a new paw is named at once
+      const w = okT > 0 ? '' : busy(); if (w !== wait) { wait = w; shown = null; if (okT <= 0) hintEl.textContent = w; } if (w) return;
       if (okT > 0) { if ((okT -= dt) <= 0) hintEl.textContent = ''; return; }
       if (shown && shown.done()) { learn(shown); shown = null; hintEl.textContent = '✓'; okT = 0.7; return; }
       const next = ended ? null : hints.find((h) => !learned.has(h.id) && (!h.when || h.when()) && !(h.done() && learn(h))) || null;

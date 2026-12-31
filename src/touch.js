@@ -15,12 +15,12 @@ export function touchButtons(actions) {
   const tidy = document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '#speed,#speed-out,#res4k,#sound,.more{display:none!important}' }));
   const more = () => { tidy.disabled = !tidy.disabled; };
   for (const [i, [label, code, hold]] of [...actions, ['More', more]].entries()) {
-    const b = Object.assign(document.createElement('button'), { type: 'button', textContent: label, style: 'width:64px;height:46px;padding:0;border:0;border-radius:23px;background:#0b2e3a4d;box-shadow:inset 0 0 0 1.5px #fffa;text-shadow:0 0 4px #0b2e3a,0 0 2px #0b2e3a;color:#fff;font:600 13px system-ui;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none' });
+    const b = Object.assign(document.createElement('button'), { type: 'button', textContent: label, style: 'width:64px;height:46px;padding:0;border:0;border-radius:23px;background:#0b2e3a8c;box-shadow:inset 0 0 0 1.5px #fffa;text-shadow:0 0 4px #0b2e3a,0 0 2px #0b2e3a;color:#fff;font:600 13px system-ui;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none' });
     if (i > 1 && code !== more) b.className = 'more';
     let n = 0, on = false;
     const act = () => {
       if (code === more) { more(); b.textContent = tidy.disabled ? 'Less' : 'More'; b.setAttribute('aria-expanded', tidy.disabled); return; }
-      if (hold) { on = !on; send(on ? 'keydown' : 'keyup', code); b.style.background = on ? '#fffc' : '#0b2e3a4d'; b.style.color = on ? '#0b2e3a' : '#fff'; b.setAttribute('aria-pressed', on); return; }
+      if (hold) { on = !on; send(on ? 'keydown' : 'keyup', code); b.style.background = on ? '#fffc' : '#0b2e3a8c'; b.style.color = on ? '#0b2e3a' : '#fff'; b.setAttribute('aria-pressed', on); return; }
       const c = Array.isArray(code) ? code[n++ % code.length] : code;
       send('keydown', c); send('keyup', c);
     };

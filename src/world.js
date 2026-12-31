@@ -376,7 +376,7 @@ export function runLevel(cfg) {
   const ballV = new THREE.Vector3();
   let ballState = 'idle', carrier = null; // idle | flying | down | carried
 
-  const toastEl = Object.assign(document.createElement('div'), { style: 'position:fixed;top:14px;right:14px;font:600 15px system-ui;color:#fff;text-shadow:0 1px 3px #0009;text-align:right' });
+  const toastEl = Object.assign(document.createElement('div'), { style: 'position:fixed;top:10px;right:10px;padding:5px 12px;border-radius:15px;background:#0b2e3a80;font:600 15px system-ui;color:#fff;text-shadow:0 1px 3px #0009;text-align:right' });
   document.body.appendChild(toastEl);
   let toastMsg = '', toastT = 0;
   const toast = (m) => { toastMsg = m; toastT = 2.5; };
@@ -414,7 +414,7 @@ export function runLevel(cfg) {
     const p = dog.group.position, left = treats.filter((b) => b.visible).sort((a, b) => a.position.distanceToSquared(p) - b.position.distanceToSquared(p));
     if (!left.length) return toast('No treats left to smell');
     noseT = SCENT.nose; sniffs++; cue('sniff');
-    toast(`${scent.start(p, left[0].position, heading)} Treat ${Math.round(Math.hypot(left[0].position.x - p.x, left[0].position.z - p.z))} m away`);
+    scent.start(p, left[0], heading);
   }
 
   function throwBall() {
@@ -424,7 +424,7 @@ export function runLevel(cfg) {
     ball.position.set(p.x, p.y + 1.2, p.z);
     const dist = 9 + 6 * THREE.MathUtils.clamp((Math.abs(speed) - 3) / 4, 0, 1), a = heading; // where the dog looks; a running dog's ball flies further, so the player aims it
     ballV.set(Math.sin(a) * dist * 0.55, 6, Math.cos(a) * dist * 0.55);
-    toast('Fetch! 🎾'); cue('throw');
+    toast('Fetch! Race the pack to it 🎾'); cue('throw');
   }
 
   // ---- loop ----
@@ -477,7 +477,7 @@ export function runLevel(cfg) {
   // ---- goals, hints, menu ----
   const nearMark = () => marks && marks.spots.some((q, i) => !marks.state.used.includes(i) && Math.hypot(q.x - dog.group.position.x, q.z - dog.group.position.z) < 9);
   guide = createGuide({
-    id: cfg.id, extra: marks ? [marks.box] : [],
+    id: cfg.id, extra: marks ? [marks.box] : [], busy: () => (marks && marks.state.peeing ? 'Stay still to mark it 💧' : ''),
     goals: [
       { icon: '🦴', text: 'Find every treat', done: () => got === TREATS, count: () => `${got}/${TREATS}` },
       ...(marks ? [{ icon: '💧', text: 'Mark every hydrant and cone', done: () => marks.state.used.length === marks.spots.length, count: () => `${marks.state.used.length}/${marks.spots.length}` }] : []),
@@ -485,7 +485,7 @@ export function runLevel(cfg) {
     ],
     hints: [
       { id: 'walk', text: phone ? 'Drag up to walk, sideways to turn' : 'W to walk, A and D to turn', done: () => walked > 4 },
-      { id: 'pee', text: 'Stop beside the hydrant or cone to save', when: nearMark, done: () => marks && marks.state.saved >= 0 },
+      { id: 'pee', text: 'Stop beside the hydrant or cone to mark it and save', when: nearMark, done: () => marks && marks.state.saved >= 0 },
       { id: 'sniff', text: `Find all ${TREATS} treats. ${phone ? 'Tap Sniff' : 'Press Q'} to smell the nearest`, done: () => sniffs > 0 },
       { id: 'run', text: phone ? 'Drag further up to run' : 'Hold Shift to run', when: () => got > 0 && dog.mode === 'land', done: () => ran > 1 },
       { id: 'throw', text: `${phone ? 'Tap Throw' : 'Press F'}, then beat the pack to the ball`, when: () => got > 1, done: () => fetchScore > 0 },
@@ -590,7 +590,7 @@ export function runLevel(cfg) {
       if (waterY !== null && groundH(ball.position.x, ball.position.z) < waterY) ball.position.y = waterY + 0.04 + Math.sin(t * 3) * 0.01;
       for (const d of [dog, ...buddies.map((b) => b.dog)]) {
         if (ballState === 'atFeet' && d !== dog) continue;
-        if (d.group.position.distanceTo(ball.position) < 0.9) { const won = ballState === 'down'; carrier = d; ballState = 'carried'; if (d === dog) { if (won) fetchScore++; /* not for a ball that a buddy brought back */ toast('Got it! Press F to throw again'); cue('catch'); burst(ball.position, { n: 14, color: '#fff3a8', speed: 1.4, up: 2 }); if (cfg.feel && !calm.matches) hold = 0.07; } break; }
+        if (d.group.position.distanceTo(ball.position) < 0.9) { const won = ballState === 'down'; carrier = d; ballState = 'carried'; if (d === dog) { if (won) fetchScore++; /* not for a ball that a buddy brought back */ toast(`Got it! ${phone ? 'Tap Throw' : 'Press F'} to throw again`); cue('catch'); burst(ball.position, { n: 14, color: '#fff3a8', speed: 1.4, up: 2 }); if (cfg.feel && !calm.matches) hold = 0.07; } break; }
       }
     }
     if (ballState === 'carried' && carrier) ball.position.copy(carrier.mouthWorld(mouth));
@@ -639,7 +639,7 @@ export function runLevel(cfg) {
     R.render(dt);
 
     toastT -= dt;
-    toastEl.textContent = `🦴 ${got}/${TREATS}  ·  🎾 ${fetchScore}${marks ? '  ·  ' + marks.count : ''}` + (toastT > 0 ? `\n${toastMsg}` : '');
+    toastEl.textContent = [`🦴 ${got}/${TREATS}  ·  🎾 ${fetchScore}${marks ? '  ·  ' + marks.count : ''}`, toastT > 0 && toastMsg, scent.say(dog.group.position, heading)].filter(Boolean).join('\n');
     toastEl.style.whiteSpace = 'pre';
     if (hud.style.display === 'block') hud.textContent = `${(1 / dt).toFixed(0)} fps · drawn at ${R.size().join('×')} of ${canvas.width}×${canvas.height} · ${dog.mode} · wet ${dog.wet.toFixed(2)} · gait ${OLD_GAIT ? 'old' : gaitFrameMs().toFixed(2) + 'ms'}`;
     requestAnimationFrame(tick);

@@ -32,6 +32,15 @@ const cases = {
     await p.keyboard.press('Escape'); let inside = true; for (let i = 0; i < 16; i++) { await p.keyboard.press('Tab'); inside &&= await p.evaluate(() => document.activeElement === document.body || !!document.activeElement.closest('#panel')); }
     await p.getByRole('button', { name: /Start over/ }).focus(); await p.keyboard.press('Enter'); await p.keyboard.press('Enter'); await p.waitForTimeout(300); say(inside && await p.evaluate(() => window.__game.treats[0].visible && !window.__game.guide.open), `Tab inside: ${inside}`);
   },
+  // from the first-time player test
+  async 'the Sniff arrow turns with the dog'(p, go, say) {
+    await go('creek'); const read = (h) => p.evaluate(async (h) => { const G = window.__game; G.setHeading(h); await new Promise((r) => setTimeout(r, 150)); return document.body.innerText.match(/(\S+) Treat \d+ m away/)?.[1]; }, h);
+    await p.keyboard.press('KeyQ'); const a = await read(0), b = await read(Math.PI); say(a && b && a !== b, `${a} then ${b}`);
+  },
+  async 'marking says stay still, and the last mark names the new paw'(p, go, say) {
+    await go('creek'); const seen = await p.evaluate(async () => { const G = window.__game, seen = new Set(); for (const s of G.marks.spots) { G.dog.group.position.set(s.x + 0.8, 0, s.z); const n = G.marks.state.used.length; while (G.marks.state.used.length === n) { await new Promise((r) => setTimeout(r, 30)); seen.add(document.getElementById('hint').textContent); } } await new Promise((r) => setTimeout(r, 200)); seen.add(document.getElementById('hint').textContent); return [...seen]; });
+    say(seen.some((x) => /Stay still/.test(x)) && seen.some((x) => /🐾 Mark every/.test(x)), seen.join(' | '));
+  },
 };
 (async () => {
   const [, , base, pick] = process.argv; let bad = 0;

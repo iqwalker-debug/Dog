@@ -260,7 +260,7 @@ for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => (drag 
 
 // ---------- Treats, goals, hints, menu ----------
 const TREATS = 8, treats = [], spot = seeded(23), scent = createScent(scene, (x, z) => Math.max(0, groundHeight(x, z)));
-let got = 0, sniffs = 0, noseT = 0, walked = 0, ran = 0, leapt = false, swam = false, shook = false, nose = '';
+let got = 0, sniffs = 0, noseT = 0, walked = 0, ran = 0, leapt = false, swam = false, shook = false;
 while (treats.length < TREATS) {
   const [x, z] = treats.length || !SUMMER ? [-19 + spot() * 46, -16 + spot() * 35] : [-7.4, 14.1]; // the first one waits on the jumping stone
   if ((treats.length || !SUMMER) && (!walkable(x, z) || groundHeight(x, z) > 0.9 || Math.hypot(x + 6, z - 2) < 4 || treats.some((q) => Math.hypot(q.position.x - x, q.position.z - z) < 5))) continue;
@@ -269,10 +269,10 @@ while (treats.length < TREATS) {
 function sniffOut() {
   const p = dog.group.position, d = (b) => Math.hypot(b.position.x - p.x, b.position.z - p.z), next = treats.filter((b) => b.visible).sort((a, b) => d(a) - d(b))[0];
   if (noseT > 0 || !next) return;
-  noseT = SCENT.nose; sniffs++; nose = `${scent.start(p, next.position, heading)} ${Math.round(d(next))} m`;
+  noseT = SCENT.nose; sniffs++; scent.start(p, next, heading);
 }
 const guide = createGuide({
-  id: 'swimhole', hud: () => `🦴 ${got}/${TREATS}${scent.shown ? '\n' + nose : ''}`,
+  id: 'swimhole', hud: () => [`🦴 ${got}/${TREATS}`, scent.say(dog.group.position, heading)].filter(Boolean).join('\n'),
   goals: [
     { icon: '🦴', text: 'Find every treat', done: () => got === TREATS, count: () => `${got}/${TREATS}` },
     ...(SUMMER ? [{ icon: '💦', text: 'Leap off the jumping stone', done: () => leapt }] : []),
