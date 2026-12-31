@@ -86,7 +86,7 @@ const FRAG = /* glsl */`
       floor_ = mix(floor_, vec3(0.0,0.09,0.25), lip*0.90*open); }
       r.g = clamp(r.g + (d2 - 0.42)*0.55, 0., 1.); vec3 coral = vec3(0.); if (top > 0.) { coral = r.g < 0.5 ? mix(vec3(0.02,0.42,0.36), vec3(0.05,0.36,0.18), r.g*2.) : mix(vec3(0.05,0.36,0.18), vec3(0.16,0.46,0.22), r.g*2. - 1.); // emerald to a light sea green
       float lit = d.b*0.6 + d.r*0.4 + (sunny_ - 0.5)*0.5, w = 0.015 + 0.004*dist; coral = mix(mix(coral*TONE_LO + vec3(0.0,0.05,0.05), coral, smoothstep(0.36 - w, 0.36 + w, lit)), coral*TONE_HI + vec3(0.07,0.07,0.01), smoothstep(0.56 - w, 0.56 + w, lit)); // three flat tones with clean borders
-      coral = mix(coral, vec3(0.62,0.70,0.38), smoothstep(0.050, 0.02, edge - 0.49)*smoothstep(0.45, 0.70, sunny_)*0.7); } // the pale growing rim on the sunny side
+      coral = mix(coral, vec3(0.62,0.70,0.38), smoothstep(0.050, 0.02, edge - 0.49)*smoothstep(0.45, 0.70, sunny_)*0.7*smoothstep(3., 8., dist)); } // the pale growing rim on the sunny side
       if (dep < 0.42 && dist < 16.) { float net_ = textureLod(uCoral, q*0.31 + 0.02*sin(uTime*0.5 + q.yx*1.7) + vec2(0.006,0.010)*uTime, log2(max(dist*0.5, 1.)) + 1.).g; net_ = smoothstep(0.45, 0.95, net_)*smoothstep(0.42, 0.10, dep)*smoothstep(16., 8., dist); coral += vec3(0.20,0.30,0.16)*net_; floor_ += vec3(0.08,0.34,0.30)*net_; } // the net of light the ripples throw on shallow ground
       if (dep > 0.10 && dist < 12.) { float net_ = 0.55*smoothstep(0.13, 0.02, abs(ripple - 0.5))*smoothstep(0.10, 0.42, dep)*smoothstep(12., 5., dist); coral += vec3(0.20,0.30,0.16)*net_; floor_ += vec3(0.08,0.34,0.30)*net_; } // on deep ground its lines come from the ripple itself, at no cost
       float lay = max(top*mix(0.80, 1., open), open); body = mix(body, mix(floor_, coral, top), max(top, open)); body = mix(body, vec3(0.03,0.50,0.60), 0.80*low); thick = max(thick, 0.97*lay*mix(0.62, 1., smoothstep(0.06, 0.30, dep))); // far off the reef melts into one blue-green
@@ -112,7 +112,7 @@ const FRAG = /* glsl */`
       foam = max(foam, max(arm, churn)*step(0., back)*exp(-back*0.55)*smoothstep(0.2, 1.8, sp)); }
     if (foam > 0. || shore < 0.13) { float n9 = w_n(p*9. + uTime*0.4, 9.).x; foam *= smoothstep(0.30, 0.62, n9*0.6 + w_n(p*23. - uTime*0.3, 23.).x*0.4 + foam*0.25);
     foam = max(foam, 0.85*smoothstep(0., 0.008, shore)*smoothstep(0.034 + 0.02*n9, 0.010, shore)*smoothstep(0.25, 0.55, n9*0.6 + n4*0.5)); foam = max(foam, 0.35*smoothstep(0.014, 0., abs(shore - 0.075 - 0.03*n4))*smoothstep(0.45, 0.65, n9)); } // a soft line at the edge and a broken one behind it
-    foam = max(foam, net);
+    foam = max(foam, net*smoothstep(4., 9., dist)); // no crumbs of foam at the lens
     // lay mirror over water over bed: alpha is what hides the bed
     #ifdef REEF
     thick = mix(thick, 1., smoothstep(0.42, 0.50, dep)*nearDog); // nothing is drawn under the deep (bankMesh in props.js)
@@ -123,9 +123,13 @@ const FRAG = /* glsl */`
     crest += glit;
     #endif
     float light = crest*1.5, sunny = dot(reflect(-V, N), normalize(uToSun));
+    #ifdef REEF
+    light += 0.22*smoothstep(0.965, 0.995, sunny)*smoothstep(0.15, 0.02, abs(ripple - 0.5)); // under the sun a soft net of light on the ripples
+    #else
     if (sunny > 0.975) { // the mirrored sun: a small group of crisp glints on the finest ripples, never a disc
       vec2 g = w_n(p*vec2(15.,26.) + uTime*vec2(0.9,-0.7), 26.).yz*0.032 + w_n(p*vec2(41.,58.) - uTime*vec2(0.8,1.1), 58.).yz*0.016;
       light += 1.3*smoothstep(0.9990, 0.9997, dot(reflect(-V, normalize(N + vec3(g.x, 0., g.y))), normalize(uToSun))); }
+    #endif
     col += vec3(0.92,0.98,1.)*light; a = max(a, min(light, 1.));
     col = mix(col, vec3(0.90,0.97,1.), foam*0.9); a = max(a, foam*0.9);
     gl_FragColor = vec4(col, a*smoothstep(0., 0.015, shore));

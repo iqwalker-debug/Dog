@@ -1,0 +1,28 @@
+
+> dog@0.1.0 build
+> vite build --outDir ../../dist-r4river --emptyOutDir
+
+vite v5.4.21 building for production...
+transforming...
+✓ 56 modules transformed.
+rendering chunks...
+computing gzip size...
+../../dist-r4river/index.html                          1.19 kB │ gzip:     0.71 kB
+../../dist-r4river/assets/station-Ba9p2Gc8.js          0.67 kB │ gzip:     0.51 kB
+../../dist-r4river/assets/swimstation-Cj_StHLO.js      0.69 kB │ gzip:     0.51 kB
+../../dist-r4river/assets/index-BuGv8f3O.js            2.72 kB │ gzip:     1.28 kB
+../../dist-r4river/assets/roadside-CMQKsVHA.js         5.33 kB │ gzip:     2.92 kB
+../../dist-r4river/assets/vista-BOnRGFvv.js           11.18 kB │ gzip:     5.05 kB
+../../dist-r4river/assets/river-ryKkbMbO.js           16.59 kB │ gzip:     8.16 kB
+../../dist-r4river/assets/creek-D_KFZUrZ.js           24.29 kB │ gzip:    11.18 kB
+../../dist-r4river/assets/props-CI1BkYCc.js           27.55 kB │ gzip:    11.70 kB
+../../dist-r4river/assets/bluff-CKPUU4sr.js           32.82 kB │ gzip:    14.95 kB
+../../dist-r4river/assets/trail-DgKurPN2.js           53.48 kB │ gzip:    23.44 kB
+../../dist-r4river/assets/swimhole-CbgnRtGJ.js        62.85 kB │ gzip:    26.71 kB
+../../dist-r4river/assets/world-Dk9GvFHt.js        5,154.53 kB │ gzip: 3,359.78 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 7.92s

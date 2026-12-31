@@ -44,7 +44,7 @@ export function footing(x, z) {
   const u = x - HOUSE.x, v = Math.abs(z - HOUSE.z), h = groundHeight(x, z);
   return u > -3.3 && u < 0.6 && v < 4.3 ? Math.max(h, 1.46) : u > -5.4 && u <= -3.3 && v < 1.15 ? Math.max(h, lerp(-0.45, 1.46, (u + 5.4) / 2.1)) : h;
 }
-const inHouse = (x, z) => { const u = x - HOUSE.x, v = Math.abs(z - HOUSE.z); return (u > -3.7 && u < -2.9 && v > 0.95 && v < 4.6) || (u > -3.7 && u < -1 && v > 3.9 && v < 4.7) || (u > -5.4 && u < -3.3 && v > 0.95 && v < 1.4); }; // rails
+const inHouse = (x, z) => { const u = x - HOUSE.x, v = Math.abs(z - HOUSE.z); return (u > -3.7 && u < -2.9 && v > 0.95 && v < 4.6) || (u > -3.7 && u < -1 && v > 3.9 && v < 4.7) || (u > -5.4 && u < -3.3 && v > 0.95 && v < 1.4) || (u > -2.8 && u < -1.3 && z < HOUSE.z && v > 3) || (Math.abs(u) < 0.5 && z > HOUSE.z && v > 3.1 && v < 4.1); }; // rails and barrels
 /** With the dog in the water before the deck, the lens would look through the rails: it swings along the deck's front instead, away from the steps. Moves cam, returns 1 if it did. */
 export function pastRails(p, cam) {
   const front = HOUSE.x - 4.1, v = p.z - HOUSE.z, w = cam.z - HOUSE.z; if (p.x > HOUSE.x - 3.3 || cam.x < front || Math.abs(v) > 4.9 || (Math.abs(v) < 0.95 && Math.abs(w) < 1)) return 0;
