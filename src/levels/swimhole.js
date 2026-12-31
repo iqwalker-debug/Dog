@@ -335,7 +335,7 @@ function tick() {
   const up = SUMMER ? upright() : 0; let back = 5 + up * 1.4; // a phone held upright: step back and up
   if (SUMMER) { // a boat between lens and dog: look past it from the side
     const shut = (a, more) => veiled(LOW, p, heading + a, back, camBase + 1.6 + up * 0.7, more) || (a !== 0 && crowded(p.x - Math.sin(heading + a) * back, p.z - Math.cos(heading + a) * back));
-    side = stepAside(side, shut); const goal = side || rest((a) => shut(a, 0.1));
+    side = stepAside(side, shut); const goal = side || rest((a) => shut(a, 0.1) || p.z - Math.cos(heading + a) * back < -18.6); // straight behind it where the wall holds the lens close
     swing += Math.min(Math.abs(goal - swing) * (1 - Math.exp(-dt * 4)), dt) * Math.sign(goal - swing);
   }
   const view = heading + swing;
