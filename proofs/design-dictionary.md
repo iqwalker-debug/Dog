@@ -1,6 +1,6 @@
 # Proof report: game design dictionary, goals, hints, sniff and menu
 
-Commit: 1be7ea6a172c57ea44b20d773491d29b2096ec8a
+Commit: 6cb5e6b86261e52f00672d21075cdfe2dbb92752
 Date: 2026-12-31
 Checked by: Claude Code, https://claude.ai/code/session_01RTjLHbdGR3RnNSZ5vLHTaV
 

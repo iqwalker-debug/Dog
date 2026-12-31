@@ -1,5 +1,5 @@
 dry stretch 14 m
-PASS  swimhole: a long drag up is faster than a short one  3.14 and 7.08 m/s
+PASS  swimhole: a long drag up is faster than a short one  3.17 and 6.86 m/s
 PASS  swimhole: 8 px sideways does not turn the dog  0.000 rad
 PASS  swimhole: 70 px sideways does  0.69 rad
 PASS  swimhole: no page errors  

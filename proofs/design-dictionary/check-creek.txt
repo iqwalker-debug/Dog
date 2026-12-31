@@ -5,7 +5,7 @@ PASS  creek: it shows every goal and five levels  3 goals
 PASS  creek: it fits the phone  
 PASS  creek: Continue goes on  
 PASS  creek: the next hint names the goal and the sniff  Find all 12 treats. Tap Sniff to smell the nearest
-PASS  creek: paw prints lead to the nearest treat  2 prints, treat 1.7 m away
+PASS  creek: paw prints lead to the nearest treat  2 prints, treat 1.6 m away
 PASS  creek: the main goal opens the end card  Next: Golden River
 PASS  creek: the paws are saved  {"creek":1}
 PASS  creek: Next opens another level by tap  level=river
