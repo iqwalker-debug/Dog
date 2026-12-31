@@ -1,0 +1,28 @@
+vite v5.4.21 building for production...
+
+(!) outDir /tmp/claude-0/-home-user/1f247579-7e63-5d2e-a269-1f2b975f2603/scratchpad/dtmp is not inside project root and will not be emptied.
+Use --emptyOutDir to override.
+
+transforming...
+✓ 67 modules transformed.
+rendering chunks...
+computing gzip size...
+../../../tmp/claude-0/-home-user/1f247579-7e63-5d2e-a269-1f2b975f2603/scratchpad/dtmp/index.html                          1.20 kB │ gzip:     0.72 kB
+../../../tmp/claude-0/-home-user/1f247579-7e63-5d2e-a269-1f2b975f2603/scratchpad/dtmp/assets/station-DbZL1Nfu.js          0.67 kB │ gzip:     0.51 kB
+../../../tmp/claude-0/-home-user/1f247579-7e63-5d2e-a269-1f2b975f2603/scratchpad/dtmp/assets/swimstation-DM54evZ2.js      0.69 kB │ gzip:     0.51 kB
+../../../tmp/claude-0/-home-user/1f247579-7e63-5d2e-a269-1f2b975f2603/scratchpad/dtmp/assets/index-DupHCD4t.js            2.73 kB │ gzip:     1.28 kB
+../../../tmp/claude-0/-home-user/1f247579-7e63-5d2e-a269-1f2b975f2603/scratchpad/dtmp/assets/vista-C-6AvJsL.js           11.57 kB │ gzip:     5.18 kB
+../../../tmp/claude-0/-home-user/1f247579-7e63-5d2e-a269-1f2b975f2603/scratchpad/dtmp/assets/roadside-BCzOwOgv.js        13.49 kB │ gzip:     6.52 kB
+../../../tmp/claude-0/-home-user/1f247579-7e63-5d2e-a269-1f2b975f2603/scratchpad/dtmp/assets/props-BDZ6AwTc.js           30.42 kB │ gzip:    12.88 kB
+../../../tmp/claude-0/-home-user/1f247579-7e63-5d2e-a269-1f2b975f2603/scratchpad/dtmp/assets/river-D5pl8RvE.js           41.94 kB │ gzip:    19.33 kB
+../../../tmp/claude-0/-home-user/1f247579-7e63-5d2e-a269-1f2b975f2603/scratchpad/dtmp/assets/creek-iZfSbf2v.js           43.40 kB │ gzip:    19.65 kB
+../../../tmp/claude-0/-home-user/1f247579-7e63-5d2e-a269-1f2b975f2603/scratchpad/dtmp/assets/trail-DSRxGWew.js           61.27 kB │ gzip:    26.55 kB
+../../../tmp/claude-0/-home-user/1f247579-7e63-5d2e-a269-1f2b975f2603/scratchpad/dtmp/assets/bluff-BQ3ax0a7.js           70.91 kB │ gzip:    31.06 kB
+../../../tmp/claude-0/-home-user/1f247579-7e63-5d2e-a269-1f2b975f2603/scratchpad/dtmp/assets/swimhole-CGO0ajZ9.js        77.30 kB │ gzip:    31.94 kB
+../../../tmp/claude-0/-home-user/1f247579-7e63-5d2e-a269-1f2b975f2603/scratchpad/dtmp/assets/world-BCEwS3aw.js        5,236.97 kB │ gzip: 3,392.72 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 3.17s
