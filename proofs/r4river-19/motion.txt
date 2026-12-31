@@ -1,0 +1,3 @@
+# running and turning beside the rocks; j15a = 552a017, j15p = 759482e
+j15a river frames 1792 camera step against the dog, m: p50 0.229 p99 0.381 max 0.410 | turn, deg: p50 2.969 p99 4.896 max 5.166 | down, deg: p99 6.249 max 8.851
+j15p river frames 1792 camera step against the dog, m: p50 0.229 p99 0.381 max 0.410 | turn, deg: p50 2.969 p99 4.896 max 5.166 | down, deg: p99 6.249 max 8.851

@@ -739,3 +739,8 @@ What: `sight.js` opens stones with `pane()`: narrow, only in front of the dog, w
 Check: `node tools/trail_buttons.cjs URL` walks the trail at 390 x 844 and counts dogs behind buttons.
 Lessons: noise read on the stone itself leaves splinters, noise read where the line of sight passes the dog leaves fewer. The lime leaf looked like a lens problem but stood 5.4 m away: measure the distance first. Most dogs behind the buttons were sniffing dogs the walker had overtaken.
 proof: proofs/sight-camera.md
+
+## Warm planes on the river rocks, a solid tree by the boathouse, stones under the shallows • 2026-12-31
+What: the big rocks (`crags()` in `props.js`) have warm sand on planes that face the river or the sky and violet only on those turned away; `fold_` lays two or three broad planes over each face, and the hard bumps that drew dark flecks are gone; close by, small stains with a sharp edge took the place of drawn cracks. In `river.js` the tall far cards behind the boathouse, washed out by haze, gave way to lower rows and one oak close by; left bank rows and the points are lower too, and `GLADES` are wider. In `mirror.js` shallow sand steps from deep blue to pale, and shaded stones lie on it within 13 m of the lens; near flowers show more in the mirror.
+Lessons: a far tree card taller than its row shows as a ghost, because haze takes its trunk and the sky stands behind it: put the tall tree near. The sun of this level stands ahead of the start view, so every rock there shows its shaded side: warmth must come from a plane's direction, not from the sun alone. A test spot inside a moored boat reports a hidden dog that nobody can meet: check spots against `blocked` first.
+proof: proofs/r4river-19.md

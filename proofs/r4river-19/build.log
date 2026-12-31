@@ -1,0 +1,24 @@
+vite v5.4.21 building for production...
+transforming...
+✓ 58 modules transformed.
+rendering chunks...
+computing gzip size...
+../../dist-r4river/index.html                          1.19 kB │ gzip:     0.71 kB
+../../dist-r4river/assets/station-DYAorsvd.js          0.67 kB │ gzip:     0.51 kB
+../../dist-r4river/assets/swimstation-6V62fPcd.js      0.69 kB │ gzip:     0.51 kB
+../../dist-r4river/assets/index-4AMo7_fC.js            2.72 kB │ gzip:     1.28 kB
+../../dist-r4river/assets/roadside-DZsOcM21.js         5.33 kB │ gzip:     2.92 kB
+../../dist-r4river/assets/vista-Dq2x44JP.js           11.57 kB │ gzip:     5.18 kB
+../../dist-r4river/assets/river-DTECEkmT.js           17.03 kB │ gzip:     8.40 kB
+../../dist-r4river/assets/creek-B6ZN1gNW.js           28.86 kB │ gzip:    12.96 kB
+../../dist-r4river/assets/props-jhACcsrB.js           30.50 kB │ gzip:    12.92 kB
+../../dist-r4river/assets/bluff-BJ_LaeXG.js           41.98 kB │ gzip:    18.44 kB
+../../dist-r4river/assets/trail-DwXFDoE9.js           56.97 kB │ gzip:    24.78 kB
+../../dist-r4river/assets/swimhole-CxCwI-8N.js        73.75 kB │ gzip:    30.32 kB
+../../dist-r4river/assets/world-Dii-z7T0.js        5,160.47 kB │ gzip: 3,362.04 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 4.92s
