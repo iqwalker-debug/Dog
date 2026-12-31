@@ -43,7 +43,7 @@ def outline(lock, s):
             out[c, :, j] = np.clip(sign * (b + over + .015), 0, 1)
     return out
 
-def plant(P, N, F, L, wide, hang, keep, project, count, lock, rows, group=1.0, seed=5, wave=0):
+def plant(P, N, F, L, wide, hang, keep, project, count, lock, rows, group=1.0, seed=5, wave=0, even=False):
     """P, N, F: candidate roots, smooth normals, unit hair direction (many more than needed, in random order). L: length there. wide: width / length.
     hang 0..1: how freely the hair leaves the body. keep(points): may a card pass there. project(points): nearest point and normal of the skin.
     wave: how far a curly lock swings to each side / length. rows: (place along the hair, height over the skin / length). Returns root indices, vertices, triangles, atlas coordinates, place along the hair, tone of the group per card."""
@@ -70,7 +70,9 @@ def plant(P, N, F, L, wide, hang, keep, project, count, lock, rows, group=1.0, s
     lift = r.uniform(.7, 1.4, n)[:, None]; bend = ((r.normal(0, .06, len(C))[near]) * lock)[:, None] if not wave else (wave * r.choice([-1, 1], n) * r.uniform(.7, 1.3, n))[:, None]; l = L[:, None]; h = hang[:, None]; w = W * (wide * L * .5)[:, None]; mid = []
     for t, b in rows:            # each lock is one S curve; it leaves the skin more toward its tip
         free = P + F * l * t + S * l * bend * np.sin(max(t, 0) * (5.6 if wave else 5.)); q, m = project(free); k = h * max(t, 0); out = N * (1 - k) + m * k; mid.append(q * (1 - k) + free * k + out * b * l * lift * (.45 + h * 1.2))
-    ok = np.all([keep(x) for x in mid[1:]], 0); m_ = len(rows); V = np.stack([v for x in mid for v in (x - w, x + w)], 1)[ok]; I = I[ok]; tone = tone[ok]; up = up[ok]; n = len(I)
+    ok = np.all([keep(x) for x in mid[1:]], 0); m_ = len(rows)
+    if even: ok &= np.all([np.abs(np.log(np.maximum(np.linalg.norm(mid[j + 1] - mid[j], axis=1), 1e-6) / (L * (rows[j + 1][0] - rows[j][0])))) < .55 for j in range(m_ - 1)], 0)      # a lock whose pieces are drawn out or pressed together has jumped to another part of the body: leave it out
+    V = np.stack([v for x in mid for v in (x - w, x + w)], 1)[ok]; I = I[ok]; tone = tone[ok]; up = up[ok]; n = len(I)
     m = project(V.reshape(-1, 3))[1].reshape(V.shape); same = ((m * N[ok][:, None]).sum(2) > .15).all(1); ok[ok] = same; V, I, tone, up = V[same], I[same], tone[same], up[same]; n = len(I)      # a card that would come out on the other side of a leg is left out
     q, m = project(V.reshape(-1, 3)); need = np.repeat([b * .45 for t, b in rows], 2) * L[ok][:, None] + .0012 * np.repeat(np.arange(m_) > 0, 2); V = V + (m * np.clip(need.ravel() - ((V.reshape(-1, 3) - q) * m).sum(1), 0, .05)[:, None]).reshape(V.shape)      # no corner sinks into the round body
     cell = np.where(up, 3, r.integers(0, 3, n)); flip = r.random(n) < .5; u0 = cell / 4 + .004; u1 = u0 + .242; v0 = .004 if lock else .504; s = np.array([t for t, b in rows]); s = (s - s[0]) / (s[-1] - s[0])

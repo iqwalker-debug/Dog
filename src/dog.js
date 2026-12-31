@@ -351,13 +351,13 @@ export function createDog(opts = {}) {
         group.position.y = THREE.MathUtils.lerp(group.position.y, waterY, 1 - Math.exp(-dt * 6));
         gait += dt * (4 + Math.abs(speed) * 1.5);
         rig.position.y = -0.1 * S + Math.sin(t * 2.6) * 0.035 + (splashT > 0 ? Math.sin(splashT * 10) * 0.12 : 0);
-        rig.rotation.x = baked ? -0.08 : -0.2;
+        rig.rotation.x = baked ? -0.08 : -0.2; // the baked dogs fold their legs up and paddle just under the belly
         legs.forEach((l) => {
           const ph = gait + l.phase;
-          l.hip.rotation.x = (l.front ? -0.9 : 0.1) + Math.sin(ph) * 0.7;
-          l.knee.rotation.x = (l.front ? 0.9 : -0.6) + Math.max(0, Math.sin(ph + 1.3)) * 0.8 * (l.front ? 1 : -1);
+          l.hip.rotation.x = baked ? (l.front ? -1.1 : -0.9) + Math.sin(ph) * 0.45 : (l.front ? -0.9 : 0.1) + Math.sin(ph) * 0.7;
+          l.knee.rotation.x = baked ? 1.95 + Math.sin(ph + 1.3) * 0.4 : (l.front ? 0.9 : -0.6) + Math.max(0, Math.sin(ph + 1.3)) * 0.8 * (l.front ? 1 : -1);
         });
-        tailLift = baked && T.root < 0 ? 0.4 : -0.4; wagAmp = 0.25; // a long tail floats behind the swimmer
+        tailLift = baked && T.root < 0 ? 0.5 : -0.4; wagAmp = baked ? 0.16 : 0.25; // a long tail floats behind the swimmer
         tongue.visible = false; mouthOpen = 0.04;
       } else {
         landTime += dt;
@@ -377,7 +377,7 @@ export function createDog(opts = {}) {
         // planted paws + IK over the sine pose (fades out while sitting/lying; ?gait=old disables)
         const ground = groundFn || (() => groundY);
         planted.update(dt, speed, ground, 1 - Math.min(1, (sitB + lieB) * 1.5), sitB + lieB > 0.1 || poseMode === 'sit' || poseMode === 'lie');
-        wagSpeed = 8 + run * 6; wagAmp = 0.55; tailLift = 0.15;
+        wagSpeed = 8 + run * 6; wagAmp = baked ? 0.42 : 0.55; tailLift = 0.15;
         tongue.visible = true;
         mouthOpen = (baked ? 0.2 : 0.32) + run * 0.12 + Math.sin(t * 9) * (baked ? 0.03 : 0.05); // panting
         idle = Math.abs(speed) < 0.2 ? idle + dt : 0;

@@ -392,13 +392,13 @@ for s in (-1, 1):   # eye: the front of the ball, wider than its opening so the 
         if (np.cross(V[t[:, 1]] - V[t[:, 0]], V[t[:, 2]] - V[t[:, 0]]).sum(0) * EYE_DIR * (s, 1, 1)).sum() < 0: o.data.flip_normals()
         extras.append(o)
     b = np.linspace(0, 2 * math.pi, 24, endpoint=False); up_ = np.clip(np.sin(b), 0, 1); r_ = rim(b)     # the dark edge of the lids, drawn like a pen line: broad above, fine below
-    P, Q = grid(np.stack([on_skull(r_ * k_[:, None] * EYE_R, np.full(24, h_), skin_f) for k_, h_ in (((.86 + 0 * b, .0012), (.96 + .03 * up_, .0034), (1.04 + .08 * up_, .0026)) if LIDS else ((.93 + 0 * b, .0002), (1.00 + .03 * up_, .0009), (1.02 + .05 * up_, .0002)))]), True)
+    P, Q = grid(np.stack([on_skull(r_ * k_[:, None] * EYE_R, np.full(24, h_), skin_f) for k_, h_ in (((.94 - .08 * up_, .0012), (.97 + .02 * up_, .0034), (1.00 + .18 * up_ + .16 * np.exp(-((b - .40) / .35) ** 2), .0026)) if LIDS else ((.93 + 0 * b, .0002), (1.00 + .03 * up_, .0009), (1.02 + .05 * up_, .0002)))]), True)
     o = rigid(new_mesh('rim', P * (s, 1, 1), Q), 'head'); uvs(o, box(np.full((len(P), 2), .04) if LIDS else np.tile([.5, .95], (len(P), 1)), TILE['eye'])); t = tris(o); V = verts(o)
     if (np.cross(V[t[:, 1]] - V[t[:, 0]], V[t[:, 2]] - V[t[:, 0]]).sum(0) * EYE_DIR * (s, 1, 1)).sum() < 0: o.data.flip_normals()
     extras.append(o)
 rows = []
 for t in (0, .16, .32, .48, .62, .74, .84, .91, .965, 1):
-    w = 0.0285 * SPEC['nose_size'] * (0.85 + 0.30 * math.sin(t * 2.6)) * math.sqrt(max(1 - max(0, (t - 0.80) / 0.20) ** 2, 0.03)); z = (-0.035 + 0.165 * t) * (*SPEC['tongue'], 1)[2]
+    w = 0.0285 * SPEC.get('tongue_w', 1) * SPEC['nose_size'] * (0.85 + 0.30 * math.sin(t * 2.6)) * math.sqrt(max(1 - max(0, (t - 0.80) / 0.20) ** 2, 0.03)); z = (-0.035 + 0.165 * t) * (*SPEC['tongue'], 1)[2]
     rows.append([(math.cos(a) * w, 0.0075 * math.sin(a) * (0.4 if t == 1 else 1) - (0.004 * (1 - abs(math.cos(a))) if math.sin(a) > 0 else 0) + .003 - 0.62 * max(0, t - .72) ** 2, z) for a in np.linspace(0, 2 * math.pi, 12, endpoint=False)])
 P, Q = grid(np.array(rows), True); o = rigid(new_mesh('tongue', J['tongue'] + HEAD_S * P, Q), 'tongue'); face_out(o)
 uvs(o, box(np.stack([(P[:, 2] + .035) / .155, P[:, 0] / .07 + .5], 1), TILE['tongue'])); extras.append(o)
@@ -636,25 +636,31 @@ def cards(n_locks, n_strokes, n_tail, n_face):  # hair length and freedom per pl
     if 'bare' in OWN: ok &= ~(OWN['bare'](q) & (hd > .5) & (pid < 2))       # painted markings that no lock may cross
     F_ = tangent(comb(P, w) + np.array([0, -.55, 0]) * np.clip(fe + .2, 0, 1)[:, None] * (1 - hd)[:, None], N); a = ((noise(P * 7) - .5) * .22 * (1 - .5 * hd))[:, None]; F_ = F_ * np.cos(a) + np.cross(N, F_) * np.sin(a)
     bt = BVHTree.FromPolygons([tuple(v) for v in V1.tolist()], [tuple(t) for t in T.tolist()])
-    def project(X): h = [bt.find_nearest(tuple(x)) for x in X.tolist()]; i = T[[k[2] for k in h]]; m = N1[i].mean(1); return np.array([tuple(k[0]) for k in h]), m / np.linalg.norm(m, axis=1, keepdims=True)
+    skinT = T[CW[:, [i for i, b in enumerate(BONES) if b[:4] == 'tail']].sum(1)[T].max(1) < .3] if LONG else T; skinB = BVHTree.FromPolygons([tuple(v) for v in V1.tolist()], [tuple(t) for t in skinT.tolist()])      # at rest a long tail hangs on the breeches: their locks must not lie round it, or a bent strip stays behind when it swings
+    def project(X): h = [skinB.find_nearest(tuple(x)) for x in X.tolist()]; i = skinT[[k[2] for k in h]]; m = N1[i].mean(1); return np.array([tuple(k[0]) for k in h]), m / np.linalg.norm(m, axis=1, keepdims=True)
     keep = lambda X: ~((eye_rho(X) < 1.45) & (head_local(X)[:, 2] > -.05)) & (band_dist(X) > SPEC['gap'])       # gap: how clear of a collar the hair stays
-    def lay(where, L, wide, hang, count, lock, rows, pull=-.35, wave=0, ok=ok):
+    tailT = T[CW[:, [i for i, b in enumerate(BONES) if b[:4] == 'tail']].sum(1)[T].min(1) > .5]; tailB = BVHTree.FromPolygons([tuple(v) for v in V1.tolist()], [tuple(t) for t in tailT.tolist()]) if len(tailT) else bt      # a lock of the tail knows only the tail: at rest that hangs against the breeches, and a lock caught there would be drawn out over the hip when the tail goes up
+    def on_tail(X): h = [tailB.find_nearest(tuple(x)) for x in X.tolist()]; i = tailT[[k[2] for k in h]]; m = N1[i].mean(1); return np.array([tuple(k[0]) for k in h]), m / np.linalg.norm(m, axis=1, keepdims=True)
+    def lay(where, L, wide, hang, count, lock, rows, pull=-.35, wave=0, ok=ok, keep=keep, project=project):
         i = np.nonzero(ok & where)[0]; L = np.broadcast_to(L, len(P))[i]; hang = hang[i]; f = F_[i] + np.array([0, pull, 0]) * hang[:, None]; f /= np.linalg.norm(f, axis=1, keepdims=True)
         for t in (1.2, .9, .6, .3): L = np.where(band_dist(P[i] + f * (L * t)[:, None]) < SPEC['gap'] + .010, np.maximum(L * (t - .25), .014), L)      # hair stops at a collar instead of lying over it
-        I, *rest = tufts.plant(P[i], N[i], f, L, np.full(len(i), wide), hang, keep, project, count, lock, rows, wave=wave); return i[I], *rest, 2 * len(rows)
+        I, *rest = tufts.plant(P[i], N[i], f, L, np.full(len(i), wide), hang, keep, project, count, lock, rows, wave=wave, even=LONG); return i[I], *rest, 2 * len(rows)
     long_ = .140 + .050 * fe + .055 * tail_ + .040 * B_('hu') - .030 * low * (1 - tail_); long_ = np.where(pid >= 2, .070, long_); short = (.140 - .060 * low - .090 * paw) * (1 - hd) + (.064 - .032 * sm(q[:, 2], .0, .1)) * hd
     dir_ = tangent(w @ FM + (0, -.12, 0), N); F_ = np.where(tail_[:, None] > .5, dir_, F_)       # the tail is one plume: every lock runs to its tip
     S7 = ((-.04, -.03), (.18, .05), (.36, .11), (.54, .15), (.72, .15), (.88, .11), (1., .05))
-    S5 = ((-.04, -.02), (.22, .035), (.48, .07), (.75, .10), (1., .12)); hangs = np.clip(fe * 1.1 - .10, .15, .85)
+    S5 = ((-.04, -.02), (.22, .035), (.48, .07), (.75, .10), (1., .12)); hangs = np.clip(fe * 1.1 - .10, .15, .85) * np.where(B_('hu', 'hl') > .5, .55, 1)
     breast = B_('body', 'neck', 'fu') * (1 - hd) * sm(N[:, 2], .15, .5) * sm(P[:, 2], .26, .34)      # shorter locks here lie in more layers
     if SHORT: sets = [lay((hd < .5) & (pid < 2) & (paw < .5), .050 - .015 * low, .55, 0 * hd, n_strokes, False, ((-.03, -.01), (.5, .06), (1., .12)))]      # no locks: only short hairs that soften the outline
     elif CURLS:                # wavy locks that leave the coat and turn back to it: they carry the outline; long ones at the ears, beard and tail
         face = (hd > .5) & (pid < 2); beard = (hd > .5) & (pid < 2) & (q[:, 1] < -.050) & np.where(pid == 1, (N[:, 1] < -.35) & (q[:, 1] < -.078) & (q[:, 2] < NZ - .025), (N[:, 1] < -.05) & (q[:, 2] < .045)) & (q[:, 2] > .02); top = face & (q[:, 1] > .040) & ((q[:, 2] < .010) | (q[:, 1] > .098)); ear = (pid >= 2) & (q[:, 1] < .020)
-        sets = [lay((tail_ > .5), .085, .85, .10 + 0 * tail_, n_tail, True, S7, -.2, .10), lay((hd < .5) & (pid < 2) & (tail_ <= .5) & (low <= .6) & (paw < .5) & ~((q[:, 1] > -.19) & (q[:, 1] < .06) & (q[:, 2] > -.13) & (q[:, 2] < .05)), .060 - .012 * low, .85, .05 + 0 * hd, n_locks, True, S7, -.1, .10), lay((low > .6) & (paw < .4) & (pid < 2), .050, .85, .05 + 0 * hd, n_locks // 2, True, S7, -.1, .10), lay(ear, .095, .52, .45 + 0 * hd, n_strokes, True, S7, -.35, .065), lay(beard, .085, .42, .75 + 0 * hd, n_face, True, S7, -.35, .05), lay(top, .060, .80, .05 + 0 * hd, n_face * 2, True, S7, 0, .09)]
-    else: sets = [lay((tail_ > .5) & (B_('tail4') < SPEC['bob']) & ((N * (w @ FM)).sum(1) < .35), .27 - SPEC['tip'] * B_('tail4'), .15, .12 + 0 * tail_, n_tail, True, ((-.04, -.02), (.22, .025), (.48, .04), (.75, .055), (1., .065)), 0),
-        lay((fe > .30) & (tail_ <= .5) & ((B_('neck', 'hu', 'hl', 'fl') > .5) | (breast > .3)) & ~((N[:, 1] > .25) & (B_('hu') < .5)), long_ * 1.3 * (1 - (.18 if SPEC.get('ruff') else .40) * breast) * np.where(B_('hu', 'hl') > .5, SPEC.get('hose', 1), 1), .22 if SPEC.get('ruff') else .27, hangs, n_locks, True, S5),
+        sets = [lay((tail_ > .5), .085, .85, .10 + 0 * tail_, n_tail, True, S7, -.2, .10, project=on_tail), lay((hd < .5) & (pid < 2) & (tail_ <= .5) & (low <= .6) & (paw < .5) & ~((q[:, 1] > -.19) & (q[:, 1] < .06) & (q[:, 2] > -.13) & (q[:, 2] < .05)), .060 - .012 * low, .85, .05 + 0 * hd, n_locks, True, S7, -.1, .10), lay((low > .6) & (paw < .4) & (pid < 2), .050, .85, .05 + 0 * hd, n_locks // 2, True, S7, -.1, .10), lay(ear, .095, .52, .45 + 0 * hd, n_strokes, True, S7, -.35, .065), lay(beard, .105, .40, .75 + 0 * hd, n_face + 8, True, S7, -.8, .05), lay(top, .068, .60, .05 + 0 * hd, n_face * 2, True, S7, 0, .09),
+            lay(face & (pid == 0) & (q[:, 1] > .056) & (q[:, 1] < .098) & (q[:, 2] > .022) & (np.abs(q[:, 0]) > .012), .058, .46, .50 + 0 * hd, n_face, True, S7, -1.3, .06, keep=lambda X: eye_rho(X) > 1.2),      # the fringe: it falls over the brow, to the edge of the lid
+            lay(face & (pid == 0) & (q[:, 1] > -.050) & (q[:, 1] < .008) & (q[:, 2] > .050) & (q[:, 2] < NZ - .026) & (np.abs(q[:, 0]) > .026), .078, .36, .60 + 0 * hd, n_face + 10, True, ((-.04, -.02), (.20, .10), (.42, .16), (.64, .18), (.84, .14), (1., .08)), -1.8, .06)]      # the moustache: over the lip on both sides
+    else: sets = [lay((tail_ > .5) & ((B_('tail4') < SPEC['bob']) | (B_('tail4') > .92)) & ((N * (w @ FM)).sum(1) < .35), .27 - SPEC['tip'] * B_('tail4'), .15, .12 + 0 * tail_, n_tail, True, ((-.04, -.02), (.22, .025), (.48, .04), (.75, .055), (1., .065)), 0, project=on_tail),
+        lay((fe > .30) & (tail_ <= .15) & ~((B_('hu', 'hl') > .5) & (N[:, 0] * np.sign(P[:, 0]) < .10)) & ((B_('neck', 'hu', 'hl', 'fl') > .5) | (breast > .3)) & ~((N[:, 1] > .25) & (B_('hu') < .5)), long_ * 1.3 * (1 - (.18 if SPEC.get('ruff') else .40) * breast) * np.where(B_('hu', 'hl') > .5, SPEC.get('hose', 1), 1), .22 if SPEC.get('ruff') else .27, hangs, n_locks, True, S5),
         lay((fe < .45) & (pid == 0) & (tail_ < .3) & (paw < .5) & (q[:, 2] < .060) & (breast < .5), np.where(hd > .5, .040 * SPEC['hair'], .062 - .018 * low), .62, 0 * fe, n_strokes, False, ((-.03, -.01), (.5, .10), (1., .27))),      # fine short hairs: they break the outline of skull, back and legs
         lay(((pid >= 2) & (q[:, 1] < .012)) | ((hd > .5) & (pid == 0) & (q[:, 2] > -.045) & (q[:, 2] < .034) & (q[:, 1] < -.030) & (q[:, 1] > -.098)), np.where(pid >= 2, .105 * SPEC['hair'] ** .7, .042 if SPEC['fuzz'] else .080), .32, np.where(pid >= 2, .65, .35), n_face, True, S5)]      # hair behind the mouth and along the lower edge of the ears
+    if SPEC.get('back'): sets.append(lay((fe < .45) & (pid == 0) & (tail_ < .3) & (hd < .1) & (low < .3) & (N[:, 1] > -.2) & (breast < .3), .165, .30, .10 + 0 * hd, SPEC['back'], True, ((-.04, -.03), (.22, .03), (.48, .05), (.75, .06), (1., .05)), 0))      # a few large locks on back and rump: they break the smooth line of the body and catch the light
     if SPEC['fuzz']:         # fine hair along cheeks, chin, skull and ears: it breaks the pen line round the head. Standing ears get long hair at their base
         head_ok = (hd > .5) & (pid < 2) & (eye_rho(P) > 1.9) & (band_dist(P) > .010) & (q[:, 2] < NZ - .050) & ~((pid == 1) & (N[:, 1] > .1)) & ~((pid == 0) & (q[:, 2] > .045) & (N[:, 1] < -.55)) & ~((np.abs(q[:, 0]) < .032) & (q[:, 2] > .030) & (q[:, 1] > .0)) & ((not SHORT) | ((q[:, 1] < -.035) & (q[:, 2] < .050))); S3 = ((-.03, -.01), (.5, .13), (1., .34)); far_ = sm(q[:, 2], -.02, .10)
         sets.append(lay(head_ok, .026 - .010 * far_ if SHORT else .042 * SPEC['hair'] ** .5 - .020 * far_, .60, .15 + 0 * hd, SPEC['fuzz'], False, S3, ok=head_ok))
@@ -663,7 +669,9 @@ def cards(n_locks, n_strokes, n_tail, n_face):  # hair length and freedom per pl
         if SPEC['ear'] == 'tipped': sets.append(lay((pid >= 2) & (q[:, 1] > EAR[1] + .030), .052, .42, .30 + 0 * hd, 44, True, S5))      # feathered edge of the folded tip
     at = 0; V, F, UV_, along, idx, grp = [], [], [], [], [], []
     for I, v, f, u, al, gr, k in sets: grp.append(np.repeat(gr, k)); V.append(v); F.append(f + at); UV_.append(u); along.append(al); idx.append(np.repeat(I, k)); at += len(v)
-    V, UV_, along, idx = map(np.concatenate, (V, UV_, along, idx)); F = np.concatenate(F); o = new_mesh('cards', V, F); Ns = N[idx]; o.data.normals_split_custom_set_from_vertices(toB(Ns).tolist()); uvs(o, uv[idx]); second(o, UV_); W_ = w[idx].copy(); n_ = len(sets[0][1]); W_[:n_] = CW[T[[bt.find_nearest(tuple(x))[2] for x in V[:n_].tolist()]]].mean(1); set_weights(o, W_);       # the tail bends along its locks
+    V, UV_, along, idx = map(np.concatenate, (V, UV_, along, idx)); F = np.concatenate(F); o = new_mesh('cards', V, F); Ns = N[idx]; o.data.normals_split_custom_set_from_vertices(toB(Ns).tolist()); uvs(o, uv[idx]); second(o, UV_); W_ = w[idx].copy(); n_ = len(sets[0][1]); t_, b_ = (T, bt) if SHORT else (tailT, tailB); W_[:n_] = CW[t_[[b_.find_nearest(tuple(x))[2] for x in V[:n_].tolist()]]].mean(1)
+    if not SHORT: k_ = [i for i, b in enumerate(BONES) if b[:4] == 'tail']; W_[n_:, k_] = 0; W_[n_:] /= W_[n_:].sum(1, keepdims=True).clip(1e-6)      # and the hair of the breeches does not follow the tail
+    set_weights(o, W_);       # the tail bends along its locks
     globals().update(CARDS=(idx, uv, P, [len(x[1]) for x in sets]), CARD_N=[x[-1] for x in sets])
     log('locks', len(sets[0][0]), 'and', *(len(x[0]) for x in sets[1:]), 'triangles', len(F)); return o, Ns, along, np.concatenate(grp)
 def whiskers():              # thin ribbons that stand out from the upper lip, two over each eye, two on the chin; they show only close to the camera. Their color holds the way to their own side, so the shader can keep them a pixel wide
@@ -750,10 +758,12 @@ def place(R, px, val, ch=3):
 def features(col, P, N, w, pid, dark):        # lip line, mouth, claws, eye rims, toe creases: the same drawing on every dog
     q = head_local(P); hd = (w[:, BONES.index('head')] > .5) & (pid == 0); paw = w[:, [i for i, b in enumerate(BONES) if b[1] == 'p' and b[0] in 'fh']].sum(1) > .5
     drawn = 'mouth' in OWN; pen = np.minimum(col, hexc('#4a2a20'))      # lips are dark brown, and never lighter than the coat
-    col = lerp(col, dark, np.where(hd, .45 * (1 - sm(eye_rho(P), 1.0, 1.10)) if LIDS else .80 * (1 - sm(eye_rho(P), 1.0, 1.10)), 0))
+    col = lerp(col, dark, np.where(hd, .45 * (.35 + .65 * (eye_xy(P)[1] > 0)) * (1 - sm(eye_rho(P), 1.0, 1.10)) if LIDS else .80 * (1 - sm(eye_rho(P), 1.0, 1.10)), 0))
     lip = hd & (q[:, 2] > max(.055, SPEC['corner'] + .010)) & (np.abs(q[:, 0]) < .075); col = lerp(col, pen if drawn else dark, np.where(lip, (.75 * sm(-N[:, 1], .74, .90) if drawn else .72 * sm(-N[:, 1], .66, .90)) + (0 if WOOL or drawn else .5) * sm(-N[:, 1], .25, .5) * (1 - sm(np.abs(q[:, 1] + .060 - .010 * sm(q[:, 2], .12, .22)), .002, .006)), 0)); col = lerp(col, hexc('#8c444a' if drawn else '#7c2f3a'), np.where(lip & (np.abs(q[:, 0]) < .038), sm(-N[:, 1], .8, .95), 0))
     if drawn and LIDS:                        # the fold over the upper lid, and a little shade in its inner corner. The fold stays open toward the nose: closed, it is a frown
-        X, Y, z_ = eye_xy(P); up = np.hypot(X * .92, Y / (UP_H * 1.25)); col = lerp(col, col * (.50, .42, .38), np.where(hd & (z_ > -.03), .45 * sm(up, 1.12, 1.26) * (1 - sm(up, 1.30, 1.62)) * sm(Y, .05, .40) * sm(X, -1.0, .1) + .16 * np.exp(-((X + 1.30) / .42) ** 2 - ((Y + .12) / .38) ** 2), 0))
+        X, Y, z_ = eye_xy(P); up = np.hypot(X * .92, Y / (UP_H * 1.25)); col = lerp(col, col * (.50, .42, .38), np.where(hd & (z_ > -.03), .72 * sm(up, 1.14, 1.26) * (1 - sm(up, 1.32, 1.75)) * sm(Y, .05, .40) * sm(X, -1.0, .1) + .30 * np.exp(-((X + 1.30) / .42) ** 2 - ((Y + .12) / .38) ** 2), 0))
+    if drawn and LIDS: col = lerp(col, col * 1.14 + .03, np.where(hd & (z_ > -.03) & (Y < 0), sm(up, 1.10, 1.25) * (1 - sm(up, 1.40, 1.80)), 0))      # the lower lid, a thin light edge
+    if drawn and LIDS: col = lerp(col, col * 1.16 + .035, np.where(hd & (z_ > -.03), np.exp(-((X - .15) / 1.15) ** 2 - ((Y - 2.15) / .50) ** 2), 0))      # the brow stands out over the fold and takes the light
     if drawn:                                 # the line of the lips and the furrow under the nose, drawn with a pen
         A = np.array(OWN['mouth']()); Q_ = np.stack([np.abs(q[:, 0]), q[:, 1], q[:, 2]], 1); near = np.full(len(q), 9.); wide_ = np.zeros(len(q)); far_ = np.zeros(len(q))
         for i in range(len(A) - 1): ba = A[i + 1] - A[i]; h = np.clip((Q_ - A[i]) @ ba / (ba @ ba), 0, 1); e_ = np.linalg.norm(Q_ - A[i] - h[:, None] * ba, axis=1); wide_ = np.where(e_ < near, .0021 * (1 - .75 * (i + h) / (len(A) - 1)), wide_); far_ = np.where(e_ < near, (i + h) / (len(A) - 1), far_); near = np.minimum(near, e_)
@@ -769,7 +779,7 @@ def modelled(col, P, N, w, pid, Fl):         # a pale muzzle is no balloon: soft
     q = head_local(P); hd = ((w[:, BONES.index('head')] > .5) & (pid < 2)) | (pid == 1); ax, y, z = np.abs(q[:, 0]), q[:, 1], q[:, 2] / NZ; pale = hd * sm(col @ (.3, .6, .1), .42, .70); cool = 1 - sm((col[:, 0] - col[:, 2]) / col[:, 0].clip(1e-3), .06, .13); tint = lerp(np.tile([.84, .73, .64], (len(q), 1)), np.array([.74, .76, .87]), cool)
     front = sm(z, .36, .52); side = front * sm(np.abs(N[:, 0]), .30, .85) * (1 - sm(y, -.01, .03)); cheek = (1 - front) * sm(-y, .015, .060) * (1 - sm(-y, .062, .085)); under = front * np.exp(-(ax / .017) ** 2 - ((y + .034) / .020) ** 2); bridge = front * sm(y, -.02, .01) * sm(ax, .010, .030) * .5
     hairs = sm(hair(P, Fl, 105, .050), .60, .85); near = np.exp(-(np.maximum(0, np.linalg.norm(q - (0, -.004, NZ), axis=1) - .030 * NS) / .016) ** 2)
-    col = lerp(col, col * tint, pale * np.clip(.62 * side + .60 * cheek + .75 * under + bridge + .28 * hairs, 0, 1)); return lerp(col, col * (.98, .87, .84), .45 * near * pale)
+    col = lerp(col, col * tint, pale * np.clip(.95 * side + .85 * cheek + .85 * under + bridge + .50 * hairs, 0, 1.15)); return lerp(col, col * (.98, .87, .84), .45 * near * pale)
 
 RAMP = {k: v for k, v in dict(black='#1c1b1d #212022 #272526 #2f2c2e #3a3738', white='#d6d2da #e4e0e3 #f0edea #f7f5f1 #fdfcf9').items()}   # shared ramps, shade to light; others are written out in the breed files
 ramp_of = lambda k: np.array([hexc(c) for c in RAMP.get(k, k).split()])
@@ -803,7 +813,7 @@ if LOCKS:
     v = np.clip(crest * .72 + .30 * (strand - .5) + .22 * (rn - .5) + .16 * sm(al, .2, .9), 0, 1)
     v = .56 + .42 * (v - .45) if WOOL else np.where(miss, .52 + .28 * (st - .5), .54 + .52 * (v - .48))   # flat base color: the light draws the fur, along the edge of the shade
 else: rn, v = .5 + 0 * st, .52 + (0 if TUFTS else .34) * (st - .5)
-PAINT = {}; DRAWN = 0 * v
+PAINT = {}; DRAWN = 0 * v; group_ = 0 * v
 if TUFTS:                    # how far each place stands out over what lies round it, by rank over the trunk; the locks break its edges
     a_ = np.cross(N0, np.where(np.abs(N0[:, :1]) > .7, [[0, 1., 0]], [[1., 0, 0]])); a_ /= np.linalg.norm(a_, axis=1, keepdims=True); b_ = np.cross(N0, a_); out_ = sum(skin_f(V0 + s * e * d) / e for e in (.055, .10) for d in (a_, b_) for s in (-1, 1)).clip(-.5, 3)
     on_ = (part_id == 0) & (sel(CW, 'body', 'neck', 'fu', 'hu') > .5) & (sel(CW, 'head') < .3); rk = np.full(len(V0), .5); rk[on_] = out_[on_].argsort().argsort() / on_.sum(); E2 = np.vstack([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
@@ -819,14 +829,14 @@ if CURLS:                    # painted curls, by group
     Pc = mixv(V0, tri, bc) + edge_ * pull[:, None]; ch, up_, rn = curl_at(Pc, Nb); gh, gu, gn = clump_at(LARGE, Pc + edge_ * (.110 * (ch - .62))[:, None], Nb, .070, 5); face = np.maximum(hdw * sm(q[:, 2], .03, .09), 1.9 * hdw * sm(q[:, 2], .0, .02) * sm(q[:, 1], .06, .075) * (1 - sm(np.abs(q[:, 0]), .075, .090))).clip(0, 1)
     dark = 1 - sm(gu + .20 * (gn - .5), -.95, .10); rim_ = 1 - sm(gh, .32, .82)      # each group darkens softly toward its low side and ends there on the lit top of the next; the small curls cut that edge into scallops and show only near it
     turn_ = up_ + .30 * (rn - .5); rest = .40 + .60 * sm(noise(P * 6 + 40), .36, .60)
-    broad = (1 - .70 * face) * (1 - .35 * hdw) * (.30 - .70 * dark + .60 * rim_ * (sm(up_, -.4, .7) - .5) + .12 * (gn - .5)) + (1 + .40 * hdw - .85 * face) * rest * (.80 * sm(turn_, .10, .50) - 1.10 * (1 - sm(turn_, -.70, -.02)));      # and each middle-sized clump is light on top and darkens to its lower edge, where the lit top of the next begins; quieter on the muzzle, and in some places they rest
+    broad = (1 - .70 * face) * (1 - .35 * hdw) * (.30 - .70 * dark + .60 * rim_ * (sm(up_, -.4, .7) - .5) + .12 * (gn - .5)) + (1 + .40 * hdw - .60 * face) * rest * (.80 * sm(turn_, .10, .50) - 1.10 * (1 - sm(turn_, -.70, -.02)));      # and each middle-sized clump is light on top and darkens to its lower edge, where the lit top of the next begins; quieter on the muzzle, and in some places they rest
     fine = fine * np.where(dark < .5, .4, -.4) * (1 - .5 * face); mid, thin = 0 * v, 0 * v
     for size, amp_, seed in (((.0125, .060, .0052), .55, 63), ((.0082, .044, .0028), 1, 64)):      # and inside a group lie short hairs, combed one way and turned a little from place to place: two quiet tones, never an even pattern
         best = np.full(len(P), -1.); lay_ = 0 * v
         for inside, t, own in marks_on(P, N, *size, .16, .55, 8, seed, .8): c = sm(inside, 0, .0010) * sm(t, 0, .25) * (1 - .7 * sm(t, .6, 1)); top = (c > .05) & (own > best); lay_ = np.where(top, c * np.interp(own, [0, .26, .32, .62, .70, 1], [-1, -1, 0, 0, 1, 1]), lay_); best = np.where(top, own, best)
         if amp_ < 1: mid = lay_
         else: thin = lay_
-    quiet = (1 - .45 * face) * (.45 + .85 * sm(noise(P * 7 + 21), .35, .65)); mid, thin = mid * quiet, thin * quiet; broad = broad + .42 * mid; fine = 1.6 * thin; st = np.clip(.5 + .20 * broad + .10 * mid + .20 * thin, 0, 1); log('curls painted')
+    quiet = (1 - .15 * face) * (.45 + .85 * sm(noise(P * 7 + 21), .35, .65)); mid, thin = mid * quiet, thin * quiet; broad = broad + .42 * mid; fine = 1.6 * thin; st = np.clip(.5 + .20 * broad + .10 * mid + .20 * thin, 0, 1); log('curls painted')
 elif SHORT and TUFTS:        # short hair: three tones laid over the muscles. Each small hair takes the tone of the place it grows from, so a tone ends in hairs, not in a line; on the light places lie long thin strands
     def form(C, M, head_):   # how light a place is, 0..1 by rank: what bulges is light, what is hollow is dark
         a = np.cross(M, np.where(np.abs(M[:, :1]) > .7, [[0, 1., 0]], [[1., 0, 0]])); a /= np.linalg.norm(a, axis=1, keepdims=True); b = np.cross(M, a); h = np.where(head_ > .5, .030, .050)[:, None]
@@ -856,7 +866,11 @@ elif TUFTS:                  # painted fur: strokes that follow the form. Broad 
     fine, best = 0 * v, np.full(len(P), -1.)
     for inside, t, own in marks_on(P, N, .0078, .040, .0030, .12, .30, 8, 22):
         c = sm(inside, 0, .0010) * sm(t, 0, .2); top = (c > .05) & (own > best); fine = np.where(top, c * np.interp(own, [0, .22, .24, .60, .62, 1], [-1, -1, 0, 0, 1, 1]), fine); best = np.where(top, own, best)
-    st = np.clip(.5 + .13 * broad + .17 * mid + .24 * fine, 0, 1); broad = .6 * broad + .8 * mid; log('fur strokes')
+    group_, best = 0 * v, np.full(len(P), -1.)      # and under them the large groups a painter sees first: each a long leaf along the body, light toward its tip, with a deep edge where it lies on the next
+    for inside, t, own in marks_on(P, N, .040, .230, .030, .10, .35, 8, 24):
+        c = sm(inside + .004 * broad, 0, .004) * sm(t, 0, .12); top = (c > .05) & (own > best); group_ = np.where(top, c * (1.1 * sm(t, .15, .75) - .55 + .9 * (own - .5) - .9 * (1 - sm(inside, .002, .010))), group_); best = np.where(top, own, best)
+    group_ = group_ * (1 - np.clip(hdw + (pid >= 1), 0, 1)) * (1 - sel(w, 'fl', 'fm', 'fp', 'hl', 'hm', 'hp')).clip(0, 1)
+    st = np.clip(.5 + .13 * broad + .17 * mid + .24 * fine + .10 * group_, 0, 1); broad = .6 * broad + .8 * mid; log('fur strokes')
 if TUFTS:
     k_ = np.nonzero((pid == 0) & (np.abs(q - (0, -.03, -.04)).max(1) < .16))[0]; et = T[(part_id[T] >= 2).all(1)]; bt = BVHTree.FromPolygons([tuple(p) for p in V1.tolist()], [tuple(t) for t in et.tolist()]); under = 0 * v
     if SPEC.get('ear_gap'):      # a deep shade in front of a light ear and on its near edge, or the sun side of the head runs into it; none above it, where it would be a ring
@@ -865,7 +879,7 @@ if TUFTS:
     else: under[k_] = [1 - sm(h[3], .003, .020 if WOOL or SPEC['ear'] != 'flop' else .030) if h[3] is not None else 0 for h in (bt.find_nearest(tuple(p), .03) for p in P[k_].tolist())]
 # a coat is never one color: long soft streaks along the hair, a deeper back, paler flanks and under side, a tone of its own for each drawn lock
 trunk_ = 1 - np.clip(hdw + (pid >= 1), 0, 1); streak = hair(P + 7, Fl, 17, .15) - .5; still = 1 - .62 * trunk_ if LONG else 1; cloud = noise(P * 5.5 + 3) - .5
-v = v + (.05 * streak + .185 * broad + .04 * fine if CURLS else .06 * streak + (.20 - .06 * hdw) * broad + (.26 - .02 * hdw) * fine if SHORT and TUFTS else still * (.22 * streak + (.105 + .010 * hdw) * broad + .085 * fine) if TUFTS else .26 * streak) + .08 * cloud + trunk_ * (.15 * sm(-Nb[:, 1] + (.05 if LONG else .16) * broad, -.1, .7) - (.17 if TUFTS else .16) * sm(Nb[:, 1] - (.06 if LONG else .20) * broad + .5 * cloud, .40, .90)) - (1 - trunk_) * .10 * sm(Nb[:, 1], .3, .9) * (q[:, 2] < .10)
+v = v + .30 * group_ + (.05 * streak + .185 * broad + .04 * fine if CURLS else .06 * streak + (.20 - .06 * hdw) * broad + (.26 - .02 * hdw) * fine if SHORT and TUFTS else still * (.22 * streak + (.105 + .085 * hdw) * broad + (.085 + .060 * hdw) * fine) if TUFTS else .26 * streak) + .08 * cloud + trunk_ * (.15 * sm(-Nb[:, 1] + (.05 if LONG else .16) * broad, -.1, .7) - (.17 if TUFTS else .16) * sm(Nb[:, 1] - (.06 if LONG else .20) * broad + .5 * cloud, .40, .90)) - (1 - trunk_) * .10 * sm(Nb[:, 1], .3, .9) * (q[:, 2] < .10)
 for name, pt in PAINTS.items():
     vv = np.clip(v + pt.get('muzzle', 0) * (hdw * sm(q[:, 2], .08, .16) + (pid == 1)), 0, 1); tone = lambda k: np.stack([np.interp(vv, [0, .22, .45, .72, 1], ramp_of(k)[:, i]) for i in range(3)], 1); COLS = tone(pt['coat'])
     if 'shine' in pt:        # black hair is never one black: broad blue-grey shapes, and long soft strands of sky that gather in groups, in the shade too
@@ -878,8 +892,8 @@ for name, pt in PAINTS.items():
     for k, m_ in marks(name, c_): COLS = lerp(COLS, tone(k), np.clip(m_, 0, 1))
     if TUFTS:                # the body's own form, painted: light on blade, ribs and hip, shade in the waist and between the muscles
         lum = COLS @ (.3, .6, .1); cl = 1 - sm((COLS[:, 0] - COLS[:, 2]) / COLS[:, 0].clip(1e-3), .06, .13); COLS = COLS * (1 - ((.50 if LONG else .74) * hollow)[:, None] * (1 - lerp(np.tile([.76, .62, .52], (len(P), 1)), np.array([.68, .69, .84]), cl)))
-        lit_ = hexc(pt['shine'][0]) * .62 + hexc(pt['shine'][1]) * .42 if 'shine' in pt else COLS * 1.28; COLS = lerp(COLS, lit_, bulge * (.55 if LONG else 1) * (1 - sm(lum, .22, .34)) * (.72 + .28 * np.clip(fine + broad, -1, 1)))      # its light is laid on in hairs
-    if TUFTS: lum = (COLS @ (.3, .6, .1))[:, None]; COLS = COLS * (1 - sm(-plane, .10, .80)[:, None] * (1 - lerp(np.tile([.80, .68, .60], (len(P), 1)), np.array([.76, .76, .84]), cl))) * (1 + (.03 if CURLS else .09) * sm(plane, .25, .85) * (hdw > .5))[:, None] + (.030 * sm(plane, .25, .85))[:, None] * (.75, .85, 1.1) * (lum < .3)
+        lit_ = hexc(pt['shine'][0]) * .62 + hexc(pt['shine'][1]) * .42 if 'shine' in pt else COLS * 1.28; COLS = lerp(COLS, lit_, np.maximum(bulge * (.55 if LONG else 1), .75 * np.clip(group_, 0, 1)) * (1 - sm(lum, .22, .34)) * (.72 + .28 * np.clip(fine + broad, -1, 1)))      # its light is laid on in hairs
+    if TUFTS: lum = (COLS @ (.3, .6, .1))[:, None]; COLS = COLS * (1 - (sm(-plane, .15, .50) if SHORT else sm(-plane, .10, .80))[:, None] * (1 - lerp(np.tile([.80, .68, .60], (len(P), 1)), np.array([.76, .76, .84]), cl))) * (1 + (.03 if CURLS else .09) * sm(plane, .25, .85) * (hdw > .5))[:, None] + ((.050 if SHORT else .030) * (sm(plane, .30, .62) if SHORT else sm(plane, .25, .85)))[:, None] * (.75, .85, 1.1) * (lum < .3)
     if 'mouth' in OWN: COLS = modelled(COLS, P, Nb, w, pid, Fl)
     plain = COLS; COLS = features(COLS, P, Nb, w, pid, hexc(pt['dark'])); DRAWN = np.maximum(DRAWN, np.abs(COLS - plain).max(1))
     if SPEC['whisk']: COLS = lerp(COLS, COLS * (.50, .46, .48), .8 * np.max([1 - sm(np.linalg.norm(P - p, axis=1), .0012, .0026) for p in WROOT if head_local(p[None])[0, 1] < .04], 0))      # the dots they grow from
@@ -892,11 +906,11 @@ if TUFTS:                    # a lock is painted with one blurred texel at its r
     good = np.nonzero(clean)[0]; move = np.nonzero(~clean)[0]
     to = [good[((10 if SPEC['clean'] else 1) * ((P_[roots[good]] - P_[roots[i]]) ** 2).sum(1) + 4 * ((sharp[good] - sharp[i]) ** 2).sum(1)).argmin()] for i in move]; U_ = uv_[roots].copy(); U_[move] = U_[to]
     uvs(fluff[0], U_[inv]); log('locks repainted', len(move), 'of', len(roots))
-    if SPEC.get('ruff'):      # a dark lock that hangs over white hair looks pasted on: it takes the white under its tip. Not on the nape: a raised head shows its root
+    if SPEC.get('ruff') or SPEC.get('over'):      # a dark lock that hangs over white hair looks pasted on: it takes the white under its tip. Not on the nape: a raised head shows its root
         U_ = U_[inv]; V_ = verts(fluff[0]); q_ = head_local(P_); HEADW_ = ((q_[:, 2] > -.06) | (q_[:, 1] > .0)) & (np.abs(q_).max(1) < .19); lum_ = lambda u: at_(img, u)[:, :3] @ (.3, .6, .1); gl = lum_(uv_[roots[good]]); n_ = 0
         for j, k_ in [(sum(many[:i]) + o, k) for i, k in enumerate(CARD_N) for o in range(0, many[i], k)]:
             tips = V_[[j + k_ - 1, j + k_ // 2]]; under_ = [0, 0] if HEADW_[idx[j]] > .4 else [lum_(uv_[[((P_ - t_) ** 2).sum(1).argmin()]])[0] for t_ in tips]
-            if max(under_) - lum_(U_[[j]])[0] > .28 and tips[0][2] > .15: d_ = ((P_[roots[good]] - tips[int(np.argmax(under_))]) ** 2).sum(1) + 9 * (gl < max(under_) - .12); U_[j:j + k_] = uv_[roots[good[d_.argmin()]]]; n_ += 1
+            if max(under_) - lum_(U_[[j]])[0] > SPEC.get('over', .28) and tips[0][2] > .15: d_ = ((P_[roots[good]] - tips[int(np.argmax(under_))]) ** 2).sum(1) + 9 * (gl < max(under_) - .12); U_[j:j + k_] = uv_[roots[good[d_.argmin()]]]; n_ += 1
         uvs(fluff[0], U_); log('dark locks over white', n_)
     if SPEC['clean']:        # and a short one that crosses the edge of a marking is folded away
         from mathutils.kdtree import KDTree
@@ -916,7 +930,7 @@ def tiles(img, lid, GEAR, eyes):                          # eye, nose, webbing, 
     s_, u, v_ = sheet('plate'); c = flat(u, GEAR); e = np.minimum(np.minimum(u, 1 - u), np.minimum(v_, 1 - v_)); c = mix(c, np.minimum(base * 1.3 + .08, 1), sm(v_, .1, .9) * .6); c = mix(c, base * .45, 1 - sm(e, .02, .06)); c = mix(c, np.minimum(base * 1.2 + .45, 1), (np.abs(e - .10) < .012) * (np.sin((u + v_) * 130) > -.2) * .9); c = mix(c, base * .72, (np.abs(np.abs(u - .5) - .22) < .012) * .8); img[s_] = c
     if SPEC['whisk']: s_, u, v_ = sheet('whisk'); img[s_] = hexc(SPEC.get('whisker', '#f6efe6'))
     s_, u, v_ = sheet('metal'); img[s_] = mix(flat(u, '#8f97a8'), hexc('#f4f8ff'), .5 + .5 * np.sin(u * 19))
-    s_, u, v_ = sheet('tongue'); c = mix(flat(u, '#e8707f'), hexc('#ffa3a6'), sm(u, .4, 1) * .6); c = mix(c, hexc('#b8455c'), 1 - sm(np.abs(v_ - .5), .01, .05)); img[s_] = c
+    s_, u, v_ = sheet('tongue'); c = mix(flat(u, '#e8707f'), hexc('#ffa3a6'), sm(u, .4, 1) * .6); c = mix(c, hexc('#b8455c'), SPEC.get('groove', .7) * (1 - sm(np.abs(v_ - .5), .01, .05))); img[s_] = c
     s_, u, v_ = sheet('lid'); c = flat(u, lid); X, Y = u * 2 - 1, v_ * 2 - 1; c = mix(c, hexc(lid) * .25, (1 - sm(np.abs(Y + .30 - .45 * X * X), .06, .12)) * (1 - sm(np.abs(X), .66, .78))); img[s_] = c   # shut: one soft curved line
     s_, u, v_ = sheet('nose'); X, Y = u * .08 - .04, v_ * .08 - .045; c = flat(u, '#2a1d1b'); c = mix(c, hexc('#7b7f92'), .55 * (1 - sm(np.hypot(X / .019, (Y - .019) / .0070), .35, 1.1)))      # leather: sky on its flat top, nostrils that run out to the side, the furrow down to the lip
     c = mix(c, hexc('#060406'), 1 - sm(np.hypot((np.abs(X) - .0120) / .0062, (Y - .0030 + .35 * (np.abs(X) - .0120)) / .0046), .7, 1.1)); c = mix(c, hexc('#060406'), (np.abs(X) > .012) * (1 - sm(np.abs(Y + .0010 + .30 * (np.abs(X) - .014)), .0006, .0022)) * (1 - sm(np.abs(X), .021, .025)))
@@ -924,9 +938,9 @@ def tiles(img, lid, GEAR, eyes):                          # eye, nose, webbing, 
     for tile, (deep, glow, *ring) in zip(('eye', 'eye2'), eyes):
         s_, u, v_ = sheet(tile); X, Y = (u * 2 - 1) * 1.15, (v_ * 2 - 1) * 1.15; r = np.hypot(X, Y - .02) * (.88 if ring else 1); iris = hexc(deep)      # in half widths of the opening: iris .76, pupil .33, and the shade of the upper lid across the top
         if ring:             # drawn like the eyes of the characters: a large iris, dark above under the lid, glowing below, one clear light
-            r = np.hypot(X, Y + .02) / SPEC['iris']; I = mix(np.broadcast_to(iris, u.shape + (3,)), hexc(glow), sm(-Y, -.38, .22)); I = mix(I, hexc(ring[0]), .60 * sm(-Y, -.05, .46) * sm(r, .36, .62)); I = mix(I, iris * .55, sm(r, .80, .97)); c = mix(I, hexc('#0b0605'), 1 - sm(r, .38, .49))
-            c = mix(c, c * .30, sm(Y - .10 * X * X, .12, .50)) if LIDS else mix(c, c * .22, sm(Y - .12 * X * X, .02, .50)); c = mix(c, hexc('#1a0e0a'), sm(r, .95, 1.02)); c = mix(c, hexc('#e9d9cf'), .28 * (1 - sm(np.hypot((X - .25) / 1.25, Y + .24), .040, .085)));      # the lid throws a shade; one clear light, and a small one across from it
-            c = mix(c, hexc('#fffdf8'), 1 - sm(np.hypot(X + .25, Y - .20) / SPEC['glint'], .080, .110)); img[s_] = c; continue
+            r = np.hypot(X, Y + .02) / SPEC['iris']; I = mix(np.broadcast_to(iris, u.shape + (3,)), hexc(glow), sm(-Y, -.50, .10)); I = mix(I, np.minimum(hexc(ring[0]) * 1.12, 1), .85 * sm(-Y, -.12, .42) * sm(r, .36, .58)); I = mix(I, iris * .65, sm(r, .84, .98)); c = mix(I, hexc('#0b0605'), 1 - sm(r, .36, .45))
+            c = mix(c, c * .34, sm(Y - .10 * X * X, .20, .52)) if LIDS else mix(c, c * .22, sm(Y - .12 * X * X, .02, .50)); c = mix(c, hexc('#1a0e0a'), sm(r, .95, 1.02)); c = mix(c, hexc('#e9d9cf'), .28 * (1 - sm(np.hypot((X - .25) / 1.25, Y + .24), .040, .085)));      # the lid throws a shade; one clear light, and a small one across from it
+            c = mix(c, hexc('#fffdf8'), 1 - sm(np.hypot(X + .25, Y - .22) / SPEC['glint'] ** .5, .125, .160)); img[s_] = c; continue
         c = flat(u, '#3a2a26'); I = mix(np.broadcast_to(iris, c.shape), hexc(glow), sm(-Y, -.38, .40) * sm(r, .30, .55)); I = mix(I, iris * .30, sm(r, .68, .78))
         if ring: I = mix(I, hexc(ring[0]), sm(r, .48, .56) * (1 - sm(r, .62, .72)) * sm(-Y, -.25, .30) * .9)
         c = c; c = mix(c, I, 1 - sm(r, .74, .80)); c = mix(c, hexc('#070405'), 1 - sm(r, *((.42, .48) if ring else (.35, .41))))

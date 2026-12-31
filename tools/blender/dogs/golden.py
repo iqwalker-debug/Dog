@@ -1,6 +1,6 @@
 # Golden retriever. Breed standard, dog of 58 cm (0.89 units) at the withers: length to height 12:11, chest to the elbow (45 % of the height), skull as long
 # as the muzzle, head 23 cm, eyes 2.5 cm wide and 7 cm apart, ears set at eye level and just long enough to cover the eye, tail to the hock.
-SPEC = dict(ear_gap=True, whisk=0, fuzz=420, coat='long', sn=.130, tail=(5, .10, -.50, .03), tr=(.040, .026), ear='flop', ear_size=(.140, .060, .0140, .01), ear_at=(.104, .036, -.022), ear_shape=(.40, .82, .98, .88, .70, .50, .28), ear_fold=(-.034, -.004, .003, .006), ear_edge=.008, stop=False, ear_tuft=0, lift=.008, wisps=60, gear='both', fur='tufts', cards=(200, 240, 80, 60), hair=.55, hose=.62, tris=(9000, 2600),
+SPEC = dict(ear_gap=True, whisk=0, fuzz=420, coat='long', sn=.130, tail=(5, .10, -.50, .03), tr=(.040, .026), ear='flop', ear_size=(.140, .060, .0140, .01), ear_at=(.104, .036, -.022), ear_shape=(.40, .82, .98, .88, .70, .50, .28), ear_fold=(-.034, -.004, .003, .006), ear_edge=.008, stop=False, ear_tuft=0, lift=.008, wisps=60, gear='both', fur='tufts', over=.12, back=46, cards=(200, 150, 90, 60), hair=.55, hose=.62, tris=(9000, 2600),
     head=1.36, nose=.1830, nose_size=.78, corner=.060, eye=(.0420, .0330, .0570), eye_r=.0205, eye_out=-.03, eye_round=.45, ear_tip=.010, eye_yaw=.36, eye_open=(.68, .56, -.07), lids=(.0044, .0032), tongue=(.027, .060, .64),
     at=dict(bone=1.13, paw_r=1.42, keel=(-.215, .235), tuck=(-.128, -.125), chest=.150, loin=.108, hips=.164, wither=(.218, .225), back=(.200, .000), croup=(.196, -.232), rump=(.070, -.377), stern=(-.045, .478), neck=(0, .306, .538), neck_r=(.104, .100), tail=(0, .135, -.357),
         shoulder=(.112, -.030, .420), elbow=(.102, -.190, .252), wrist=(.108, -.540, .298), paw=(.110, 0, .330), hip=(.080, .055, -.267), knee=(.122, -.175, -.174), hock=(.106, -.405, -.367), hpaw=(.106, 0, -.314)))
@@ -49,10 +49,10 @@ def extra():              # what the long coat adds to the body: a ruff from che
         E('body', (0, -.180, .130), (.100, .078, .220), .08, .08), E('body', (0, -.140, -.040), (.092, .086, .180), -.14, .08),
         E('body', (0, .090, hz - .005), (.150, .100, .115), .3, .06), E('hu', (hx + .022, -.050, hz - .060), (.092, .170, .100), -.10, .06), E('hu', (hx + .030, -.190, hz - .070), (.058, .110, .074), .10, .05), E('hl', (hx + .026, -.290, hz - .067), (.028, .070, .040), .15, .05),     # rounded rump and breeches
         C('fl', (ex, -.150, ez + .004), (SM['wrist'][0], -.540, SM['wrist'][2]), .045, .033, .06), E('fl', (ex, -.300, ez - .018), (.018, .125, .030), .10, .04), E('hm', (HO[0], g + .185, HO[2] - .012), (.022, .060, .026), .05, .018)]
-    for i, h in enumerate((.030, .056, .074, .076, .054)):      # the plume: full from behind, longest under its middle
-        d = tail_pts[i + 1] - tail_pts[i]; d = d / np.linalg.norm(d); dn = np.array([0, d[2], -d[1]]); w0 = (.038, .058, .072, .064, .040)[i]
+    for i, h in enumerate((.032, .060, .078, .068, .036)):      # the plume: full from behind, longest under its middle
+        d = tail_pts[i + 1] - tail_pts[i]; d = d / np.linalg.norm(d); dn = np.array([0, d[2], -d[1]]); w0 = (.038, .058, .068, .052, .028)[i]
         s += [C(f'tail{i}', tail_pts[i] + dn * h * .45, tail_pts[i + 1] + dn * h * .5, w0, w0, .04), C(f'tail{i}', tail_pts[i] + dn * h, tail_pts[i + 1] + dn * h * 1.1, w0 * .62, w0 * .62, .04)]
-    s.append(C('tail4', tail_pts[5] + dn * .020, tail_pts[5] + d * .095 + dn * .012, .040, .008, .03))
+    s.append(C('tail4', tail_pts[5] + dn * .020, tail_pts[5] + d * .120 + dn * .006, .026, .004, .03))
     return s
 
 DEEP = dict(golden='#6d3d15 #8a511d #a5672a #c0823f #dba664', redGolden='#603212 #7a4419 #935a24 #ae7436 #cc985a', creamGolden='#937551 #b09368 #c9ae84 #dfc9a2 #f0e2c4')

@@ -1,5 +1,5 @@
 # Siberian husky, 56 cm: light and leggy, a wedge of a head with almond eyes, thick ears set close and high, a full ruff, the tail a brush over the back
-SPEC = dict(hose=.5, blade=.048, fold=1, bob=.55, coat='long', fur='tufts', cards=(170, 230, 60, 40), sn=.130, tail=(5, .105, .95, .58), tr=(.040, .046), ear='erect', ear_size=(.118, .042, .075), ear_at=(.056, .070, -.030), wisps=0, lift=.010, gap=.012, clean=True, gear='collar', tris=(9000, 2600), stop=False,
+SPEC = dict(hose=.5, blade=.048, fold=1, bob=.55, coat='long', fur='tufts', back=40, cards=(170, 150, 64, 40), sn=.130, tail=(5, .105, .95, .58), tr=(.040, .046), ear='erect', ear_size=(.118, .042, .075), ear_at=(.056, .070, -.030), wisps=0, lift=.010, gap=.012, clean=True, gear='collar', tris=(9000, 2600), stop=False,
     head=1.28, nose=.1675, nose_size=.90, corner=.060, eye=(.0440, .0330, .0590), eye_r=.0205, eye_out=-.03, eye_round=.45, eye_yaw=.40, eye_open=(.66, .50, .10), iris=.88, glint=1.25, whisk=0, fuzz=420, lids=(.0042, .0032), tongue=(.027, .054, .62),
     at=dict(g=-.633, bone=1.20, paw_r=1.20, chest=.152, tuck=(-.100, -.150), loin=.081, hips=.160, neck=(0, .335, .545), neck_r=(.120, .096), croup=(.196, -.260), rump=(.070, -.405), stern=(-.045, .480), tail=(0, .150, -.385), hip=(.080, .055, -.295), knee=(.122, -.170, -.200), hock=(.106, -.386, -.392), hpaw=(.106, 0, -.340)))
 
