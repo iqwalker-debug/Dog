@@ -29,8 +29,8 @@ function base(x, z) {
 const hill = (x, z) => { const a = Math.atan2(x, z + 5); return smoothstep(Math.hypot(x, z + 5), 62, 150) * (28 + 8 * Math.sin(a * 3 + 1) + 4 * Math.sin(a * 7)); };
 
 // limestone (flat tops the dogs can stand on): stepping slabs, low rocks left, stacked ledges right. w = x, d = z.
-const slabs = [], LIFT = SUMMER ? 0.07 : 0; // summer: the rocks stand a little higher out of the water; plants keep the places they had
-const slab = (x, z, w, d, top, rot) => slabs.push({ x, z, w, d, top: top + LIFT, rot, v: slabs.length % (SUMMER ? 5 : 2) });
+const shapes = SUMMER ? [31, 39, 47, 55, 63].map(wornShape) : [], slabs = [], LIFT = SUMMER ? 0.07 : 0; // summer: the rocks stand a little higher out of the water; plants keep the places they had
+const slab = (x, z, w, d, top, rot) => slabs.push({ x, z, w, d, top: top + LIFT, rot, v: slabs.length % (SUMMER ? 5 : 2), ...(SUMMER && { turn: slabs.length % 10 > 4 ? -1 : 1, h: clamp(top + LIFT - base(x, z) + 0.25, 0.45, 1.3) }) });
 for (let z = -50; z < 40; z += 3 + rnd() * 4) for (let k = (rnd() * 3) | 0; k >= 0; k--) slab(cx(z) + (rnd() - 0.5) * 8, z + (rnd() - 0.5) * 2, 1 + rnd() * 1.5, 0.8 + rnd() * 0.9, 0.06 + rnd() * 0.16, rnd() * 3);
 for (let z = -50; z < 40; z += 1.6 + rnd() * 3) { const w = 0.7 + rnd() * 1.7; slab(cx(z) - 4.9 - rnd() * 0.8, z, w, w * 0.8, 0.2 + rnd() * 0.3, rnd() * 3); }
 for (let z = -50; z < 40; z += 5 + rnd() * 3.5) {
@@ -38,23 +38,28 @@ for (let z = -50; z < 40; z += 5 + rnd() * 3.5) {
   for (let k = 0; k <= n; k++) slab(cx(z) + 4.7 + k * 1.15 + rnd() * 0.4, z + (rnd() - 0.5) * 1.6, 2.2 + rnd() * 1.2, 2.6 + rnd() * 2, 0.28 + k * 0.52 + rnd() * 0.14, (rnd() - 0.5) * 0.5);
 }
 if (SUMMER) for (let x = -7; x < 7; x += 1.5 + rnd()) slab(cx(-50.5) + x, -50.6 + (rnd() - 0.5) * 1.4, 1.6 + rnd() * 1.4, 1.3 + rnd() * 0.9, 0.05 + rnd() * 0.3, (rnd() - 0.5) * 0.7); // the lip of the fall
-function slabTop(x, z) {
+for (const s of SUMMER ? slabs : []) if ([[-6.7, -10.3], [-3.3, -5.6]].some(([x, z]) => Math.hypot(s.x - x, s.z - z) < 1.2)) { s.v = 4; s.turn = 1; s.top -= LIFT; } // a dog that lies on the rim of these two stays in sight of a phone
+function slabTop(x, z, flat = false) { // flat = without the step and the hollows in a stone's top
   let h = -9;
   for (const s of slabs) {
     const c = Math.cos(s.rot), sn = Math.sin(s.rot), lx = (x - s.x) * c - (z - s.z) * sn, lz = (x - s.x) * sn + (z - s.z) * c;
-    if ((lx / s.w * 2) ** 4 + (lz / s.d * 2) ** 4 < 0.8) h = Math.max(h, s.top);
+    if ((lx / s.w * 2) ** 4 + (lz / s.d * 2) ** 4 < 0.8) h = Math.max(h, s.top + (SUMMER && !flat ? s.h * shapes[s.v].top(s.turn * lx / s.w, s.turn * lz / s.d) : 0)); // paws stand on the drawn stone
   }
   return h;
 }
 const groundH = (x, z) => Math.max(base(x, z), slabTop(x, z));
 
 // summer: a worn slab of limestone. A broken outline with bites out of it, blunt edges, a hollow top, and to one side what is left of the next bed. Top at y = 0, unit footprint and depth.
-function wornSlab(seed) {
-  const r = seeded(seed), N = 22, pos = [], idx = [], k = Array.from({ length: 6 }, () => r() * 6.283), rough = Array.from({ length: N }, () => r() - 0.5);
+function wornShape(seed) {
+  const r = seeded(seed), N = 22, k = Array.from({ length: 6 }, () => r() * 6.283), rough = Array.from({ length: N }, () => r() - 0.5);
   const bites = [0, 1, 2].map((i) => ({ a: k[5] + i * 2.1 + r(), w: 0.16 + 0.22 * r(), d: 0.07 + 0.09 * r() })), turn = r() * 6.283, off = 0.02 + 0.14 * r(), ends = 0.10 + 0.12 * r();
   const edge = (i) => { const a = i / N * 6.283, c = Math.cos(a), s = Math.sin(a); let R = 0.5 / (c ** 4 + s ** 4) ** 0.25 * (0.95 + 0.05 * Math.sin(2 * a + k[0]) + 0.045 * Math.sin(3 * a + k[1]) + 0.03 * Math.sin(5 * a + k[2])) + 0.05 * rough[i]; for (const b of bites) { const d = Math.atan2(Math.sin(a - b.a), Math.cos(a - b.a)) / b.w; R -= b.d * Math.exp(-d * d); } return [c * R, s * R]; };
   const top = (x, z) => { const u = x * Math.cos(turn) + z * Math.sin(turn) - off - 0.07 * Math.sin(7 * (z * Math.cos(turn) - x * Math.sin(turn)) + k[3]), v = z * Math.cos(turn) - x * Math.sin(turn); return 0.10 * smoothstep(u, 0, 0.05) * smoothstep(0.42 - Math.abs(v + ends - 0.16), 0, 0.10) + 0.025 * Math.sin(x * 7 + k[4]) * Math.sin(z * 6 + k[1]); };
-  const rings = [[-1, 1.0], [-0.62, 1.03], [-0.46, 0.95], [-0.20, 1.0], [-0.07, 0.97], [0, 0.90], [0, 0.74], [0, 0.56], [0, 0.38], [0, 0.18]];
+  return { r, N, edge, top };
+}
+function wornSlab({ r, N, edge, top }, low) { // low = worn round at the shoulder
+  const pos = [], idx = [];
+  const rings = [[-1, 1.0], [-0.62, 1.03], [-0.46, 0.95], ...(low ? [[-0.26, 0.98], [-0.11, 0.90], [0, 0.78], [0, 0.68]] : [[-0.20, 1.0], [-0.07, 0.97], [0, 0.90], [0, 0.74]]), [0, 0.56], [0, 0.38], [0, 0.18]];
   rings.forEach(([y, q], j) => { for (let i = 0; i < N; i++) { const [x, z] = edge(i), f = q + (j < 5 ? 0.035 * (r() - 0.5) : 0), u = x * f, w = z * f; pos.push(u, j > 4 ? top(u, w) : y + (j ? 0.09 * (r() - 0.5) * (j < 4 ? 1 : 0.5) : 0), w); } });
   pos.push(0, top(0, 0), 0);
   for (let j = 0; j < rings.length; j++) for (let i = 0; i < N; i++) { const a = j * N + i, b = j * N + (i + 1) % N; if (j === rings.length - 1) idx.push(a, rings.length * N, b); else idx.push(a, a + N, b, b, a + N, b + N); }
@@ -164,7 +169,7 @@ const limestone = () => {
         #ifdef MATTE
           matteA = 1.;
         #endif
-        diffuseColor.rgb *= plane(fn, n2)*mix(vec3(0.98,0.98,1.02), vec3(1.20,1.14,1.00), smoothstep(0.36, 0.60, n1*0.45 + n2*0.35 + n3*0.2))*(0.80 + 0.22*n4 + 0.18*n3);
+        vec3 pl_ = plane(fn, n2); diffuseColor.rgb *= mix(vec3(dot(pl_, vec3(0.3, 0.6, 0.1))), pl_, 0.70)*(1.24 + 0.26*top)*mix(vec3(0.98,0.98,1.02), vec3(1.20,1.14,1.00), smoothstep(0.36, 0.60, n1*0.45 + n2*0.35 + n3*0.2))*(0.80 + 0.22*n4 + 0.18*n3);
         float bed = vDW.y*2.7 + n1*0.9 + n2*0.22; bed += 0.33*sin(bed*2.6 + n1*2.); float id = floor(bed), seam = min(fract(bed), 1. - fract(bed)), run = vDW.x*0.8 + vDW.z*0.6; // a few beds of uneven thickness; their seams open and close, and each bed is broken into blocks at its own places
         float open_ = smoothstep(0.34, 0.62, s_n(vec2(run*1.5 + id*5.3, id*7.7))), block = run*(0.7 + 0.5*fract(id*0.618)) + id*0.37 + n1*0.7, joint = min(fract(block), 1. - fract(block));
         diffuseColor.rgb *= 1. - (1. - top)*(0.60*open_*smoothstep(0.05 + 0.05*n3, 0.01, seam) + 0.50*smoothstep(0.035 + 0.02*n3, 0.008, joint)*step(0.3, n2) + 0.26*s_n(vec2(id*7.3, floor(block)*3.1)) + 0.20*smoothstep(0.62, 0.40, n2*0.5 + n3*0.5));
@@ -211,9 +216,9 @@ runLevel({
 
     for (const v of SUMMER ? [0, 1, 2, 3, 4] : [0, 1]) {
       const list = slabs.filter((s) => s.v === v);
-      scatter(SUMMER ? wornSlab(31 + v * 8) : slabGeo(31 + v * 8), addDetail(SUMMER ? limestone() : matte({ vertexColors: true }), TEX.boulder, { scale: 0.35, strength: 0.9 }), list.length, (i) => {
+      scatter(SUMMER ? wornSlab(shapes[v], v === 4) : slabGeo(31 + v * 8), addDetail(SUMMER ? limestone() : matte({ vertexColors: true }), TEX.boulder, { scale: 0.35, strength: 0.9 }), list.length, (i) => {
         const s = list[i];
-        return { p: V(s.x, s.top, s.z), s: V(s.w, clamp(s.top - base(s.x, s.z) + 0.25, 0.45, 1.3), s.d), rot: new THREE.Euler(0, s.rot + (SUMMER && i % 2 ? Math.PI : 0), 0), c: pick(SUMMER ? ['#e2d5ba', '#cfc3ad', '#ead6ab', '#d3c19c'] : ['#f6eedd', '#e6dcc8', '#fbf5e8', '#ecdfc8']) };
+        return { p: V(s.x, s.top, s.z), s: V(s.w, s.h ?? clamp(s.top - base(s.x, s.z) + 0.25, 0.45, 1.3), s.d), rot: new THREE.Euler(0, s.rot + (s.turn < 0 ? Math.PI : 0), 0), c: pick(SUMMER ? ['#ebe2ce', '#dcd4c2', '#eee0c2', '#ded3b9'] : ['#f6eedd', '#e6dcc8', '#fbf5e8', '#ecdfc8']) };
       }, { cast: true });
     }
 
@@ -291,7 +296,7 @@ runLevel({
     // a dry spot on the bank, never on rock
     const bank = (minD, maxD, left = 0.6) => { for (;;) {
       const z = -48 + R() * 88, x = cx(z) + (R() < left ? -1 : 1) * (minD + R() ** 1.4 * (maxD - minD)), y = base(x, z);
-      if (y > 0.12 && y > slabTop(x, z) - LIFT) return V(x, y - 0.05, z);
+      if (y > 0.12 && y > slabTop(x, z, true) - LIFT) return V(x, y - 0.05, z);
     } };
     if (!SUMMER) grass(15000, () => {
       let p = bank(4.6, 24); while (R() < onPath(p.x, p.z) * 1.6) p = bank(4.6, 24);
@@ -318,7 +323,7 @@ runLevel({
     }, { cast: true });
 
     if (SUMMER) {
-      const free = (x, z) => onPath(x, z) < 0.15 && slabTop(x, z) - LIFT < base(x, z), soil = C('#4f8430'), count = { daisy: 50, cosmos: 34, hibiscus: 3, sunflower: 3, leafy: 10 };
+      const free = (x, z) => onPath(x, z) < 0.15 && slabTop(x, z, true) - LIFT < base(x, z), soil = C('#4f8430'), count = { daisy: 50, cosmos: 34, hibiscus: 3, sunflower: 3, leafy: 10 };
       const quiet = (x, z) => smoothstep(z, 39.5, 42) * smoothstep(cx(z) - 1 - x + 1.5 * Math.sin(z * 0.9), 0, 2.5); // where the trees stand close: no blooms, less light
       const grow = (kind, x, z, tall, r) => { const q = beds(kind, x + 160, z + 254, r, 0.92 * smoothstep(woods(x, z), 0.25, 0.6), true); const nook = quiet(x, z); if (q && z > 39.5 && (q.cell === 6 || q.cell === 7 || nook > 0.4)) { const k = Math.abs((x * 71 + z * 131) | 0) % 8; return nook > 0.4 && kind !== 'clump' ? null : { x, z, s: tall * (0.44 + 0.30 * r() + 0.30 * r() ** 4), cell: nook > 0.4 ? [7, 8, 9, 7, 9, 8, 7, 6][k] : [7, 7, 6, 7, 4, 7, 7, 6][k], lit: 0.18 - 0.42 * nook }; } // the slope at the south end: long blades all over, ferns in its shaded nook
         const low = q && x > cx(z) && q.cell === 6; return q && { x, z, s: tall * (low ? q.s + 0.18 : q.s), cell: low ? [7, 4, 7, 5, 9][Math.abs((x * 7 + z * 13) | 0) % 5] : q.cell, hue: q.hue, lit: 0.9 * landing(x, z) }; };

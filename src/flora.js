@@ -68,7 +68,7 @@ function baked(name, Type, { head = '', vary = '', begin, shade = '', soft = '0.
 // a dog presses the plant aside: root still, tip furthest. h = 0 at the root, 1 at the tip; tall = metres
 const BEND = `
       vec3 bend(vec3 p, vec3 ip, float h, float tall){ float s = length(instanceMatrix[1].xyz); vec3 b = brushed(ip.xz, tall*s)*tall*h*h; return p + vec3(b.x, -b.z*h, b.y)*mat3(instanceMatrix)/s; }`;
-const FOLD = 'transformed *= smoothstep(0.7, 1.3, distance(ip, cameraPosition));'; // a plant about to touch the lens folds away
+const FOLD = 'transformed *= smoothstep(0.9, 1.5, distance(ip + vec3(0., clamp(cameraPosition.y - ip.y, 0., 1.3*length(instanceMatrix[1].xyz)), 0.), cameraPosition));'; // a plant about to touch the lens, with its root or its head, folds away
 const FACE = 'vec2 toEye = normalize(cameraPosition.xz - ip.xz + 1e-4), side = vec2(toEye.y, -toEye.x);';
 const bloomMat = () => baked('bloom', THREE.MeshLambertMaterial, { normal: true, bends: true, soft: 'smoothstep(3.4, 2.2, vViewPosition.z)*max(smoothstep(0.55, 0.8, abs(vViewPosition.x)/vViewPosition.z), smoothstep(0.32, 0.45, vViewPosition.y/vViewPosition.z))*3.2', begin: `${FOLD} vec3 eye_ = (viewMatrix*vec4(ip, 1.)).xyz; transformed *= 1. - 0.65*smoothstep(5., 3., -eye_.z)*smoothstep(0.45, 0.2, abs(eye_.x)/max(-eye_.z, 0.1)); /* low between the lens and the dog */ transformed *= smoothstep(${BLOOM_FAR}., ${BLOOM_FAR - 1.5}, distance(modelMatrix[3].xyz, cameraPosition) + 1.4*vHue); // each bloom grows as you come near, at its own moment: the bed never pops in
   transformed.xz += blow(ip + position*2.)*transformed.y*transformed.y*0.22/(0.4 + transformed.y); transformed = bend(transformed, ip, clamp(position.y/0.6, 0., 1.2), 0.6);` });

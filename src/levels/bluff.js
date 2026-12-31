@@ -1,9 +1,9 @@
 // Level 6 — Dry limestone creek bed under a layered limestone bluff (painting 12). Boulder hopping.
 import { runLevel, THREE, seeded, addDetail, matte, TEX } from '../world.js';
 import { SUMMER } from '../cinema.js';
-import { drifts, leafMass, mixedTreeline, nearTrees, plantMeadow, shafts, turfed } from '../flora.js';
+import { beds, drifts, leafMass, mixedTreeline, nearTrees, plantMeadow, shafts, turfed } from '../flora.js';
 import { seedGrass } from '../props.js';
-import { GREENS, PLANES, STONE, storedNoise, tiled } from './anime.js';
+import { GREENS, PLANES, storedNoise, tiled } from './anime.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { surfMat, vista } from '../vista.js';
 import { swing } from '../roadside.js';
@@ -66,9 +66,14 @@ function groundH(x, z) {
 }
 
 // summer: 1 = meadow, 0 = the sand of the playground and the ground between the rocks
-const grown = (x, z) => S(crags(x, z), 0.72, 1.0) * S(Math.hypot(x - SW.x, z - SW.z) + 0.5 * Math.sin(x * 1.9 + z), 2.2, 3.3) * S(Math.hypot(x + 0.8, z - 1) + 0.3 * Math.sin(z * 2.3), 0.9, 1.8);
+const spill = (x, z) => 1 - S(Math.min(Math.hypot((x - 2.1) / 1.8, z - 3.2), Math.hypot((x - 3.45) / 1.3, z - 1.0)), 0.6, 1.35); // one drift runs over the near corner of the big slab
+const grown = (x, z) => Math.max(S(crags(x, z), 0.45, 0.8), spill(x, z)) * S(Math.hypot(x - SW.x, z - SW.z) + 0.5 * Math.sin(x * 1.9 + z), 1.9, 3.0);
 // soil and turf in the hollows of the slabs (the shader below draws the same patches)
 const turf = (x, z) => 1.4 * grown(x, z) + Math.sin(x * 0.9 + 1.3 * Math.sin(z * 0.7)) * Math.sin(z * 1.1 + 1.7 * Math.sin(x * 0.5)) - 2 * (1 - S(Math.hypot(x - SW.x, z - SW.z), 1.5, 2.6));
+const cover = (x, z) => turf(x, z) - (groundH(x, z) > base(x, z) + 0.04 ? 1.4 * (grown(x, z) - spill(x, z)) + 0.3 : 0); // above 0.3 something grows; thinner on rock
+// broad shade that lies across the slope: long grass stands in it, the flowers stand in the sun between; the play place stays bright
+const dusk = (x, z) => S(Math.sin(x * 0.10 + z * 0.30 + 1.4 * Math.sin(x * 0.08 - z * 0.05) + 2.0), 0.1, 0.6) * S(Math.hypot(x + 1, z - 1), 9, 14) * S(z, -22, -18);
+const DUSK = 'smoothstep(0.1, 0.6, sin(vDW.x*0.10 + vDW.z*0.30 + 1.4*sin(vDW.x*0.08 - vDW.z*0.05) + 2.0))*smoothstep(9., 14., distance(vDW.xz, vec2(-1., 1.)))*smoothstep(-22., -18., vDW.z)';
 // limestone: blue-grey shade broken by cream leaf-dapple, with small dark pits
 const FEET = { x: -46, z: -24, w: 92, d: 48, W: 1024, H: 512 }; // summer: where plants stand on bare ground, seen from above; the ground turns to dark soil and moss there
 if (SUMMER) { FEET.map = new THREE.DataTexture(new Uint8Array(FEET.W * FEET.H * 2), FEET.W, FEET.H, THREE.RGFormat); FEET.map.minFilter = FEET.map.magFilter = THREE.LinearFilter; FEET.map.needsUpdate = true; const k = FEET.W / FEET.w; for (let j = 0; j < FEET.H; j++) for (let i = 0; i < FEET.W; i++) { const x = FEET.x + i / k, z = FEET.z + j / k; if (x > -8 && x < 24 && z > -3 && z < 18) FEET.map.image.data[(j * FEET.W + i) * 2 + 1] = 255 * Math.max(1 - S(walkD(x, z), 0.1, 0.95), 1 - S(Math.hypot(x - REST.x, z - REST.z + 0.5), 0.7, 2.0), 1 - S(Math.hypot(x - BOWL.x, z - BOWL.z), 0.4, 1.3)); } } // the second channel: worn by feet
@@ -83,7 +88,7 @@ const limestone = (joints = 1) => { // joints 0..1: how dark the cracks are
       .replace('#include <common>', `#include <common>
         float l_h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float l_n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(l_h(i), l_h(i+vec2(1,0)), f.x), mix(l_h(i+vec2(0,1)), l_h(i+vec2(1,1)), f.x), f.y); }
-${SUMMER && hard ? PLANES + 'varying float vMoss;' : ''}`)
+${SUMMER && hard ? PLANES + 'varying vec2 vMoss;' : ''}`)
       .replace('#include <color_fragment>', SUMMER ? `#include <color_fragment>
         vec2 feet = textureLod(uFeet, (vDW.xz - vec2(${FEET.x}., ${FEET.z}.))/vec2(${FEET.w}., ${FEET.d}.), 0.).rg;
         ${hard ? 'vec3 fn = facet(vDW);' : ''} vec2 lp = vDW.xz + vDW.y*0.6; float n1 = l_n(lp*0.7), n2 = l_n(lp*2.9 + 7.), n3 = 0., n4 = 0., trf = 0., top = ${hard ? 'smoothstep(0.62, 0.86, fn.y)' : 'smoothstep(0.62, 0.93, normalize(vDN).y)'}, bare = 1. - smoothstep(0.03, 0.16, vColor.g - vColor.r), tl = turfLod(vDW.xz), jd = 1.;
@@ -96,17 +101,18 @@ ${SUMMER && hard ? PLANES + 'varying float vMoss;' : ''}`)
         vec2 ce = vec2(floor(q.y*0.62), 0.), jt = vec2(fract(q.x*0.36 + l_h(ce)) - 0.5, fract(q.y*0.62) - 0.5)/vec2(0.36, 0.62); // joints: long ones, and short ones across, like broken paving
         jd = min(abs(jt.x), abs(abs(jt.y) - 0.806)); float crag = smoothstep(-22., -24., vDW.z), broken = smoothstep(0.46, 0.60, l_n(q*1.3 + 9.)*0.7 + n2*0.3)*(1. - crag), crk = smoothstep(0.017*far*(0.5 + n3), 0.002, jd)*broken*top; if (crag > 0.) { vec2 cp = vec2(vDW.x + vDW.z*0.7, vDW.y*0.8 + vDW.z*0.3)*0.55 + (vec2(n2, n1) - 0.5)*0.5; crk = max(crk, crag*smoothstep(0.030, 0.006, abs(l_n(cp) - 0.5))*smoothstep(0.35, 0.55, l_n(cp*0.6 + 17.))); } // the fallen rock has a few wandering cracks, no paving
         st = mix(st, st*vec3(0.34, 0.30, 0.36), crk*${joints.toFixed(2)}); st *= 1. + 0.14*broken*top*smoothstep(0.03, 0.06, jd)*smoothstep(0.13, 0.06, jd);
-        trf = sin(vDW.x*0.9 + 1.3*sin(vDW.z*0.7))*sin(vDW.z*1.1 + 1.7*sin(vDW.x*0.5)) - 2.*smoothstep(2.6, 1.5, distance(vDW.xz, vec2(${SW.x.toFixed(2)}, ${SW.z.toFixed(2)}))) + (n2 - 0.5)*0.42 + (n3 - 0.5)*0.40 + (n4 - 0.5)*0.22; trf -= 0.7*smoothstep(0.80, 0.55, normalize(vDN).y); // turf lies on top, not down the sides
         }
+        trf = sin(vDW.x*0.9 + 1.3*sin(vDW.z*0.7))*sin(vDW.z*1.1 + 1.7*sin(vDW.x*0.5)) - 2.*smoothstep(2.6, 1.5, distance(vDW.xz, vec2(${SW.x.toFixed(2)}, ${SW.z.toFixed(2)}))) + (n2 - 0.5)*0.42 + (n3 - 0.5)*0.40 + (n4 - 0.5)*0.22${hard ? ' + vMoss.y' : ''}; trf -= 0.7*smoothstep(0.80, 0.55, normalize(vDN).y); // turf lies on top, not down the sides
         ${hard ? `if (vDW.z > -23.) { // the rocks among the dogs: one stone, a light top, warm and cool sides, a few wandering cracks, moss along the edge of a step only
           float wa = abs(l_n(lp*0.9 + vec2(n2, n1)*0.35 + 60.) - 0.5), chip_ = l_n(vec2(dot(vDW.xz, normalize(vec2(-fn.z, fn.x) + 1e-4))*2.2, vDW.y*5.) + 3.);
           st = plane(normalize(mix(fn, normalize(vDN), 0.35)), n3)*mix(vec3(0.76,0.80,0.95), vec3(1.04,1.02,0.98), top)*(0.93 + 0.10*n3 + 0.07*n4)*(1. - (1. - top)*0.22*smoothstep(0.45, 0.7, chip_))*(1. - 0.55*smoothstep(0.016, 0.004, wa)*smoothstep(0.42, 0.58, n1));
-          st = mix(st, mix(vec3(0.10,0.20,0.03), vec3(0.34,0.46,0.08), n3*0.6 + n4*0.4), 0.9*smoothstep(0.84, 0.92, vMoss + 0.42*(n2 - 0.5) + 0.30*(n3 - 0.5) + 0.16*(n4 - 0.5))*smoothstep(0.42, 0.60, n1*0.6 + n2*0.4)); }` : ''}
+          st = mix(st, mix(vec3(0.10,0.20,0.03), vec3(0.34,0.46,0.08), n3*0.6 + n4*0.4), 0.9*smoothstep(0.84, 0.92, vMoss.x + 0.42*(n2 - 0.5) + 0.30*(n3 - 0.5) + 0.16*(n4 - 0.5))*smoothstep(0.42, 0.60, n1*0.6 + n2*0.4)); }` : ''}
         }
-        float lawn = smoothstep(0.44, 0.56, trf)*bare${hard ? '*step(vDW.z, -23.)' : ''}; vec3 sward = vec3(0.); if (bare < 1. || lawn > 0.) sward = turf(vDW.xz, l_n(vDW.xz*0.13 + 9.), distance(vDW, cameraPosition), tl); // the painted meadow shared with the river
+        float lawn = smoothstep(0.20, 0.34, trf)*bare; vec3 sward = vec3(0.); if (bare < 1. || lawn > 0.) sward = turf(vDW.xz, l_n(vDW.xz*0.13 + 9.), distance(vDW, cameraPosition), tl); // the painted meadow shared with the river
         diffuseColor.rgb *= st; if (bare < 1.) diffuseColor.rgb = mix(sward*mix(vec3(0.62,0.74,0.80), vec3(1.), smoothstep(0.3, 0.7, n1*0.5 + n2*0.3 + l_n(lp*0.17)*0.3))*(vDW.z < 12. ? vec3(1.) : mix(vec3(1.), vec3(0.42,0.50,0.62), smoothstep(12., 16., vDW.z)*smoothstep(0.56, 0.46, l_n(lp*0.55 + 3.)*0.55 + l_n(lp*1.9)*0.45))), diffuseColor.rgb, bare); // leaf shade on the meadow under the trees
+        ${hard ? 'if (vDW.z > -23.) diffuseColor.rgb = mix(diffuseColor.rgb*(1. - 0.35*smoothstep(0.05, 0.25, trf)), sward, lawn*top); // the meadow runs over the rock, in shade at its edge' : ''}
         if (bare > 0.${hard ? ' && vDW.z <= -23.' : ''}) { vec3 grass = mix(vec3(0.055,0.13,0.02), vec3(0.23,0.36,0.06), n3*0.6 + n4*0.4); diffuseColor.rgb = mix(diffuseColor.rgb, grass, bare*${(0.85 * joints).toFixed(2)}*top*smoothstep(0.13, 0.0, jd - 0.10*n3)*smoothstep(0.56, 0.70, n2*0.6 + n1*0.4)); // moss here and there in the joints
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16,0.115,0.055)*(0.6 + n4), 0.75*smoothstep(0.30, 0.48, trf)*bare${hard ? '*smoothstep(0.5, 0.9, top)' : ''}); diffuseColor.rgb = mix(diffuseColor.rgb, sward, lawn);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16,0.115,0.055)*(0.6 + n4), 0.75*smoothstep(0.06, 0.24, trf)*bare${hard ? '*smoothstep(0.5, 0.9, top)' : ''}); diffuseColor.rgb = mix(diffuseColor.rgb, sward, lawn);
         float ft = feet.r; if (ft > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.17,0.12,0.062), vec3(0.11,0.19,0.035), smoothstep(0.36, 0.58, n2))*(0.55 + 0.9*n4), 0.8*top*(1. - lawn)*smoothstep(0.22, 0.75, ft + (n3 - 0.5)*0.35))*(1. - 0.3*ft*top); } // soil and moss round the foot of every plant, darkest in the middle
         ${hard ? '' : `float sw_ = distance(vDW.xz, vec2(${SW.x.toFixed(2)}, ${SW.z.toFixed(2)})), near_ = length(vViewPosition); if (bare > 0. && sw_ < 8.) { // the playground: worn grass, roots of the tree beside it, petals the wind left
           float in_ = bare*(1. - lawn)*smoothstep(8., 6.5, sw_), worn = smoothstep(0.50, 0.62, n1*0.35 + n2*0.40 + n3*0.25 + 0.05*smoothstep(1., 4., sw_));
@@ -115,14 +121,15 @@ ${SUMMER && hard ? PLANES + 'varying float vMoss;' : ''}`)
           if (rr < 9. && abs(rc) < 3.*rw) { float up_ = in_*smoothstep(0.30, 0.42, l_n(vec2(rid*3.7, rr*0.55)))*smoothstep(9., 8., rr); diffuseColor.rgb *= 1. - 0.45*up_*smoothstep(rw*2.6, rw, abs(rc - 0.4*rw)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.17,0.10,0.055), vec3(0.52,0.37,0.22), smoothstep(0.7, -0.8, rc/rw))*(0.7 + 0.5*l_n(vec2(rr*4., rc*90.))), up_*smoothstep(rw, rw*0.75, abs(rc))); }
           if (near_ < 11.) { vec2 pp = vDW.xz*7., pc = floor(pp), pf = fract(pp) - 0.5; float h = l_h(pc + 1.3), an = h*47.; pf += 0.5*(fract(h*vec2(17., 31.)) - 0.5); pf = mat2(cos(an), sin(an), -sin(an), cos(an))*pf; float d_ = length(pf*vec2(1., 1.7 + 0.8*pf.x))/0.17;
             if (h > 0.25) { diffuseColor.rgb *= 1. - 0.35*bare*smoothstep(1.35, 0.9, length((pf + vec2(0.03))*vec2(1., 1.7))/0.17)*smoothstep(11., 7., near_); diffuseColor.rgb = mix(diffuseColor.rgb, (h < 0.60 ? vec3(0.88,0.30,0.50) : h < 0.84 ? vec3(0.95,0.90,0.86) : vec3(0.95,0.66,0.12))*(0.8 + 0.25*step(0., pf.y)), bare*smoothstep(1., 0.8, d_)*smoothstep(11., 7., near_)); } } }`}
-        if (feet.g > 0.) { float a_ = l_n(lp*5.3 + 3.), b_ = l_n(lp*17.), c_ = l_n(lp*41.), way = smoothstep(0.30, 0.52, feet.g + (a_ - 0.5)*0.35 + (b_ - 0.5)*0.22)*smoothstep(0.55, 0.8, normalize(vDN).y); vec3 dust = mix(vec3(0.36,0.24,0.13), vec3(0.68,0.51,0.31), a_*0.5 + b_*0.3 + feet.g*0.3)*(0.72 + 0.4*c_); dust *= 1. + 0.22*smoothstep(0.66, 0.74, c_)*smoothstep(0.45, 0.6, b_); dust = mix(dust, vec3(0.10,0.18,0.035)*(0.6 + c_), smoothstep(0.62, 0.70, a_)*smoothstep(0.95, 0.5, feet.g)); diffuseColor.rgb = mix(diffuseColor.rgb*(1. - 0.35*smoothstep(0.12, 0.40, feet.g)), dust, way); } // trodden earth with small stones, grass creeping in from its edges` : `#include <color_fragment>
+        if (feet.g > 0.) { float a_ = l_n(lp*5.3 + 3.), b_ = l_n(lp*17.), c_ = l_n(lp*41.), way = smoothstep(0.30, 0.52, feet.g + (a_ - 0.5)*0.35 + (b_ - 0.5)*0.22)*smoothstep(0.55, 0.8, normalize(vDN).y); vec3 dust = mix(vec3(0.36,0.24,0.13), vec3(0.68,0.51,0.31), a_*0.5 + b_*0.3 + feet.g*0.3)*(0.72 + 0.4*c_); dust *= 1. + 0.22*smoothstep(0.66, 0.74, c_)*smoothstep(0.45, 0.6, b_); dust = mix(dust, vec3(0.10,0.18,0.035)*(0.6 + c_), smoothstep(0.62, 0.70, a_)*smoothstep(0.95, 0.5, feet.g)); diffuseColor.rgb = mix(diffuseColor.rgb*(1. - 0.35*smoothstep(0.12, 0.40, feet.g)), dust, way); } // trodden earth with small stones, grass creeping in from its edges
+        diffuseColor.rgb *= mix(vec3(1.), vec3(0.56,0.66,0.82), ${DUSK});` : `#include <color_fragment>
         vec2 lp = vDW.xz + vDW.y*0.6, lq = vec2(lp.x*0.8 + lp.y*0.6, lp.y*0.8 - lp.x*0.6)*vec2(0.9, 1.7);
         float dap = l_n(lp*0.33)*0.45 + l_n(lq*1.3)*0.33 + l_n(lq*4.1)*0.22;
         diffuseColor.rgb *= mix(vec3(0.48,0.53,0.63), vec3(1.12,1.04,0.88), smoothstep(0.44, 0.54, dap));
         diffuseColor.rgb *= 1.0 - 0.35*smoothstep(0.74, 0.82, l_n(lp*7.3)*0.7 + l_n(lp*2.1)*0.3);
         float crk = abs(fract(lq.y*0.16 + l_n(lp*0.5)*0.22 + l_n(lp*2.7)*0.04) - 0.5); // broken joints across the slabs
         diffuseColor.rgb *= 1.0 - 0.6*smoothstep(0.008, 0.003, crk)*smoothstep(0.42, 0.6, l_n(lp*0.6 + 5.));`);
-    if (SUMMER && hard) sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aMoss; varying float vMoss;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMoss = aMoss;');
+    if (SUMMER && hard) sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aMoss; varying vec2 vMoss;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMoss = aMoss;');
     if (SUMMER) { storedNoise(sh, 'l_n'); turfed(sh); sh.uniforms.uFeet = { value: FEET.map }; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uFeet;'); }
     if (SUMMER) sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb*vec3(0.30, 0.26, 0.18);'); // warm bounce light in the shade
   };
@@ -148,15 +155,18 @@ function rockFace(scene, rnd) {
   }
   for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < N; i++) { const q = j * (N + 1) + i, r = q + N + 1; idx.push(q, r, q + 1, q + 1, r, r + 1); }
   const flat = new THREE.BufferGeometry(); flat.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); flat.setAttribute('aFace', new THREE.Float32BufferAttribute(U, 2)); flat.setIndex(idx);
-  flat.computeVertexNormals(); const g = flat.toNonIndexed(), soft = g.attributes.normal.clone(); g.computeVertexNormals(); { const q = g.attributes.normal; for (let i = 0; i < q.count; i++) { t.fromBufferAttribute(q, i).multiplyScalar(0.35).add(p.fromBufferAttribute(soft, i)).normalize(); q.setXYZ(i, t.x, t.y, t.z); } } const n = g.attributes.normal, G = g.attributes.position, col = [], c = new THREE.Color(), tints = ['#d9ccb2', '#c9bda8', '#e2cda2', '#b9b3ad'].map((h) => new THREE.Color(h)), dark = new THREE.Color('#6d6a86');
+  flat.computeVertexNormals(); const g = flat.toNonIndexed(), soft = g.attributes.normal.clone(); g.computeVertexNormals(); { const q = g.attributes.normal; for (let i = 0; i < q.count; i++) { t.fromBufferAttribute(q, i).multiplyScalar(0.35).add(p.fromBufferAttribute(soft, i)).normalize(); q.setXYZ(i, t.x, t.y, t.z); } } const n = g.attributes.normal, G = g.attributes.position, col = [], c = new THREE.Color(), tint = new THREE.Color('#e8d2a4'), dark = new THREE.Color('#9c8f86');
   for (let f = 0; f < n.count; f++) { // the light is painted: the sun stands behind the bluff, so ledges and lips are bright and faces lie in cool shade
-    const up = soft.getY(f), side = -soft.getX(f), h = G.getY(f), lit = S(up, 0.12, 0.5), under = S(-up, 0.08, 0.4), f0 = f - f % 6, bed = Math.floor([0, 1, 2, 3, 4, 5].reduce((m, i) => m + G.getY(f0 + i), 0) / 6 * 0.45); /* one tint to a whole panel, not to half of it */ c.copy(tints[(hash(bed, 3) * 4) | 0]).lerp(dark, (1 - lit) * (0.42 - 0.30 * side)).multiplyScalar((0.86 + 0.34 * side) * (1 - lit) * (1 - 0.62 * under) + 1.28 * lit);
+    const up = soft.getY(f), side = -soft.getX(f), h = G.getY(f), lit = S(up, 0.12, 0.5), under = S(-up, 0.08, 0.4); c.copy(tint).lerp(dark, (1 - lit) * (0.42 - 0.30 * side)).multiplyScalar((0.86 + 0.34 * side) * (1 - lit) * (1 - 0.62 * under) + 1.28 * lit);
     if (h > top) c.set('#6f9a35'); col.push(c.r, c.g, c.b); }
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   const m = matte({ vertexColors: true }); m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aFace; varying vec3 vFace;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFace = vec3(aFace, normal.y);');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFace;\nfloat rk(vec2 p){ return 0.; }' + STONE).replace('#include <color_fragment>', `#include <color_fragment>
-      bool turf = vColor.g > vColor.r*1.15; diffuseColor.rgb = turf ? diffuseColor.rgb*(0.6 + 0.8*rk(vFace.xy*vec2(7., 9.))) : stone(diffuseColor.rgb, vFace.xy, vFace.z);`)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFace;\nfloat rk(vec2 p){ return 0.; }').replace('#include <color_fragment>', `#include <color_fragment>
+      bool turf = vColor.g > vColor.r*1.15; diffuseColor.rgb = turf ? diffuseColor.rgb*(0.6 + 0.8*rk(vFace.xy*vec2(7., 9.))) : diffuseColor.rgb; if (!turf) { // one stone, like the rocks among the dogs: grain, a few cracks down the blocks and level ones between, moss on the ledges
+        vec2 fp = vFace.xy; float a1 = rk(fp*vec2(0.35, 0.55)), a2 = rk(vec2(fp.x*1.7 + fp.y*0.5, fp.y*2.6) + 9.), a3 = rk(fp*vec2(7., 9.) + a2*2.), w1 = abs(rk(fp*vec2(0.62, 0.11) + (vec2(a2, a3) - 0.5)*vec2(0.24, 0.10) + 40.) - 0.5), w3 = abs(rk(fp*vec2(0.16, 0.95) + a2*0.5 + 12.) - 0.5);
+        diffuseColor.rgb *= (0.74 + 0.10*a1 + 0.12*a2 + 0.20*a3 + 0.14*rk(fp*vec2(23., 27.)))*(1. - 0.55*smoothstep(0.40, 0.58, a1)*smoothstep(0.020, 0.004, w1))*(1. - 0.40*smoothstep(0.42, 0.6, a2)*smoothstep(0.030, 0.006, w3));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.10,0.20,0.035)*(0.6 + a3), smoothstep(0.35, 0.8, vFace.z)*smoothstep(0.42, 0.58, a1*0.5 + a2*0.5)); }`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb*vec3(0.52, 0.48, 0.44);');
     storedNoise(sh, 'rk'); };
   const face = new THREE.Mesh(g, m); face.name = 'bluff'; scene.add(face); return { top: top + 0.4, ledges };
@@ -234,31 +244,31 @@ function summerWoods({ scene, terrain, rnd, tone, V, C, onBed }) {
   cliff.ledges.forEach((q, i) => { const f = (n) => { const v = Math.sin(i * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); }, w = 0.22 + 0.4 * f(1) ** 2, tint = ['#ffffff', '#dfe65a', '#a8d8c0'][i % 3]; for (let j = 0; j < 3; j++) (j < 2 ? heap : twigs).push({ p: q.clone().add(new THREE.Vector3((f(j + 2) - 0.5) * w * 2.4, w * (j < 1 ? 0.3 : -0.35), (f(j + 5) - 0.5) * w * 2.4)), s: w * (0.8 + 0.5 * f(j + 8)), k: 0.55 + 0.6 * f(j + 11), tint }); }); // plants that found a hold on the ledges, some hang over
   const reach = (q) => Math.abs(q.p.x) < 30 && q.p.z < 20; nearTrees(scene, tall.filter(reach), true); nearTrees(scene, tall.filter((q) => !reach(q))); // drawn bark, and boughs that melt at the lens, only where a dog can walk up to the tree
   leafMass(scene, heap); leafMass(scene, twigs, true);
-  const soil = C('#5f8a34'), earth = C('#33461c'), root = (x, z) => (turf(x, z) > 0.36 || S(-z, 19, 23) || S(z, 13, 18) ? soil : earth); // what the feet of the plants fade into: never pale sand
+  const soil = C('#5f8a34'), earth = C('#33461c'), root = (x, z) => (turf(x, z) > 0.2 || S(-z, 19, 23) || S(z, 13, 18) ? soil : earth); // what the feet of the plants fade into: never pale sand
   const footed = (q) => { if (q.kind === 'clump' && q.s > 0.3) FEET.add(q.x, q.z, 0.08 + q.s * 0.36); return q; };
   const free = (p) => walkD(p.x, p.z) > 0.62 && Math.hypot(p.x - REST.x, p.z - REST.z + 0.4) > 1.5 && Math.hypot(p.x - BOWL.x, p.z - BOWL.z) > 0.8;
   const low = (q) => { const k = 1 - S(Math.hypot(q.x - 2.4, q.z - 1), 3.6, 6); return k > 0 && q.kind === 'clump' ? { ...q, s: Math.min(q.s, 1.4 - 1.08 * k), cell: q.cell === 3 || q.cell === 11 ? (q.s > 0.8 ? 5 : q.s > 0.55 ? 2 : 6) : q.cell } : q; }; // short grass where the dogs stand at the start
-  const plant = (z0, z1, counts, where, extra, middle = false) => plantMeadow(scene, { z0, z1, counts, middle, ground: groundH, tone: root, floor: -40, rootShade: true, wild: true, full: 15, r: rnd, extra: extra?.map(footed), where: (kind, z, r) => { const p = where(z, r), q = p && drifts(p.x + 28.5, p.z + 143.1, r, true); return q && Math.hypot(p.x - SW.x, p.z - SW.z) > 1.9 && free(p) ? footed(low({ kind, ...q, ...p, s: Math.min(q.hue === undefined || q.cell === 4 ? p.s ?? q.s : Math.max(p.s ?? q.s, turf(p.x, p.z) > 0.5 ? 0.6 : 0.3), z > -21.5 && z < 18.5 && Math.abs(p.x) < 39 ? 0.72 : z > -27 && z < 25 && Math.abs(p.x) < 45 ? 0.46 : 9) })) : null; } }); // no plant taller than a dog where dogs walk; lower still in the strip outside, where the lens stands
-  const gap = (x, z) => (groundH(x, z) > base(x, z) + 0.04 && turf(x, z) < 0.5 ? null : { x, z }), cam = (deep, right, kind, s, turn) => ({ kind, s, turn, x: -0.93 + 0.094 * deep + 0.996 * right, z: 5.08 - 0.996 * deep + 0.094 * right }); // metres from the start camera
+  const tuft = (q) => { const d = dusk(q.x, q.z), k = Math.abs(Math.sin(q.x * 12.9 + q.z * 78.2) * 43758.5) % 1; // in the shade: long blades, a flower here and there
+    return q.kind !== 'clump' ? { ...q, s: q.s * 1.35 } : k < d * 0.62 ? { ...q, cell: k < d * 0.52 ? 7 : 4, s: Math.max(q.s, 0.5 + 0.35 * k), lit: -0.34 * d } : { ...q, s: q.cell === 6 || q.cell === 7 ? q.s * 0.8 : Math.min(q.s * 1.25, Math.max(q.s, 0.78)), lit: 0.10 - 0.4 * d }; };
+  const plant = (z0, z1, counts, where, extra, middle = false, own = rnd) => plantMeadow(scene, { z0, z1, counts, middle, ground: groundH, tone: root, floor: -40, rootShade: true, wild: true, full: 15, r: own, extra: extra?.map(footed), where: (kind, z, r) => { const p = where(z, r, kind), q = p && drifts(p.x + 28.5, p.z + 143.1, r, true); return q && Math.hypot(p.x - SW.x, p.z - SW.z) > 1.9 && free(p) ? footed(low(tuft({ kind, ...q, ...p, s: Math.min(q.hue === undefined || q.cell === 4 ? p.s ?? q.s : Math.max(p.s ?? q.s, turf(p.x, p.z) > 0.5 ? 0.6 : 0.3), z > -21.5 && z < 18.5 && Math.abs(p.x) < 39 ? 0.72 : z > -27 && z < 25 && Math.abs(p.x) < 45 ? 0.46 : 9) }))) : null; } }); // no plant taller than a dog where dogs walk; lower still in the strip outside, where the lens stands
+  const gap = (x, z) => (cover(x, z) < 0.3 ? null : { x, z }), cam = (deep, right, kind, s, turn) => ({ kind, s, turn, x: -0.93 + 0.094 * deep + 0.996 * right, z: 5.08 - 0.996 * deep + 0.094 * right }); // metres from the start camera
   const field = (x0, x1, z0, z1, n, size = 0.55) => plant(z0, z1, { clump: n }, (z, r) => { const x = x0 + r() * (x1 - x0); return groundH(x, z) > base(x, z) + 0.04 || base(x, z) < SEA + 3 || (crag(x, z) > 0.5 && Math.abs(base(x, z - 0.8) - base(x, z)) > 0.5) ? null : { x, z, s: size * (0.6 + r() + 0.5 * r() ** 4) }; }, [], true); // tall grass and flowers up to the edge of the walk
   const T = seeded(53), skirts = boulders.filter((b) => b.r > 0.6).flatMap((b) => Array.from({ length: Math.round(b.r * 1.6) }, () => { const q = T() * 6.283, d = rim(b, q) * (1 + 0.1 * T()), k = T(); return low({ kind: 'clump', x: b.x + Math.cos(q) * d, z: b.z + Math.sin(q) * d, s: 0.24 + 0.32 * T(), cell: k < 0.5 ? 7 : k < 0.78 ? 6 : k < 0.9 ? 2 : 5, hue: k < 0.78 ? undefined : k < 0.9 ? 0.7 : 0.9 }); })).filter((p) => free(p) && groundH(p.x, p.z) < base(p.x, p.z) + 0.05); // tufts at the foot of every rock
   for (const x of [-30, 0, 30]) plant(-22, 14, { clump: 400 }, (z, r) => gap(x - 15 + r() * 30, z), skirts.filter((p) => Math.abs(p.x - x) <= 15), true); // tufts and flowers between the stones
   for (const x of [-32, 0, 32]) { field(x - 16, x > 9 ? 60 : x + 16, x > 9 ? -37 : -31, -18, x > 9 ? 1050 : 420, x > 9 ? 0.80 : 0.5); field(x - 16, x + 16, 12.5, 24, 950, 0.7), field(x - 16, x + 16, 24, 30, 340); }
   for (const x of [-42, 42]) field(x - 8, x + 8, -22, 14, 860);
-  plant(-13, 14, { clump: 1180 }, (z, r) => { const x = -14 + r() * 28; const k = turf(x, z); return k > 0.5 ? { x, z } : k > 0.28 && r() < 0.6 ? { x, z, s: 0.13 + r() * 0.16 } : null; }); // thick turf in the hollows where the play is, thinning out over its edge
-  plant(-13, 14, { clump: 130 }, (z, r) => ({ x: -14 + r() * 28, z, s: 0.12 + r() * 0.13 })); // tufts in the joints
+  plant(-13, 14, { clump: 960 }, (z, r) => { const x = -14 + r() * 28, k = cover(x, z); return k > 0.6 ? { x, z } : k > 0.24 ? { x, z, s: 0.13 + r() * 0.2 } : null; }); // thick turf in the hollows where the play is, thinning out over its edge
   for (const o of tall) if (Math.abs(o.p.x) < 12 && o.p.z < 12 && o.p.z > -12) plant(o.p.z - 2.6, o.p.z + 2.6, { clump: 100 }, (z, r) => { const x = o.p.x + (r() - 0.5) * 5.2; return Math.hypot(x - o.p.x, z - o.p.z) > 0.5 ? { x, z, s: 0.4 + r() * 0.35 } : null; });
   plant(-13, 14, { clump: 0, hibiscus: 0, sunflower: 0 }, (z, r) => gap(-11 + r() * 18, z), [ // big blooms in the lower corners
     cam(2.9, -2.3, 'hibiscus', 0.9), cam(3.6, -2.8, 'hibiscus', 1), cam(4.6, -3.7, 'sunflower', 0.9, 0.5), cam(5.2, -4.1, 'sunflower', 1, 0.8), cam(4.0, -2.2, 'hibiscus', 0.8),
-    ...Array.from({ length: 40 }, (_, i) => cam(2.6 + rnd() * 3.6, (i % 3 ? -1 : 1) * (1.9 + rnd() * 2.4), 'clump', 0.45 + rnd() * 0.4)).map((q) => ({ ...drifts(q.x + 28.5, q.z + 143.1, rnd, true), ...q })).map(low)], true);
-  plant(0, 5, { clump: 60 }, (z, r) => { const e = cam(2.4 + r() * 3, (r() < 0.5 ? 1 : -1) * (2 + r() * 1.8)); return { x: e.x, z: Math.min(e.z, 8.9) }; });
+    ...Array.from({ length: 40 }, (_, i) => cam(2.6 + rnd() * 3.6, (i % 3 ? -1 : 1) * (1.9 + rnd() * 2.4), 'clump', 0.45 + rnd() * 0.4)).map((q) => ({ ...drifts(q.x + 28.5, q.z + 143.1, rnd, true), ...q })).map(low).filter((q) => cover(q.x, q.z) > 0.3)], true);
+  plant(-1, 5, { clump: 170 }, (z, r) => { const e = cam(2.4 + r() * 3, (r() < 0.5 ? 1 : -1) * (2 + r() * 1.8)); return gap(e.x, Math.min(e.z, 8.9)); });
+  const big = seeded(71); for (let x0 = -45; x0 < 45; x0 += 9) plant(-22, 22, { daisy: 50, cosmos: 50 }, (z, r, kind) => { const x = x0 + r() * 9, b = beds(kind, x + 28.5, z + 143.1, r, 0, true); return b && Math.hypot(x + 1, z - 1) > 9 && dusk(x, z) < 0.4 && gap(x, z) ? { x, z, s: b.s } : null; }, [], true, big); // big open blooms near the lens, in the heart of a drift
   const K = seeded(37);
   plant(12, 16, { clump: 0 }, () => null, Array.from({ length: 96 }, (_, i) => ({ kind: 'clump', x: 1.1 - 2.2 * K(), z: 14.0 + 1.7 * K(), s: 0.5 + 0.26 * K(), cell: i % 7 ? 2 : i % 2 ? 1 : 5, hue: 0.9, turn: K() * 6 })).filter((q) => walkD(q.x, q.z) > 0.35 && Math.hypot(q.x - BOWL.x, q.z - BOWL.z) > 0.7), true); // the pink bank where the way comes out of the wood
-  plant(1, 5, { clump: 0 }, () => null, Array.from({ length: 50 }, (_, i) => ({ ...(i % 2 ? cam(1.0 + 1.9 * K(), 0.42 + 1.4 * K() ** 1.5, 'clump', 0.28 + 0.2 * K()) : cam(1.9 + 1.5 * K(), -0.55 - 0.9 * K(), 'clump', 0.32 + 0.18 * K())), cell: [1, 0, 5, 3, 2, 0, 1, 7, 3][i % 9], hue: [0.2, 0.5, 0.9, 0.2, 0.7, 0.9, 0.2][i % 7] })), true); // small mixed flowers and grass in the lower corners of a phone, whose lens stands 1.4 m further back
+  plant(1, 5, { clump: 0 }, () => null, Array.from({ length: 50 }, (_, i) => ({ ...(i % 2 ? cam(1.0 + 1.9 * K(), 0.42 + 1.4 * K() ** 1.5, 'clump', 0.28 + 0.2 * K()) : cam(1.9 + 1.5 * K(), -0.55 - 0.9 * K(), 'clump', 0.32 + 0.18 * K())), cell: [1, 0, 5, 3, 2, 0, 1, 7, 3][i % 9], hue: [0.2, 0.5, 0.9, 0.2, 0.7, 0.9, 0.2][i % 7] })).filter((q) => cover(q.x, q.z) > 0.3), true); // small mixed flowers and grass in the lower corners of a phone, whose lens stands 1.4 m further back
   const L = seeded(95), green = (x, z) => turf(x, z) > 0.5 || base(x, z) > SEA + 3 && z < -18;
   const heads = []; for (let i = 0; i < 900 && heads.length < 170; i++) { const x = -18 + L() * 44, z = -24 + L() * 38; if (green(x, z) && Math.hypot(x - SW.x, z - SW.z) > 2) heads.push({ x, y: groundH(x, z) - 0.03, z, s: 0.5 + L() * 0.45, kind: i % 3 === 2 ? 1 : 0, turn: L() * 6.28 }); } seedGrass(scene, heads, L);
-  const hold = new Map(cliff.ledges.map((q) => [q.x + ' ' + q.z, q.y])), ferns = cliff.ledges.filter((_, i) => i % 5 < 3).map((q, i) => ({ kind: 'clump', x: q.x, z: q.z, s: 0.5 + 0.6 * L(), cell: i % 4 ? 8 : 9 })), zs = ferns.map((q) => q.z); // ferns on the ledges
-  plantMeadow(scene, { z0: Math.min(...zs) - 0.1, z1: Math.max(...zs) + 0.1, counts: { clump: 0 }, extra: ferns, ground: (x, z) => hold.get(x + ' ' + z) ?? 0, tone: () => earth, floor: -40, rootShade: true, wild: true, full: 60, where: () => null, r: L });
 }
 
 /** The bench, the water bowl and the whirligig. A dog that stands at the bowl drinks; one that runs past the wheel sets it spinning. Returns the per-frame tick. */
@@ -313,7 +323,7 @@ runLevel({
         const o = pos.length / 3, shade = [[0, 0], [0, 0], [0.05, 0.75], [0.3, 0], [0.05, 0.9], [0.9, 1]][j];
         for (const e of [0, 1]) for (let i = 0; i <= n; i++) {
           const q = i / n * 6.2832, foot = j + e > 5, d = foot ? rim(b, q) * 1.02 : Math.max(at(j + e, q), 0), x = b.x + Math.cos(q) * d, z = b.z + Math.sin(q) * d;
-          pos.push(x, base(x, z) + (foot ? -0.3 : j + e === 5 ? 0 : rockH(b, x, z)), z); c.copy(tint).lerp(gap, shade[e]); col.push(c.r, c.g, c.b); moss[pos.length / 3 - 1] = j + e === 2 || j + e === 4 ? 1 : 0; // the edge of a step
+          pos.push(x, base(x, z) + (foot ? -0.3 : j + e === 5 ? 0 : rockH(b, x, z)), z); c.copy(tint).lerp(gap, shade[e]); col.push(c.r, c.g, c.b); moss[pos.length / 3 - 1] = j + e === 2 || j + e === 4; // the edge of a step
           if (i < n) { const p = o + i, r = o + n + 1 + i; if (!e) { if (j) idx.push(p, p + 1, r); idx.push(p + 1, r + 1, r); } }
         }
       }
@@ -336,7 +346,7 @@ runLevel({
     }
     if (SUMMER) surf(scene, fallen(pos, col, idx, [lime, grey, warm]));
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); if (SUMMER) g.setAttribute('aMoss', new THREE.Float32BufferAttribute(Object.assign(new Float32Array(pos.length / 3), moss), 1));
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); if (SUMMER) g.setAttribute('aMoss', new THREE.Float32BufferAttribute(Array.from({ length: pos.length / 3 }, (_, i) => [moss[i] ? 1 : 0, 1.4 * spill(pos[i * 3], pos[i * 3 + 2]) - 0.3]).flat(), 2)); // an edge; how much meadow runs over it
     const rocks = new THREE.Mesh(g, addDetail(limestone(), TEX.boulder, { scale: 0.4, strength: 0.8 })); rocks.castShadow = rocks.receiveShadow = true; scene.add(rocks); rocks.name = 'ground'; /* dogs walk on it: it never melts */ if (SUMMER) tiled(rocks, 15);
 
     if (SUMMER) { // gravel and small stones on every bare place, up to the lens
