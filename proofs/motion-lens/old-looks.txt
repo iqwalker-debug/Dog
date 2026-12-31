@@ -1,0 +1,13 @@
+old looks, base a5ee32e against c968fd0bbb1d42402b51a98adf131a7482d73a5e, 43 frames of running
+look=golden
+bluff-wide (1280, 720) mean 0.00  >8: 0.00%  >24: 0.00%  >64: 0.000%
+creek-wide (1280, 720) mean 0.00  >8: 0.00%  >24: 0.00%  >64: 0.000%
+river-wide (1280, 720) mean 0.00  >8: 0.00%  >24: 0.00%  >64: 0.000%
+swimhole-wide (1280, 720) mean 0.00  >8: 0.00%  >24: 0.00%  >64: 0.000%
+trail-wide (1280, 720) mean 0.00  >8: 0.00%  >24: 0.00%  >64: 0.000%
+look=paint
+bluff-wide (1280, 720) mean 0.00  >8: 0.00%  >24: 0.00%  >64: 0.000%
+creek-wide (1280, 720) mean 0.00  >8: 0.00%  >24: 0.00%  >64: 0.000%
+river-wide (1280, 720) mean 0.00  >8: 0.00%  >24: 0.00%  >64: 0.000%
+swimhole-wide (1280, 720) mean 0.00  >8: 0.00%  >24: 0.00%  >64: 0.000%
+trail-wide (1280, 720) mean 0.00  >8: 0.00%  >24: 0.00%  >64: 0.000%

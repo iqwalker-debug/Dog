@@ -1,0 +1,14 @@
+base a5ee32e
+redGolden walk {"chest roll deg":0,"chest y cm":1.6,"chest x cm":0,"pelvis roll deg":11.7,"pelvis y cm":1.7,"pelvis x cm":0,"back flex deg":0}
+redGolden trot {"chest roll deg":0,"chest y cm":4.4,"chest x cm":0,"pelvis roll deg":8.2,"pelvis y cm":4.4,"pelvis x cm":0,"back flex deg":0}
+redGolden run {"chest roll deg":0,"chest y cm":9.6,"chest x cm":0,"pelvis roll deg":0,"pelvis y cm":7.8,"pelvis x cm":0,"back flex deg":34.4}
+husky walk {"chest roll deg":0,"chest y cm":1.5,"chest x cm":0,"pelvis roll deg":11.7,"pelvis y cm":1.7,"pelvis x cm":0,"back flex deg":0}
+husky trot {"chest roll deg":0,"chest y cm":4.2,"chest x cm":0,"pelvis roll deg":8.2,"pelvis y cm":4.2,"pelvis x cm":0,"back flex deg":0}
+husky run {"chest roll deg":0,"chest y cm":9.3,"chest x cm":0,"pelvis roll deg":0,"pelvis y cm":7.9,"pelvis x cm":0,"back flex deg":34.4}
+new c968fd0bbb1d42402b51a98adf131a7482d73a5e
+redGolden walk {"chest roll deg":5.8,"chest y cm":1.6,"chest x cm":2.8,"pelvis roll deg":11.7,"pelvis y cm":1.7,"pelvis x cm":3.2,"back flex deg":0}
+redGolden trot {"chest roll deg":4.1,"chest y cm":4.4,"chest x cm":2,"pelvis roll deg":8.2,"pelvis y cm":4.4,"pelvis x cm":2.3,"back flex deg":0}
+redGolden run {"chest roll deg":0,"chest y cm":10.1,"chest x cm":0,"pelvis roll deg":0,"pelvis y cm":7.9,"pelvis x cm":0,"back flex deg":45.8}
+husky walk {"chest roll deg":5.8,"chest y cm":1.5,"chest x cm":2.8,"pelvis roll deg":11.7,"pelvis y cm":1.7,"pelvis x cm":3.2,"back flex deg":0}
+husky trot {"chest roll deg":4.1,"chest y cm":4.2,"chest x cm":1.9,"pelvis roll deg":8.3,"pelvis y cm":4.2,"pelvis x cm":2.2,"back flex deg":0}
+husky run {"chest roll deg":0,"chest y cm":9.8,"chest x cm":0,"pelvis roll deg":0,"pelvis y cm":8.1,"pelvis x cm":0,"back flex deg":45.8}

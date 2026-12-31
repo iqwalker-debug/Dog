@@ -1,0 +1,26 @@
+base a5ee32e
+creek 1280 x 720 turn every 0.4 s {"yaw95":1.75,"yawMost":1.87,"jerk":2.7,"dog95":2,"round95":1.29,"sides":0,"farthest":0.68,"nearest":4.5}
+creek 390 x 844 turn every 0.4 s {"yaw95":1.71,"yawMost":1.85,"jerk":2.45,"dog95":2,"round95":1.29,"sides":0,"farthest":0.68,"nearest":5.8}
+creek 1280 x 720 turn every 0.8 s {"yaw95":1.97,"yawMost":2.05,"jerk":2.73,"dog95":2,"round95":1.87,"sides":72,"farthest":0.79,"nearest":4.3}
+creek 390 x 844 turn every 0.8 s {"yaw95":1.96,"yawMost":2.03,"jerk":2.49,"dog95":2,"round95":1.87,"sides":72,"farthest":0.79,"nearest":5.5}
+creek 1280 x 720 turn every 1.6 s {"yaw95":2.04,"yawMost":2.06,"jerk":2.77,"dog95":2,"round95":2.12,"sides":35,"farthest":0.81,"nearest":4.1}
+creek 390 x 844 turn every 1.6 s {"yaw95":2.04,"yawMost":2.06,"jerk":2.53,"dog95":2,"round95":2.1,"sides":35,"farthest":0.81,"nearest":5.4}
+bluff 1280 x 720 turn every 0.4 s {"yaw95":1.77,"yawMost":1.87,"jerk":2.67,"dog95":2,"round95":1.37,"sides":0,"farthest":0.73,"nearest":4.5}
+bluff 390 x 844 turn every 0.4 s {"yaw95":1.73,"yawMost":1.85,"jerk":2.41,"dog95":2,"round95":1.35,"sides":0,"farthest":0.69,"nearest":5.9}
+bluff 1280 x 720 turn every 0.8 s {"yaw95":1.97,"yawMost":2.01,"jerk":2.73,"dog95":2,"round95":1.86,"sides":38,"farthest":0.82,"nearest":4.3}
+bluff 390 x 844 turn every 0.8 s {"yaw95":1.96,"yawMost":1.99,"jerk":2.49,"dog95":2,"round95":1.86,"sides":38,"farthest":0.81,"nearest":5.5}
+bluff 1280 x 720 turn every 1.6 s {"yaw95":2.06,"yawMost":2.26,"jerk":2.69,"dog95":2,"round95":2.17,"sides":35,"farthest":0.82,"nearest":4.1}
+bluff 390 x 844 turn every 1.6 s {"yaw95":2.06,"yawMost":2.14,"jerk":2.47,"dog95":2,"round95":2.13,"sides":35,"farthest":0.82,"nearest":5.4}
+new c968fd0bbb1d42402b51a98adf131a7482d73a5e
+creek 1280 x 720 turn every 0.4 s {"yaw95":0.89,"yawMost":1.44,"jerk":0.6,"dog95":2,"round95":0.78,"sides":0,"farthest":0.79,"nearest":4.6}
+creek 390 x 844 turn every 0.4 s {"yaw95":0.86,"yawMost":1.42,"jerk":0.51,"dog95":2,"round95":0.78,"sides":0,"farthest":0.79,"nearest":5.9}
+creek 1280 x 720 turn every 0.8 s {"yaw95":1.75,"yawMost":1.92,"jerk":0.36,"dog95":2,"round95":1.73,"sides":2,"farthest":1.01,"nearest":4.3}
+creek 390 x 844 turn every 0.8 s {"yaw95":1.75,"yawMost":1.92,"jerk":0.31,"dog95":2,"round95":1.73,"sides":0,"farthest":1.01,"nearest":5.6}
+creek 1280 x 720 turn every 1.6 s {"yaw95":2.13,"yawMost":2.21,"jerk":0.46,"dog95":2,"round95":2.14,"sides":35,"farthest":1.05,"nearest":4.1}
+creek 390 x 844 turn every 1.6 s {"yaw95":2.1,"yawMost":2.16,"jerk":0.39,"dog95":2,"round95":2.11,"sides":35,"farthest":1.05,"nearest":5.4}
+bluff 1280 x 720 turn every 0.4 s {"yaw95":0.91,"yawMost":1.44,"jerk":0.53,"dog95":2,"round95":0.83,"sides":0,"farthest":0.86,"nearest":4.6}
+bluff 390 x 844 turn every 0.4 s {"yaw95":0.88,"yawMost":1.42,"jerk":0.45,"dog95":2,"round95":0.82,"sides":0,"farthest":0.8,"nearest":6}
+bluff 1280 x 720 turn every 0.8 s {"yaw95":1.73,"yawMost":1.92,"jerk":0.39,"dog95":2,"round95":1.7,"sides":0,"farthest":1.03,"nearest":4.3}
+bluff 390 x 844 turn every 0.8 s {"yaw95":1.73,"yawMost":1.92,"jerk":0.3,"dog95":2,"round95":1.7,"sides":0,"farthest":1.03,"nearest":5.6}
+bluff 1280 x 720 turn every 1.6 s {"yaw95":2.17,"yawMost":2.2,"jerk":0.37,"dog95":2,"round95":2.18,"sides":35,"farthest":1.06,"nearest":4.1}
+bluff 390 x 844 turn every 1.6 s {"yaw95":2.11,"yawMost":2.15,"jerk":0.29,"dog95":2,"round95":2.13,"sides":35,"farthest":1.05,"nearest":5.4}
