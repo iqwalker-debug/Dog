@@ -4,3 +4,4 @@ PASS creek 32,-35: the pack is with the player {"metres":63,"most":61.9,"end":[1
 PASS river -30,-45: the pack is with the player {"metres":69,"most":12,"end":[12,10],"after15s":[2.6,3],"at":["-31,-43","-29,-47"]}
 PASS river -27,20: the pack is with the player {"metres":18,"most":9.9,"end":[9.9,7.5],"after15s":[2.6,2.4],"at":["-23,20","-26,19"]}
 PASS bluff -46,12: the pack is with the player {"metres":45,"most":10.9,"end":[8.9,10.9,10],"after15s":[1.4,1.9,3],"at":["-46,11","-45,13","-45,14"]}
+PASS bluff 48,-10: the pack is with the player {"metres":49,"most":9.6,"end":[8.8,9.6,7.1],"after15s":[1.8,4.5,3.5],"at":["48,-11","45,-5","46,-6"]}
