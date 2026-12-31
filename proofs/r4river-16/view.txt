@@ -1,0 +1,9 @@
+s11a = d6275a0 (same camera and solids as 3d154fc); right = 23fe5a2, creek = 745d7f7. bad = less than 60 % of the dog seen
+creek w 376 bad 1 -> 1 | over 25 down 0 -> 0 max 17.1 -> 17.1 | no sky 0 -> 0 min sky 7.9 min seen 0.56 -> 0.57
+creek p 376 bad 5 -> 5 | over 25 down 0 -> 0 max 22.4 -> 22.4 | no sky 0 -> 0 min sky 9.6 min seen 0.38 -> 0.36
+swimhole w 220 bad 4 -> 3 | over 25 down 0 -> 0 max 17.1 -> 17.1 | no sky 0 -> 0 min sky 7.9 min seen 0.4 -> 0.29
+swimhole p 220 bad 4 -> 1 | over 25 down 0 -> 0 max 22.4 -> 22.4 | no sky 0 -> 0 min sky 9.6 min seen 0.47 -> 0.28
+bluff w 192 bad 0 -> 0 | over 25 down 0 -> 0 max 17.1 -> 17.1 | no sky 0 -> 0 min sky 7.9 min seen 0.65 -> 0.65
+bluff p 192 bad 0 -> 0 | over 25 down 0 -> 0 max 20.7 -> 20.7 | no sky 0 -> 0 min sky 11.3 min seen 0.69 -> 0.69
+river w 240 bad 0 -> 0 | over 25 down 0 -> 0 max 17.1 -> 17.1 | no sky 0 -> 0 min sky 7.9 min seen 0.67 -> 0.67
+river p 240 bad 3 -> 1 | over 25 down 0 -> 0 max 22.4 -> 22.4 | no sky 0 -> 0 min sky 9.6 min seen 0.55 -> 0.57
