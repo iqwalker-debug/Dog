@@ -1,0 +1,27 @@
+# 1,792 river views (164 places by the rocks, docks, boathouse, bridge and the reviewer's spots, plus the 60 places of the walk grid; 4 headings each; w = 1280x720, p = 390x844)
+# before a52a6b7, after c504f62. over25/over12 = degrees tilted down, sky15/sky5 = less than 15/5 % of the picture is sky, cut = the dog at the waterline is under the picture edge, hidden = less than 60 % of the dog seen, minD = nearest lens, m
+near rocks, docks, bridge w 
+  before {'n': 656, 'over25': 0, 'over12': 72, 'sky15': 324, 'sky5': 118, 'cut': 0, 'hidden': 11, 'maxdown': 17.1, 'minD': 2.2} 
+  after  {'n': 656, 'over25': 0, 'over12': 2, 'sky15': 277, 'sky5': 74, 'cut': 0, 'hidden': 2, 'maxdown': 14.9, 'minD': 4.8}
+   newly hidden 103.1 [11.9, -49.9, 4.7] 0.62 0.54 0.299 0.223
+near rocks, docks, bridge p 
+  before {'n': 656, 'over25': 0, 'over12': 70, 'sky15': 220, 'sky5': 109, 'cut': 0, 'hidden': 31, 'maxdown': 22.4, 'minD': 3.2} 
+  after  {'n': 656, 'over25': 0, 'over12': 0, 'sky15': 168, 'sky5': 59, 'cut': 0, 'hidden': 2, 'maxdown': 10.9, 'minD': 6.4}
+walk grid w 
+  before {'n': 240, 'over25': 0, 'over12': 11, 'sky15': 117, 'sky5': 53, 'cut': 0, 'hidden': 0, 'maxdown': 17.1, 'minD': 2.2} 
+  after  {'n': 240, 'over25': 0, 'over12': 2, 'sky15': 113, 'sky5': 44, 'cut': 0, 'hidden': 0, 'maxdown': 13.1, 'minD': 4.8}
+walk grid p 
+  before {'n': 240, 'over25': 0, 'over12': 11, 'sky15': 91, 'sky5': 43, 'cut': 0, 'hidden': 1, 'maxdown': 22.4, 'minD': 3.2} 
+  after  {'n': 240, 'over25': 0, 'over12': 1, 'sky15': 83, 'sky5': 38, 'cut': 0, 'hidden': 1, 'maxdown': 12.1, 'minD': 6.4}
+   newly hidden 53.2 [25, -33.7, 5.5] 0.68 0.59 0.225 0.091
+
+# all levels, 2,056 views; bad = hidden dog or a very near thing before the lens
+bluff w 192 bad 0 -> 0 | over 25 down 0 -> 0 max 17.1 -> 15.9 | no sky 0 -> 0 min sky 9.1 min seen 0.64 -> 0.78
+bluff p 192 bad 0 -> 0 | over 25 down 0 -> 0 max 20.7 -> 10.1 | no sky 0 -> 0 min sky 21.9 min seen 0.63 -> 0.63
+creek w 376 bad 0 -> 0 | over 25 down 0 -> 0 max 17.1 -> 17.1 | no sky 0 -> 0 min sky 7.9 min seen 0.63 -> 0.64
+creek p 376 bad 11 -> 11 | over 25 down 0 -> 0 max 22.4 -> 22.4 | no sky 0 -> 0 min sky 9.6 min seen 0.37 -> 0.37
+river w 240 bad 0 -> 0 | over 25 down 0 -> 0 max 17.1 -> 13.1 | no sky 0 -> 0 min sky 11.9 min seen 0.67 -> 0.66
+river p 240 bad 1 -> 1 | over 25 down 0 -> 0 max 22.4 -> 12.1 | no sky 0 -> 0 min sky 19.9 min seen 0.56 -> 0.59
+   new p 53.2 [25, -33.7, 5.5] seen 0.68 0.59 near 0.225 0.091 down 14.9 7.9
+swimhole w 220 bad 3 -> 3 | over 25 down 0 -> 0 max 17.1 -> 17.1 | no sky 0 -> 0 min sky 7.9 min seen 0.28 -> 0.29
+swimhole p 220 bad 2 -> 1 | over 25 down 0 -> 0 max 22.4 -> 22.4 | no sky 0 -> 0 min sky 9.6 min seen 0.3 -> 0.29

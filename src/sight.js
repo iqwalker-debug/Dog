@@ -15,18 +15,19 @@ export const SIGHT_VERT = /* glsl */`uniform vec4 uDog; uniform vec3 uDogV; unif
 /** For props made of loose parts (posts, boards, a parasol's cloth): a part on the line from lens to dog folds away whole, no dots. aMid, aHalf = middle and half size of the part (parts()); a wall, a hull or a canopy, wide both ways (aHalf.x < 0), opens in one clean round window instead (vBig). */
 export const PART_VERT = /* glsl */`uniform vec4 uDog; attribute vec3 aMid, aHalf; varying float vBig;
   vec3 fold(vec3 p, mat4 at){ vBig = step(aHalf.x, 0.); if (vBig > 0. || uDog.w*step(uDog.y, cameraPosition.y) < 0.5) return p;
-    vec3 m = (at*vec4(aMid, 1.)).xyz, d = uDog.xyz - cameraPosition; float reach = length(aHalf)*length(at[0].xyz) + 0.5, t = clamp(dot(m - cameraPosition, d)/dot(d, d), 0., 1.); if (distance(m, cameraPosition + d*t) > reach || m.y + aHalf.y*length(at[1].xyz) < uDog.y - 0.28) return p; // most parts end here, and what lies under the paws stays
-    mat3 r = mat3(at); vec3 k2 = vec3(dot(r[0], r[0]), dot(r[1], r[1]), dot(r[2], r[2])), h = aHalf + vec3(0.36, 0.45, 0.36), a = ((cameraPosition - m)*r)/k2/h, b = (d*r)/k2/h; t = clamp(-dot(a, b)/dot(b, b), 0., 0.97);
+    vec3 m = (at*vec4(aMid, 1.)).xyz, d = uDog.xyz - cameraPosition; float reach = length(aHalf)*length(at[0].xyz) + 0.7, t = clamp(dot(m - cameraPosition, d)/dot(d, d), 0., 1.); if (distance(m, cameraPosition + d*t) > reach || m.y + aHalf.y*length(at[1].xyz) < uDog.y - 0.28) return p; // most parts end here, and what lies under the paws stays
+    mat3 r = mat3(at); vec3 k2 = vec3(dot(r[0], r[0]), dot(r[1], r[1]), dot(r[2], r[2])), h = aHalf + vec3(0.36, 0.45, 0.36)/sqrt(k2), a = ((cameraPosition - m)*r)/k2/h, b = (d*r)/k2/h; t = clamp(-dot(a, b)/dot(b, b), 0., 0.97);
     vec3 c = abs(a + b*t); return mix(p, aMid, smoothstep(1.12, 1.0, max(c.x, max(c.y, c.z)))); }`;
-/** Finds the loose parts of a geometry and writes their middle and half size into it. */
-export function parts(g) {
+/** Finds the loose parts of a geometry and writes their middle and half size into it. sets = [Box3]: what has its middle in one of them goes as one part (a rail with its posts). */
+export function parts(g, sets = []) {
   const P = g.attributes.position, n = P.count, up = Int32Array.from({ length: n }, (_, i) => i), at = new Map(), find = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, box = new Map(), mid = new Float32Array(n * 3), half = new Float32Array(n * 3), v = new THREE.Vector3(), I = g.index;
   for (let i = 0; i < n; i++) { const k = `${Math.round(P.getX(i) * 500)},${Math.round(P.getY(i) * 500)},${Math.round(P.getZ(i) * 500)}`; if (at.has(k)) up[find(i)] = find(at.get(k)); else at.set(k, i); }
   for (let i = 0; i < I.count; i += 3) { const a = find(I.getX(i)); up[find(I.getX(i + 1))] = a; up[find(I.getX(i + 2))] = find(a); }
   for (let i = 0; i < n; i++) { const r = find(i); if (!box.has(r)) box.set(r, new THREE.Box3()); box.get(r).expandByPoint(v.fromBufferAttribute(P, i)); }
   const c = new THREE.Vector3(), s = new THREE.Vector3(), all = [...box], vol = (b) => b.getSize(s).x * s.y * s.z, slim = (b) => { b.getSize(s); return s.x + s.y + s.z - Math.max(s.x, s.y, s.z) - Math.min(s.x, s.y, s.z) < 0.7; };
   for (const [r, b] of all) { b.getCenter(c); const host = all.find(([, h]) => h !== b && slim(h) && vol(h) > vol(b) * 2 && h.containsPoint(c) && h.clone().expandByScalar(0.06).containsBox(b)); if (host) box.set(r, host[1]); } // a band or a cap goes with its post
-  for (let i = 0; i < n; i++) { const b = box.get(find(i)); b.getCenter(c).toArray(mid, i * 3); b.getSize(s).multiplyScalar(0.5); if (s.x + s.y + s.z - Math.max(s.x, s.y, s.z) - Math.min(s.x, s.y, s.z) > 0.7) s.x = -1; s.toArray(half, i * 3); }
+  const joined = sets.map((q) => { const own = all.filter(([, b]) => q.containsPoint(b.getCenter(c))), one = own.reduce((o, [, b]) => o.union(b), new THREE.Box3()); for (const [r] of own) box.set(r, one); return one; });
+  for (let i = 0; i < n; i++) { const b = box.get(find(i)); b.getCenter(c).toArray(mid, i * 3); b.getSize(s).multiplyScalar(0.5); if (!joined.includes(b) && s.x + s.y + s.z - Math.max(s.x, s.y, s.z) - Math.min(s.x, s.y, s.z) > 0.7) s.x = -1; s.toArray(half, i * 3); }
   g.setAttribute('aMid', new THREE.BufferAttribute(mid, 3)); g.setAttribute('aHalf', new THREE.BufferAttribute(half, 3)); return g;
 }
 export const SIGHT_FRAG = /* glsl */`uniform vec4 uDog; uniform vec3 uDogV; uniform vec2 uLens; uniform float uHemY; varying vec3 vSee; varying float vRoot_;
@@ -48,7 +49,7 @@ export function openSight(scene, dogs) {
       const inner = m.onBeforeCompile, key = m.customProgramCacheKey(); m.userData.sees = true; m.needsUpdate = true; m.customProgramCacheKey = () => key + 'sight';
       m.onBeforeCompile = (sh, r) => { inner.call(m, sh, r); sightUniforms(sh);
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSee; varying float vRoot_;').replace('#include <clipping_planes_vertex>', '#include <clipping_planes_vertex>\nvSee = mvPosition.xyz; vRoot_ = 0.;');
-        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${SIGHT_FRAG}`).replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\nif (${m.userData.parts ? 'vBig > 0.5 && ' : ''}tube() > 0.4) discard;`); };
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${SIGHT_FRAG}`).replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\nif (${m.userData.parts ? 'vBig > 0.5 && ' : ''}tube() > ${m.userData.window ?? '0.4'}) discard;`); };
     }
     o.children.forEach(visit); };
   visit(scene);
@@ -67,10 +68,11 @@ export function clearWay(want, look, camera, p, base, heading, back, groundH, dt
   const need = (r, a = 0, foot = paws) => { const sn = Math.sin(heading + a) * back * r, cs = Math.cos(heading + a) * back * r; let up = 0; for (let k = 0.1; k <= 1.01; k += 0.09) up = Math.max(up, (groundH(p.x - sn * k, p.z - cs * k) + 0.05 + 0.55 * k - foot - (want.y - foot) * k) / k); return up; }; // metres the line from the dog's paws to the lens must rise to pass over the ground
   const shut = (r, a = 0) => posts.some(([x, z, wide]) => { const sn = Math.sin(heading + a), cs = Math.cos(heading + a), u = x - p.x, v = z - p.z, k = -(u * sn + v * cs); return k > 0 && k < back * r + wide && Math.abs(u * cs - v * sn) < wide; }); // a trunk too thick to melt stands between dog and lens, or round the lens
   const high = (r) => p.y + 0.3 + 2 * tilt(camera) * back * r - base - rise, ok = (r) => need(r) <= Math.min(high(r), 1.6), hid = (a) => need(free, a, paws + 0.5) > high(free); // high: how far the lens may rise and still see the sky over the dog; hid: from there the ground hides its back too
-  let free = 1; while (free > 0.35 && shut(free)) free -= 0.05; const most = free; while (free > 0.45 && !ok(free)) free -= 0.1;
+  const round = shut(1) || !ok(1) ? stepAside(side, (a, more) => shut(1, a) || need(1, a) > Math.min(high(1), 1.6) || veiled(low, p, heading + a, back, want.y, more)) : 0; // a rock or a thick trunk at the dog's back: first go round it at full distance; only where no side is free come nearer, which looks down and loses the sky
+  let free = 1; if (!round) while (free > 0.35 && shut(free)) free -= 0.05; const most = free; if (!round) while (free > 0.45 && !ok(free)) free -= 0.1;
   const flat = ok(free); if (!flat) free = most;
   const hill = (a) => (a ? shut(free, a) : false) || (!(flat && !a) && hid(a)); // a stone at the dog's heels may hide its paws, never the sky; from a steep bank the lens steps aside, and past a boat, a bench or a rock
-  const was = side; side = stepAside(was, (a, more) => hill(a) || veiled(low, p, heading + a, back * free, want.y, more)); if (!side && hill(0)) side = stepAside(was, hill);
+  const was = side; if (round) side = round; else { side = stepAside(was, (a, more) => hill(a) || veiled(low, p, heading + a, back * free, want.y, more)); if (!side && hill(0)) side = stepAside(was, hill); }
   const e = 1 - Math.exp(-dt * 4); reach += (free - reach) * e; lift += (Math.max(0, Math.min(need(free, side), high(free))) - lift) * e; swing += Math.min(Math.abs(side - swing) * e, dt) * Math.sign(side - swing); // no faster than 1 radian a second
   const sn = Math.sin(heading + swing), cs = Math.cos(heading + swing), far = Math.hypot(look.x - p.x, look.z - p.z);
   want.set(p.x - sn * back * reach, base + rise + lift, p.z - cs * back * reach); look.x = p.x + sn * far; look.z = p.z + cs * far;

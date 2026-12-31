@@ -6,12 +6,16 @@ import numpy as np
 from PIL import Image, ImageDraw
 K = 4 # drawn four times as large, then made small
 full = Image.open(sys.argv[1]).convert('RGBA')
+HILL = np.asarray(full)[1024:1408].astype(float); BARE = (HILL[..., 3] < 250) | (HILL[..., 0] > HILL[..., 1] * 1.02) | ((HILL[..., 2] > HILL[..., 1] * 1.12) & (HILL[..., 1] > 95)) # BARE: sky, walls and roofs
+page = None # the wooded hill of the near strip: its leaves dress the trees on the quay; page = (picture, pixels per metre, place of a point, haze) of the strip being drawn
 def mix(a, b, k): return tuple(a[i] * (1 - k) + b[i] * k for i in range(3))
 
 def strip(top, rows, wide, air, paint):
+    global page
     k = 2048 / wide * K; im = Image.new('RGBA', (2048 * K, rows * K), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     tone = lambda c: tuple(int(v) for v in mix(c, (150, 186, 222), air)) + (255,)
     at = lambda x, z: ((x + wide / 2) * k, rows * K - (z + 1) * k)
+    page = (im, k, at, air)
     paint(lambda c, *p: d.polygon([at(*q) for q in p], fill=tone(c)), lambda c, x, z, r, q=1: d.ellipse([*at(x - r, z + r * q), *at(x + r, z - r * q)], fill=tone(c)))
     s = np.asarray(im.resize((2048, rows), Image.LANCZOS)).astype(float) # then weather over all of it: slow patches of light and damp, darker and bluer toward the water
     g = np.random.default_rng(top); wash = sum(np.asarray(Image.fromarray(g.random((rows // q + 2, 2048 // q + 2)).astype('float32')).resize((2048, rows), Image.BICUBIC)) * w for q, w in ((90, 0.5), (34, 0.3), (9, 0.2))) - 0.5
@@ -24,19 +28,27 @@ LEAF = ((18, 66, 50), (40, 106, 52), (100, 158, 62)); TILE = ((226, 98, 58), (15
 
 def arch(poly, x, w, z, h, c): # an opening with a round head
     r = w / 2; poly(c, (x - r, z), *[(x + r * math.cos(a), z + h - r + r * math.sin(a)) for a in np.linspace(math.pi, 0, 14)], (x + r, z))
-def green(ball, r, x, z, s): # one shrub of loose leaf clumps: dark below, a lit crown on the sunny right
-    for k, n, size, dx, dz in ((0, 34, 0.30, 0, -0.1), (1, 36, 0.21, 0.08, 0.10), (2, 26, 0.12, 0.22, 0.30)):
-        for _ in range(n): a, q = r.uniform(0, 6.28), s * r.random() ** 0.5 * (0.95 - 0.25 * k); ball(LEAF[k], x + dx * s + math.cos(a) * q * 1.15, z + dz * s + math.sin(a) * q * 0.72, s * size * r.uniform(0.6, 1.2))
+def leafy(r, x, z, lobes, light=1.0): # a crown of real leaves: a piece of the hill, cut out along ragged lobes [dx, dz, radius x, radius z], each lobe lit from the upper right and dark underneath
+    im, k, at, air = page; x0, x1 = min(a - p for a, b, p, q in lobes) - 0.3, max(a + p for a, b, p, q in lobes) + 0.3; z0, z1 = min(b - q for a, b, p, q in lobes) - 0.3, max(b + q for a, b, p, q in lobes) + 0.3; w, h = int((x1 - x0) * k), int((z1 - z0) * k)
+    zoom = 2.6; cw, ch = min(int(w / zoom) + 2, 300), min(int(h / zoom) + 2, 120)
+    j, i = min(((r.randrange(40, 340 - ch), r.randrange(0, 2048 - cw)) for _ in range(60)), key=lambda q: BARE[q[0]:q[0] + ch:3, q[1]:q[1] + cw:3].mean()); cut = HILL[j:j + ch, i:i + cw, :3].copy(); bad = BARE[j:j + ch, i:i + cw]; cut[bad] = cut[~bad][np.arange(bad.sum()) % max((~bad).sum(), 1)] # the greenest of 60 pieces
+    leaf = np.asarray(Image.fromarray(cut.astype('uint8')).resize((w, h), Image.BICUBIC)).astype(float); g = np.random.default_rng(int(r.random() * 1e9)); rough = lambda q: np.asarray(Image.fromarray(g.random((h // q + 3, w // q + 3)).astype('float32')).resize((w, h), Image.BICUBIC)) - 0.5
+    X, Z = np.meshgrid(x0 + (np.arange(w) + 0.5) / k, z1 - (np.arange(h) + 0.5) / k); wob = rough(max(int(0.55 * k), 2)) * 0.55 + rough(max(int(0.20 * k), 2)) * 0.45; hit = np.zeros((h, w)); lit = np.zeros((h, w))
+    for a, b, p, q in lobes: u, v = (X - a) / p, (Z - b) / q; d = np.hypot(u, v) + wob; m = d < 0.92; lit = np.where(m, 0.72 + 0.34 * u + 0.52 * v + wob * 0.35, lit); hit = np.maximum(hit, m)
+    tone = np.where(lit > 0.95, 1.55, np.where(lit > 0.55, 1.12, 0.62)) * 0.55 + np.clip(0.5 + lit * 0.62, 0.45, 1.6) * 0.45; rgb = leaf * (tone * light)[..., None] * np.array([1.06, 1.0, 0.84]) + np.clip(tone - 1.05, 0, 1)[..., None] * np.array([46, 40, 0]) + np.clip(0.9 - tone, 0, 1)[..., None] * np.array([0, 8, 34])
+    rgb = np.clip(rgb, 0, 255) * (1.13 - air * 0.55) + np.array([150, 186, 222]) * (air * 0.55 - 0.13)
+    px, py = at(x + x0, z + z1); im.alpha_composite(Image.fromarray(np.dstack([np.clip(rgb, 0, 255), hit * 255]).astype('uint8')), (max(int(px), 0), max(int(py), 0))) if px > 0 and px + w < im.width else None
+def green(ball, r, x, z, s): # one shrub
+    leafy(r, x, z, [(r.uniform(-0.7, 0.7) * s, r.uniform(-0.25, 0.35) * s, s * r.uniform(0.45, 0.75), s * r.uniform(0.35, 0.6)) for _ in range(4)])
 def ivy(ball, r, x, z, w, h): # a curtain of leaves on the stone: wide on top, ragged tails below
-    for k, n, size in ((0, 60, 0.28), (1, 60, 0.20), (2, 34, 0.13)):
-        for _ in range(int(n * w * h / 5) + 4): u = r.uniform(-1, 1); v = r.random() ** 1.5 * (1 - 0.55 * abs(u) + 0.2 * math.sin(u * 7 + x)); ball(LEAF[k], x + u * w / 2 + 0.08 * k, z - v * h + 0.10 * k, size * r.uniform(0.6, 1.2))
-def tree(poly, ball, r, x, z, h): # a tree on the quay in front of the wall: trunk, two boughs, a crown of loose leaf clumps with gaps of sky
+    n = max(3, int(w * 1.6)); lobes = []
+    for i in range(n): u = (i + 0.5) / n * 2 - 1; L = h * r.uniform(0.35, 1.0) * (1 - 0.35 * abs(u)); lobes += [(u * w / 2, -q * L, w / n * r.uniform(0.55, 0.9) * (1.15 - 0.6 * q), max(L * 0.24, 0.25)) for q in (0.9, 0.62, 0.34, 0.06)]
+    leafy(r, x, z, lobes, 0.92)
+def tree(poly, ball, r, x, z, h): # a tree on the quay in front of the wall: trunk, two boughs, a crown of ragged lobes with gaps of sky
     s = h * 0.27; t = h * 0.030; poly((74, 58, 52), (x - t * 1.5, z), (x + t * 1.5, z), (x + t, z + h * 0.62), (x - t, z + h * 0.62)); poly((140, 108, 80), (x + t * 0.3, z), (x + t * 1.5, z), (x + t, z + h * 0.62), (x + t * 0.2, z + h * 0.62))
-    blobs = [(r.uniform(-1.25, 1.25), r.uniform(0.40, 0.98)) for _ in range(9)] + [(0, 0.7), (-0.5, 0.6), (0.5, 0.62)]
-    for k, n, size, dx, dz in ((0, 20, 0.15, -0.05, -0.10), (1, 20, 0.11, 0.05, 0.03), (2, 13, 0.07, 0.17, 0.17)):
-        for bx, bz in blobs:
-            w = s * 0.55 * (1.35 - bz * 0.7)
-            for _ in range(n): a, q = r.uniform(0, 6.28), w * r.random() ** 0.5; ball(LEAF[k], x + bx * s * (1.3 - bz * 0.7) + dx * s + math.cos(a) * q, z + h * bz + dz * s + math.sin(a) * q * 0.75, s * size * r.uniform(0.6, 1.4), 0.8)
+    if r.random() < 0.22: leafy(r, x, z, [(r.uniform(-0.03, 0.03) * h, h * (0.22 + 0.17 * i), h * (0.17 - 0.028 * i) * r.uniform(0.8, 1.15), h * 0.17) for i in range(6)], 0.86); return # a cypress
+    poly((74, 58, 52), (x - t, z + h * 0.38), (x + t, z + h * 0.34), (x + h * 0.20, z + h * 0.62), (x + h * 0.17, z + h * 0.64)); poly((74, 58, 52), (x - t, z + h * 0.34), (x + t, z + h * 0.40), (x - h * 0.15, z + h * 0.60), (x - h * 0.18, z + h * 0.58))
+    lean = r.uniform(-0.10, 0.10) * h; leafy(r, x, z, sorted([(lean * b + r.uniform(-0.36, 0.36) * h * (1.25 - b), h * b, h * r.uniform(0.11, 0.21), h * r.uniform(0.08, 0.14)) for b in [r.uniform(0.46, 0.96) for _ in range(9)]], key=lambda q: q[1]))
 def wall(poly, ball, r, x0, x1, h, pitch, base): # a retaining wall from the quay up to h, with a row of deep arches between piers
     poly(MID, (x0, 0), (x1, 0), (x1, h), (x0, h))
     for _ in range(int((x1 - x0) * h * 0.9)): # single stones, lighter and darker
@@ -69,7 +81,7 @@ def quay(poly, ball, r, x0, x1, h): # the landing at the water: a pale edge, a w
 def grove(poly, ball, r, x0, x1, z, h): # trees and bushes along the quay, in loose groups
     x = x0 + r.uniform(1, 4)
     while x < x1 - 1:
-        for _ in range(r.choice((1, 1, 2))): q = h * r.uniform(0.65, 1.15); tree(poly, ball, r, x, z, q); x += q * 0.36
+        for _ in range(r.choice((1, 1, 2))): q = h * r.uniform(0.6, 1.45); tree(poly, ball, r, x, z, q); x += q * 0.36
         green(ball, r, x, z + 0.35, r.uniform(0.5, 0.9)); x += r.uniform(5, 14)
 def stair(poly, x, h0, h1, way): # a flight up the face of the wall
     n = 9; L = (h1 - h0) * 1.25; step = L / n; q = lambda i: x + way * i * step
@@ -97,7 +109,7 @@ def far(poly, ball):
     for i in range(8): # through each arch: more river, a wooded bank, its own shaded vault
         x = -34 + 10 * i + 5; arch(poly, x, 7.9, -1, 6.3, EDGE); arch(poly, x, 7.3, -1, 5.95, SHADE)
         a = lambda c, z1: arch(poly, x + 0.45, 6.3, -1, z1, c); a((150, 200, 226), 5.7)
-        for q in np.arange(-2.4, 2.9, 0.75): h = r.uniform(1.5, 2.6); ball(LEAF[r.randrange(0, 2)], x + 0.45 + q, h, 0.75)
+        leafy(r, x + 0.45, 0, [(q, r.uniform(1.5, 2.6), 0.75, 0.7) for q in np.arange(-2.2, 2.4, 0.7)], 0.9)
         poly((58, 122, 92), (x - 2.7, 0.4), (x + 3.6, 0.4), (x + 3.6, 2), (x - 2.7, 2)); poly((40, 140, 176), (x - 2.7, -1), (x + 3.6, -1), (x + 3.6, 0.7), (x - 2.7, 0.7)); poly((190, 232, 240), (x - 1.8, 0.2), (x + 1.6, 0.2), (x + 1.2, 0.34), (x - 1.4, 0.34))
         poly(SHADE, (x - 5.35, -1), (x - 4.75, -1), (x - 4.75, y - 0.3), (x - 5.35, y - 0.3)); poly(SUN, (x - 4.75, -1), (x - 4.2, -1), (x - 4.2, y - 0.3), (x - 4.75, y - 0.3)) # pier
         if i % 2: green(ball, r, x - 4.7, y - 0.4, 0.6); green(ball, r, x - 4.6, y - 1.2, 0.45)

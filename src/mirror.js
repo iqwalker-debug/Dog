@@ -9,11 +9,13 @@ const FRAG = /* glsl */`
   float w_h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
   #ifdef REEF
   #define CLEAR 0.3, 1.0
+  #define SOFT , 2.3 // the mirror is drawn 3 times smaller than the picture (level -1.6): this reads its first mipmap, so leaves melt into soft masses instead of a staircase of large pixels
   uniform sampler2D uWaves, uReef, uCoral; uniform vec4 uReefBox, uHull; float glit = 0.;
   vec3 w_d(vec2 p){ vec3 t = texture2D(uWaves, p/16.).rgb; return vec3(t.x, (t.yz - 0.5)*4.); } // the same noise, stored. Not inside an if: the mip level goes wrong along its border
   float foot; vec3 w_n(vec2 p, float k){ vec3 t = textureLod(uWaves, p/16., log2(max(foot*k*16., 1.))).rgb; return vec3(t.x, (t.yz - 0.5)*4.); } // for use inside an if: k = the scale of p, foot = metres of water in a pixel
   #else
   #define CLEAR 0.35, 1.35
+  #define SOFT
   vec3 w_d(vec2 p){ // noise value and its slope in one go
     vec2 i=floor(p), f=fract(p), u=f*f*(3.-2.*f), du=6.*f*(1.-f);
     float a=w_h(i), b=w_h(i+vec2(1,0)), c=w_h(i+vec2(0,1)), k=a-b-c+w_h(i+vec2(1,1));
@@ -23,7 +25,7 @@ const FRAG = /* glsl */`
   vec2 w_oct(vec2 p, mat2 m, vec2 v, float a){ return w_d(m*p + v*uTime).yz*m*a; }
   vec3 w_mirror(vec3 V, float reach, vec2 sway){ // the picture where the mirrored ray is after reach metres; beyond its edge, the color of far bank and sky
     vec3 hit = vW + vec3(-V.x, V.y, -V.z)*reach; vec4 q = uMirrorM*vec4(hit.x, -hit.z, V.y*reach, 1.); vec2 uv = q.xy/q.w + sway, over = abs(uv - 0.5);
-    return mix(texture2D(tMirror, clamp(uv, 0.002, 0.998)).rgb, vec3(0.16,0.36,0.42), q.w > 0. ? smoothstep(0.5, 0.55, max(over.x, over.y)) : 1.); }
+    return mix(texture2D(tMirror, clamp(uv, 0.002, 0.998) SOFT).rgb, vec3(0.16,0.36,0.42), q.w > 0. ? smoothstep(0.5, 0.55, max(over.x, over.y)) : 1.); }
   void main(){
     vec2 p = vW.xz; vec3 toCam = cameraPosition - vW, V = normalize(toCam); float dist = length(toCam);
     #ifdef REEF
@@ -193,6 +195,7 @@ export function wakeTrail(scene, y, ground = () => -9) {
 export function mirrorWater(scene, { w, d, cx, cz, y, ground, uniforms, follow, reef = null, wake = false }) {
   const mirror = new Reflector(new THREE.PlaneGeometry(1, 1), { textureWidth: 960, textureHeight: 540, clipBias: 0.001, multisample: 0 });
   mirror.rotation.x = -Math.PI / 2; mirror.position.y = y; mirror.updateMatrixWorld(); // never added to the scene: rendered by hand
+  if (reef) { const t = mirror.getRenderTarget().texture; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapNearestFilter; }
   if (reef) Object.assign(uniforms, reef, { uWaves: { value: waves() } });
   const rings = Array.from({ length: RINGS }, () => new THREE.Vector4());
   Object.assign(uniforms, { tMirror: { value: mirror.getRenderTarget().texture }, uMirrorM: mirror.material.uniforms.textureMatrix, uRings: { value: rings } });
@@ -239,7 +242,7 @@ export function mirrorWater(scene, { w, d, cx, cz, y, ground, uniforms, follow, 
     if ((odd = !odd) === false) { renderer.shadowMap.needsUpdate = true; return; } // every second frame: the picture keeps the matrix it was drawn with, so it stays put on the water
     scene.traverse(sift); camera.updateMatrixWorld();
     renderer.getDrawingBufferSize(size);
-    const k = THREE.MathUtils.clamp(Math.max(size.x, size.y) / (reef ? 2.8 : 2), reef ? 512 : 640, 1024) / Math.max(size.x, size.y); mirror.getRenderTarget().setSize(Math.round(size.x * k), Math.round(size.y * k));
+    const k = THREE.MathUtils.clamp(Math.max(size.x, size.y) / (reef ? 3 : 2), reef ? 512 : 640, 1024) / Math.max(size.x, size.y); mirror.getRenderTarget().setSize(Math.round(size.x * k), Math.round(size.y * k));
     const e = camera.projectionMatrix.elements, [ex, ey] = [e[0], e[5]]; e[0] *= 0.93; e[5] *= 0.93; // a little wider than the view: a picture one frame old still reaches the edges while you turn
     mirror.onBeforeRender(renderer, scene, camera); e[0] = ex; e[5] = ey;
   }

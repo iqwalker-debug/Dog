@@ -1,0 +1,24 @@
+vite v5.4.21 building for production...
+transforming...
+✓ 56 modules transformed.
+rendering chunks...
+computing gzip size...
+../../r4rv/dist-cam10/index.html                          1.19 kB │ gzip:     0.71 kB
+../../r4rv/dist-cam10/assets/station-ChpLAW4S.js          0.67 kB │ gzip:     0.51 kB
+../../r4rv/dist-cam10/assets/swimstation-TDG5Uv4R.js      0.69 kB │ gzip:     0.51 kB
+../../r4rv/dist-cam10/assets/index-9dSMMwS7.js            2.72 kB │ gzip:     1.28 kB
+../../r4rv/dist-cam10/assets/roadside-CfNB6eMl.js         5.33 kB │ gzip:     2.92 kB
+../../r4rv/dist-cam10/assets/vista-DuVkK6xy.js           11.58 kB │ gzip:     5.19 kB
+../../r4rv/dist-cam10/assets/river-CIJOx_nM.js           16.46 kB │ gzip:     8.08 kB
+../../r4rv/dist-cam10/assets/creek-DceabpXN.js           26.87 kB │ gzip:    12.24 kB
+../../r4rv/dist-cam10/assets/props-CQTWWKe5.js           29.00 kB │ gzip:    12.37 kB
+../../r4rv/dist-cam10/assets/bluff-DZiMvxOU.js           36.30 kB │ gzip:    16.22 kB
+../../r4rv/dist-cam10/assets/trail-DmXjbi_f.js           53.40 kB │ gzip:    23.42 kB
+../../r4rv/dist-cam10/assets/swimhole-DiOiePVB.js        62.85 kB │ gzip:    26.72 kB
+../../r4rv/dist-cam10/assets/world-BGHK_mB2.js        5,153.77 kB │ gzip: 3,359.57 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 6.11s
