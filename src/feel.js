@@ -37,6 +37,13 @@ export const CUES = {
   spray: (c, o, n, t) => { hiss(c, o, n, t, { f0: 4200, f1: 1800, q: 0.6, dur: 0.6, gain: 0.35, attack: 0.05 }); },
   slam: (c, o, n, t) => { tone(c, o, t, { f0: 110, f1: 36, dur: 0.4, gain: 0.7 }); hiss(c, o, n, t, { f0: 500, f1: 120, q: 0.5, dur: 0.35, gain: 0.6 }); },
   pack: (c, o, n, t) => { for (let i = 0; i < 6; i++) CUES.bark(c, o, n, t + i * 0.13 + Math.random() * 0.05, 0.55); },
+  dig: (c, o, n, t) => { hiss(c, o, n, t, { f0: 700, f1: 240, q: 0.8, dur: 0.1, gain: 0.45 }); },
+  rustle: (c, o, n, t, k) => { for (let i = 0; i < 2 + k * 4; i++) hiss(c, o, n, t + i * 0.055, { f0: 3800 + Math.random() * 1800, f1: 2200, q: 0.7, dur: 0.1, gain: 0.14 + 0.2 * k }); },
+  peep: (c, o, n, t, k) => { for (const d of [0, 0.13]) tone(c, o, t + d, { f0: 2100, f1: 2900, dur: 0.08, gain: 0.05 + 0.09 * k }); },
+  quack: (c, o, n, t) => { for (const d of [0, 0.19]) tone(c, o, t + d, { f0: 430, f1: 270, dur: 0.14, gain: 0.16, type: 'sawtooth' }); },
+  gate: (c, o, n, t, k) => { tone(c, o, t, { f0: 660 + 520 * k, dur: 0.18, gain: 0.2, type: 'triangle' }); },
+  late: (c, o, n, t) => { [523, 440, 392].forEach((f, i) => tone(c, o, t + i * 0.16, { f0: f, dur: 0.3, gain: 0.16, type: 'triangle' })); },
+  place: (c, o, n, t) => { [659, 988].forEach((f, i) => tone(c, o, t + i * 0.1, { f0: f, dur: 0.4, gain: 0.16, type: 'triangle' })); },
   shake: (c, o, n, t) => { for (let i = 0; i < 9; i++) hiss(c, o, n, t + i * 0.1, { f0: 1800, f1: 900, dur: 0.09, gain: 0.4 * Math.sin((i + 1) / 10 * Math.PI) }); },
 };
 export function makeNoise(c) {

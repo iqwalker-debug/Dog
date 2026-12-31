@@ -20,6 +20,7 @@ import { createCombat } from './combat.js';
 import { inSight, trodden } from './flora.js';
 import { createGuide, phone } from './guide.js';
 import { createScent, SCENT } from './scent.js';
+import { createThings } from './things.js';
 export { addDetail, matte, TEX, placeTree };
 
 export const LEVEL_ORDER = ['swimhole', 'trail', 'bluff', 'creek', 'river', 'station', 'swimstation'];
@@ -209,6 +210,7 @@ export function makeBone() { // one shared mesh: a shaft and four knobs
  *  feel (true = sounds, specks, hit pause and run zoom from feel.js),
  *  marks, poops (optional: pee checkpoints and power-ups, see marks.js),
  *  camps (optional: bandits to chase off, see combat.js; needs feel and marks),
+ *  places, things (optional: more to do, summer look only, see things.js; needs feel),
  *  breeze (true = wind instead of a stream under the sounds; needs feel),
  *  petals(x, z) (true where a running paw kicks up petals instead of dust; needs feel),
  *  build(ctx) -> builds scenery (ctx: scene, rnd, groundH, ...), treatSpot(rnd) -> {x,z}
@@ -321,6 +323,8 @@ export function runLevel(cfg) {
   const water = waterY !== null && cfg.water !== false ? makeWater(scene, { y: waterY, toSun, mirror: SUMMER && !st, wake: SUMMER && !st, ground: st ? null : cfg.bedH || groundH, area: { x0: cfg.bounds.x0 - 20, x1: cfg.bounds.x1 + 20, z0: cfg.bounds.z0 - 30, z1: cfg.bounds.z1 + 20 }, ...(cfg.waterOpts || { w: 400, d: 400 }) }) : null;
   inSight.push(...(cfg.marks || []).map(({ x, z }) => ({ x, z, r: 3.2 })), ...(cfg.poops || []).map(({ x, z }) => ({ x, z, r: 1.8 })));
   trodden.push(...(cfg.camps || []));
+  const more = SUMMER && (cfg.places || cfg.things) ? { places: cfg.places, ...cfg.things } : null; // the older looks keep the smaller map, where some spots cannot be reached
+  if (more) inSight.push(...[...(more.digs || []), ...(more.piles || []), ...(more.race?.gates || []), ...(more.flock ? [more.flock.home, ...more.flock.at] : [])].map(({ x, z }) => ({ x, z, r: 2 })));
   const animated = cfg.build(ctx) || [];
 
   const air = SUMMER && !st ? makeAir(scene, cfg.clearAir) : null;
@@ -448,7 +452,7 @@ export function runLevel(cfg) {
     return 0;
   }
 
-  let guide = null, combat = null, campsDone = []; // made below, once the goals are known
+  let guide = null, combat = null, campsDone = [], things = null; // made below, once the goals are known
   // ---- pee checkpoints and poop (opt-in per level) ----
   const marks = cfg.marks ? createMarks(scene, {
     id: cfg.id, marks: cfg.marks, poops: cfg.poops, groundH, cue, toast,
@@ -458,21 +462,22 @@ export function runLevel(cfg) {
       dog.group.position.set(x, groundH(x, z), z);
       buddies.forEach((b, i) => { const bx = x + (i + 1) * 1.6 * (inBounds(x + (i + 1) * 1.6, z + 1) ? 1 : -1); b.dog.group.position.set(bx, groundH(bx, z + 1), z + 1); b.vel.set(0, 0, 0); b.heading = h; });
       treats.forEach((b, i) => (b.visible = !s || !s.treats[i])); got = treats.filter((b) => !b.visible).length; fetchScore = s ? s.fetchScore : 0;
-      ballState = 'idle'; carrier = null; ball.visible = false; campsDone = s?.camps || []; combat?.reset(campsDone); if (guide) guide.again();
+      ballState = 'idle'; carrier = null; ball.visible = false; campsDone = s?.camps || []; combat?.reset(campsDone); things?.reset(!s); if (guide) guide.again();
     },
   }) : null;
 
   // ---- bandits (opt-in per level) ----
   let steering = false;
   const dry = (x, z) => waterY === null || groundH(x, z) > waterY - 0.12;
+  const me = { get dog() { return dog; }, get heading() { return heading; }, set heading(h) { heading = h; }, get speed() { return speed; }, set speed(s) { speed = s; }, get steering() { return steering; }, get busy() { return !!marks?.state.peeing; }, say: (text) => toast(text), // busy: it marks a checkpoint
+      place(w) { heading = w.heading; speed = 0; settled = false; dog.group.position.set(w.x, groundH(w.x, w.z), w.z); buddies.forEach((b, i) => { const bx = w.x + (i + 1) * 1.6 * (inBounds(w.x + (i + 1) * 1.6, w.z + 1) ? 1 : -1); b.dog.group.position.set(bx, groundH(bx, w.z + 1), w.z + 1); b.vel.set(0, 0, 0); }); } };
   combat = cfg.camps ? createCombat(scene, {
     camps: cfg.camps, buddies, treats, groundH, cue, cleared: campsDone, strong: () => !!marks && marks.power > 1,
-    me: { get dog() { return dog; }, get heading() { return heading; }, set heading(h) { heading = h; }, get speed() { return speed; }, set speed(s) { speed = s; }, get steering() { return steering; }, get busy() { return !!marks?.state.peeing; }, say: (text) => toast(text), // busy: it marks a checkpoint
-      place(w) { heading = w.heading; speed = 0; settled = false; dog.group.position.set(w.x, groundH(w.x, w.z), w.z); buddies.forEach((b, i) => { const bx = w.x + (i + 1) * 1.6 * (inBounds(w.x + (i + 1) * 1.6, w.z + 1) ? 1 : -1); b.dog.group.position.set(bx, groundH(bx, w.z + 1), w.z + 1); b.vel.set(0, 0, 0); }); } },
-    canGo: (x, z, x0, z0) => inBounds(x, z) && dry(x, z) && groundH(x, z) - groundH(x0, z0) < Math.max(0.04, Math.hypot(x - x0, z - z0) * 1.2),
+    me, canGo: (x, z, x0, z0) => inBounds(x, z) && dry(x, z) && groundH(x, z) - groundH(x0, z0) < Math.max(0.04, Math.hypot(x - x0, z - z0) * 1.2),
     wakeAt() { const s = marks && marks.state.saved >= 0 && marks.spots[marks.state.saved]; return s ? { x: s.x, z: s.z + 1.5, heading: heading } : cfg.start; },
     freeze(s) { if (!calm.matches) hold = Math.max(hold, s); },
   }) : null;
+  things = more && createThings(scene, { id: cfg.id, ...more, groundH, waterY, inBounds, me, buddies, marks, combat, burst, cue, toast, calm, rnd });
 
   // swim if deeper than ~80% of leg height; wade otherwise
   function stepDog(d, dt, spd) {
@@ -496,6 +501,7 @@ export function runLevel(cfg) {
     { icon: '🦴', text: 'Find every treat', done: () => got === TREATS, count: () => `${got}/${TREATS}` },
     ...(marks ? [{ icon: '💧', text: 'Mark every hydrant and cone', done: () => marks.state.used.length === marks.spots.length, count: () => `${marks.state.used.length}/${marks.spots.length}` }] : []),
     { icon: '🎾', text: 'Beat the pack to the ball', done: () => fetchScore >= 3, count: () => `${Math.min(3, fetchScore)}/3` },
+    ...(things ? things.goals : []),
     ...(combat?.on ? [bandits] : []),
   ];
   if (combat) combat.onToggle = (on) => { if (on) goals.push(bandits); else goals.splice(goals.indexOf(bandits), 1); };
@@ -509,6 +515,7 @@ export function runLevel(cfg) {
       { id: 'pack', text: `${phone ? 'Tap PACK!' : 'Press B'} now: all the dogs attack together`, when: () => combat?.fighting && combat.full, done: () => combat && combat.state.pack > 0 },
       { id: 'walk', text: phone ? 'Drag up to walk, sideways to turn' : 'W to walk, A and D to turn', done: () => walked > 4 },
       { id: 'sniff', text: `Find all ${TREATS} treats. ${phone ? 'Tap Sniff' : 'Press Q'} to smell the nearest`, done: () => sniffs > 0 },
+      ...(things ? things.hints : []),
       { id: 'pee', text: 'Stop beside the hydrant or cone to mark it and save', when: nearMark, done: () => marks && marks.state.saved >= 0 },
       { id: 'run', text: phone ? 'Drag further up to run' : 'Hold Shift to run', when: () => got > 0 && dog.mode === 'land', done: () => ran > 1 },
       { id: 'throw', text: `${phone ? 'Tap Throw' : 'Press F'}, then beat the pack to the ball`, when: () => got > 1, done: () => fetchScore > 0 },
@@ -606,6 +613,7 @@ export function runLevel(cfg) {
     });
 
     if (combat) { const was = combat.danger, h = combat.hearts; combat.update(dt, t); if (combat.hearts < h) unhurt = false; if (!was && combat.danger) unhurt = true; if (was && !combat.danger && unhurt) dodged++; }
+    if (things) things.update(dt, t);
 
     // ball physics + pickup
     if (ballState === 'flying') {
@@ -668,11 +676,12 @@ export function runLevel(cfg) {
 
     toastT -= dt;
     const gap = phone ? '  ' : '  ·  ', foes = combat?.on ? `🦝 ${combat.done}/${combat.camps.length}` : '';
-    toastEl.textContent = [combat?.fighting ? foes : [`🦴 ${got}/${TREATS}`, `🎾 ${fetchScore}`, marks?.count, foes].filter(Boolean).join(gap), toastT > 0 && toastMsg, scent.say(dog.group.position, heading)].filter(Boolean).join('\n');
+    const treatsNow = `🦴 ${got}/${TREATS}`, doing = things ? things.now() : '', playing = ballState !== 'idle' && `🎾 ${fetchScore}`; // a phone shows the treats and what the player does now; the menu has the rest
+    toastEl.textContent = [combat?.fighting ? foes : (phone ? [treatsNow, doing || (nearMark() && marks.count) || playing] : [treatsNow, `🎾 ${fetchScore}`, marks?.count, foes, doing]).filter(Boolean).join(gap), toastT > 0 && toastMsg, scent.say(dog.group.position, heading)].filter(Boolean).join('\n');
     toastEl.style.whiteSpace = 'pre';
     if (hud.style.display === 'block') hud.textContent = `${(1 / dt).toFixed(0)} fps · drawn at ${R.size().join('×')} of ${canvas.width}×${canvas.height} · ${dog.mode} · wet ${dog.wet.toFixed(2)} · gait ${OLD_GAIT ? 'old' : gaitFrameMs().toFixed(2) + 'ms'}`;
     requestAnimationFrame(tick);
   }
   tick();
-  window.__game = { scene, camera, R, water, sound, specks, ball, treats, marks, combat, guide, scent, sniffOut, inBounds, groundH, get speed() { return speed; }, get hold() { return hold; }, get ballState() { return ballState; }, get dog() { return dog; }, buddies, keys, throwBall, setHeading: (h) => (heading = h) };
+  window.__game = { scene, camera, R, water, sound, specks, ball, treats, marks, combat, things, guide, scent, sniffOut, inBounds, groundH, get speed() { return speed; }, get hold() { return hold; }, get ballState() { return ballState; }, get dog() { return dog; }, buddies, keys, throwBall, setHeading: (h) => (heading = h) };
 }

@@ -17,12 +17,12 @@ const REACH = 1.7, STAND = 0.95, BODY = 0.75; // stop within REACH to pee; the d
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), C = (c) => new THREE.Color(c), UP = V(0, 1, 0);
 /** One color for a part, or a function of height. */
-function paint(geo, color) {
+export function paint(geo, color) {
   const P = geo.attributes.position, a = new Float32Array(P.count * 3), fixed = typeof color === 'string' && C(color);
   for (let i = 0; i < P.count; i++) (fixed || color(P.getY(i))).toArray(a, i * 3);
   geo.setAttribute('color', new THREE.BufferAttribute(a, 3)); return geo;
 }
-const lathe = (rows, n = 24) => new THREE.LatheGeometry(rows.map(([r, y]) => new THREE.Vector2(r, y)), n);
+export const lathe = (rows, n = 24) => new THREE.LatheGeometry(rows.map(([r, y]) => new THREE.Vector2(r, y)), n);
 const MODELS = {
   hydrant() {
     const red = '#e8331f', cap = '#f6f1e4', parts = [
@@ -117,6 +117,7 @@ export function createMarks(scene, { id, marks, poops = [], groundH, snapshot, r
     spots, piles, box, // box: the two buttons, for the menu
     /** Push a dog out of the props, so it slides around them. */
     keepOut(p) { for (const s of spots) { const x = p.x - s.x, z = p.z - s.z, d = Math.hypot(x, z); if (d < BODY && d > 1e-4) { p.x = s.x + x / d * BODY; p.z = s.z + z / d * BODY; } } },
+    refill() { stamina = strongT > 0 ? RULES.strongStamina : 1; tired = false; },
     finish() { write(null); won = true; }, // the level is won: the next visit starts fresh
     update(dt, t, { dog, speed, heading, running, steering }) {
       const p = dog.group.position, dry = dog.mode === 'land';
@@ -148,7 +149,7 @@ export function createMarks(scene, { id, marks, poops = [], groundH, snapshot, r
             for (let n = 0; n < 16; n++) { const q = (n + Math.random()) / 16 * T; wet.shoot(from.x + vx * q, from.y + vy * q - 4.9 * q * q, from.z + vz * q, vx, vy - 9.8 * q, vz, { color: '#ffe14a', life: Math.min(0.066, T - q + 0.01) }); }
           }
           if (peeT > RULES.peeFor) {
-            peeT = 0; armed = false; used.add(near); saved = near; stamina = strongT > 0 ? RULES.strongStamina : 1; tired = false;
+            peeT = 0; armed = false; used.add(near); saved = near; api.refill();
             if (!won) write({ saved, used: [...used], level: snapshot() }); // a finished level is not saved: it would open finished
             showSigns(); cue('treat'); toast(won ? 'Marked!' : 'Checkpoint saved');
             for (let n = 0; n < 16; n++) { const a = n / 16 * 6.283; puffs.shoot(s.x, s.y + 0.8, s.z, Math.cos(a) * 1.6, 1.8, Math.sin(a) * 1.6, { color: n % 2 ? '#ffe14a' : '#5be37f', life: 0.7 }); }

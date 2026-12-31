@@ -3,6 +3,9 @@ import * as THREE from 'three';
 
 export const SCENT = { nose: 1.0, reach: 16, step: 0.9, first: 1.6, pace: 0.05, last: 6 }; // s nose down, m shown, m between prints, m to the first print, s between prints, s they stay
 
+/** Which way b lies, seen from a dog at a that looks along heading. */
+export const arrow = (a, b, heading) => '⬆↖⬅↙⬇↘➡↗'[((Math.round((Math.atan2(b.x - a.x, b.z - a.z) - heading) / (Math.PI / 4)) % 8) + 8) % 8];
+
 /** ground(x, z) = height the prints float over (land or water). start(from, to) shows a trail; update(dt) every frame. */
 export function createScent(scene, ground) {
   const N = Math.ceil(SCENT.reach / SCENT.step), pos = new Float32Array(N * 3).fill(-999), geo = new THREE.BufferGeometry();
@@ -31,8 +34,7 @@ export function createScent(scene, ground) {
     /** Where the treat lies now, seen from the dog: read it every frame, so the arrow turns with the dog. */
     say(from, heading) {
       if (t < 0 || !goal.visible) return '';
-      const dx = goal.position.x - from.x, dz = goal.position.z - from.z, a = Math.atan2(dx, dz) - heading;
-      return `${'⬆↖⬅↙⬇↘➡↗'[((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8]} Treat ${Math.round(Math.hypot(dx, dz))} m away`;
+      return `${arrow(from, goal.position, heading)} Treat ${Math.round(Math.hypot(goal.position.x - from.x, goal.position.z - from.z))} m away`;
     },
     update(dt) {
       if (t < 0) return; t += dt;
