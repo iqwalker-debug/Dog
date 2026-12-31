@@ -276,6 +276,7 @@ export function mixedTreeline(scene, a, b, { n = 40, h = [7, 13], depth = 8, bus
     const stand = STANDS[(luck(g, luck(at, 1) < 0.16 ? 9 : 1) * STANDS.length) | 0], c = bush ? SHRUBS[(q * SHRUBS.length) | 0] : stand[(q * stand.length) | 0];
     return { k, d, c, at, H: (h[0] + (0.25 * luck(g, 2) + 0.75 * v) * (h[1] - h[0])) * TREES[c][1] * (bush ? 0.75 + 0.5 * luck(at, 7) : skyline(at) * [0.50, 0.62, 0.72, 0.95, 1.12, 1.42][(luck(at, 7) * 6) | 0]) }; // they crowd and part along the line; clear steps in height
   }).filter(({ at }) => !hole?.(at)).sort((p, q) => Math.abs(a.x + back.x * p.d) - Math.abs(a.x + back.x * q.d));
+  if (!all.length) return; // nothing left of the row: a mesh without colors would spoil the shared material
   const im = new THREE.InstancedMesh(quad(all.map(({ c }) => { const q = cell(c, TREES[c][0], 0.03, 1, 4); return r() < 0.5 ? q : [q[1], q[0], q[2], q[3]]; })), farTreeMat(bark && !bush), all.length);
   all.forEach(({ k, c, H, at }, i) => {
     const w = TREES[c][0] * 2 * H * 1.06, hues = TREES[c][2]; im.setMatrixAt(i, M.compose(at.setY(a.y + (b.y - a.y) * k - H * 0.04), Q.identity(), S.set(w, H * 1.06 * 0.97, w))); im.setColorAt(i, hue(veil && luck(at, 6) < 0.8 ? veil : hues[(r() * hues.length) | 0], lit * (0.62 + 0.46 * luck(at, 4)) * (c > 7 && c < 11 ? 0.95 : 1)));
