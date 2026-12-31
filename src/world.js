@@ -14,7 +14,7 @@ import { mirrorWater } from './mirror.js';
 import { makeSky, makeLeafPool, makeGrass, updateBrush } from './scenery.js';
 import { clearWay, openSight, updateSight } from './sight.js';
 import { createSound, createSpecks } from './feel.js';
-import { touchButtons, BREED_KEYS } from './touch.js';
+import { touchButtons, steer, farUp, BREED_KEYS } from './touch.js';
 import { createMarks } from './marks.js';
 import { inSight } from './flora.js';
 import { createGuide, phone } from './guide.js';
@@ -422,7 +422,7 @@ export function runLevel(cfg) {
     carrier = null; ballState = 'flying'; ball.visible = true;
     const p = dog.group.position;
     ball.position.set(p.x, p.y + 1.2, p.z);
-    const dist = 9 + Math.random() * 6, a = heading + (Math.random() - 0.5) * 0.5;
+    const dist = 9 + 6 * THREE.MathUtils.clamp((Math.abs(speed) - 3) / 4, 0, 1), a = heading; // where the dog looks; a running dog's ball flies further, so the player aims it
     ballV.set(Math.sin(a) * dist * 0.55, 6, Math.cos(a) * dist * 0.55);
     toast('Fetch! 🎾'); cue('throw');
   }
@@ -485,9 +485,9 @@ export function runLevel(cfg) {
     ],
     hints: [
       { id: 'walk', text: phone ? 'Drag up to walk, sideways to turn' : 'W to walk, A and D to turn', done: () => walked > 4 },
-      { id: 'sniff', text: `Find all ${TREATS} treats. ${phone ? 'Tap Sniff' : 'Press Q'} to smell the nearest`, done: () => sniffs > 0 },
       { id: 'pee', text: 'Stop beside the hydrant or cone to save', when: nearMark, done: () => marks && marks.state.saved >= 0 },
-      { id: 'run', text: phone ? 'Drag further up to run' : 'Hold Shift to run', when: () => got > 0, done: () => ran > 1 },
+      { id: 'sniff', text: `Find all ${TREATS} treats. ${phone ? 'Tap Sniff' : 'Press Q'} to smell the nearest`, done: () => sniffs > 0 },
+      { id: 'run', text: phone ? 'Drag further up to run' : 'Hold Shift to run', when: () => got > 0 && dog.mode === 'land', done: () => ran > 1 },
       { id: 'throw', text: `${phone ? 'Tap Throw' : 'Press F'}, then beat the pack to the ball`, when: () => got > 1, done: () => fetchScore > 0 },
     ],
   });
@@ -505,9 +505,9 @@ export function runLevel(cfg) {
     // player
     let turn = (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0);
     let thrust = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 0.5 : 0);
-    if (drag) { turn = THREE.MathUtils.clamp(-drag.dx / 120, -1, 1); thrust = THREE.MathUtils.clamp(-drag.dy / 120 + 0.6, -0.5, 1); }
+    if (drag) { turn = -steer(drag.dx, 120); thrust = THREE.MathUtils.clamp(-drag.dy / 120 + 0.6, -0.5, 1); }
     const swimming = dog.mode === 'swim';
-    const power = marks ? marks.power : 1, running = !swimming && thrust > 0 && (!marks || marks.canRun) && (keys.ShiftLeft || keys.ShiftRight || (!!drag && drag.dy < -110)); // on touch: a long drag up runs
+    const power = marks ? marks.power : 1, running = !swimming && thrust > 0 && (!marks || marks.canRun) && (keys.ShiftLeft || keys.ShiftRight || farUp(drag));
     const top = (swimming ? 2.6 : running ? 7 : 3.2) * power * (noseT > 0 ? 0.4 : 1);
     heading += turn * dt * 2;
     speed = THREE.MathUtils.lerp(speed, thrust * top, 1 - Math.exp(-dt * (swimming ? 2 : 4) * power));
@@ -590,7 +590,7 @@ export function runLevel(cfg) {
       if (waterY !== null && groundH(ball.position.x, ball.position.z) < waterY) ball.position.y = waterY + 0.04 + Math.sin(t * 3) * 0.01;
       for (const d of [dog, ...buddies.map((b) => b.dog)]) {
         if (ballState === 'atFeet' && d !== dog) continue;
-        if (d.group.position.distanceTo(ball.position) < 0.9) { carrier = d; ballState = 'carried'; if (d === dog) { fetchScore++; toast('Got it! Press F to throw again'); cue('catch'); burst(ball.position, { n: 14, color: '#fff3a8', speed: 1.4, up: 2 }); if (cfg.feel && !calm.matches) hold = 0.07; } break; }
+        if (d.group.position.distanceTo(ball.position) < 0.9) { const won = ballState === 'down'; carrier = d; ballState = 'carried'; if (d === dog) { if (won) fetchScore++; /* not for a ball that a buddy brought back */ toast('Got it! Press F to throw again'); cue('catch'); burst(ball.position, { n: 14, color: '#fff3a8', speed: 1.4, up: 2 }); if (cfg.feel && !calm.matches) hold = 0.07; } break; }
       }
     }
     if (ballState === 'carried' && carrier) ball.position.copy(carrier.mouthWorld(mouth));

@@ -17,7 +17,7 @@ import { surfMat, vista } from '../vista.js';
 import { roadside, bed } from '../roadside.js';
 import { placeProps, seedGrass } from '../props.js';
 import { makeAdult } from '../people.js';
-import { touchButtons } from '../touch.js';
+import { touchButtons, steer, farUp } from '../touch.js';
 import { createGuide, phone } from '../guide.js';
 
 const canvas = document.getElementById('game');
@@ -524,8 +524,8 @@ const guide = createGuide({
   hints: [
     { id: 'line', text: phone ? 'Drag up to walk the pack down the line' : 'W to walk the pack down the line', done: () => walked > 5 },
     { id: 'recall', text: `A sniffing dog slows you. ${phone ? 'Tap Call' : 'Press Space'} to move on`, when: () => pack.some((d) => d.sniffing > 0), done: () => recalls > 0 },
-    { id: 'brisk', text: phone ? 'Tap More, then Brisk, to walk faster' : 'Hold Shift to walk faster', when: () => walked > 25, done: () => brisk > 1 },
     { id: 'signal', text: `Stop at the signal and ${phone ? 'tap Call' : 'press Space'}: the pack sits`, when: () => signal && Math.abs(signal.s - s) < 12, done: () => sat },
+    { id: 'brisk', text: phone ? 'Drag further up to walk faster' : 'Hold Shift to walk faster', when: () => walked > 25, done: () => brisk > 1 },
   ],
 });
 
@@ -547,8 +547,8 @@ function tick() {
   // walker
   let fwd = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
   let side = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
-  if (drag) { fwd = THREE.MathUtils.clamp(-drag.dy / 100 + 0.5, -1, 1); side = THREE.MathUtils.clamp(drag.dx / 100, -1, 1); }
-  const top = keys.ShiftLeft || keys.ShiftRight ? 2.4 : 1.4;
+  if (drag) { fwd = THREE.MathUtils.clamp(-drag.dy / 100 + 0.5, -1, 1); side = steer(drag.dx, 100); }
+  const top = keys.ShiftLeft || keys.ShiftRight || farUp(drag) ? 2.4 : 1.4;
   speed = THREE.MathUtils.lerp(speed, fwd * top, 1 - Math.exp(-dt * 3));
   // dogs that are sniffing hold you back a little
   const holding = pack.filter((d) => d.sniffing > 0).length;

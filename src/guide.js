@@ -16,7 +16,7 @@ const CSS = `#menu-btn{position:fixed;left:14px;bottom:12px;height:44px;padding:
 #hint:empty{opacity:0} #goal-hud{position:fixed;top:14px;right:14px;font:600 15px system-ui;color:#fff;text-shadow:0 1px 3px #0009;white-space:pre;text-align:right;pointer-events:none} #help{display:none!important}
 #panel{position:fixed;inset:0;display:grid;place-items:center;padding:14px;background:#06203066;z-index:5;overflow:auto;touch-action:auto} #panel[hidden]{display:none}
 #panel>div{width:min(100%,400px);box-sizing:border-box;padding:20px;border-radius:24px;background:#fffaf0;color:#17323c;font:500 15px/1.4 system-ui;box-shadow:0 12px 40px #0006}
-#panel h2{margin:0 0 2px;font:800 24px/1.2 system-ui;text-wrap:balance} #panel p{margin:0 0 12px} #panel s{opacity:.2;text-decoration:none}
+#panel h2{margin:0 0 2px;font:800 24px/1.2 system-ui;text-wrap:balance} #panel h2:focus{outline:none} #panel p{margin:0 0 12px} #panel s{opacity:.2;text-decoration:none}
 #panel ul{list-style:none;margin:0 0 14px;padding:0} #panel li{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid #17323c22} #panel li span:nth-child(2){flex:1} #panel li b{font-variant-numeric:tabular-nums}
 #panel button{min-height:46px;padding:8px 16px;border:0;border-radius:23px;background:#17323c17;color:#17323c;font:700 15px system-ui;cursor:pointer} #panel button[hidden]{display:none} #panel button.main{width:100%;background:#0d6e8a;color:#fff}
 #panel button:focus-visible,#menu-btn:focus-visible{outline:3px solid #ffb700;outline-offset:2px}
@@ -48,15 +48,20 @@ export function createGuide({ id, goals, hints = [], extra = [], hud = null }) {
     const title = el('h2', { id: 'panel-title', textContent: win ? 'Good dog!' : LEVELS[id] || 'Paused' }), nextBtn = button(`Next: ${LEVELS[next]}`, () => goLevel(next), win ? 'main' : ''), stay = button(win ? 'Keep exploring' : 'Continue', close, win ? '' : 'main');
     const box = el('div', {}, title, el('p', { innerHTML: `${paws(n, goals.length)} ${win ? (n < goals.length ? 'Every goal is one more paw.' : 'Every paw is yours.') : ''}` }), list, ...(win ? [nextBtn, el('div', { className: 'row' }, stay, ...extra)] : [stay, el('div', { className: 'row' }, ...extra), levels]));
     if (!win && !phone && keyList) box.append(el('details', {}, el('summary', { textContent: 'All keys' }), keyList));
-    paused.replaceChildren(box); paused.setAttribute('aria-labelledby', 'panel-title'); paused.hidden = false; open = true; box.querySelector('.main').focus({ preventScroll: true });
+    paused.replaceChildren(box); paused.setAttribute('aria-labelledby', 'panel-title'); paused.hidden = false; open = true; for (const e of document.body.children) if (e !== paused) e.inert = true; // Tab stays in the panel
+    if (win) title.tabIndex = -1; (win ? title : stay).focus({ preventScroll: true }); // not the Next button: the Space that ends the level would press it
   }
-  function close() { open = false; paused.hidden = true; btn.blur(); }
-  btn.onclick = () => show(false);
+  function close() { open = false; paused.hidden = true; for (const e of document.body.children) e.inert = false; btn.blur(); }
+  btn.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') show(false); }); // a second finger gives no click while the first one steers
+  btn.addEventListener('click', () => { if (!open) show(false); });
   // the level under the panel must not hear keys or drags; a key that goes up is let through, so nothing stays held
   addEventListener('keydown', (e) => {
     if (e.code === 'KeyP' || e.code === 'Escape') { if (e.repeat) return; open ? close() : show(false); } else if (!open) return;
     if (open) e.stopImmediatePropagation();
   }, true);
+  // a key or a drag that ends outside the page gives no event here: end it now, or the dog runs on by itself
+  const held = new Set(); addEventListener('keydown', (e) => { if (e.isTrusted) held.add(e.code); }, true);
+  addEventListener('blur', () => { for (const code of held) dispatchEvent(new KeyboardEvent('keyup', { code })); held.clear(); dispatchEvent(new Event('pointercancel')); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && !open && !ended) show(false); });
 
   return {

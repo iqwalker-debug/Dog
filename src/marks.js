@@ -79,10 +79,10 @@ export function createMarks(scene, { id, marks, poops = [], groundH, snapshot, r
 
   // ---- save ----
   const read = () => { try { const s = JSON.parse(localStorage.getItem(key)); return s && spots[s.saved] ? s : null; } catch { return null; } };
-  let last = read(); // also kept here, so a restart works where storage is blocked
+  let won = false, last = read(); // last is also kept here, so a restart works where storage is blocked
   const write = (s) => { last = s; try { s ? localStorage.setItem(key, JSON.stringify(s)) : localStorage.removeItem(key); } catch { /* storage blocked: the save lasts until the page closes */ } backBtn.hidden = !s; };
   function load() {
-    restore(last && last.level); used = new Set(last ? last.used : []); saved = last ? last.saved : -1;
+    won = false; restore(last && last.level); used = new Set(last ? last.used : []); saved = last ? last.saved : -1;
     stamina = 1; tired = false; strongT = peeT = yaw = 0; armed = false; near = saved;
     piles.forEach((p, i) => { p.eaten = false; showPile(i); }); showSigns();
   }
@@ -97,7 +97,7 @@ export function createMarks(scene, { id, marks, poops = [], groundH, snapshot, r
     #hud{top:44px!important}`;
   const bar = Object.assign(document.createElement('div'), { id: 'stamina', innerHTML: '<span>⚡</span><div role="meter" aria-label="Stamina" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div><span></span>' });
   const [, meter, power] = bar.children, fill = meter.firstChild;
-  const box = Object.assign(document.createElement('div'), { id: 'marks' }), button = (text, title, fn) => { const b = Object.assign(document.createElement('button'), { type: 'button', textContent: text, title }); b.addEventListener('click', () => { fn(b); b.blur(); }); box.appendChild(b); return b; };
+  const box = Object.assign(document.createElement('div'), { id: 'marks' }), button = (text, title, fn) => { const b = Object.assign(document.createElement('button'), { type: 'button', textContent: text, title }); b.addEventListener('click', () => fn(b)); box.appendChild(b); return b; };
   const back = () => { if (last) { load(); toast('Back at your checkpoint'); } };
   const backBtn = button('↺ Checkpoint', 'Back to the last checkpoint (R)', back); backBtn.hidden = !last;
   let sure = 0;
@@ -117,7 +117,7 @@ export function createMarks(scene, { id, marks, poops = [], groundH, snapshot, r
     spots, piles, box, // box: the two buttons, for the menu
     /** Push a dog out of the props, so it slides around them. */
     keepOut(p) { for (const s of spots) { const x = p.x - s.x, z = p.z - s.z, d = Math.hypot(x, z); if (d < BODY && d > 1e-4) { p.x = s.x + x / d * BODY; p.z = s.z + z / d * BODY; } } },
-    finish() { write(null); }, // the level is won: the next visit starts fresh
+    finish() { write(null); won = true; }, // the level is won: the next visit starts fresh
     update(dt, t, { dog, speed, heading, running, steering }) {
       const p = dog.group.position, dry = dog.mode === 'land';
       // stamina
@@ -149,7 +149,7 @@ export function createMarks(scene, { id, marks, poops = [], groundH, snapshot, r
           }
           if (peeT > RULES.peeFor) {
             peeT = 0; armed = false; used.add(near); saved = near; stamina = strongT > 0 ? RULES.strongStamina : 1; tired = false;
-            write({ saved, used: [...used], level: snapshot() }); showSigns(); cue('treat'); toast('Checkpoint saved');
+            if (!won) write({ saved, used: [...used], level: snapshot() }); // a finished level is not saved: it would open finished showSigns(); cue('treat'); toast(won ? 'Marked!' : 'Checkpoint saved');
             for (let n = 0; n < 16; n++) { const a = n / 16 * 6.283; puffs.shoot(s.x, s.y + 0.8, s.z, Math.cos(a) * 1.6, 1.8, Math.sin(a) * 1.6, { color: n % 2 ? '#ffe14a' : '#5be37f', life: 0.7 }); }
           }
         }

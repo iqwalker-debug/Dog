@@ -2,6 +2,11 @@
 // The picture comes first: only the first two actions show; "More" opens the others with Speed, 4K and sound.
 import { phone } from './guide.js';
 
+/** How far a drag steers, -1..1: a thumb that rests or trembles (under 10 px) does nothing. */
+export const steer = (px, full) => Math.sign(px) * Math.min(1, Math.max(0, Math.abs(px) - 10) / (full - 10));
+/** A long drag up runs, on every level. */
+export const farUp = (drag) => !!drag && drag.dy < -110;
+
 // actions: [label, key code, hold?]; hold = a switch that keeps the key down. A list of codes takes the next one on each tap.
 export function touchButtons(actions) {
   if (!phone) return;

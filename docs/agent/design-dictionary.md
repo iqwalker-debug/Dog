@@ -1,7 +1,7 @@
 # Game design dictionary, checked against the dog game
 
 Read on 2026-12-31. The terms below were checked by reading the code at commit 8b74495 (newest look plus pee checkpoints).
-Line numbers are from that commit. Nobody has played these gaps on a phone for this list; it is a code check, not a playtest.
+Line numbers are from that commit. Section 3 also says what was then built and where. This is a code check, not a test with players.
 
 ## 1. Sources
 
@@ -14,6 +14,10 @@ Line numbers are from that commit. Nobody has played these gaps on a phone for t
 | [The Art of Serious Game Design, glossary](https://pressbooks.library.torontomu.ca/guide/chapter/1-glossary/), The Chang School, Toronto Metropolitan University | All, 30 terms | - |
 | [Game Feel](https://eolt.org/articles/game-feel/), Martin Pichlmair, 2022 | All (an article, about 30 terms) | - |
 | [Glossary of video game terms](https://en.wikipedia.org/wiki/1v1), Wikipedia | 302 headwords: 0-9 to C and part of D word for word, the rest of D to G only as a summary | H to Z |
+| [CritPoints Glossary](https://critpoints.net/2016/05/01/critpoints-glossary), Celia Wagar | The index of about 258 names, the first part word for word | The rest only as a summary |
+| [PlayStation gaming glossary](https://www.playstation.com/en-hr/editorial/playstation-ultimate-gaming-glossary/), Sony | All, 113 terms | - |
+| [Pixel Poppers, game design glossary](https://pixelpoppers.com/glossary/game-design/) | All, 14 terms | - |
+| [Fundamentals of Game Design, glossary](https://oreilly.com/library/view/fundamentals-of-game/9780321685377/go01.html), Ernest Adams | 3 entries (a preview) | The rest |
 | Unity, game development terms | - | All: the page now redirects elsewhere |
 
 Counts are as reported while reading, and the sources overlap. The distinct total was not counted. A term in two sources is listed once below.
@@ -58,34 +62,34 @@ Counts are as reported while reading, and the sources overlap. The distinct tota
 
 Order is a judgment: how many players meet it, phone first, then how much it blocks play.
 
-### Being built now
+### Built from this list (31 Dec 2026)
 
-| Term | What a player meets now | Fix |
+| Term | What a player met before | What is there now |
 |---|---|---|
-| Core loop, attrition point | A phone has no way to the next level: only the L key goes there, and the win message says "Press L" (`world.js:387`, `:566`) | A finish card with a Next button (this change) |
-| Goal | No level says what to do. The swimming hole, the first level, has no goal and no counter | A stated goal on every level, and one for the swimming hole (this change) |
-| Onboarding, scaffolding, training level | The help line is hidden on phones, so nothing explains the controls. On a computer it is one long list of keys | Short hints, one at a time, that go away once you did the thing (this change) |
-| Climax, outcome | The trail stops 12 m before the end of the path and nothing happens (`trail.js:534`) | An end card for the walk (this change) |
-| Signposting, frustration curve | Treats lie in random places over up to 110 m, and nothing points to the last ones | Sniff: the dog's nose shows the way to the nearest treat (this change) |
-| Diegetic UI | Help is text on the glass only | The scent is drawn in the world, not as an arrow (this change) |
-| Pause, level select | No pause and no list of levels | A pause card with both (this change) |
-| Juice, game feel | Creek and bluff are silent and have no splashes, dust, zoom or hit pause: only the river sets `feel` | Sounds and specks on both (this change) |
-| Multiple goals, 100% | Checkpoints and catches count toward nothing, and no result is kept after a level | Paws per level, kept in the browser (this change) |
-| Immediacy | A catch counts only when you throw the ball again (`world.js:408`) | Count it when the dog catches it (this change) |
+| Goal, outcome | No level said what to do | Three goals per level, each worth one paw; the first ends the level (`src/guide.js`) |
+| Core loop, attrition point | A phone had no way to the next level: only the L key went there | An end card with Next level; Menu opens any of the five |
+| Onboarding, instructional scaffolding | The help line was hidden on phones, and one long list on a computer | One hint at a time; it goes when you did it and does not come back |
+| Pause, level select, reapproachability | No pause, no list of levels | Menu, P or Esc: pause, goals, levels, start over. It opens when you leave the tab |
+| Signposting, diegetic UI | Nothing pointed to the last treats | Sniff (Q): paw prints in the air lead to the nearest treat (`src/scent.js`) |
+| Soft lock | On the bluff 2 of 12 treats lay outside the walkable ground, so it could not be finished | Treats are placed only where the dog can go |
+| Climax | The trail stopped 12 m before its end and nothing happened | The end card |
+| Multiple goals | Checkpoints and catches counted toward nothing, no result was kept | Best paws per level, kept in the browser |
+| Juice, multimodal feedback | Creek and bluff were silent, without splashes or dust | Sounds and specks on both |
+| Immediacy | A catch counted only at the next throw | It counts at the catch |
+| Agency, easy but deep | The throw had a random length and up to 14 degrees of random side | The ball goes where the dog looks, further when the dog runs |
+| Dead zone | A trembling thumb steered | The first 10 px sideways do nothing |
+| Controller standards | "Drag up far to run" worked on three levels only | It works on all five |
+| Affordance | Nothing told a phone player that the signal wants the dogs to sit | A hint near the signal |
 
 ### Left open
 
 | Term | What a player meets now | Possible fix |
 |---|---|---|
 | Primary mechanic: jump, with coyote time and input buffer | The dog cannot jump. Only the stone at the swimming hole throws it into the air (`swimhole.js`, `leap`) | A hop with a short grace time; needs work on gait and paws first |
-| Agency, easy but deep | The ball lands about 7 to 11 m away (calculated for flat ground), chosen at random, up to 14 degrees to either side (`world.js:412`). Skill does not change it | Hold to throw further, always straight ahead |
-| Dead zone | The first touch already walks the dog at 60% (`world.js:474`), 50% on the trail. A tap moves the dog | No movement until the finger moves a few pixels |
-| Controller standards | Drag walks on every level, but "drag up far to run" works only in `world.js` levels, not at the swimming hole or on the trail | The same drag rule in all three loops |
 | Difficulty curve | River, creek and bluff ask the same: 12 treats, 4 checkpoints, 3 poops, in any order | Change one thing per level, such as fewer checkpoints |
 | Game mode: contrary motion, obstacle | Nothing works against the player on the three open levels except the stamina bar | Leash tangle (Dog PR 26) tests this on the trail |
 | Adaptive music | No music at all, only a quiet water noise on the river (`feel.js`) | A soft layer that grows when you run; needs a listening test |
 | Multimodal feedback | The trail and the swimming hole make no sound | Use `createSound` there too |
-| Affordance | Nothing shows that the signal wants the dogs to sit, except the help line phones do not see (`trail.js:25`) | A hint near the signal |
 | Checkpoint | None on the trail or at the swimming hole; a reload starts from zero | Save the place on the trail |
 | Mental model, consistency | Space splashes at the swimming hole, calls the dogs on the trail, and does nothing elsewhere | One main button with one meaning |
 | Controller redundancy | No gamepad support | Read the browser's gamepad input |
