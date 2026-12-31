@@ -1,0 +1,13 @@
+CPU ms of the GPU process per frame, phone size, software rendering; base a050a2d against new; both open at once, only one draws, A B B A. 8 pairs of 6 frames per session, 8 sessions per level.
+creek  per session %: 0.85 -2.32 0.75 -3.86 | mean -1.14 se 1.17 | base ms 1048
+swimhole  per session %: 2.70 -3.09 -2.90 2.45 | mean -0.21 se 1.61 | base ms 940
+trail 80 per session %: -1.07 -1.90 1.30 3.64 | mean 0.49 se 1.25 | base ms 941
+creek  per session %: -2.82 -3.73 5.04 -1.56 | mean -0.77 se 1.99 | base ms 1198
+swimhole  per session %: 3.26 -2.37 -1.67 2.40 | mean 0.41 se 1.42 | base ms 1021
+trail 80 per session %: 2.30 -2.15 -1.65 -3.97 | mean -1.37 se 1.32 | base ms 949
+95 % intervals over sessions (t):
+creek     8 sessions mean -0.96 %, -3.48 to +1.57
+swimhole  8 sessions mean +0.10 %, -2.27 to +2.46
+trail     8 sessions mean -0.44 %, -2.59 to +1.72 (beside a person)
+all three 24 sessions mean -0.43 %, -1.58 to +0.72 (pooled afterwards, not planned)
+A third round was stopped by hand: at this spread 12 sessions would still give about +-1.9 %. Machine load was 9 to 11 from other jobs.

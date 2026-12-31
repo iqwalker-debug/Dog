@@ -1,0 +1,3 @@
+Console errors, warnings and page errors in start and turned views.
+Committed build: trail wide and phone, creek wide and phone, swimhole wide and phone: none.
+Build that differs only in src/people.js: bluff and river, wide and phone; creek and swimhole at every limit, phone: none.
