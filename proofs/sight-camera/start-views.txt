@@ -1,0 +1,10 @@
+r13n/bluff_P_start.jpg max 0 >24: 0.00%
+r13n/bluff_W_start.jpg max 171 >24: 0.08%
+r13n/creek_P_start.jpg max 0 >24: 0.00%
+r13n/creek_W_start.jpg max 0 >24: 0.00%
+r13n/river_P_start.jpg max 94 >24: 0.01%
+r13n/river_W_start.jpg max 62 >24: 0.00%
+r13n/swimhole_P_start.jpg max 0 >24: 0.00%
+r13n/swimhole_W_start.jpg max 0 >24: 0.00%
+r13n/trail_P_start.jpg max 254 >24: 66.32%
+r13n/trail_W_start.jpg max 0 >24: 0.00%
