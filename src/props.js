@@ -46,7 +46,7 @@ export function placeProps(scene, build, file = 'river', dry = false) { // dry: 
         q = batchingMatrix*q;
       #endif
       wY = (modelMatrix*q).y; }`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float wY, vBig;').replace('#include <map_fragment>', `#include <map_fragment>\n${dry ? '' : `diffuseColor.rgb *= ${DRINK};`}`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float wY, vBig;').replace('#include <map_fragment>', `#include <map_fragment>\n${dry ? '' : `{ vec3 k = diffuseColor.rgb; float moss = smoothstep(0.02, 0.14, k.g - max(k.r, k.b*1.3)); diffuseColor.rgb = mix(k, vec3(0.55,0.62,0.30)*k.g*vec3(1.05,1.,0.8), 0.75*moss)*${DRINK}; }`}`);
     if (!dry) wetShine(sh);
   };
   new GLTFLoader().load(url(`models/${file}.glb`), ({ scene: glb }) => {
@@ -131,7 +131,7 @@ export function crags(scene, blocks, stacks = []) {
         float lap = wY - 0.10 - 0.12*(b.r - 0.5) - 0.05*sin(vW.x*2.3 + vW.z*1.9); float foam = step(0., wY)*side*smoothstep(0.13, 0.10, abs(lap) + 0.12*b.b*step(0.02, lap))*(0.55 + 0.45*step(0.45, a.b)); dry = mix(dry, vec3(0.92,0.97,0.96), foam); // broken foam where the water laps
         diffuseColor.rgb = dry*vec3(1.14,1.04,0.88)*mix(${DRINK}, vec3(1.), foam); }`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1), k = smoothstep(14., 6., vViewPosition.z), g = dot(normal, directionalLights[0].direction), dim = smoothstep(0.34, 0.20, g); if (k > 0.) normal = normalize(abs(det)*normal - k*sign(det)*(dFdx(bump)*r1 + dFdy(bump)*r2)); if (dim > 0.) normal = normalize(normal - directionalLights[0].direction*dim*(max(dot(normal, directionalLights[0].direction), 0.) + 0.05)); } // edges of chips catch the light; a side the sun only grazes is a shaded side')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float up = normalize(vN).y, lit = smoothstep(0.05, 0.40, dot(normal, directionalLights[0].direction)); diffuseColor.rgb *= mix(vec3(0.84,0.84,1.0), vec3(0.95,0.85,0.70), lit); totalEmissiveRadiance += diffuseColor.rgb*(mix(vec3(0.17,0.175,0.235)*(0.45 + 0.95*smoothstep(-0.9, 0.9, dot(normalize(vN), vec3(-0.8, 0.25, 0.55)))), vec3(0.20,0.23,0.29), lit) + vec3(0.13,0.15,0.18)*max(up, 0.) + vec3(0.02,0.16,0.17)*smoothstep(0.6, -0.3, up)*exp(-1.6*max(vW.y, 0.))); } // warm where the sun strikes, blue-violet where it does not, and turquoise light off the water below');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float up = normalize(vN).y, lit = smoothstep(0.05, 0.40, dot(normal, directionalLights[0].direction)); diffuseColor.rgb *= mix(vec3(0.90,0.87,0.97), vec3(0.98,0.86,0.69), lit); totalEmissiveRadiance += diffuseColor.rgb*(mix(vec3(0.155,0.172,0.245)*(0.30 + 1.20*smoothstep(-0.9, 0.9, dot(normalize(vN), vec3(-0.8, 0.25, 0.55)))), vec3(0.20,0.23,0.29), lit) + vec3(0.13,0.15,0.18)*max(up, 0.) + vec3(0.02,0.16,0.17)*smoothstep(0.6, -0.3, up)*exp(-1.6*max(vW.y, 0.))); } // warm where the sun strikes, blue-violet where it does not, and turquoise light off the water below');
     wetShine(sh); };
   return cragMesh(scene, blocks, stacks);
 }

@@ -11,6 +11,9 @@ const FRAG = /* glsl */`
   #define CLEAR 0.3, 1.0
   #define SOFT , 2.3 // the mirror is drawn 3 times smaller than the picture (level -1.6): this reads its first mipmap, so leaves melt into soft masses instead of a staircase of large pixels
   uniform sampler2D uWaves, uReef, uCoral; uniform vec4 uReefBox, uHull; float glit = 0.;
+  #ifdef ROCKS
+  uniform vec3 uRocks[ROCKS]; // x, z, size
+  #endif
   vec3 w_d(vec2 p){ vec3 t = texture2D(uWaves, p/16.).rgb; return vec3(t.x, (t.yz - 0.5)*4.); } // the same noise, stored. Not inside an if: the mip level goes wrong along its border
   float foot; vec3 w_n(vec2 p, float k){ vec3 t = textureLod(uWaves, p/16., log2(max(foot*k*16., 1.))).rgb; return vec3(t.x, (t.yz - 0.5)*4.); } // for use inside an if: k = the scale of p, foot = metres of water in a pixel
   #else
@@ -55,6 +58,14 @@ const FRAG = /* glsl */`
       vec2 q = p - uRings[i].xy; float r = length(q), x = r - 0.05 - age*0.45, wd = 0.26 + age*0.11; if (abs(x) > wd*2.5) continue;
       float wave = sin(x*(34. - age*2.5))*exp(-x*x/(wd*wd))*smoothstep(0., 0.25, age)*exp(-age*0.55)*smoothstep(5., 4., age)*uRings[i].w*smoothstep(34., 10., dist);
       s += q/max(r, 1e-3)*wave*0.13; crest += pow(max(wave, 0.), 2.); }
+    float lap_ = 0.; // where the water breaks round a rock or a dog that stands in it
+    #ifdef ROCKS
+    if (dist < 40.) { float turn_ = 0.10*sin(uTime*0.9 + p.x*1.3 + p.y) + 0.35*(d2 - 0.42), wide_ = 0.0025*dist;
+      for (int i = 0; i < ROCKS; i++) { vec2 q = p - uRocks[i].xy; float r = length(q), x = r - uRocks[i].z*1.22 + turn_; if (x > 2.4) continue; // rings that leave the foot of the rock and die out within 2 m
+        s += q/max(r, 0.1)*sin(x*8. - uTime*1.5)*0.030*smoothstep(2.4, 0.2, x)*(0.4 + 0.6*d2); lap_ = max(lap_, max(smoothstep(0.13 + wide_, 0., abs(x - 0.10)), 0.62*smoothstep(0.05 + wide_, 0., abs(x - 0.52 - 0.5*(d2 - 0.42))))); }
+      for (int i = 0; i < 4; i++) { vec2 q = p - uDogs[i].xz; float r = length(q), x = r - 0.36; if (x > 1.5 || uDogs[i].y > 0.1) continue;
+        s += q/max(r, 0.1)*sin(x*13. - uTime*2.6)*0.045*smoothstep(1.5, 0., x)*smoothstep(-0.36, 0.1, x); lap_ = max(lap_, 0.62*smoothstep(0.05 + wide_, 0., abs(x - 0.10 - 0.3*(d2 - 0.42)))); } }
+    #endif
     vec3 N = normalize(vec3(-s.x, 1., -s.y));
     vec2 bed = texture2D(uDepth, (p-uArea.xy)/uArea.zw).rg; float n1 = w_d(p*0.6).x, n4 = 0.5;
     #ifdef REEF
@@ -90,7 +101,11 @@ const FRAG = /* glsl */`
       float lit = d.b*0.6 + d.r*0.4 + (sunny_ - 0.5)*0.5, w = 0.015 + 0.004*dist; coral = mix(mix(coral*TONE_LO + vec3(0.0,0.05,0.05), coral, smoothstep(0.36 - w, 0.36 + w, lit)), coral*TONE_HI + vec3(0.07,0.07,0.01), smoothstep(0.56 - w, 0.56 + w, lit)); // three flat tones with clean borders
       coral = mix(coral, vec3(0.62,0.70,0.38), smoothstep(0.050, 0.02, edge - 0.49)*smoothstep(0.45, 0.70, sunny_)*0.7*smoothstep(3., 8., dist)); } // the pale growing rim on the sunny side
       if (dep < 0.42 && dist < 16.) { float net_ = textureLod(uCoral, q*0.31 + 0.02*sin(uTime*0.5 + q.yx*1.7) + vec2(0.006,0.010)*uTime, log2(max(dist*0.5, 1.)) + 1.).g; net_ = smoothstep(0.45, 0.95, net_)*smoothstep(0.42, 0.10, dep)*smoothstep(16., 8., dist); coral += vec3(0.20,0.30,0.16)*net_; floor_ += vec3(0.08,0.34,0.30)*net_; } // the net of light the ripples throw on shallow ground
-      if (dep > 0.10 && dist < 12.) { float net_ = 0.55*smoothstep(0.13, 0.02, abs(ripple - 0.5))*smoothstep(0.10, 0.42, dep)*smoothstep(12., 5., dist); coral += vec3(0.20,0.30,0.16)*net_; floor_ += vec3(0.08,0.34,0.30)*net_; } // on deep ground its lines come from the ripple itself, at no cost
+      if (dep > 0.10 && dist < 12.) { float net_ = NET*smoothstep(0.13, 0.02, abs(ripple - 0.5))*smoothstep(0.10, 0.42, dep)*smoothstep(12., 5., dist); coral += vec3(0.20,0.30,0.16)*net_; floor_ += vec3(0.08,0.34,0.30)*net_; } // on deep ground its lines come from the ripple itself, at no cost
+      
+      #ifdef ROCKS
+      { float shoal = 0.55*n1 + 0.45*d2, w = 0.02 + 0.002*dist; vec3 tone_ = mix(vec3(0.50,0.70,0.86), vec3(1.), smoothstep(0.40 - w, 0.40 + w, shoal)); tone_ = mix(tone_, vec3(1.25,1.10,1.02), smoothstep(0.56 - w, 0.56 + w, shoal)); floor_ *= tone_; coral *= mix(tone_, vec3(1.), 0.5); } // broad pools and shoals: the depth never stays one color
+      #endif
       float lay = max(top*mix(0.80, 1., open), open); body = mix(body, mix(floor_, coral, top), max(top, open)); body = mix(body, vec3(0.03,0.50,0.60), 0.80*low); thick = max(thick, 0.97*lay*mix(0.62, 1., smoothstep(0.06, 0.30, dep))); // far off the reef melts into one blue-green
       float away = smoothstep(4., 13., dist), rim = smoothstep(0.10, 0., abs(edge - 0.43))*smoothstep(0.32, 0.42, d2)*open*away, lap = smoothstep(0.34, 0.03, shore)*smoothstep(0.30, 0.55, n1), pr = max(r.b*0.95, max(rim*0.45, lap*0.84)); // where foam may lie: the breakers, the rims of the plates, the wash along the bank
       if (pr > 0.05) { // near the lens no rims and little lace: a line that closes on itself there reads as a small ring; thin curved lines that follow the shallow edge, broken by soft gaps; clear water between
@@ -112,6 +127,7 @@ const FRAG = /* glsl */`
       vec2 fw = uWake[i]/sp, rel = p - uDogs[i].xz + s*5.; float back = 0.35 - dot(rel, fw), side = abs(rel.x*fw.y - rel.y*fw.x);
       float arm = smoothstep(0.10 + back*0.05, 0., abs(side - 0.22 - back*0.30)), churn = smoothstep(0.30 + back*0.08, 0., side)*0.8*smoothstep(0.5, 1.2, back);
       foam = max(foam, max(arm, churn)*step(0., back)*exp(-back*0.55)*smoothstep(0.2, 1.8, sp)); }
+    foam = max(foam, lap_*smoothstep(0.02, 0.12, shore)*smoothstep(0.34, 0.60, 0.5*n1 + 0.5*n4)); // torn: it opens and closes round the stone
     if (foam > 0. || shore < 0.13) { float n9 = w_n(p*9. + uTime*0.4, 9.).x; foam *= smoothstep(0.30, 0.62, n9*0.6 + w_n(p*23. - uTime*0.3, 23.).x*0.4 + foam*0.25);
     foam = max(foam, 0.85*smoothstep(0., 0.008, shore)*smoothstep(0.034 + 0.02*n9, 0.010, shore)*smoothstep(0.25, 0.55, n9*0.6 + n4*0.5)); foam = max(foam, 0.35*smoothstep(0.014, 0., abs(shore - 0.075 - 0.03*n4))*smoothstep(0.45, 0.65, n9)); } // a soft line at the edge and a broken one behind it
     foam = max(foam, net*smoothstep(4., 9., dist)); // no crumbs of foam at the lens
@@ -200,7 +216,7 @@ export function mirrorWater(scene, { w, d, cx, cz, y, ground, uniforms, follow, 
   const rings = Array.from({ length: RINGS }, () => new THREE.Vector4());
   Object.assign(uniforms, { tMirror: { value: mirror.getRenderTarget().texture }, uMirrorM: mirror.material.uniforms.textureMatrix, uRings: { value: rings } });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
-    uniforms, transparent: true, depthWrite: false, fragmentShader: FRAG, defines: reef ? { REEF: '', TONE_LO: wake ? '0.76' : '0.48', TONE_HI: wake ? '1.14' : '1.40', SOLID: wake ? '0.24, 0.86' : '0.40, 0.62', CLOUD: wake ? '0.24*smoothstep(0.38, 0.84, n4*0.60 + d.r*0.50) + 0.12' : '0.50*smoothstep(0.50, 0.66, n4*0.60 + d.r*0.50) + 0.12' } : {}, // CLOUD: how a mirrored cloud lies on the water at your feet; soft where a wake is drawn
+    uniforms, transparent: true, depthWrite: false, fragmentShader: FRAG, defines: reef ? { REEF: '', ...(reef.uRocks && { ROCKS: reef.uRocks.value.length }), NET: reef.uRocks ? '0.22' : '0.55', TONE_LO: wake ? '0.76' : '0.48', TONE_HI: wake ? '1.14' : '1.40', SOLID: wake ? '0.24, 0.86' : '0.40, 0.62', CLOUD: reef.uRocks ? '0.62*smoothstep(0.40, 0.62, n4*0.45 + n1*0.25 + d.r*0.35) + 0.16' : wake ? '0.24*smoothstep(0.38, 0.84, n4*0.60 + d.r*0.50) + 0.12' : '0.50*smoothstep(0.50, 0.66, n4*0.60 + d.r*0.50) + 0.12' } : {}, // CLOUD: how a mirrored cloud lies on the water at your feet; soft where a wake is drawn
     vertexShader: 'varying vec3 vW; void main(){ vec4 q = modelMatrix*vec4(position, 1.); vW = q.xyz; gl_Position = projectionMatrix*viewMatrix*q; }',
   }));
   m.position.set(cx, y, cz); m.renderOrder = 2; m.layers.set(UNSEEN); scene.add(m);
