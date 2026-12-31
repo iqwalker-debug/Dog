@@ -87,6 +87,13 @@ export function makePals(player, buddies, { groundH, waterY, inBounds }) {
   return {
     /** once a frame: how long the player has been at rest */
     tick(dt, speed) { calm = Math.abs(speed) < 0.3 ? calm + dt : 0; seen += dt; },
+    /** it stands against something: round it, first to the side it took last time; want: the way it would go, in m/s */
+    round(b, dt, want, can) {
+      const p = b.dog.group.position, m = mind(b), s = m.turn ?? 1, l = want.length(); if (l < 0.3) return false;
+      for (const a of [0.5, 1, 1.5, 2.1, -0.5, -1, -1.5, -2.1]) { const c = Math.cos(a * s), n = Math.sin(a * s), k = Math.min(l, 2.5) / l, x = (want.x * c + want.z * n) * k, z = (want.z * c - want.x * n) * k; // far enough to be past the corner
+        if (can(p.x + x * dt, p.z + z * dt) && can(p.x + x * 0.15, p.z + z * 0.15)) { p.x += x * dt; p.z += z * dt; b.vel.set(x, 0, z); m.turn = Math.sign(a) * s; return true; } }
+      return false;
+    },
     /** called off: the ball is out, or a level wants the dogs */
     /** what a buddy is up to, for checks */
     doing: (b) => (mind(b).wait !== null ? 'edge' : mind(b).act),
@@ -105,7 +112,7 @@ export function makePals(player, buddies, { groundH, waterY, inBounds }) {
       if (swim || near > 11 || (calm === 0 && m.act !== 'chase') || !dog.alive) { if (m.act) end(b, m, rnd(2, 6)); return null; }
       if (!m.act) {
         if (m.next > 0) return null;
-        const free = buddies.filter((o) => o !== b && !minds.get(o)?.act && o.dog.mode !== 'swim' && o.dog.alive && o.dog.group.position.distanceTo(p) < 8), h = heading, side = (p.x - you.x) * Math.cos(h) - (p.z - you.z) * Math.sin(h) < 0 ? -1 : 1, r = Math.random();
+        const free = buddies.filter((o) => o !== b && !o.via && !minds.get(o)?.act && o.dog.mode !== 'swim' && o.dog.alive && o.dog.group.position.distanceTo(p) < 8), h = heading, side = (p.x - you.x) * Math.cos(h) - (p.z - you.z) * Math.sin(h) < 0 ? -1 : 1, r = Math.random();
         if (calm < 1.2) return null;
         if (!m.met) set(b, 'greet', rnd(3.5, 6), { side, slow: 0, met: true }); // it comes to you first
         else if (r < 0.45 && free.length) { const o = free[(Math.random() * free.length) | 0]; set(b, 'invite', rnd(1.6, 2.4), { mate: o }); set(o, 'look', 3, { mate: b }); } // asks another to play

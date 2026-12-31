@@ -626,7 +626,7 @@ export function runLevel(cfg) {
       if (inBounds(bx, bz) && groundH(bx, bz) - groundH(bp.x, bp.z) < 0.25) { bp.x = bx; bp.z = bz; }
       else if (SUMMER && Math.abs(b.vel.x) > 0.3 && inBounds(bx, bp.z) && groundH(bx, bp.z) - groundH(bp.x, bp.z) < 0.25) bp.x = bx; // along it, as the player
       else if (SUMMER && Math.abs(b.vel.z) > 0.3 && inBounds(bp.x, bz) && groundH(bp.x, bz) - groundH(bp.x, bp.z) < 0.25) bp.z = bz;
-      else b.vel.multiplyScalar(-0.3);
+      else if (!pals?.round(b, dt, want, (x, z) => inBounds(x, z) && groundH(x, z) - groundH(bp.x, bp.z) < 0.25)) b.vel.multiplyScalar(-0.3);
       marks?.keepOut(bp);
       const v = Math.hypot(b.vel.x, b.vel.z);
       if (v > 0.2) {
