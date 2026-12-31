@@ -1,7 +1,7 @@
 // What the player should do and how it went: goals (paws), first-time hints, the menu that also pauses, and the card at the end.
 // One panel for every level, so a phone reaches each level, restart and setting without a key.
 export const LEVELS = { swimhole: 'Swimming Hole', trail: 'Railway Trail', bluff: 'Limestone Bluff', creek: 'Hill-Country Creek', river: 'Golden River' };
-const ORDER = Object.keys(LEVELS), GOALS = { bluff: 4, creek: 4, river: 4 }; // paws a level can give, 3 where nothing is named
+const ORDER = Object.keys(LEVELS), GOALS = { bluff: 8, creek: 8, river: 8 }; // paws of a level that was never opened, 3 where nothing is named; an opened one writes down its own number
 /** Open a level. */
 export const goLevel = (id) => { location.search = '?level=' + id; };
 export const phone = matchMedia('(hover: none) and (pointer: coarse)').matches || new URLSearchParams(location.search).has('touch');
@@ -21,6 +21,7 @@ const CSS = `#menu-btn{position:fixed;left:14px;bottom:12px;height:44px;padding:
 #panel button{min-height:46px;padding:8px 16px;border:0;border-radius:23px;background:#17323c17;color:#17323c;font:700 15px system-ui;cursor:pointer} #panel button[hidden]{display:none} #panel button.main{width:100%;background:#0d6e8a;color:#fff}
 #panel button:focus-visible,#menu-btn:focus-visible{outline:3px solid #ffb700;outline-offset:2px}
 #panel .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px} #panel .row button{flex:1 1 auto} #panel .levels{display:grid;grid-template-columns:1fr 1fr} #panel .levels button{display:flex;flex-direction:column;align-items:center;font-size:14px} #panel .levels small{letter-spacing:1px} #panel button[aria-current]{box-shadow:inset 0 0 0 2px #0d6e8a}
+@media (max-width:480px){#panel>div{padding:14px 16px} #panel p{margin:0 0 4px} #panel ul{margin:0 0 8px} #panel li{padding:3px 0;font-size:14px;line-height:1.35} #panel .levels{grid-template-columns:1fr 1fr 1fr;gap:6px} #panel .levels button{padding:4px 2px;font-size:12px;line-height:1.2;border-radius:14px} #panel .levels small{font-size:9px;letter-spacing:0}}
 #panel details{margin-top:12px} #panel summary{cursor:pointer;min-height:32px}`;
 
 /**
@@ -37,15 +38,17 @@ export function createGuide({ id, goals, hints = [], extra = [], busy = () => ''
   const keyList = document.getElementById('help')?.textContent || '', learned = new Set(read('dog-learned', []));
   let best = read('dog-paws', {}), ended = false, endT = -1, open = false, shown = null, okT = 0, had = null, wait = ''; const seen = {};
   const learn = (h) => { learned.add(h.id); write('dog-learned', [...learned]); return true; };
+  const known = read('dog-goals', {}), of = (k) => known[k] || GOALS[k] || 3;
   const got = () => goals.filter((g) => g.done()).length;
-  const keep = () => { const n = got(); if (n > (best[id] || 0)) { best = { ...read('dog-paws', {}), [id]: n }; write('dog-paws', best); } };
+  const keep = () => { if (known[id] !== goals.length) { known[id] = goals.length; write('dog-goals', known); }
+    const n = got(); if (n > (best[id] || 0)) { best = { ...read('dog-paws', {}), [id]: n }; write('dog-paws', best); } };
 
   function show(win) {
     const n = got(), next = ORDER[(ORDER.indexOf(id) + 1) % ORDER.length], button = (text, fn, cls = '') => { const b = el('button', { type: 'button', textContent: text, className: cls }); b.onclick = fn; return b; };
     keep();
     const list = el('ul'); for (const g of goals) { const li = el('li'); li.append(el('span', { textContent: g.done() ? '✅' : g.icon }), el('span', { textContent: g.text }), el('b', { textContent: g.count ? g.count() : '' })); list.append(li); }
     const levels = el('div', { className: 'row levels' });
-    for (const k of ORDER) { const b = button('', () => goLevel(k)); b.append(LEVELS[k], el('small', { innerHTML: paws(Math.min(GOALS[k] || 3, best[k] || 0), GOALS[k] || 3) })); if (k === id) b.setAttribute('aria-current', 'true'); levels.append(b); }
+    for (const k of ORDER) { const b = button('', () => goLevel(k)); b.append(LEVELS[k], el('small', { innerHTML: paws(Math.min(of(k), best[k] || 0), of(k)) })); if (k === id) b.setAttribute('aria-current', 'true'); levels.append(b); }
     const title = el('h2', { id: 'panel-title', textContent: win ? 'Good dog!' : LEVELS[id] || 'Paused' }), nextBtn = button(`Next: ${LEVELS[next]}`, () => goLevel(next), win ? 'main' : ''), stay = button(win ? 'Keep exploring' : 'Continue', close, win ? '' : 'main');
     const box = el('div', {}, title, el('p', { innerHTML: `${paws(n, goals.length)} ${win ? (n < goals.length ? 'Every goal is one more paw.' : 'Every paw is yours.') : ''}` }), list, ...(win ? [nextBtn, el('div', { className: 'row' }, stay, ...extra)] : [stay, el('div', { className: 'row' }, ...extra), levels]));
     if (!win && !phone && keyList) box.append(el('details', {}, el('summary', { textContent: 'All keys' }), keyList));
