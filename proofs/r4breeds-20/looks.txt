@@ -1,0 +1,14 @@
+pixel difference bounding box against a050a2d (None = 0 pixels differ); k trail, kc creek; g golden, p paint
+k g None
+k p None
+kc g None
+kc p None
+page errors:
+gb 0
+gn 0
+pb 0
+pn 0
+gb 0
+gn 0
+pb 0
+pn 0
