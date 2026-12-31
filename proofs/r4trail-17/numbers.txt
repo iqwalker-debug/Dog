@@ -1,0 +1,57 @@
+Old = 8dfeac0, new = eabe502 (all pictures, limits, last cost runs, bluff golden and paint). The other pixel, console, play and draw call checks ran at 4a5db94; after it only clearOf in bluff.js changed (fewer plants round the dogs at the start).
+
+COST, GPU process CPU ms, 402x760 dpr 2, SwiftShader, builds in turn
+at eabe502: 15 pairs -1.9 %, 20 pairs +0.1 %; together: bluff pairs 35 median +0.0 % 95% -2.0 to 0.5
+at 8a3e9a3 (more plants near the dogs): bluff pairs 80 median +0.3 % 95% -0.2 to 1.1; the four runs +0.5, +1.5, +0.5, -0.9 %
+creek not measured: its code did not change
+
+SHARE OF THE DOG SEEN AT THE LIMITS (w = wide, p = phone): views, mean old new, lowest old new; then every view that lost more than .05
+bluff w 84 mean 0.986 0.984 lowest 0.82 0.84
+  at [38, -21, 3.5] 0.97 -> 0.90
+  at [-18.9, 18, 9] 1.00 -> 0.93
+bluff p 84 mean 0.927 0.928 lowest 0.70 0.73
+  at [38, 18, 3.5] 0.94 -> 0.87
+  at [38, -21, 2] 0.93 -> 0.77
+  at [38, -21, 3.5] 0.80 -> 0.74
+  at [38, -21, 6.7] 0.97 -> 0.91
+  at [-38, 18, 6.7] 0.96 -> 0.88
+  at [20, 18, 3.1] 0.80 -> 0.74
+  at [-18.9, 18, 9] 0.95 -> 0.83
+  at [-18.9, 18, 10.6] 0.95 -> 0.89
+  at [-25, 18, 0] 0.99 -> 0.93
+  at [-25, -21, 3.1] 0.99 -> 0.89
+
+PIXELS, CONSOLE, PLAY, DRAW CALLS (5168 = old, 5166 = new)
+bluff_golden pixels that differ 0 mean 94.1
+bluff_paint pixels that differ 0 mean 115.7
+creek_golden pixels that differ 0 mean 106.9
+creek_paint pixels that differ 0 mean 94.5
+river_golden pixels that differ 0 mean 128.1
+river_paint pixels that differ 0 mean 116.4
+river_summer pixels that differ 0 mean 123.4
+swimhole_golden pixels that differ 0 mean 77.0
+swimhole_paint pixels that differ 0 mean 87.6
+swimhole_summer pixels that differ 0 mean 126.9
+trail_golden pixels that differ 0 mean 90.0
+trail_paint pixels that differ 0 mean 81.3
+swimhole errors and warnings: 0
+creek errors and warnings: 0
+river errors and warnings: 0
+bluff errors and warnings: 0
+trail errors and warnings: 0
+foot of the rock {"x":9.5,"y":0.66,"z":8.7,"drinks":0,"treats":12,"hud":"0/12"}
+on the rock {"x":3.05,"y":1.72,"z":8.7,"drinks":0,"treats":12,"hud":"1/12"} highest 1.92
+at the bowl {"x":0.6,"y":0.57,"z":12.61,"drinks":26,"treats":12,"hud":"1/12"}
+against the bench (15.2) {"x":2.56,"y":0.71,"z":14.61,"drinks":37,"treats":12,"hud":"1/12"}
+swing {"seats":2,"windOnly":0.12,"afterDog":0.29}
+trail {"lampColorsNear":2,"lampColorsFar":1,"walked":1.5,"farthestDog":3.49,"pawGap":[-8.67,-9.04,-9.34,-9.25]}
+bluff 5168 "calls": 148.5 "tris": 378145 
+bluff 5166 "calls": 145 "tris": 290215 
+creek 5168 "calls": 216 "tris": 421365 
+creek 5166 "calls": 221 "tris": 502104.5 
+trail 5168 "calls": 194.5 "tris": 452688.5 
+trail 5166 "calls": 174.5 "tris": 262083
+bluff golden and paint again at eabe502: the picture files are identical (cmp)
+The triangle count changes from frame to frame (creek and trail have the same code in both builds and gave different counts).
+
+PAGE CRASHES: two headless pages crashed ("Target crashed") during the runs at eabe502, one in a cost run, one while taking pictures. The kernel log shows a headless Chrome killed for lack of memory in this shared container; three repeats of the same pictures ran without a crash.
