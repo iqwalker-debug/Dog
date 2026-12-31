@@ -21,8 +21,8 @@ def curve(p, q, sag, wob, n=5): # a limb: rises first, then reaches out
     t = np.linspace(0, 1, n)[:, None]; m = np.array([.38, .38, .62 + sag]); a = p + (q - p) * m; c = (1 - t) ** 2 * p + 2 * t * (1 - t) * a + t * t * q
     return c + np.sin(t * np.pi) * R.normal(0, wob, (n, 3))
 BROAD = dict( # W reach, lo..hi of the crown, n main limbs, pad size and how much it varies, flat = pad height / width, lean, r trunk, stems from one foot, side = one half reaches further, hang = length of weeping strands
-    oak=dict(W=.43, lo=.15, hi=.82, n=9, pad=.150, mix=.35, flat=.60, lean=.04, r=.030, side=.25), oak2=dict(W=.38, lo=.20, hi=.94, n=8, pad=.125, mix=.45, flat=.66, lean=-.12, r=.024, side=-.60, snag=1),
-    wide=dict(W=.45, lo=.44, hi=.76, n=9, pad=.130, mix=.30, flat=.44, lean=.05, r=.017, stems=3), pecan=dict(W=.25, lo=.10, hi=.92, n=12, pad=.122, mix=.40, flat=.74, lean=.02, r=.022, side=.15),
+    oak=dict(W=.44, lo=.15, hi=.82, n=9, pad=.128, mix=.35, flat=.60, lean=.04, r=.030, side=.25), oak2=dict(W=.38, lo=.20, hi=.90, n=8, pad=.112, mix=.45, flat=.66, lean=-.12, r=.024, side=-.60, snag=1),
+    wide=dict(W=.45, lo=.44, hi=.76, n=9, pad=.112, mix=.40, flat=.44, lean=.05, r=.017, stems=3), pecan=dict(W=.27, lo=.10, hi=.88, n=12, pad=.106, mix=.40, flat=.74, lean=.02, r=.022, side=.15),
     pecan2=dict(W=.22, lo=.30, hi=.97, n=10, pad=.105, mix=.45, flat=.70, lean=.05, r=.015, stems=2), airy=dict(W=.17, lo=.20, hi=.96, n=15, pad=.068, mix=.35, flat=.75, lean=.03, r=.0085, stems=3),
     airy2=dict(W=.33, lo=.46, hi=.90, n=9, pad=.100, mix=.30, flat=.60, lean=-.05, r=.022, hang=.17))
 def broad(k, near): # a broad tree: pads come in fours, the first of each four sits at the end of a limb
@@ -67,19 +67,20 @@ def grow(kind, near=False):
         f = min(1, .455 / max(abs(c[0]) + r[0] for c, r in pads + more)); limbs = [(p * [f, f, 1], r) for p, r in limbs]; pads = [(c * [f, f, 1], r) for c, r in pads]; more = [(c * [f, f, 1], r) for c, r in more]
     return limbs, pads, more
 
-def sheet(me, c, r, n, size, leaf=(LV, LF), jitter=.34, loose=.16, tuft=5): # tufts of leaves on the shell of a pad, turned out and up together: the top of a pad is lit, its underside stays in shade; a few loose ones outside it
+def sheet(me, c, r, n, size, leaf=(LV, LF), jitter=.34, loose=.16, tuft=5, k0=1.): # tufts of leaves on the shell of a pad, turned out and up together: the top of a pad is lit, its underside stays in shade; a few loose ones outside it
     m = max(3, n // tuft); d = unit(R.normal(0, 1, (m, 3))); d = d[d[:, 2] > U(-1.0, .1, m)]; m = len(d); rr = np.where(U(0, 1, m) < loose, U(1., 1.12 + loose, m), U(.62, 1.04, m) ** .5); lump = 1 + .22 * np.sin(d[:, :1] * 6 + c[0] * 40) * np.sin(d[:, 2:] * 7 + c[1] * 50) + .12 * np.sin(d[:, 1:2] * 13)
-    p = np.asarray(c) + d * r * rr[:, None] * lump; tone = U(.60, 1.10, m); k = np.repeat(np.arange(m), tuft); n = len(k)
+    p = np.asarray(c) + d * r * rr[:, None] * lump; tone = k0 * U(.72, 1.10, m); k = np.repeat(np.arange(m), tuft); n = len(k)
     me.scatter(*leaf, p[k] + R.normal(0, .62 * size, (n, 3)), frames(unit(d[k] + [0, 0, .55]), jitter), U(.70, 1.35, n) * size, np.ones((n, 3)) * (tone[k] * U(.86, 1.10, n))[:, None])
 def shape(leaf): return leaf[0], leaf[1], np.ones((len(leaf[0]), 3)) * np.linspace(.9, 1.06, len(leaf[0]))[:, None]
 def heart(me, c, r, n, size): d = unit(R.normal(0, 1, (n, 3))); me.scatter(LV, LF, np.ones((5, 3)), np.asarray(c) + d * r * U(.1, .50, n)[:, None], frames(d, .6), np.full(n, size), np.full((n, 3), .30) * U(.6, 1.3, n)[:, None]) # near-black, closes the gaps
-def bough(me, s, e, size, n=26): # a conifer bough: needles in a flat fan along both sides, tips hanging
+def bough(me, s, e, size, n=26, k0=1.): # a conifer bough: needles in a flat fan along both sides, tips hanging
     s, e = np.asarray(s), np.asarray(e); L = np.linalg.norm(e - s); f = unit(e - s); side = unit(np.cross(f, [0, 0, 1.])); t = U(.12, 1.04, n); q = R.choice([-1, 1], n); w = L * .42 * (1.08 - t) ** .7; x = U(0, 1, n)
     p = s + f * (t * L)[:, None] + side * (q * w * x)[:, None] + np.c_[np.zeros(n), np.zeros(n), -.28 * w * x + U(-.006, .006, n)]; d = unit(f + side * (q * U(.3, 1.1, n))[:, None] + np.c_[np.zeros(n), np.zeros(n), U(-.6, .15, n)])
-    N = unit(np.cross(np.cross(d, [0, 0, 1.]), d) + R.normal(0, .25, (n, 3))); X = unit(np.cross(d, N)); me.scatter(*shape(NEEDLE), p, np.stack([X, d, np.cross(X, d)], -1), U(.7, 1.4, n) * size, np.ones((n, 3)) * (.45 + .6 * t * U(.7, 1.1, n))[:, None])
+    N = unit(np.cross(np.cross(d, [0, 0, 1.]), d) + R.normal(0, .25, (n, 3))); X = unit(np.cross(d, N)); me.scatter(*shape(NEEDLE), p, np.stack([X, d, np.cross(X, d)], -1), U(.7, 1.4, n) * size, np.ones((n, 3)) * k0 * (.45 + .6 * t * U(.7, 1.1, n))[:, None])
 
 # ---------- light, not color ----------
-def lit(sun=(-.46, .16, .86), power=3.4, sky=.26, glow=.36): m = pl.stage(sun, power, ('#ffffff', sky), glow); bpy.data.lights['sun'].color = (1, 1, 1); bpy.data.lights['sun'].angle = .008; return m
+SUN = (-.46, .16, .86)
+def lit(sun=SUN, power=3.4, sky=.26, glow=.36): m = pl.stage(sun, power, ('#ffffff', sky), glow); bpy.data.lights['sun'].color = (1, 1, 1); bpy.data.lights['sun'].angle = .008; return m
 def light(im, lo=.12, hi=.90): # sRGB picture to the three channels; hard steps between shade and sun
     c, a = im[..., :3], im[..., 3:]; r = np.maximum(c[..., 0], 1e-3); bark = np.clip(1.25 - c[..., 1] / r, 0, 1) * (c[..., 1] < r * .8); blossom = np.clip(1.2 - c[..., 2] / r, 0, 1) * (c[..., 2] < r * .75); L = np.clip((r - lo) / (hi - lo), 0, 1); L = L ** 1.25
     return np.dstack([L, L * (1 - bark), L * (1 - blossom), a])
@@ -89,16 +90,24 @@ def preview(A, path, hue=(1, 1, 1)): # what src/flora.js makes of it
     c = np.clip(c * hue, 0, 1) ** (1 / 2.2); a = (A[..., 3:] > .45); bg = np.array([.25, .50, .92]); pl.Image.fromarray((np.where(a, c, bg) * 255).astype('u1')).save(path, quality=92)
 
 FAR = ('oak', 'oak2', 'wide', 'pecan', 'pecan2', 'airy', 'airy2', 'poplar', 'spruce', 'spruce2', 'cypress', 'grove', 'bush', 'bloom', 'shrub', 'scrub')
+def masses(pads, sun): # light by the clump, not by the leaf: most of a crown is one dark mass, and the few clumps that nothing covers toward the sun stand bright
+    C = np.array([c for c, _ in pads]); r_ = np.array([r for _, r in pads]); cover = np.array([sum(max(0, 1 - np.linalg.norm(np.cross(q - c, sun)) / (.9 * k[0] + .5 * r[0])) * k[0] for q, k in zip(C, r_) if (q - c) @ sun > .3 * r[0]) for c, r in zip(C, r_)])
+    k = np.argsort(np.argsort(cover * U(.7, 1.3, len(C)) - .05 * (C[:, 2] - C[:, 2].min()))) / max(1, len(C) - 1); return np.where(k < .20, U(1.0, 1.16, len(C)), np.where(k < .42, U(.60, .78, len(C)), U(.34, .52, len(C))))
+def stray(me, T, c, r, mid, s, size, k0): # thin twigs with a few small leaves that leave the outline
+    for _ in range(3):
+        d = unit(c - mid + R.normal(0, .10, 3) + [0, 0, .03]) * [1, .5, 1]; a = c + d * r * .7; e = a + d * U(.045, .115) + [0, 0, U(-.03, .03)]; e[2] = min(e[2], .945 + .02 * _); q = curve(a, e, .1, .006, 5); me.tube(T(q), np.linspace(.0026, .0008, 5) * s, 4, TWIG)
+        for j in range(2, 5): sheet(me, T(q[j]), np.array([.013, .013, .010]) * s, 12, size, shape((LV, LF)), .5, .5, 2, k0)
 def tree(me, kind, at=(0, 0, 0), s=1.): # leaves counted per pad area; every size in shares of the tree height
     limbs, pads, more = grow(kind); at = np.asarray(at, float); T = lambda p: np.asarray(p) * s + at
     for p, r in limbs: me.tube(T(p), np.asarray(r) * s, 8, BARK)
-    airy = kind == 'airy'; low = kind in ('bush', 'bloom', 'shrub', 'scrub'); z = dict(oak=.021, oak2=.023, wide=.017, pecan=.024, pecan2=.018, airy=.017, airy2=.014).get(kind, .028 if low else .0195)
-    for c, r in pads:
-        if 'spruce' in kind: bough(me, T(c), T(r), (.013 + .026 * min(1, np.linalg.norm(np.subtract(r, c)) / .12)) * s, 105); continue
-        area = (r[0] * max(r[2], r[0] * .7)); sheet(me, T(c), r * s, int(area * (24000 if airy else 24000 if low else 52000 if kind in ('poplar', 'cypress') else 36000)), z * s, shape((LV, LF)), loose=.38 if low else .16)
+    airy = kind == 'airy'; low = kind in ('bush', 'bloom', 'shrub', 'scrub'); z = dict(oak=.0135, oak2=.0145, wide=.012, pecan=.0145, pecan2=.0125, airy=.012, airy2=.0105).get(kind, .017 if low else .013); con = 'spruce' in kind; K = None if con else masses(pads, unit(np.array(SUN))); mid = None if con else np.mean([c for c, _ in pads], 0)
+    for i, (c, r) in enumerate(pads):
+        if con: bough(me, T(c), T(r), (.013 + .026 * min(1, np.linalg.norm(np.subtract(r, c)) / .12)) * s, 105, U(.9, 1.1) if U(0, 1) < .3 else U(.42, .68)); continue
+        area = (r[0] * max(r[2], r[0] * .7)); sheet(me, T(c), r * s, int(area * (44000 if airy else 58000 if low else 105000 if kind in ('poplar', 'cypress') else 78000)), z * s, shape((LV, LF)), loose=.30 if low else .16, k0=K[i])
+        if kind in BROAD and i % 2 == 0: stray(me, T, c, r, mid, s, z * s, max(K[i], .6))
         if not airy and r[0] > (.035 if low else .02 if kind in ('poplar', 'cypress') else .07): heart(me, T(c), r * s, int(area * 14000), .021 * s)
         if kind == 'bloom': n = 16; d = unit(R.normal(0, 1, (n, 3)) * [1, 1, .8] + [0, -.5, .3]); me.scatter(LV * [1.8, .9, 1], LF, np.ones((5, 3)), T(c) + d * r * 1.05 * s, frames(d, .2), U(.022, .036, n) * s, np.tile(BLOOM, (n, 1)))
-    for c, r in more: sheet(me, T(c), r * s, int((r[0] + .012) * (r[2] + .012) * 30000), .017 * s, shape((LV, LF)), loose=.10)
+    for c, r in more: sheet(me, T(c), r * s, int((r[0] + .012) * (r[2] + .012) * 60000), .012 * s, shape((LV, LF)), loose=.10, k0=U(.45, .85))
     if 'spruce' in kind: [heart(me, T([0, 0, .14 + .8 * q]), np.array([.10, .10, .10]) * (1.02 - q) * s, 46, .032 * s) for q in np.linspace(0, .9, 10)]
 def far():
     cells = []
@@ -115,8 +124,8 @@ def leaf():
         mat = lit(); me = Mesh(); n = 9; foot = np.array([U(-.2, .2), .35, -.42])
         for i in range(n):
             a = i * 2.4 + k; d = .76 * math.sqrt((i + .25) / n); q = U(.21, .31) * (1.15 - .40 * d); c = np.array([math.cos(a) * d * 1.12, U(-.30, .25) - .2 * (i < 3), math.sin(a) * d * .86 + .04]); m = curve(foot, c, .1, .03, 7); me.tube(m, np.linspace(.034, .008, 7), 5, TWIG)
-            sheet(me, c, np.array([q * 1.15, q, q * .74]), 270, .092, shape((OV, OF)), .36, .26); heart(me, c + [0, .06, -.05], np.array([q, q * .8, q * .5]), 9, .13)
-            for h in range(3): b = a + U(-1, 1); e = c + np.array([math.cos(b), 0, math.sin(b) * .8]) * q * U(1.1, 1.45); me.tube(curve(c, e, .06, .02, 4), [.010, .007, .005, .003], 4, TWIG); sheet(me, e, np.array([.08, .08, .06]), 14, .085, shape((OV, OF)), .5, .5, 2)
+            sheet(me, c, np.array([q * 1.15, q, q * .74]), 560, .060, shape((OV, OF)), .36, .26, k0=U(.95, 1.12) if math.sin(a - .5) * d > .40 else U(.45, .72)); heart(me, c + [0, .06, -.05], np.array([q, q * .8, q * .5]), 9, .13)
+            for h in range(3): b = a + U(-1, 1); e = c + np.array([math.cos(b), 0, math.sin(b) * .8]) * q * U(1.1, 1.45); me.tube(curve(c, e, .06, .02, 4), [.010, .007, .005, .003], 4, TWIG); sheet(me, e, np.array([.09, .08, .07]), 26, .056, shape((OV, OF)), .5, .5, 2)
         cells.append(light(pl.shot(me, mat, 512, S, (0, 1, -.05), (0, 0, 0))))
     y, x = np.mgrid[0:512, 0:512] / 512; w = x + .035 * np.sin(y * TAU * 2 + x * 12) + .02 * np.sin(y * TAU * 5 + x * 31); r = np.abs(np.sin(w * TAU * 4)) ** .5 * (.66 + .34 * np.abs(np.sin(y * TAU * 5 + np.floor(w * 8) * 2.3 + np.sin(x * 20))) ** .6)
     n = pl.Image.fromarray((R.uniform(0, 255, (64, 64))).astype('u1')).resize((512, 512), 3); r = np.clip(r * .85 + (np.asarray(n) / 255. - .5) * .30, .04, 1); cells.append(np.dstack([r, r * 0, r, np.ones_like(r)]))
@@ -124,9 +133,9 @@ def leaf():
         mat = lit(); me = Mesh()
         for i in range(15):
             a = i * TAU / 15 + U(-.25, .25); L = U(.60, 1.04); s = np.array([math.cos(a + 2.2) * .30, U(0, .3), math.sin(a + 2.2) * .24]); e = np.array([math.cos(a) * L, U(-.3, .3), math.sin(a) * L * .86]); c = curve(s, e, .08, .03, 9); me.tube(c, np.linspace(.011, .003, 9), 4, TWIG)
-            for j in range(26): # leaves in tufts along the twig
-                p = c[min(8, 1 + j // 3)] + U(-.07, .07, 3); D = unit(unit(e - s) + R.normal(0, .8, 3)); N = unit(np.array([0, -.45, .8]) + R.normal(0, .55, 3)); X = unit(np.cross(D, N))
-                for h in range(2): me.scatter(*shape((OV, OF)), (p + D * .07 * h + U(-.03, .03, 3))[None], np.stack([X, D, np.cross(X, D)], -1)[None], np.array([U(.055, .105)]), np.full((1, 3), U(.45, 1.12)))
+            for j in range(44): # leaves in tufts along the twig
+                p = c[min(8, 1 + j // 5)] + U(-.07, .07, 3); D = unit(unit(e - s) + R.normal(0, .8, 3)); N = unit(np.array([0, -.45, .8]) + R.normal(0, .55, 3)); X = unit(np.cross(D, N))
+                for h in range(2): me.scatter(*shape((OV, OF)), (p + D * .05 * h + U(-.03, .03, 3))[None], np.stack([X, D, np.cross(X, D)], -1)[None], np.array([U(.036, .070)]), np.full((1, 3), U(.40, 1.12)))
         cells.append(light(pl.shot(me, mat, 512, S, (0, 1, -.05), (0, 0, 0))))
     mat = lit(); me = Mesh() # conifer: hanging boughs, one behind the other
     for i in range(30): # rows of boughs, the upper ones behind
