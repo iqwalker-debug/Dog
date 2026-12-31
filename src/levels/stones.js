@@ -1,6 +1,7 @@
 // Stones, coral and weed of the summer pool: rough worn limestone above the water, overgrown below it. Shapes are made here.
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js';
 import { ImprovedNoise } from 'three/examples/jsm/math/ImprovedNoise.js';
 import { seeded } from '../world.js';
 import { SUN } from '../cinema.js';
@@ -30,8 +31,22 @@ function boulder(seed, detail, flat = 9) { // flat = the height where its top is
 /** A squared block with worn, blunt edges, half size 1: a stair stone. The middle of its top is trodden hollow. */
 function block(seed) {
   const g0 = new THREE.BoxGeometry(2, 2, 2, 5, 4, 9); g0.deleteAttribute('uv'); g0.deleteAttribute('normal'); const g = mergeVertices(g0), P = g.attributes.position, v = new THREE.Vector3(), o = seed * 1.7;
-  for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); const k = Math.pow(Math.abs(v.x) ** 7 + Math.abs(v.y) ** 7 + Math.abs(v.z) ** 11, -1 / 8) * (1 + 0.05 * nz(v, 1.3, o) + 0.035 * nz(v, 3.1, o)); P.setXYZ(i, v.x * k, v.y * k - (v.y > 0.9 ? 0.10 * (1 - v.z * v.z) * (1 - 0.4 * v.x) : 0), v.z * Math.min(k, 1.0)); }
+  const r = seeded(seed * 13), chips = Array.from({ length: 4 }, () => [new THREE.Vector3((r() < 0.5 ? -1 : 1) * (0.5 + r()), 0.3 + r() * 0.9, (r() < 0.5 ? -1 : 1) * (0.2 + r())).normalize(), 0.98 + r() * 0.22]); // corners broken off
+  for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); const k = Math.pow(Math.abs(v.x) ** 7 + Math.abs(v.y) ** 7 + Math.abs(v.z) ** 11, -1 / 8) * (1 + 0.05 * nz(v, 1.3, o) + 0.035 * nz(v, 3.1, o)); P.setXYZ(i, v.x * k, v.y * k - (v.y > 0.9 ? 0.10 * (1 - v.z * v.z) * (1 - 0.4 * v.x) : 0), v.z * Math.min(k, 1.0));
+    v.fromBufferAttribute(P, i); for (const [n, d] of chips) { const over = v.dot(n) - d; if (over > 0) v.addScaledVector(n, -over); } P.setXYZ(i, v.x, v.y, v.z); }
   g.computeVertexNormals(); return soft(g, () => 0);
+}
+/** A broken rock, about 1 in radius: flat faces that meet in hard edges, a tilted top, a bed that juts out. */
+function crag(seed, N) { // N = how often each face is divided
+  const r = seeded(seed), V = [], ring = (n, y, q, lean) => { const a0 = r() * 6.28; for (let i = 0; i < n; i++) { const a = a0 + (i + r() * 0.6) / n * 6.28, k = q * (0.80 + r() * 0.35); V.push(new THREE.Vector3(Math.cos(a) * k, y + Math.cos(a) * lean + (r() - 0.5) * 0.06, Math.sin(a) * k)); } };
+  ring(5, 0.80, 0.55, (r() - 0.5) * 0.5); ring(6, 0.42 + r() * 0.2, 0.95, 0.12); ring(6, -0.5, 1.05, 0); const cap = new ConvexGeometry(V.splice(0)); ring(6, 0.22 + r() * 0.15, 1.12, 0.10); ring(6, -0.6, 1.2, 0);
+  const hull = mergeGeometries([cap, new ConvexGeometry(V).translate((r() - 0.5) * 0.3, 0, 0.12)]).attributes.position, parts = [], A = [0, 1, 2].map(() => new THREE.Vector3()), v = new THREE.Vector3(), o = seed * 2.3;
+  for (let t = 0; t < hull.count; t += 3) { // each face is worn and chipped, and still meets the next one in an edge
+    A.forEach((q, k) => q.fromBufferAttribute(hull, t + k)); const P = [], I = [], at = (a, b) => a * (N + 1) - a * (a - 1) / 2 + b;
+    for (let a = 0; a <= N; a++) for (let b = 0; b <= N - a; b++) { v.set(0, 0, 0).addScaledVector(A[0], 1 - (a + b) / N).addScaledVector(A[1], a / N).addScaledVector(A[2], b / N); v.multiplyScalar(1 + 0.16 * nz(v, 1.9, o) + 0.09 * nz(v, 4.7, o) - 0.12 * Math.max(0, 0.22 - Math.abs(nz(v, 2.3, o + 5))) / 0.22); P.push(v.x, v.y, v.z);
+      if (a + b < N) { I.push(at(a, b), at(a + 1, b), at(a, b + 1)); if (a + b < N - 1) I.push(at(a + 1, b), at(a + 1, b + 1), at(a, b + 1)); } }
+    const g = new THREE.BufferGeometry().setIndex(I); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); parts.push(g); }
+  return soft(mergeGeometries(parts), () => 0);
 }
 /** Table coral: a wide plate with a wandering rim on a short foot, radius 1. */
 function table(seed) {
@@ -61,13 +76,13 @@ function weed(seed) {
   return soft(g, (v) => 2 + THREE.MathUtils.clamp(v.y, 0, 1));
 }
 
-/** add(kind, x, y, z, { s, turn, c }) puts one down; kind 'stone' | 'slab' (level top at 0.55 of its height) | 'step' (a stair block) | 'table' (coral) | 'stag' | 'weed'. finish() gives the mesh. Stones above s = 0.4 are finer. */
+/** add(kind, x, y, z, { s, turn, c }) puts one down; kind 'stone' | 'slab' (level top at 0.55 of its height) | 'crag' (a broken rock) | 'step' (a stair block) | 'table' (coral) | 'stag' | 'weed'. finish() gives the mesh. Stones above s = 0.4 are finer. */
 export function stoneYard(maps, sky, wet) {
   const list = [], r = seeded(17), geo = {}, E = new THREE.Euler(), Q = new THREE.Quaternion();
   for (let i = 0; i < 4; i++) { geo['big' + i] = boulder(21 + i, 5); geo['far' + i] = boulder(21 + i, 3); geo['small' + i] = boulder(41 + i, 2); }
   for (let i = 0; i < 2; i++) { geo['stag' + i] = staghorn(61 + i); geo['weed' + i] = weed(71 + i); geo['table' + i] = table(51 + i); }
   geo.slab0 = boulder(83, 8, 0.55);
-  geo.step0 = block(5); geo.step1 = block(8);
+  for (let i = 0; i < 6; i++) geo['step' + i] = block(5 + i * 3); for (let i = 0; i < 4; i++) { geo['bigc' + i] = crag(91 + i, 4); geo['farc' + i] = crag(91 + i, 2); }
   // sunk = the reef: it has its own simple light, no lamps and no shadow map
   const make = (sunk) => { const mat = sunk ? new THREE.MeshBasicMaterial() : new THREE.MeshLambertMaterial(); mat.defines = sunk ? { SUNK: '', FINE: '6.' } : { FINE: '9.' }; mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, maps);
@@ -100,7 +115,8 @@ export function stoneYard(maps, sky, wet) {
           if (under < 1.) { float sunny = smoothstep(-0.10, 0.34, dot(n, SUN_AT) + 0.30*(a.r - 0.45)); // two tones with a brushed border: a side in the sun, a side in the shade
             vec3 dry = mix(vec3(0.66,0.58,0.52), vec3(1.0,0.88,0.70), smoothstep(0.25, 0.70, 0.5*a.r + 0.5*a.b))*(0.74 + 0.56*b.r); dry *= mix(vec3(0.80,0.76,0.86), vec3(1.10,1.04,0.94), sunny); dry = mix(dry, dry*vec3(0.30,0.27,0.36), crack);
             dry = mix(dry, mix(vec3(0.74,0.76,0.60), vec3(0.86,0.58,0.20), step(0.5, fract(a.b*7.)))*(0.55 + 0.5*sunny), 0.60*smoothstep(0.56, 0.62, b.r)*smoothstep(0.60, 0.70, a.b)); // lichen, pale and orange
-            float moss = smoothstep(0.66, 0.84, n.y + 0.55*(a.r - 0.45) + 0.55*(a.b - 0.45))*smoothstep(0.14, 0.40, wY); dry = mix(dry, mix(vec3(0.12,0.24,0.05), vec3(0.40,0.52,0.11), smoothstep(0.2, 0.75, b.r + 0.35*(sunny - 0.5))), moss); bump *= 1. - 0.6*moss; // moss where it is flat
+            float own = fract(vHue.x*17.3 + vHue.y*41.7 + vHue.z*23.9); dry *= mix(vec3(1.), vec3(0.62,0.60,0.58), 0.8*smoothstep(0.50, 0.62, a.b + 0.30*(own - 0.5) + 0.25*(b.r - 0.45))*smoothstep(0.75, 0.35, n.y))*(0.56 + 0.74*smoothstep(0.02, 0.52, dot(n, vec3(0.80,0.56,0.20)) + 0.20*(b.r - 0.45))); /* rain stains, and hard shade: every face its own tone */
+            float moss = smoothstep(0.66, 0.78, n.y + 0.55*(a.r - 0.45) + 0.9*(a.b - 0.45) + 0.8*(b.r - 0.45) - 0.42*own)*smoothstep(0.14, 0.40, wY); dry = mix(dry, mix(vec3(0.12,0.24,0.05), vec3(0.40,0.52,0.11), smoothstep(0.2, 0.75, b.r + 0.35*(sunny - 0.5))), moss); bump *= 1. - 0.6*moss; // moss where it is flat, in torn patches, on some stones more than on others
             float cobble = step(1.3, tint.r), band = smoothstep(0.20, 0.04, wY + 0.16*(a.r - 0.45))*(1. - 0.8*cobble); dry = mix(dry, dry*vec3(0.36,0.39,0.42), band); dry = mix(dry, vec3(0.13,0.17,0.05)*(0.5 + b.r), 0.7*(1. - cobble)*smoothstep(0.09, 0.0, wY + 0.10*(b.r - 0.5))); c = dry; } // the dark wet band, weed at its foot
           if (under > 0.) { vec3 grown = textureLod(uReef, q*0.25 + vHue.xy, log2(max(dist*1.4, 1.))).rgb; float g = fract(vHue.x*3.7 + vHue.z*2.3) + (grown.b - 0.5)*0.9; vec3 live = mix(mix(vec3(0.09,0.24,0.16), vec3(0.27,0.29,0.08), smoothstep(0.1, 0.55, g)), vec3(0.52,0.37,0.12), smoothstep(0.6, 1., g))*(0.35 + 1.5*grown.r)*(1. - 0.6*grown.g); /* overgrown in the colors of the plates */ c = under < 1. ? mix(c, live, under) : live; glow = 0.22*under; } } // coral grows on every stone below
         c *= tint; if (wY < 0. && dist < 10.) { c *= 1. + 2.0*netLight(vW.xz + 0.3*vW.y, dist)*max(n.y + 0.25, 0.); }
@@ -121,7 +137,7 @@ export function stoneYard(maps, sky, wet) {
   mat.customProgramCacheKey = () => 'stones' + sunk; if (!sunk) wet(mat); return mat; };
   return {
     add(kind, x, y, z, { s = 1, turn = r() * 6.28, tilt = (r() - 0.5) * 0.4, c = '#ffffff' } = {}) {
-      const v = s.length ? s : [s, s, s], name = kind === 'stone' ? (Math.max(...v) > 0.4 ? 'big' : 'small') + ((r() * 4) | 0) : kind === 'slab' ? 'slab0' : kind + ((r() * 2) | 0);
+      const v = s.length ? s : [s, s, s], name = kind === 'stone' ? (Math.max(...v) > 0.4 ? 'big' : 'small') + ((r() * 4) | 0) : kind === 'slab' ? 'slab0' : kind === 'crag' ? 'bigc' + ((r() * 4) | 0) : kind + ((r() * (kind === 'step' ? 6 : 2)) | 0);
       list.push({ name, sunk: y + (kind === 'stag' || kind === 'weed' ? 0 : v[1]) < 0, c: new THREE.Color(c), m: new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), Q.setFromEuler(E.set(tilt, turn, tilt * 0.6, 'YXZ')), new THREE.Vector3(...v)) });
     },
     /** Two meshes: what shows above the water, and the reef, which casts no shadow and stays out of the mirror. Returns a tick(camera). */
