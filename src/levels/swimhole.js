@@ -13,8 +13,10 @@ import { createSpecks } from '../feel.js';
 import { sunBox } from './anime.js';
 import { LOW, buildPool, canGo, crowded, footing, groundHeight as poolBed, pastRails, reefWater } from './pool.js';
 import { WET } from '../textures.js';
-import { addDetail, matte, TEX, terrain, scatter, makeForest, makeWater, seeded, upright } from '../world.js';
-import { touchButtons, BREED_KEYS } from '../touch.js';
+import { addDetail, matte, TEX, terrain, scatter, makeBone, makeForest, makeWater, seeded, upright } from '../world.js';
+import { createGuide, phone } from '../guide.js';
+import { createScent, SCENT } from '../scent.js';
+import { touchButtons, steer, farUp, BREED_KEYS } from '../touch.js';
 
 const canvas = document.getElementById('game');
 const hud = document.getElementById('hud');
@@ -243,17 +245,45 @@ addEventListener('keydown', (e) => {
   if (e.code === 'F3') { e.preventDefault(); hud.style.display = hud.style.display === 'block' ? 'none' : 'block'; }
   if (e.code === 'Space' && dog.mode === 'swim') { for (let i = 0; i < 3; i++) spawnRipple(dog.group.position.x, dog.group.position.z, 1.6); dog.splash(); splash?.(dog.group.position.x, dog.group.position.z, 26); }
   if (e.code === 'KeyE') dog.shake();
+  if (e.code === 'KeyQ' && !e.repeat) sniffOut();
   if (e.code === 'KeyC') dog.setPose(dog.pose === 'sit' ? 'lie' : dog.pose === 'lie' ? 'auto' : 'sit');
   if (e.code === 'KeyT') location.search = '?level=trail';
   if (e.code === 'KeyL') location.search = '?level=trail';
   const dn = e.code.match(/^Digit(\d+)$/); if (dn) swapBreed(BREED_ORDER[(+dn[1] || 10) - 1]);
 });
-touchButtons([['Splash', 'Space'], ['Run', 'ShiftLeft', true], ['Sit', 'KeyC'], ['Shake', 'KeyE'], ['Dog', BREED_KEYS]]);
+touchButtons([['Sniff', 'KeyQ'], ['Splash', 'Space'], ['Run', 'ShiftLeft', true], ['Sit', 'KeyC'], ['Shake', 'KeyE'], ['Dog', BREED_KEYS]]);
 addEventListener('keyup', (e) => (keys[e.code] = false));
 let drag = null;
 canvas.addEventListener('pointerdown', (e) => (drag = { x: e.clientX, y: e.clientY, dx: 0, dy: 0 }));
 addEventListener('pointermove', (e) => { if (drag) { drag.dx = e.clientX - drag.x; drag.dy = e.clientY - drag.y; } });
 for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => (drag = null)); // iOS cancels a drag it takes over
+
+// ---------- Treats, goals, hints, menu ----------
+const TREATS = 8, treats = [], spot = seeded(23), scent = createScent(scene, (x, z) => Math.max(0, groundHeight(x, z)));
+let got = 0, sniffs = 0, noseT = 0, walked = 0, ran = 0, leapt = false, swam = false, shook = false;
+while (treats.length < TREATS) {
+  const [x, z] = treats.length || !SUMMER ? [-19 + spot() * 46, -16 + spot() * 35] : [-7.4, 14.1]; // the first one waits on the jumping stone
+  if ((treats.length || !SUMMER) && (!walkable(x, z) || groundHeight(x, z) > 0.9 || Math.hypot(x + 6, z - 2) < 4 || treats.some((q) => Math.hypot(q.position.x - x, q.position.z - z) < 5))) continue;
+  const b = makeBone(), gy = groundHeight(x, z); b.position.set(x, gy < 0 ? 0.08 : gy + 0.25, z); b.userData.y = b.position.y; scene.add(b); treats.push(b);
+}
+function sniffOut() {
+  const p = dog.group.position, d = (b) => Math.hypot(b.position.x - p.x, b.position.z - p.z), next = treats.filter((b) => b.visible).sort((a, b) => d(a) - d(b))[0];
+  if (noseT > 0 || !next) return;
+  noseT = SCENT.nose; sniffs++; scent.start(p, next, heading);
+}
+const guide = createGuide({
+  id: 'swimhole', hud: () => [`🦴 ${got}/${TREATS}`, scent.say(dog.group.position, heading)].filter(Boolean).join('\n'),
+  goals: [
+    { icon: '🦴', text: 'Find every treat', done: () => got === TREATS, count: () => `${got}/${TREATS}` },
+    ...(SUMMER ? [{ icon: '💦', text: 'Leap off the jumping stone', done: () => leapt }] : []),
+    { icon: '🐕', text: 'Climb out and shake dry', done: () => shook },
+  ],
+  hints: [
+    { id: 'walk', text: phone ? 'Drag up to go, sideways to turn' : 'W to go, A and D to turn', done: () => walked > 4 },
+    { id: 'sniff', text: `Find all ${TREATS} treats. ${phone ? 'Tap Sniff' : 'Press Q'} to smell the nearest`, done: () => sniffs > 0 },
+    { id: 'run', text: phone ? 'Drag further up to run' : 'Hold Shift to run', when: () => got > 0 && dog.mode === 'land', done: () => ran > 1 },
+  ],
+});
 
 // ---------- Showroom (?showroom): every breed lined up on the beach ----------
 const SHOWROOM = new URLSearchParams(location.search).has('showroom');
@@ -285,17 +315,19 @@ function walkable(x, z) { return SUMMER ? canGo(x, z) : x > -31 && x < 34 && z >
 const WATERLINE = -0.35; // ground below this = swimming
 
 function tick() {
-  const dt = Math.min(clock.getDelta(), 0.05); t += dt;
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (guide.open) { R.render(dt); requestAnimationFrame(tick); return; } // the menu holds the level still
+  t += dt;
   water.uniforms.uTime.value = t; water.follow([dog, ...buddies], dt);
   tickScene(t, dt);
 
   // control
   let turn = (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0);
   let thrust = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 0.5 : 0);
-  if (drag) { turn = THREE.MathUtils.clamp(-drag.dx / 120, -1, 1); thrust = THREE.MathUtils.clamp(-drag.dy / 120 + 0.6, -0.5, 1); }
+  if (drag) { turn = -steer(drag.dx, 120); thrust = THREE.MathUtils.clamp(-drag.dy / 120 + 0.6, -0.5, 1); }
   heading += turn * dt * 1.8;
   const onLand = dog.mode === 'land';
-  const top = onLand ? (keys.ShiftLeft || keys.ShiftRight ? 7 : 3.2) : 4.5;
+  const top = (onLand ? (keys.ShiftLeft || keys.ShiftRight || farUp(drag) ? 7 : 3.2) : 4.5) * (noseT > 0 ? 0.4 : 1);
   speed = THREE.MathUtils.lerp(speed, thrust * top, dt * (onLand ? 4 : 2));
   const p = dog.group.position;
   const nx = p.x + Math.sin(heading) * speed * dt, nz = p.z + Math.cos(heading) * speed * dt;
@@ -307,9 +339,14 @@ function tick() {
   const gy = groundHeight(p.x, p.z);
   const inWater = gy < WATERLINE;
   const was = dog.mode; const high0 = p.y; dog.update(dt, speed, inWater, gy);
-  if (SUMMER && !leap && was === 'land' && dog.mode === 'swim' && high0 > 0.8) { leap = { y: high0, v: 2.8 }; speed = Math.max(speed, 5); } // off the jumping stone
+  if (SUMMER && !leap && was === 'land' && dog.mode === 'swim' && high0 > 0.8) { leap = { y: high0, v: 2.8 }; leapt = true; speed = Math.max(speed, 5); } // off the jumping stone
   else if (was === 'land' && dog.mode === 'swim') splash?.(p.x, p.z, 26); // in it goes
   if (leap) { leap.v -= 9.8 * dt; leap.y += leap.v * dt; speed = Math.max(speed, 4.5); if (leap.y > 0) p.y = leap.y; else { leap = null; p.y = -0.25; for (const [a, b] of [[0, 0], [0.5, 0.2], [-0.4, 0.4]]) splash(p.x + a, p.z + b, 40); } } dog.group.rotation.x = leap ? -leap.v * 0.10 : 0;
+
+  if (dog.mode === 'swim') swam = true; else if (swam && dog.shaking) shook = true; // a wet dog shakes by itself on land
+  walked += Math.abs(speed) * dt; if (dog.mode === 'land' && speed > 3.6) ran += dt; scent.update(dt); if (noseT > 0) { noseT -= dt; dog.sniff(noseT > 0); }
+  for (const b of treats) if (b.visible) { b.rotation.y += dt * 1.5; b.position.y = b.userData.y + Math.sin(t * 2 + b.position.x) * 0.05; if (b.position.distanceTo(p) < 1.1) { b.visible = false; got++; splash?.(p.x, p.z, 26); } }
+  if (!SHOWROOM) guide.update(dt);
 
   rippleTimer += dt * (0.6 + Math.abs(speed) * 0.5);
   if (inWater && rippleTimer > 0.5) { rippleTimer = 0; spawnRipple(p.x, p.z, 0.6 + Math.abs(speed) * 0.1); }
@@ -384,4 +421,4 @@ function tick() {
 }
 window.__more = { get dog() { return dog; }, keys, buddies, groundH: groundHeight, setHeading: (h) => { heading = h; } }; // for tools/step_check.cjs
 tick();
-window.__game = { scene, camera, dog, R, go: (x, z, h) => { dog.group.position.set(x, Math.max(0, groundHeight(x, z)), z); heading = h; speed = 0; } }; // go: tests put the dog down at (x, z), facing h
+window.__game = { scene, camera, get dog() { return dog; }, R, treats, guide, scent, sniffOut, keys, walkable, groundHeight, go: (x, z, h) => { dog.group.position.set(x, Math.max(0, groundHeight(x, z)), z); heading = h; speed = 0; } }; // go: tests put the dog down at (x, z), facing h

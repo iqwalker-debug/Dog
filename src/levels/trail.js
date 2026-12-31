@@ -20,7 +20,8 @@ import { roadside, bed } from '../roadside.js';
 import { placeProps, seedGrass } from '../props.js';
 import { setOff } from '../sight.js';
 import { makeAdult } from '../people.js';
-import { touchButtons } from '../touch.js';
+import { touchButtons, steer, farUp } from '../touch.js';
+import { createGuide, phone } from '../guide.js';
 
 const canvas = document.getElementById('game');
 const hud = document.getElementById('hud');
@@ -523,6 +524,7 @@ addEventListener('keydown', (e) => {
   keys[e.code] = true;
   if (e.code === 'KeyV') thirdPerson = !thirdPerson;
   if (e.code === 'F3') { e.preventDefault(); hud.style.display = hud.style.display === 'block' ? 'none' : 'block'; }
+  if (e.code === 'Space' && pack.some((d) => d.sniffing > 0)) recalls++;
   if (e.code === 'Space') pack.forEach((d) => { d.sniffing = 0; d.dog.sniff(false); }), callAt = t;
   if (e.code === 'Digit1') location.search = '';
   if (e.code === 'KeyL') location.search = '?level=bluff';
@@ -533,6 +535,23 @@ let drag = null;
 canvas.addEventListener('pointerdown', (e) => (drag = { x: e.clientX, y: e.clientY, dx: 0, dy: 0 }));
 addEventListener('pointermove', (e) => { if (drag) { drag.dx = e.clientX - drag.x; drag.dy = e.clientY - drag.y; } });
 for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => (drag = null)); // iOS cancels a drag it takes over
+
+// ---------- goals, hints, menu ----------
+let recalls = 0, sat = false, walked = 0, brisk = 0;
+const guide = createGuide({
+  id: 'trail', hud: () => `🏁 ${Math.max(0, Math.round(PATH_LEN - 12 - s))} m`,
+  goals: [
+    { icon: '🏁', text: 'Walk the pack to the end of the line', done: () => s > PATH_LEN - 12.5, count: () => `${Math.round(Math.min(1, (s - 6) / (PATH_LEN - 18.5)) * 100)}%` },
+    ...(signal ? [{ icon: '🚦', text: 'Stop at the signal and call: all four sit', done: () => sat }] : []),
+    { icon: '📣', text: 'Call the pack off a sniff', done: () => recalls >= 3, count: () => `${Math.min(3, recalls)}/3` },
+  ],
+  hints: [
+    { id: 'line', text: phone ? 'Drag up to walk the pack down the line' : 'W to walk the pack down the line', done: () => walked > 5 },
+    { id: 'recall', text: `A sniffing dog slows you. ${phone ? 'Tap Call' : 'Press Space'} to move on`, when: () => pack.some((d) => d.sniffing > 0), done: () => recalls > 0 },
+    { id: 'signal', text: `Stop at the signal and ${phone ? 'tap Call' : 'press Space'}: the pack sits`, when: () => signal && Math.abs(signal.s - s) < 12, done: () => sat },
+    { id: 'brisk', text: phone ? 'Drag further up to walk faster' : 'Hold Shift to walk faster', when: () => walked > 25, done: () => brisk > 1 },
+  ],
+});
 
 // ---------- loop ----------
 R.setup(scene, camera);
@@ -547,13 +566,15 @@ let odd = false;
 if (SUMMER) for (const m of scene.children) if (m.material === groundMat || m.name === 'track') m.renderOrder = 1; // after the plants and dogs, so hidden ground is never painted
 const paws = underPaws(scene), beside = SUMMER ? trackside(scene, { onPath, groundH, halt: { s: (HALT[0] + HALT[1]) / 2, y: 2.3 * GRADE + 0.12 } }) : null;
 function tick() {
-  const dt = Math.min(clock.getDelta(), 0.05); t += dt;
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (guide.open) { R.render(dt); requestAnimationFrame(tick); return; } // the menu holds the level still
+  t += dt;
 
   // walker
   let fwd = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
   let side = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
-  if (drag) { fwd = THREE.MathUtils.clamp(-drag.dy / 100 + 0.5, -1, 1); side = THREE.MathUtils.clamp(drag.dx / 100, -1, 1); }
-  const top = keys.ShiftLeft || keys.ShiftRight ? 2.4 : 1.4;
+  if (drag) { fwd = THREE.MathUtils.clamp(-drag.dy / 100 + 0.5, -1, 1); side = steer(drag.dx, 100); }
+  const top = keys.ShiftLeft || keys.ShiftRight || farUp(drag) ? 2.4 : 1.4;
   speed = THREE.MathUtils.lerp(speed, fwd * top, 1 - Math.exp(-dt * 3));
   // dogs that are sniffing hold you back a little
   const holding = pack.filter((d) => d.sniffing > 0).length;
@@ -577,6 +598,8 @@ function tick() {
     n.p.update(dt, n.s < PATH_LEN ? n.v : 0); // stop at the trail's end
   });
 
+  walked += Math.abs(speed) * dt; if (speed > 1.7) brisk += dt; guide.update(dt);
+
   // camera: POV holding leashes, or 3rd-person behind
   if (thirdPerson) {
     camera.position.lerp(tgt.copy(wp).addScaledVector(tan, -4.2).setY(wp.y + 2.6), 1 - Math.exp(-dt * 4));
@@ -598,7 +621,7 @@ function tick() {
 
   // at the halt: stand by the signal and call the dogs; when all four sit, it clears
   const near = signal && Math.abs(signal.s - s) < 12 && Math.abs(speed) < 0.4, sit = near && t - callAt < 5;
-  if (signal) { if (sit && t - callAt > 1.2) signal.clear = true; else if (Math.abs(signal.s - s) > 25) signal.clear = false; signal.tick(dt); }
+  if (signal) { if (sit && t - callAt > 1.2) signal.clear = sat = true; else if (Math.abs(signal.s - s) > 25) signal.clear = false; signal.tick(dt); }
 
   // dogs
   pack.forEach((d, i) => {
@@ -654,4 +677,4 @@ function tick() {
   requestAnimationFrame(tick);
 }
 tick();
-window.__game = { scene, camera, R, pack, walker, npcs, get s() { return s; }, get signal() { return signal; }, go: (v) => { s = v; pack.forEach((d) => { onPath(s + d.ahead, d.slot, d.dog.group.position); d.laid = false; }); }, setThirdPerson: (v) => (thirdPerson = v), walk: (v) => (keys.KeyW = v) };
+window.__game = { scene, camera, R, pack, guide, PATH_LEN, walker, npcs, get s() { return s; }, get signal() { return signal; }, go: (v) => { s = v; pack.forEach((d) => { onPath(s + d.ahead, d.slot, d.dog.group.position); d.laid = false; }); }, setThirdPerson: (v) => (thirdPerson = v), walk: (v) => (keys.KeyW = v) };

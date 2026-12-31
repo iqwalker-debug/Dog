@@ -1,0 +1,7 @@
+draw calls / thousand triangles, iPhone 15 size, bandits off; before = playable copy of 31 Dec 15:35 UTC
+before creek start 201/380 | -9,0,0 159/345 | -12,-25,3.1 116/300
+now    creek start 195/439 | -9,0,0 213/503 | -12,-25,3.1 125/364
+before river start 103/254 | -17,0,0 111/205 | -18,-30,3.1 83/181
+now    river start 119/313 | -17,0,0 122/241 | -18,-30,3.1 102/253
+before bluff start 120/306 | -30,8,-1.5 101/176 | 30,8,1.5 106/207
+now    bluff start 133/373 | -30,8,-1.5 118/288 | 30,8,1.5 118/290
