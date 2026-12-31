@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { sightUniforms, SIGHT_VERT, SIGHT_FRAG } from './sight.js';
+import { SUN } from './cinema.js';
 import { wind, brush, BRUSH_GLSL, foliageDepth, NATURAL } from './scenery.js';
 
 const SOFT = 0.08, BLOOM_FAR = 11, CHUNK = 9, GONE = 75, BASE = import.meta.env.BASE_URL; // metres
@@ -21,7 +22,7 @@ function outerFirst(g) {
 const models = {}, asked = {};
 /** A shared geometry that is empty until its file arrives; size = its rough reach, for culling until then. */
 function model(name, size, file = 'plants') {
-  asked[file] ??= new GLTFLoader().load(`${BASE}models/${file}.glb`, ({ scene }) => scene.traverse((o) => { if (!o.isMesh) return; if (file === 'trees') outerFirst(o.geometry); models[file + o.name]?.copy(o.geometry); }), undefined, (e) => console.warn(file + '.glb', e)) || true;
+  asked[file] ??= new GLTFLoader().load(`${BASE}models/${file}.glb`, ({ scene }) => scene.traverse((o) => { if (!o.isMesh) return; if (file === 'trees') outerFirst(o.geometry); if (o.name === 'leafy') o.geometry.setAttribute('aLeafy', new THREE.BufferAttribute(new Float32Array(o.geometry.attributes.position.count).fill(1), 1)); /* only broad leaves, large and pale at the lens; 0 in every other plant */ models[file + o.name]?.copy(o.geometry); }), undefined, (e) => console.warn(file + '.glb', e)) || true;
   if (!models[file + name]) { const g = models[file + name] = new THREE.BufferGeometry(); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, size / 2, 0), size); }
   return models[file + name];
 }
@@ -68,9 +69,9 @@ function baked(name, Type, { head = '', vary = '', begin, shade = '', soft = '0.
 // a dog presses the plant aside: root still, tip furthest. h = 0 at the root, 1 at the tip; tall = metres
 const BEND = `
       vec3 bend(vec3 p, vec3 ip, float h, float tall){ float s = length(instanceMatrix[1].xyz); vec3 b = brushed(ip.xz, tall*s)*tall*h*h; return p + vec3(b.x, -b.z*h, b.y)*mat3(instanceMatrix)/s; }`;
-const FOLD = 'transformed *= smoothstep(0.9, 1.5, distance(ip + vec3(0., clamp(cameraPosition.y - ip.y, 0., 1.3*length(instanceMatrix[1].xyz)), 0.), cameraPosition));'; // a plant about to touch the lens, with its root or its head, folds away
+const FOLD = 'transformed *= smoothstep(0.9 + NEAR*uAway, 1.5 + 1.6*NEAR*uAway, distance(ip + vec3(0., clamp(cameraPosition.y - ip.y, 0., 1.3*length(instanceMatrix[1].xyz)), 0.), cameraPosition));'; // a plant about to touch the lens, with its root or its head, folds away; NEAR: metres sooner once the player walks (the view a level starts with keeps its flowers at the lens)
 const FACE = 'vec2 toEye = normalize(cameraPosition.xz - ip.xz + 1e-4), side = vec2(toEye.y, -toEye.x);';
-const bloomMat = () => baked('bloom', THREE.MeshLambertMaterial, { normal: true, bends: true, soft: 'smoothstep(3.4, 2.2, vViewPosition.z)*max(smoothstep(0.55, 0.8, abs(vViewPosition.x)/vViewPosition.z), smoothstep(0.32, 0.45, vViewPosition.y/vViewPosition.z))*3.2', begin: `${FOLD} vec3 eye_ = (viewMatrix*vec4(ip, 1.)).xyz; transformed *= 1. - 0.65*smoothstep(5., 3., -eye_.z)*smoothstep(0.45, 0.2, abs(eye_.x)/max(-eye_.z, 0.1)); /* low between the lens and the dog */ transformed *= smoothstep(${BLOOM_FAR}., ${BLOOM_FAR - 1.5}, distance(modelMatrix[3].xyz, cameraPosition) + 1.4*vHue); // each bloom grows as you come near, at its own moment: the bed never pops in
+const bloomMat = () => baked('bloom', THREE.MeshLambertMaterial, { normal: true, bends: true, head: 'attribute float aLeafy;', vary: 'varying float vLeafy;', shade: 'diffuseColor.rgb *= mix(vec3(1.), vec3(0.34, 0.50, 0.42), vLeafy);', /* broad leaves: green with their veins, not one lime patch in the sun */ soft: 'smoothstep(3.4, 2.2, vViewPosition.z)*max(smoothstep(0.55, 0.8, abs(vViewPosition.x)/vViewPosition.z), smoothstep(0.32, 0.45, vViewPosition.y/vViewPosition.z))*3.2', begin: `vLeafy = aLeafy; ${FOLD.replaceAll('NEAR', '(1.1 + 1.4*aLeafy)')} vec3 eye_ = (viewMatrix*vec4(ip, 1.)).xyz; transformed *= 1. - 0.65*smoothstep(5., 3., -eye_.z)*smoothstep(0.45, 0.2, abs(eye_.x)/max(-eye_.z, 0.1)); /* low between the lens and the dog */ transformed *= smoothstep(${BLOOM_FAR}., ${BLOOM_FAR - 1.5}, distance(modelMatrix[3].xyz, cameraPosition) + 1.4*vHue); // each bloom grows as you come near, at its own moment: the bed never pops in
   transformed.xz += blow(ip + position*2.)*transformed.y*transformed.y*0.22/(0.4 + transformed.y); transformed = bend(transformed, ip, clamp(position.y/0.6, 0., 1.2), 0.6);` });
 // cards: aRect = left, right, bottom, top in the picture; position.x runs -1..1 across, position.y 0..1 up
 const CARD = 'attribute vec4 aRect;', CARD_UV = 'vMapUv = vec2(mix(aRect.x, aRect.y, position.x*0.5 + 0.5), mix(aRect.z, aRect.w, position.y));';
@@ -89,7 +90,7 @@ const clumpMat = (rootShade, wild) => baked(wild ? 'wild' : 'meadow', THREE.Mesh
     tiny = mix(1., grass_ ? 0.75 : 0.5, smoothstep(12., 42., away_))*mix(1., 0.66, smoothstep(7.5, 5., away_)*smoothstep(0.34, 0.16, abs(eye_.x)/max(-eye_.z, 0.1)));` : ''} float wide = tiny*mix(aLie.z, min(aLie.z, 1.3), smoothstep(9., 28., away_)); float py = position.y${wild ? '*(aRect.z - aRect.w)*4.145' : ''}; // a low plant has a low card: fewer empty pixels to read
  
   float yaw = sin(ip.x*37. + ip.z*53.)*${wild ? '(grass_ ? 1.0 : 0.5)' : '0.5'}; side = mat2(cos(yaw), sin(yaw), -sin(yaw), cos(yaw))*side;
-  transformed = vec3(side.x*position.x*0.5*wide, py - (wide - 1.)*0.05 + dot(aLie.xy, side*position.x*0.5*wide), side.y*position.x*0.5*wide); ${FOLD} vRoot = vec4(aGround, py); vBand = smoothstep(0.1, 0.9, sin(ip.x*0.31 + ip.z*0.19 - uWindT*0.7 + 1.8*sin(ip.z*0.13 - ip.x*0.07 + uWindT*0.11)));
+  transformed = vec3(side.x*position.x*0.5*wide, py - (wide - 1.)*0.05 + dot(aLie.xy, side*position.x*0.5*wide), side.y*position.x*0.5*wide); ${FOLD.replaceAll('NEAR', '0.4')} vRoot = vec4(aGround, py); vBand = smoothstep(0.1, 0.9, sin(ip.x*0.31 + ip.z*0.19 - uWindT*0.7 + 1.8*sin(ip.z*0.13 - ip.x*0.07 + uWindT*0.11)));
   transformed.y *= tiny*smoothstep(${GONE}., 40., away_)*smoothstep(0., ${SOFT}, clamp(aKeep.y/distance(mix(modelMatrix[3].xz, ip.xz, aKeep.z), cameraPosition.xz), aKeep.y/65., ${1 + SOFT}) - aKeep.x); // the last cards of a thinning chunk sink instead of vanishing
   ${wild ? 'float lean = fract(vHue*17.3) - 0.5; transformed.xz += side*lean*(grass_ ? 1.1 : 0.55)*py*py; transformed.y *= 0.80 + 0.45*fract(vHue*41.7);' : ''}
   transformed.xz += blow(ip)*0.09*py*py; transformed = bend(transformed, ip, py, 1.);` });
@@ -100,12 +101,13 @@ const RAMP = /* glsl */`vec3 leafLight(vec3 p, float lift, vec3 hue, float h) {
     vec3 c = mix(vec3(.018,.060,.082), vec3(.042,.142,.066), smoothstep(.03, .20, L)); c = mix(c, vec3(.130,.262,.040), smoothstep(.18, .44, L)); c = mix(c, vec3(.58,.68,.12), smoothstep(.42, .80, L));
     c *= mix(vec3(1.), tint, .35 + .65*smoothstep(.1, .5, L)); c = mix(c, vec3(.040,.036,.052) + vec3(.50,.36,.25)*L, bark);
     return mix(c, (h < .5 ? vec3(1.,.30,.46) : vec3(1.,.86,.80))*(.12 + .9*L), bloom); }`;
+const CREST = 'float high_ = (1. - fract(vMapUv.y*4.))*(vMapUv.y > 0.75 ? 1.8 : 1.), crest_ = mix(0.74, 1.34, smoothstep(0.30, 0.92, high_));\n  float side_ = fract(vMapUv.x*4.), row_ = vMapUv.y*4.; if (min(side_, 1. - side_) < 0.055 + 0.022*sin(row_*31.) + 0.018*sin(row_*83. + 1.)) discard;\n'; // the head of a far tree stands in the sun, its foot in shade; a crown that fills its cell ends in lobes, not in a straight cut
 const farTreeMat = (bark) => baked(bark ? 'trees-bark' : 'trees', THREE.MeshBasicMaterial, { light: true, oneDepth: true, file: 'trees', bark, head: CARD, vary: bark ? 'varying vec3 vStem;' : '', begin: `${CARD_UV} ${FACE}
   ${bark ? 'vStem = vec3(position.x*0.5*length(instanceMatrix[0].xyz), position.y*length(instanceMatrix[1].xyz), 0.);' : ''}
   transformed = vec3(side.x*position.x*0.5, position.y, side.y*position.x*0.5); transformed.xz += blow(ip*0.5)*0.008*position.y;`,
-  shade: bark ? `float lit_ = diffuseColor.r; bool stem_ = diffuseColor.g < 0.6*diffuseColor.r; diffuseColor.rgb = leafLight(diffuseColor.rgb, 1., vColor, vHue);
+  shade: CREST + (bark ? `float lit_ = diffuseColor.r; bool stem_ = diffuseColor.g < 0.6*diffuseColor.r; diffuseColor.rgb = leafLight(diffuseColor.rgb, crest_, vColor, vHue);
     if (stem_ && abs(vStem.x) < 0.45) diffuseColor.rgb = mossy(barkAt(vec2(vStem.y + vHue*7., vStem.x*1.3 + 20. + vHue*9.), barkLod(vStem)), vStem + vHue*5., vStem.y, 0.35)*(0.14 + 0.95*lit_)*(0.45 + 0.55*cos(vStem.x*3.4 - 0.5));` : `if (diffuseColor.g < 0.6*diffuseColor.r) { vec2 b = vMapUv*vec2(900., 150.) + 0.8*sin(vMapUv.yx*vec2(700., 900.)); diffuseColor.rgb *= 0.55 + 0.75*abs(sin(b.x + 1.3*sin(b.y))); } // furrows, where the picture holds a flat trunk
-    diffuseColor.rgb = leafLight(diffuseColor.rgb, 1., vColor, vHue);` });
+    diffuseColor.rgb = leafLight(diffuseColor.rgb, crest_, vColor, vHue);`) });
 // a crown is a heap of leaf pictures, each opened toward the lens from its middle (color.g = half size / 4 m, 0 on the trunk). One about to touch the lens folds away.
 const open = (a, b, melt = '') => `if (color.g > 0.) { vec3 eye = cameraPosition - (modelMatrix*instanceMatrix*vec4(position, 1.)).xyz, z = normalize((vec4(eye, 0.)*instanceMatrix).xyz), x = normalize(cross(vec3(0., 1., 0.), z));
   vec2 k = sign(fract(uv*vec2(4., 2.)) - 0.5)*color.g*4.*smoothstep(${a}, ${b}, length(eye))${melt}; transformed += x*k.x - cross(z, x)*k.y; }`, OPEN = open('0.7', '2.4');
@@ -264,20 +266,22 @@ export function nearTrees(scene, spots, bark = false) {
 
 // trees.webp, 4 x 4: [half width inside the cell, height factor, hues]
 const OAKS = [PLAIN, OLIVE, SEA, PLAIN], FIRS = [SEA, SEA, PLAIN], LIGHT = [LEMON, LEMON, GOLD, PLAIN, AMBER];
-const TREES = [[0.49, 0.95, OAKS], [0.48, 1.05, OAKS], [0.49, 0.84, OAKS], [0.43, 1.22, OAKS], [0.33, 1.2, OAKS], [0.29, 0.9, LIGHT], [0.45, 0.92, LIGHT], [0.28, 1.25, [PLAIN, LEMON]], [0.26, 1.3, FIRS], [0.32, 1.15, FIRS], [0.15, 1.35, FIRS], [0.49, 1.05, OAKS], [0.5, 1, [PLAIN, OLIVE, LEMON]], [0.5, 1, [PLAIN]], [0.44, 0.75, [PLAIN, SEA, LEMON, GOLD]], [0.5, 1, [OLIVE, PLAIN, LEMON]]];
+const TREES = [[0.49, 0.95, OAKS], [0.48, 1.05, OAKS], [0.49, 0.84, OAKS], [0.43, 1.22, OAKS], [0.45, 1.2, OAKS], [0.29, 0.9, LIGHT], [0.45, 0.92, LIGHT], [0.28, 1.25, [PLAIN, LEMON]], [0.26, 1.3, FIRS], [0.32, 1.15, FIRS], [0.15, 1.35, FIRS], [0.49, 1.05, OAKS], [0.5, 1, [PLAIN, OLIVE, LEMON]], [0.5, 1, [PLAIN]], [0.48, 0.75, [PLAIN, SEA, LEMON, GOLD]], [0.5, 1, [OLIVE, PLAIN, LEMON]]];
 const STANDS = [[0, 1, 2, 11, 0], [8, 9, 8, 10, 3], [3, 4, 11, 1, 5], [5, 6, 0, 3, 7], [1, 2, 9, 11, 4]], SHRUBS = [12, 12, 15, 14, 13, 15, 12, 14]; // like grows beside like
 const skyline = (p) => { const q = luck({ x: Math.round(Math.atan2(p.x, p.z) * 4.2), z: 3 }, 8); return q < 0.3 ? 0.5 : q > 0.82 ? 1.22 : 1; }; // by the direction from the middle of the level, so rows one behind the other part at the same place and the sky comes down there
+/** True in the directions, seen from the middle of a level, where the wood stands open: there the far trees and the near crowns leave the sky free, and the hedge stays low. */
+export const glade = (p) => luck({ x: Math.round(Math.atan2(p.x, p.z) * 4.2), z: 3 }, 8) < 0.56;
 /** A line of whole trees (or bushes) between a and b, one card each, front row first so that it hides the rest early. Kinds stand in groups, with a stray among them. */
 const clamp01 = (q) => Math.min(Math.max(q, 0), 1);
-export function mixedTreeline(scene, a, b, { n = 40, h = [7, 13], depth = 8, bush = false, bark = false, r, lit = 1, veil, hole }) { // lit: light of the row; veil: the color of the air before it; hole(point): sky, nothing grows there
+export function mixedTreeline(scene, a, b, { n = 40, h = [7, 13], depth = 8, bush = false, bark = false, r, lit = 1, veil, hole, open = false }) { // lit: light of the row; veil: the color of the air before it; hole(point): sky, nothing grows there; open: no trees and only a low hedge in a glade (their two rolls are still taken, so the rest of the level stays where it was)
   const back = new THREE.Vector3(b.z - a.z, 0, a.x - b.x).normalize(), long = a.distanceTo(b);
   const all = Array.from({ length: n }, (_, i) => {
     const i_ = (i + r()) / n, k = clamp01(i_ + 1.5 / long * Math.sin(i_ * long * 0.75 + a.x)), d = (r() - 0.5) * depth, q = r(), v = r(), at = new THREE.Vector3().lerpVectors(a, b, k).addScaledVector(back, d), g = { x: Math.floor((k * long + a.x + a.z) / 13), z: Math.round(a.x) }; // g: one stand is 13 m long
     const stand = STANDS[(luck(g, luck(at, 1) < 0.16 ? 9 : 1) * STANDS.length) | 0], c = bush ? SHRUBS[(q * SHRUBS.length) | 0] : stand[(q * stand.length) | 0];
-    return { k, d, c, at, H: (h[0] + (0.25 * luck(g, 2) + 0.75 * v) * (h[1] - h[0])) * TREES[c][1] * (bush ? 0.75 + 0.5 * luck(at, 7) : skyline(at) * [0.50, 0.62, 0.72, 0.95, 1.12, 1.42][(luck(at, 7) * 6) | 0]) }; // they crowd and part along the line; clear steps in height
-  }).filter(({ at }) => !hole?.(at)).sort((p, q) => Math.abs(a.x + back.x * p.d) - Math.abs(a.x + back.x * q.d));
+    return { k, d, c, at, H: (h[0] + (0.25 * luck(g, 2) + 0.75 * v) * (h[1] - h[0])) * TREES[c][1] * (bush ? (0.75 + 0.5 * luck(at, 7)) * (open && glade(at) ? Math.min(1, 2 / h[1]) : 1) : skyline(at) * [0.50, 0.62, 0.72, 0.95, 1.12, 1.42][(luck(at, 7) * 6) | 0]) }; // they crowd and part along the line; clear steps in height
+  }).filter(({ at }) => !hole?.(at) && !(open && !bush && glade(at) && (r(), r(), true))).sort((p, q) => Math.abs(a.x + back.x * p.d) - Math.abs(a.x + back.x * q.d));
   if (!all.length) return; // nothing left of the row: a mesh without colors would spoil the shared material
-  const im = new THREE.InstancedMesh(quad(all.map(({ c }) => { const q = cell(c, TREES[c][0], 0.03, 1, 4); return r() < 0.5 ? q : [q[1], q[0], q[2], q[3]]; })), farTreeMat(bark && !bush), all.length);
+  const im = new THREE.InstancedMesh(quad(all.map(({ c, at }) => { const q = cell(c, TREES[c][0], 0.03, 1, 4); r(); return SUN.offset[2] * at.x > SUN.offset[0] * at.z ? [q[1], q[0], q[2], q[3]] : q; })), farTreeMat(bark && !bush), all.length);
   all.forEach(({ k, c, H, at }, i) => {
     const w = TREES[c][0] * 2 * H * 1.06, hues = TREES[c][2]; im.setMatrixAt(i, M.compose(at.setY(a.y + (b.y - a.y) * k - H * 0.04), Q.identity(), S.set(w, H * 1.06 * 0.97, w))); im.setColorAt(i, hue(veil && luck(at, 6) < 0.8 ? veil : hues[(r() * hues.length) | 0], lit * (0.62 + 0.46 * luck(at, 4)) * (c > 7 && c < 11 ? 0.95 : 1)));
   });

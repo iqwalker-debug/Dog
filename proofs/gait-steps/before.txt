@@ -1,0 +1,46 @@
+Present code (4347ea1 with only the two debug handles legs and groundH added): node tools/step_check.cjs URL bluff|creek|river
+bluff spots -5.0,0.0 14.6,-19.8 -21.5,8.7 -0.1,2.9 -18.8,2.0 -7.8,-13.9 -15.1,-1.4
+FAIL bluff golden 76 runs target 1.49 [up run 60fps leg1 -17.57,1.46]  paw 1.42 [up run 60fps leg1 -17.50,1.37]  long 1.66 [side run 20fps leg2.2 16.62,-20.76]  flip 3.14 [up 60fps leg1.0 -0.04,2.85]  tilt 0.45  slip 0.09
+FAIL bluff doodle 76 runs target 1.63 [up run 20fps leg1 -17.75,2.01]  paw 1.56 [up run 20fps leg1 -17.75,2.01]  long 1.75 [side run 60fps leg0.1 16.27,-20.95]  flip 3.13 [up run 60fps leg0.1 0.35,2.68]  tilt 0.46  slip 0.11
+FAIL bluff husky 76 runs target 1.64 [up run 20fps leg1 -17.75,2.01]  paw 1.56 [up run 20fps leg1 -17.75,2.01]  long 1.74 [side run 60fps leg0.1 16.27,-20.95]  flip 3.13 [up 60fps leg3.1 -0.13,0.00]  tilt 0.46  slip 0.1
+FAIL bluff lab 76 runs target 1.58 [up run 60fps leg0 -17.85,1.81]  paw 1.51 [up run 60fps leg0 -17.85,1.81]  long 1.63 [side run 60fps leg0.1 16.19,-20.95]  flip 3.11 [up run 60fps leg1.1 0.40,2.66]  tilt 0.46  slip 0.1
+FAIL bluff frenchie 76 runs target 2.44 [up run 60fps leg0 14.80,-19.71]  paw 2 [up run 60fps leg0 -18.83,1.96]  long 2.06 [side run 20fps leg0.1 16.06,-20.76]  flip 3.12 [up run 60fps leg1.0 0.11,0.00]  tilt 0.47  slip 0.08
+FAIL bluff redGolden 76 runs target 1.47 [up run 60fps leg0 -20.95,8.68]  paw 1.4 [up run 60fps leg0 -20.95,8.68]  long 1.64 [side run 20fps leg0.1 16.90,-20.76]  flip 3.09 [up run 60fps leg2.0 0.16,2.78]  tilt 0.45  slip 0.09
+FAIL bluff bernedoodle 76 runs target 1.5 [up run 20fps leg0 14.35,-19.93]  paw 1.43 [up run 20fps leg0 14.35,-19.93]  long 1.73 [side run 20fps leg0.1 16.90,-20.76]  flip 3.05 [up 60fps leg3.1 0.28,2.74]  tilt 0.45  slip 0.1
+FAIL bluff creamGolden 76 runs target 1.55 [up run 60fps leg0 -17.85,1.81]  paw 1.48 [up run 60fps leg0 -17.85,1.81]  long 1.6 [side run 60fps leg1.1 16.42,-20.95]  flip 3.13 [up run 60fps leg0.1 0.40,2.66]  tilt 0.46  slip 0.1
+FAIL bluff whiteDoodle 76 runs target 1.62 [up run 20fps leg0 -17.75,2.01]  paw 1.54 [up run 20fps leg0 -17.75,2.01]  long 1.74 [side run 20fps leg0.1 16.90,-20.76]  flip 3.14 [up run 60fps leg3.0 14.80,-19.71]  tilt 0.45  slip 0.09
+FAIL bluff collie 76 runs target 1.61 [up run 20fps leg0 -17.75,2.01]  paw 1.53 [up run 20fps leg0 -17.75,2.01]  long 1.75 [side run 20fps leg0.1 16.90,-20.76]  flip 3.12 [up run 60fps leg3.0 14.80,-19.71]  tilt 0.45  slip 0.09
+FAIL bluff aussie 76 runs target 1.68 [up run 20fps leg1 -17.75,2.01]  paw 1.6 [up run 20fps leg1 -17.75,2.01]  long 1.79 [side run 20fps leg0.1 16.90,-20.76]  flip 3.13 [up run 60fps leg3.1 14.45,-19.88]  tilt 0.45  slip 0.09
+FAIL bluff bernese 76 runs target 1.48 [up run 20fps leg0 14.35,-19.93]  paw 1.41 [up run 20fps leg0 14.35,-19.93]  long 1.64 [side run 20fps leg0.1 16.90,-20.76]  flip 3.12 [up 60fps leg1.1 14.60,-19.81]  tilt 0.45  slip 0.08
+12 FAILED
+exit 1
+creek spots 13.2,17.3 8.5,2.4 -10.7,-13.0 13.2,11.0 -1.7,-17.0 0.0,-12.8
+FAIL creek golden 53 runs target 2.07 [up 60fps leg1 -1.78,-16.93]  paw 1.79 [up 60fps leg1 -1.66,-17.07]  long 1.56 [up 20fps leg0.1 12.24,17.34]  flip 3.13 [up run 60fps leg2.0 13.03,11.33]  tilt 0.5  slip 0.12
+FAIL creek doodle 53 runs target 1.88 [up 60fps leg0 -1.57,-17.15]  paw 1.73 [up 60fps leg0 -1.57,-17.15]  long 1.66 [down 60fps leg0.0 -1.65,-13.61]  flip 3.11 [side 60fps leg2.1 -2.91,-17.95]  tilt 0.5  slip 0.12
+FAIL creek husky 53 runs target 2.05 [up 60fps leg0 -1.70,-17.02]  paw 1.78 [up 60fps leg0 -1.70,-17.02]  long 1.74 [down 60fps leg0.0 -1.69,-13.50]  flip 3.11 [up run 60fps leg0.0 13.27,10.84]  tilt 0.5  slip 0.14
+FAIL creek lab 53 runs target 2.06 [up 60fps leg0 -1.70,-17.02]  paw 1.79 [up 60fps leg0 -1.70,-17.02]  long 1.74 [down 60fps leg0.0 -1.69,-13.50]  flip 3.12 [up run 60fps leg0.1 13.03,11.27]  tilt 0.5  slip 0.14
+FAIL creek frenchie 53 runs target 3.45 [up 60fps leg0 -1.48,-17.26]  paw 2 [up run 60fps leg1 -10.36,-12.70]  long 1.7 [up run 60fps leg3.0 12.69,17.40]  flip 3.14 [up run 60fps leg1.0 12.67,17.40]  tilt 0.56  slip 0.06
+FAIL creek redGolden 53 runs target 1.72 [up 60fps leg0 -1.57,-17.15]  paw 1.55 [up 60fps leg0 -1.57,-17.15]  long 1.58 [down 60fps leg0.0 -1.69,-13.40]  flip 3.14 [up run 60fps leg3.0 13.03,11.27]  tilt 0.5  slip 0.1
+FAIL creek bernedoodle 53 runs target 1.71 [up 60fps leg0 -1.57,-17.15]  paw 1.52 [up 60fps leg0 -1.57,-17.15]  long 1.69 [down 60fps leg0.0 -1.72,-13.39]  flip 3.1 [up run 60fps leg3.0 13.03,11.27]  tilt 0.5  slip 0.11
+FAIL creek creamGolden 53 runs target 2.05 [up 60fps leg0 -1.70,-17.02]  paw 1.81 [up 60fps leg0 -1.70,-17.02]  long 1.62 [down 60fps leg0.0 -1.69,-13.51]  flip 3.13 [up run 60fps leg3.0 -10.77,-13.02]  tilt 0.5  slip 0.13
+FAIL creek whiteDoodle 53 runs target 1.98 [up 60fps leg1 -1.68,-17.04]  paw 1.78 [up 60fps leg1 -1.68,-17.04]  long 1.57 [down 60fps leg0.0 -1.72,-13.39]  flip 3.04 [up run 60fps leg1.1 -10.56,-12.86]  tilt 0.5  slip 0.15
+FAIL creek collie 53 runs target 2.01 [up 60fps leg1 -1.66,-17.07]  paw 1.75 [up 60fps leg1 -1.68,-17.04]  long 1.57 [down 60fps leg0.0 -1.72,-13.39]  flip 3.04 [side 60fps leg2.1 -3.07,-18.02]  tilt 0.5  slip 0.16
+FAIL creek aussie 53 runs target 2.01 [up 60fps leg1 -1.66,-17.07]  paw 1.75 [up 60fps leg1 -1.68,-17.04]  long 1.57 [down 60fps leg0.0 -1.72,-13.39]  flip 3.05 [side 60fps leg2.1 -3.07,-18.02]  tilt 0.5  slip 0.16
+FAIL creek bernese 53 runs target 1.68 [up 60fps leg0 -1.57,-17.15]  paw 1.55 [up 60fps leg0 -1.57,-17.15]  long 1.57 [down 60fps leg0.0 -1.69,-13.40]  flip 3.13 [up 60fps leg1.0 13.19,10.96]  tilt 0.5  slip 0.09
+12 FAILED
+exit 1
+river spots -10.8,9.9 -11.7,11.9 -11.8,22.3 -7.4,10.6 -14.0,3.9 -16.3,-17.2
+FAIL river golden 68 runs target 1.35 [up 60fps leg0 -7.28,10.64]  paw 1.27 [up 60fps leg0 -7.28,10.64]  long 1.49 [side run 60fps leg0.0 -10.59,10.02]  flip 2.98 [up run 60fps leg1.0 -15.79,-16.94]  tilt 0.36  slip 0.08
+FAIL river doodle 68 runs target 1.36 [side run 60fps leg0 -11.18,9.65]  paw 1.29 [side run 60fps leg0 -11.18,9.65]  long 1.54 [side run 60fps leg0.0 -12.32,12.91]  flip 3.09 [side run 60fps leg0.0 -12.32,12.91]  tilt 0.37  slip 0.09
+FAIL river husky 68 runs target 1.38 [up run 60fps leg0 -7.38,10.62]  paw 1.31 [up run 60fps leg0 -7.38,10.62]  long 1.57 [up 20fps leg1.0 -15.82,-16.96]  flip 3.09 [up run 60fps leg0.0 -7.97,10.49]  tilt 0.37  slip 0.08
+FAIL river lab 68 runs target 1.37 [side run 60fps leg0 -11.18,9.65]  paw 1.29 [side run 60fps leg0 -11.18,9.65]  long 1.56 [up run 60fps leg1.0 -12.22,22.47]  flip 3.1 [up run 60fps leg0.1 -7.01,10.70]  tilt 0.37  slip 0.08
+FAIL river frenchie 68 runs target 2.43 [up run 60fps leg1 -10.70,9.73]  paw 2 [up run 60fps leg1 -10.86,9.97]  long 1.5 [down run 20fps leg1.2 -8.47,6.77]  flip 3.13 [up run 60fps leg1.1 -13.21,13.71]  tilt 0.42  slip 0.05
+FAIL river redGolden 68 runs target 1.32 [up run 60fps leg0 -7.38,10.62]  paw 1.25 [up run 60fps leg0 -7.38,10.62]  long 1.46 [up run 60fps leg1.0 -7.57,10.58]  flip 2.8 [side 60fps leg2.1 -12.22,12.73]  tilt 0.36  slip 0.08
+FAIL river bernedoodle 68 runs target 1.33 [down run 20fps leg0 -8.47,6.77]  paw 1.25 [up run 60fps leg0 -7.38,10.62]  long 1.55 [side 20fps leg1.0 -12.09,12.50]  flip 2.83 [side run 60fps leg2.0 -10.81,9.88]  tilt 0.36  slip 0.08
+FAIL river creamGolden 68 runs target 1.37 [up run 60fps leg0 -7.38,10.62]  paw 1.3 [up run 60fps leg0 -7.38,10.62]  long 1.5 [up run 60fps leg1.0 -12.12,22.44]  flip 2.98 [side run 60fps leg1.0 -10.59,10.02]  tilt 0.36  slip 0.08
+FAIL river whiteDoodle 68 runs target 1.39 [up run 20fps leg1 -7.36,10.62]  paw 1.31 [up run 20fps leg1 -7.36,10.62]  long 1.56 [up run 60fps leg1.0 -11.75,22.30]  flip 3.11 [up run 60fps leg1.0 -16.71,-17.46]  tilt 0.37  slip 0.08
+FAIL river collie 68 runs target 1.43 [up run 60fps leg1 -7.47,10.60]  paw 1.37 [up run 60fps leg1 -7.47,10.60]  long 1.54 [up run 60fps leg0.0 -16.28,-17.22]  flip 3.14 [up run 60fps leg0.0 -7.38,10.62]  tilt 0.36  slip 0.09
+FAIL river aussie 68 runs target 1.43 [up run 60fps leg1 -7.47,10.60]  paw 1.37 [up run 60fps leg1 -7.47,10.60]  long 1.54 [up run 60fps leg0.0 -16.28,-17.22]  flip 3.14 [up run 60fps leg0.0 -7.38,10.62]  tilt 0.36  slip 0.09
+FAIL river bernese 68 runs target 1.33 [down run 20fps leg0 -8.47,6.77]  paw 1.25 [up run 60fps leg0 -7.38,10.62]  long 1.47 [up run 60fps leg1.0 -16.71,-17.46]  flip 2.95 [side 60fps leg2.0 -12.22,12.73]  tilt 0.36  slip 0.08
+12 FAILED
+exit 1

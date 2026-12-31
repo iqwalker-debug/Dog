@@ -110,8 +110,7 @@ function stack(seed) {
 /** Outcrops of limestone. blocks, stacks = [Matrix4]: one draw call. Returns points on the ledges of the stacks, for plants. Painted in the shader from the two noises and the cracks of rock.webp: chips, worn edges, pebbles, rain stains, rust, a dark weedy foot. */
 export function crags(scene, blocks, stacks = []) {
   if (cragMat) return cragMesh(scene, blocks, stacks);
-  // window: the lens goes round these rocks (low in river.js), so the hole is small, and its edge is broken stone, not a circle
-  const mat = cragMat = new THREE.MeshLambertMaterial({ userData: { parts: true, window: '0.80 + 0.5*floor(4.*cell_(vec2(vW.x + vW.z, vW.y + 0.6*vW.x)*2.6))/3.' } }), map = { value: picture('bake/rock.webp', false, true) };
+  const mat = cragMat = new THREE.MeshLambertMaterial({ userData: { parts: true } }), map = { value: picture('bake/rock.webp', false, true) };
   mat.onBeforeCompile = (sh) => { sh.uniforms.uRock = map;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aO; varying vec3 vW, vN, vO; ' + PART_VERT).replace('#include <begin_vertex>', '#include <begin_vertex>\nvO = aO; mat4 at = modelMatrix*batchingMatrix; transformed = fold(transformed, at); vW = (at*vec4(transformed, 1.)).xyz; vN = mat3(at)*(normal/vec3(dot(at[0].xyz, at[0].xyz), dot(at[1].xyz, at[1].xyz), dot(at[2].xyz, at[2].xyz)));');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uRock; varying float vBig; varying vec3 vW, vN, vO; float bump = 0., fold_ = 0.;').replace('#include <map_fragment>', `

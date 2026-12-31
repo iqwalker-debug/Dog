@@ -26,15 +26,15 @@ const SWAY = /* glsl */`attribute vec4 color; float under(){ return 0.10*step(0.
 const LIGHT = /* glsl */`
   { vec3 sunC = directionalLights[0].color*RECIPROCAL_PI, L = directionalLights[0].direction, up = normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz), V = normalize(vViewPosition), D = diffuseColor.rgb;
     float shade = smoothstep(0.15, 0.8, dot(directLight.color, vec3(1.))/max(dot(directionalLights[0].color, vec3(1.)), 1e-3)), u = dot(normal, up);
-    float nl = dot(normal, normalize(L + V*mix(0.80, 0.62, vCol.b))) + drawn*0.60, hair = step(0.05, vCol.a), cloth = (1. - vCol.b)*(1. - hair), w = max(fwidth(nl), 0.02 + 0.05*vCol.b + 0.16*cloth + 0.10*hair), sun = smoothstep(-w, w, nl - 0.34)*shade;
-    float soft = 0.05 + 0.27*cloth, open = smoothstep(-soft, soft, drawn*1.2 + dot(normal, L)*0.30 + u*0.30 + 0.30), pale = smoothstep(0.30, 0.75, dot(D, vec3(0.33))), white = 1. - smoothstep(0.12, 0.35, 1. - min(D.r, D.b)/max(D.r, D.b));
+    float limb = vCol.b*(1. - smoothstep(1.44, 1.50, vRest.y)), nl = dot(normal, normalize(L + V*mix(0.80, 0.62 - 0.28*limb, vCol.b))) + drawn*0.60, hair = step(0.05, vCol.a), cloth = (1. - vCol.b)*(1. - hair), w = max(fwidth(nl), 0.02 + 0.05*vCol.b + 0.16*cloth + 0.10*hair), sun = smoothstep(-w, w, nl - 0.34)*shade;
+    float soft = 0.05 + 0.27*cloth + 0.12*vCol.b, open = smoothstep(-soft, soft, drawn*1.2 + dot(normal, L)*0.30 + u*0.30 + 0.30), pale = smoothstep(0.30, 0.75, dot(D, vec3(0.33))), white = 1. - smoothstep(0.12, 0.35, 1. - min(D.r, D.b)/max(D.r, D.b));
     vec3 dim = D*mix(mix(vec3(0.56,0.56,0.80), mix(vec3(0.82,0.72,0.74), vec3(0.79,0.80,0.84), white), pale), vec3(0.90,0.79,0.83), vCol.b)*mix(mix(vec3(0.64,0.65,0.80), mix(vec3(0.80,0.80,0.90), vec3(0.84,0.84,0.86), white), pale), vec3(1.), open) + D*vec3(0.03,0.07,0.13)*saturate(u);
     dim = mix(dim, D*vec3(0.70,0.69,0.68)*mix(0.86, 1., open), hair*white*smoothstep(0.10, 0.30, dot(D, vec3(0.33)))); // silver hair stays a neutral grey in the shade
     vec3 col = mix(dim, D*mix(vec3(1.0,0.97,0.92), vec3(0.93,0.91,0.88), pale), sun);
-    col = mix(col, D*mix(vec3(0.76,0.56,0.44), vec3(0.47,0.50,0.58), white), cloth*pale*smoothstep(-0.04, 0.20, -drawn)); // pale cloth: its few large folds stay one clear shade
+    col = mix(col, D*mix(vec3(0.76,0.56,0.44), vec3(0.60,0.63,0.73), white), cloth*pale*smoothstep(0.0, 0.26, -drawn)*0.95); col = mix(col, D*vec3(0.80,0.58,0.57), max(vCol.b*0.95*smoothstep(0.04, 0.42, -drawn), 0.70*limb*(1. - sun))); // skin: one large soft plane of shade on arm, leg and neck; a limb takes its light from the sun, a face more from the lens; pale cloth: its few large folds stay one clear shade
     float edge = smoothstep(-0.13 - 0.14*cloth, 0., nl - 0.34)*(1. - sun)*shade; col = mix(col, D*mix(vec3(1.02,0.72,0.60), vec3(1.0,0.72,0.68), vCol.b), edge*mix(0.5 - 0.3*pale*white - 0.2*vCol.b, 0.2, hair)); // the shade begins warm
     col += D*vec3(0.12,0.10,0.08)*vCol.b*smoothstep(0.40, 1.05, nl)*(0.35 + 0.65*shade); // skin: light gathers softly on brow, cheek and arm
-    if (hair > 0.5) { float ring = dot(normal, normalize(up*0.95 + L*0.45 + V*0.9)) + comb*0.07; col += (D*1.5 + vec3(0.10,0.11,0.13))*smoothstep(0.80, 0.84, ring)*(1. - smoothstep(0.90, 0.93, ring))*smoothstep(-0.05, 0.25, comb + 0.12)*mix(0.4, 1., shade)*smoothstep(0.05, 0.16, vLock.y)*(1. - smoothstep(0.35, 0.7, vLock.y)); } // the ring of light, in strokes along the strands
+    if (hair > 0.5) { vec3 q = vRest - vec3(0., 1.612, -0.018); float ring = abs(q.y/length(q) - 0.60 - 0.05*sin(atan(q.x, q.z)*3. + 0.8) - comb*0.05); col += (D*1.3 + vec3(0.09,0.10,0.12))*(1. - smoothstep(0.03, 0.13, ring))*mix(0.75, 1., shade)*mix(0.85, 1., sun)*smoothstep(0.02, 0.10, vLock.y); } // one soft band of light lies round the crown, at the same height from every side
     float side = smoothstep(-0.2, 0.5, dot(normal, normalize(L - V*dot(L, V)))); col += (D*0.45 + 0.05 + 0.10*saturate(u)*(1. - vCol.b))*vec3(1.15,1.02,0.82)*(1. - 0.75*hair)*smoothstep(0.58, 0.70, 1. - abs(dot(normal, V)) + drawn*0.1)*side*mix(0.35, 1., shade);
     reflectedLight.directDiffuse = col*mix(sunC, vec3(dot(sunC, vec3(0.33))), 0.5); reflectedLight.indirectDiffuse = vec3(0.); }`;
 // A lock of hair is one wide blade. Here it is combed: fine strands run along it, and toward its end it parts into pointed tips with air between them. vLock: across (-1..1), along (0..1).
@@ -43,7 +43,7 @@ const STRANDS = `
   float strand(float x){ float i = floor(x), f = x - i; return mix(chance(i), chance(i + 1.), f*f*(3. - 2.*f)); }`;
 const LOCKS = /* glsl */`
   if (vCol.a > 0.05) {
-    float id = floor(vCol.a*255. + 0.5), px = fwidth(vLock.x), thin = 17.*uDot/gl_FragCoord.w, k = vLock.x*1.5 + chance(id)*0.9, tip = floor(k), gap = abs(fract(k) - 0.5)*2., end = 0.82 + 0.24*chance(tip + id*3.), wide = 1.02 - 1.02*pow(clamp((vLock.y - 0.36)/(end - 0.36), 0., 1.), 1.5)*(1. - smoothstep(0.12, 0.34, thin)), cut = 1.02 - wide;
+    float id = floor(vCol.a*255. + 0.5), px = fwidth(vLock.x), thin = 17.*uDot/gl_FragCoord.w, k = vLock.x*0.75 + 0.5 + (chance(id) - 0.5)*0.5, tip = floor(k), gap = abs(fract(k) - 0.5)*2., end = 0.88 + 0.18*chance(tip + id*3.), wide = 1.02 - 1.02*pow(clamp((vLock.y - 0.46)/(end - 0.46), 0., 1.), 2.6)*(1. - smoothstep(0.12, 0.34, thin)), cut = 1.02 - wide;
     if (gap > wide || wide < 2.4*thin) discard; // each tip ends at its own length, and before it gets too thin for the drawn pixels
     comb = (strand(vLock.x*9. + id*7.) - 0.5)*(1. - smoothstep(0.06, 0.20, px)) + (strand(vLock.x*3.5 + id*3.) - 0.5)*(1. - smoothstep(0.2, 0.6, px));
     drawn += comb*0.55 - 0.7*smoothstep(0.70, 1.0, gap + cut*0.6)*step(gap, 1.02)*(1. - smoothstep(0.10, 0.30, px))*smoothstep(0.1, 0.4, vLock.y);
@@ -52,7 +52,7 @@ const LOCKS = /* glsl */`
 const FOLDS = /* glsl */`
   if (vCol.a < 0.05 && vCol.b < 0.5) {
     float s = step(0., vRest.x); vec2 d = vec2(abs(vRest.x) - 0.125, vRest.y - 1.285); float l = length(d), a = atan(d.y, -d.x), pull = mix(uBend.x, uBend.y, s);
-    if (vRest.y > 1.0 && vRest.y < 1.42) drawn -= pull*smoothstep(0.02, 0.06, l)*(1. - smoothstep(0.09, 0.24, l))*smoothstep(0.25, 0.95, sin(a*5.5 + l*9. + s*1.3 + step(0., vRest.z)));
+    if (vRest.y > 1.0 && vRest.y < 1.42) drawn -= 0.45*pull*smoothstep(0.02, 0.07, l)*(1. - smoothstep(0.08, 0.26, l))*smoothstep(-0.1, 1., sin(a*3.6 + l*9. + s*1.3 + step(0., vRest.z)));
     float knee = mix(uBend.z, uBend.w, s), y = vRest.y - 0.50; drawn -= knee*exp(-y*y*130.)*smoothstep(0.2, 0.95, sin(y*62. + (abs(vRest.x) - 0.09)*sign(vRest.z)*34. + s));
   }`;
 // The picture is read a little sharper than usual, so faces hold at a distance. uEye: how far the lids are shut, size of the eyes, length of the face.

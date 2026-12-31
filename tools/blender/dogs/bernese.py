@@ -19,7 +19,7 @@ RUST = '#8a4219 #a95722 #c4702f #d98c47 #ecac6c'
 PAINTS = {'bernese': dict(coat=INK, dark='#120e14', shine=('#2a292b', '#66646a'), lid='#3a383b', gear='#d8443c', eyes=(('#2a130a', '#5c341b', '#925f38'),) * 2)}
 
 def bare(q): return (q[:, 2] > -.015) & (q[:, 1] > .035)
-def extra(): d = tail_pts[5] - tail_pts[4]; return GOLD['extra']() + [C('tail4', tail_pts[4] + d * .5, tail_pts[5] + d * .3, .038, .030, .04), C('tail4', tail_pts[5] + d * .2, tail_pts[5] + d * 1.6, .030, .004, .05)]      # a full, soft end of the tail
+def extra(): d = tail_pts[5] - tail_pts[4]; return GOLD['extra']() + [C('tail4', tail_pts[4] + d * .5, tail_pts[5] + d * .3, .036, .026, .04), C('tail4', tail_pts[5] + d * .2, tail_pts[5] + d * 1.8, .026, .003, .05)]      # a full, soft end of the tail
 def marks(name, c):       # black above; rust on cheeks, over the eyes, on the legs and beside the chest; white blaze, muzzle, shirt front, toes and tip of the tail
     x, y, z = c.q.T; x = np.abs(x); j = c.jig * .22; P = c.P; on = c.soft(c.hd - .5 + c.jig * 3, .05) * (~c.ear); oval = lambda at, r: c.soft(1 - np.sqrt((((np.stack([x, y, z], 1) - at) / r) ** 2).sum(1)) + j * 14, .10)
     blaze = on * c.soft(np.interp(z, [-.014, .02, .05, .070, .081, .090, .108], [.0005, .007, .011, .019, .034, .056, .090]) - x + j * .5, .003) * c.soft(z + .012 + j, .006); lip = on * c.soft(z - .086 + .026 * sm(-y, .010, .055) + j * .6, .003) * c.soft(-.004 - y, .004)
@@ -27,4 +27,4 @@ def marks(name, c):       # black above; rust on cheeks, over the eyes, on the l
     px = np.abs(P[:, 0]); front = c.trunk * c.soft(c.N[:, 2] - .12 + c.jig, .06) * c.soft(P[:, 2] - .36, .02)
     shirt = front * c.soft(np.interp(P[:, 1], [-.26, -.18, -.02, .12, .24], [.030, .075, .088, .060, .045]) - px + c.jig * .5, .006) * c.soft(.33 - P[:, 1]); side = front * c.soft(np.interp(P[:, 1], [-.20, -.10, .02, .08], [.06, .128, .124, .05]) - px + c.jig * .5, .006) * c.soft(.06 - P[:, 1])
     rho = eye_rho(c.P); over = on * sm(rho, 1.12, 1.30) * (1 - sm(rho, 1.45, 2.1)) * (.45 + .55 * sm(eye_xy(c.P)[1], -.4, .5)); lid = ('#2c2a2c #373537 #454345 #5a575a #747075', .65 * over)
-    return [lid, (RUST, np.maximum.reduce([cheek, brow, side, c.legs(.34)])), ('white', np.maximum.reduce([blaze, lip, chin, shirt, c.legs(.105), c.tail * c.soft(sel(c.w, 'tail4') - .28 + c.jig * .6, .06)]))]
+    return [lid, (RUST, np.maximum.reduce([cheek, brow, side, c.legs(.34)])), ('white', np.maximum.reduce([blaze, lip, chin, shirt, c.legs(.105), c.tail * c.soft(sel(c.w, 'tail4') + .5 * sel(c.w, 'tail3') - .52 + c.jig * 3, .06)]))]
