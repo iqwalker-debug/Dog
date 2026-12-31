@@ -64,7 +64,7 @@ const FRAG = /* glsl */`
       for (int i = 0; i < ROCKS; i++) { vec2 q = p - uRocks[i].xy; float r = length(q), x = r - uRocks[i].z*1.22 + turn_; if (x > 2.4) continue; // rings that leave the foot of the rock and die out within 2 m
         s += q/max(r, 0.1)*sin(x*8. - uTime*1.5)*0.030*smoothstep(2.4, 0.2, x)*(0.4 + 0.6*d2); lap_ = max(lap_, max(smoothstep(0.13 + wide_, 0., abs(x - 0.10)), 0.62*smoothstep(0.05 + wide_, 0., abs(x - 0.52 - 0.5*(d2 - 0.42))))); }
       for (int i = 0; i < 4; i++) { vec2 q = p - uDogs[i].xz; float r = length(q), x = r - 0.36; if (x > 1.5 || uDogs[i].y > 0.1) continue;
-        s += q/max(r, 0.1)*sin(x*13. - uTime*2.6)*0.045*smoothstep(1.5, 0., x)*smoothstep(-0.36, 0.1, x); lap_ = max(lap_, 0.62*smoothstep(0.05 + wide_, 0., abs(x - 0.10 - 0.3*(d2 - 0.42)))); } }
+        s += q/max(r, 0.1)*sin(x*13. - uTime*2.6)*0.050*smoothstep(0.25, 0.60, d2)*smoothstep(1.5, 0., x)*smoothstep(-0.36, 0.1, x); lap_ = max(lap_, 0.62*smoothstep(0.05 + wide_, 0., abs(x - 0.10 - 0.3*(d2 - 0.42)))); } }
     #endif
     vec3 N = normalize(vec3(-s.x, 1., -s.y));
     vec2 bed = texture2D(uDepth, (p-uArea.xy)/uArea.zw).rg; float n1 = w_d(p*0.6).x, n4 = 0.5;
