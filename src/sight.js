@@ -83,7 +83,7 @@ let reach = 1, lift = 0, side = 0, swing = 0, pace = 0;
 const tilt = (camera) => 0.66 / camera.projectionMatrix.elements[5]; // the steepest the lens looks down: the horizon stays under the upper edge
 /** Keeps want (where the chase camera would like to be) and look out of a hillside behind the dog: over it where a small lift is enough, else nearer to the dog, else round it, a little at a time; the dog stays in the picture, and so does the sky. base = the dog's hips or the water, back = metres behind it; posts = [x, z, radius] of trunks as thick as a room, low = boats, benches and rocks to look past (veiled). */
 export function clearWay(want, look, camera, p, base, heading, back, groundH, dt, posts = [], low = []) {
-  heading = follow(heading, dt); want.x = p.x - Math.sin(heading) * back; want.z = p.z - Math.cos(heading) * back;
+  const aside = Math.atan2(look.x - p.x, look.z - p.z) - heading; heading = follow(heading, dt); want.x = p.x - Math.sin(heading) * back; want.z = p.z - Math.cos(heading) * back;
   want.y += 0.3 * away.value; const rise = want.y - base, paws = base > p.y ? base + 0.3 : groundH(p.x, p.z) + 0.1;
   const need = (r, a = 0, foot = paws) => { const sn = Math.sin(heading + a) * back * r, cs = Math.cos(heading + a) * back * r; let up = 0; for (let k = 0.1; k <= 1.01; k += 0.09) up = Math.max(up, (groundH(p.x - sn * k, p.z - cs * k) + 0.05 + 0.55 * k - foot - (want.y - foot) * k) / k); return up; }; // metres the line from the dog's paws to the lens must rise to pass over the ground
   const shut = (r, a = 0) => posts.some(([x, z, wide]) => { const sn = Math.sin(heading + a), cs = Math.cos(heading + a), u = x - p.x, v = z - p.z, k = -(u * sn + v * cs); return k > 0 && k < back * r + wide && Math.abs(u * cs - v * sn) < wide; }); // a trunk too thick to melt stands between dog and lens, or round the lens
@@ -96,7 +96,7 @@ export function clearWay(want, look, camera, p, base, heading, back, groundH, dt
   const e = 1 - Math.exp(-dt * 4); reach += (free - reach) * e; lift += (Math.max(0, Math.min(need(free, side), high(free))) - lift) * e; if (dt > 1) { swing = side; pace = 0; } else { const goal = side || rest((a) => hill(a) || shut(free, a) || need(free, a) > Math.max(high(free), 0) || veiled(low, p, heading + a, back * free, want.y, 0.1)); pace += (Math.max(-0.8, Math.min(0.8, (goal - swing) * 4)) - pace) * (1 - Math.exp(-dt * 8)); swing += pace * dt; } // it gathers speed and slows down, and turns no faster than 0.8 radian a second
   const sn = Math.sin(heading + swing), cs = Math.cos(heading + swing), far = Math.hypot(look.x - p.x, look.z - p.z);
   want.set(p.x - sn * back * reach, base + rise + lift, p.z - cs * back * reach); look.x = p.x + sn * far; look.z = p.z + cs * far;
-  if (dt < 1) steady(look, camera, p); keepIn(look, camera, p);
+  if (dt < 1) steady(look, camera, p); const off = Math.atan2(Math.sin(aside), Math.cos(aside)); if (Math.abs(off) > 1e-6) { const a = Math.atan2(look.x - p.x, look.z - p.z) + off; look.x = p.x + Math.sin(a) * far; look.z = p.z + Math.cos(a) * far; } keepIn(look, camera, p); // off: where the level looks beside the way the dog goes (a fight)
 }
 
 /** The lens looks mostly at the dog and only a little to where the dog has turned, so that quick turns left and right do not shake the picture; walking straight on, both are the same. */

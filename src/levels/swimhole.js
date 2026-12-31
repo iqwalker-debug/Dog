@@ -382,6 +382,6 @@ function tick() {
   }
   requestAnimationFrame(tick);
 }
+window.__more = { get dog() { return dog; }, keys, buddies, groundH: groundHeight, setHeading: (h) => { heading = h; } }; // for tools/step_check.cjs
 tick();
 window.__game = { scene, camera, dog, R, go: (x, z, h) => { dog.group.position.set(x, Math.max(0, groundHeight(x, z)), z); heading = h; speed = 0; } }; // go: tests put the dog down at (x, z), facing h
-Object.defineProperty(Object.assign(window.__game, { keys, buddies, groundH: groundHeight, setHeading: (h) => { heading = h; } }), 'dog', { get: () => dog }); // for tools/step_check.cjs
