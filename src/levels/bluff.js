@@ -48,8 +48,9 @@ for (let i = 0; i < 5000 && boulders.length < 360; i++) {
 const CRAGS = [[3.7, 0.9, 5], [LOOK.x, LOOK.z, 3.4], [-11, -16.5, 6], [11.5, -17, 6.5], [20, 2, 6], [-19, 5, 6.5], [-30, -11, 6], [32, -9, 6.5], [30, 14, 4], [-33, 13, 4.5], [-9, 9.5, 3]];
 const crags = (x, z) => { let k = 9; for (const [a, b, w] of CRAGS) k = Math.min(k, Math.hypot(x - a, z - b) / w); return k + 0.16 * Math.sin(x * 0.9 + 2 * Math.sin(z * 0.6)); }; // below 1: among the rocks
 if (SUMMER) for (const [i, b] of boulders.entries()) if (i && crags(b.x, b.z) > (b.r > 1.6 ? 0.8 : 1) && !(b.r < 0.8 && i % 9 === 0)) { b.r = 0.02; b.h = 0.01; }
+const OPEN = [[14, 0.5], [-17.5, 12.5], [-32.5, -4]]; // [x, z]: places kept open for play, 5 m round
 if (SUMMER) { // no stone lies in the way there; the rock to climb is three slabs, one on the other
-  for (const b of boulders) if (b !== boulders[0] && (Math.hypot(b.x - REST.x, b.z - REST.z) < b.r + 1.7 || Math.hypot(b.x - BOWL.x, b.z - BOWL.z) < b.r + 1 || Math.hypot(b.x - LOOK.x, b.z - LOOK.z) < b.r + 2.6 || walkD(b.x, b.z) < b.r + 0.3)) { b.r = 0.02; b.h = 0.01; }
+  for (const b of boulders) if (b !== boulders[0] && (Math.hypot(b.x - REST.x, b.z - REST.z) < b.r + 1.7 || Math.hypot(b.x - BOWL.x, b.z - BOWL.z) < b.r + 1 || Math.hypot(b.x - LOOK.x, b.z - LOOK.z) < b.r + 2.6 || walkD(b.x, b.z) < b.r + 0.3 || OPEN.some(([x, z]) => Math.hypot(b.x - x, b.z - z) < b.r + 4.5))) { b.r = 0.02; b.h = 0.01; }
   boulders.push({ x: LOOK.x, z: LOOK.z, r: 3.1, h: 0.75, a: 0.6, tint: 0 }, { x: LOOK.x - 0.6, z: LOOK.z - 0.3, r: 2.15, h: 1.35, a: 2.1, tint: 2 }, { x: LOOK.x - 1.0, z: LOOK.z - 0.1, r: 1.35, h: 1.9, a: 4.4, tint: 0 });
 }
 // uneven outline, a shoulder no steeper than a dog can climb, then a worn, slightly tilted top
@@ -78,6 +79,7 @@ const cover = (x, z) => turf(x, z) - (groundH(x, z) > base(x, z) + 0.04 ? 1.4 * 
 // broad shade that lies across the slope: long grass stands in it, the flowers stand in the sun between; the play place stays bright
 const dusk = (x, z) => S(Math.sin(x * 0.133 + z * 0.30 + 1.4 * Math.sin(x * 0.08 - z * 0.05) + 0.8), 0.2, 0.45) * S(Math.hypot(x + 1, z - 1), 9, 14) * S(z, -22, -18);
 const DUSK = 'smoothstep(0.2, 0.45, sin(vDW.x*0.133 + vDW.z*0.30 + 1.4*sin(vDW.x*0.08 - vDW.z*0.05) + 0.8))*smoothstep(9., 14., distance(vDW.xz, vec2(-1., 1.)))*smoothstep(-22., -18., vDW.z)';
+const open = (x, z) => S(Math.min(...OPEN.map(([a, b]) => Math.hypot(x - a, z - b))), 5, 6); // 0 within 5 m of the three places kept open for play: short grass there, no big blooms
 const isle = (x, z) => S(Math.sin(x * 0.55 + 1.7 * Math.sin(z * 0.31)) * Math.sin(z * 0.62 + 1.3 * Math.sin(x * 0.27) + 1), -0.10, 0.20); // 1 in an island of flowers
 // limestone: blue-grey shade broken by cream leaf-dapple, with small dark pits
 const FEET = { x: -46, z: -24, w: 92, d: 48, W: 1024, H: 512 }; // summer: where plants stand on bare ground, seen from above; the ground turns to dark soil and moss there
@@ -298,7 +300,7 @@ function summerWoods({ scene, terrain, rnd, tone, V, C, onBed }) {
     ...Array.from({ length: 40 }, (_, i) => cam(2.6 + rnd() * 3.6, (i % 3 ? -1 : 1) * (1.9 + rnd() * 2.4), 'clump', 0.45 + rnd() * 0.4)).map((q) => ({ ...drifts(q.x + 28.5, q.z + 143.1, rnd, true), ...q })).map(low).filter((q) => cover(q.x, q.z) > 0.3)], true);
   plant(-1, 5, { clump: 170 }, (z, r) => { const e = cam(2.4 + r() * 3, (r() < 0.5 ? 1 : -1) * (2 + r() * 1.8)); return gap(e.x, Math.min(e.z, 8.9)); });
   const fill = seeded(73); for (const x of [-30, 0, 30]) plant(-22, 32, { clump: 420 }, (z, r) => { const X = x - 15 + r() * 30; return Math.hypot(X + 1, z - 1) > 9 && (z > -5 || X < -16 || X > 24) ? gap(X, z) : null; }, [], true, fill); // no bare lawn between the tufts
-  const big = seeded(71); for (let x0 = -45; x0 < 45; x0 += 9) plant(-22, 22, { daisy: 62, cosmos: 62 }, (z, r, kind) => { const x = x0 + r() * 9, t = r(); return isle(x, z) > 0.4 + 0.5 * r() && Math.hypot(x + 1, z - 1) > 9 && dusk(x, z) < 0.4 && gap(x, z) ? { x, z, s: 0.7 + 1.5 * t * t, sink: 0.34 * t * t } : null; }, [], true, big); // big open blooms near the lens, in the islands
+  const big = seeded(71); for (let x0 = -45; x0 < 45; x0 += 9) plant(-22, 22, { daisy: 62, cosmos: 62 }, (z, r, kind) => { const x = x0 + r() * 9, t = r(); return isle(x, z) > 0.4 + 0.5 * r() && Math.hypot(x + 1, z - 1) > 9 && dusk(x, z) < 0.4 && open(x, z) === 1 && gap(x, z) ? { x, z, s: 0.7 + 1.5 * t * t, sink: 0.34 * t * t } : null; }, [], true, big); // big open blooms near the lens, in the islands
   const K = seeded(37); tiled(sward(scene, { r: seeded(39), n: 4800, ground: groundH, sun: new THREE.Vector3(...SUN.offset), spot: (r) => { // the ground round the dogs at the start, thickest at the lens
     const a = 0.1 + (r() - 0.5) * 3.4, d = 1.1 + 6.4 * r(), x = -0.93 + Math.sin(a) * d, z = 5.4 - Math.cos(a) * d, g = green0(x, z), way = wayD(x, z), k = r(), h = Math.sin(x * 2.3 + 1.7 * Math.sin(z * 1.9)) * Math.sin(z * 2.9 + 1.3 * Math.sin(x * 1.3)); // h: patches of long and of short grass
     if (Math.hypot(x - SW.x, z - SW.z) < 2.1 || walkD(x, z) < 0.35) return null;
@@ -309,7 +311,7 @@ function summerWoods({ scene, terrain, rnd, tone, V, C, onBed }) {
     return { x, z, kind: 'grass', blades: d < 3 ? 9 : 7, plain: d > 2.8, tall: Math.min(room, (0.09 + 0.10 * r() + 0.15 * Math.max(0, h)) * (0.6 + 0.4 * S(way, 0.4, 0.9)) * Math.min(1, 0.5 + g)) }; } }), 3);
   { // single blades and big open flowers go with the lens over the whole meadow; the start has its own
     const W = 512, H = 256, D = new Uint16Array(W * H * 4), half = THREE.DataUtils.toHalfFloat, rect = [-46, -24, 92, 48]; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = rect[0] + (i + 0.5) / W * 92, z = rect[1] + (j + 0.5) / H * 48, h = groundH(x, z), here = S(Math.hypot(x + 0.93, z - 5.4), 6.6, 8.4), q = (j * W + i) * 4, way = S(walkD(x, z), 0.35, 0.8) * S(Math.hypot(x - SW.x, z - SW.z), 2.2, 3), g = h > base(x, z) + 0.04 ? 0 : (0.42 + 0.58 * S(turf(x, z), 0.1, 0.3)) * S(turf(x, z), -0.9, -0.5) * way * here;
-      D[q] = half(h); D[q + 1] = half(g * (0.78 + 0.22 * Math.sin(x * 1.1 + 2 * Math.sin(z * 0.8)) * Math.sin(z * 1.3))); D[q + 2] = half(g * S(turf(x, z), 0, 0.3) * (0.35 + 0.65 * isle(x, z)) * (1 - 0.8 * dusk(x, z))); D[q + 3] = half(dusk(x, z)); }
+      D[q] = half(h); D[q + 1] = half(g * (0.3 + 0.7 * open(x, z)) * (0.78 + 0.22 * Math.sin(x * 1.1 + 2 * Math.sin(z * 0.8)) * Math.sin(z * 1.3))); D[q + 2] = half(g * open(x, z) * S(turf(x, z), 0, 0.3) * (0.35 + 0.65 * isle(x, z)) * (1 - 0.8 * dusk(x, z))); D[q + 3] = half(dusk(x, z)); }
     const map = new THREE.DataTexture(D, W, H, THREE.RGBAFormat, THREE.HalfFloatType); map.minFilter = map.magFilter = THREE.LinearFilter; map.needsUpdate = true;
     const near = sward(scene, { r: seeded(83), n: 2300, sun: new THREE.Vector3(...SUN.offset), follow: { size: [12, 12], map, rect }, spot: (r) => { const x = r() * 12, z = r() * 12, k = r(); return k < 0.13 ? { x, z, kind: 'head', tall: 0.34 + 0.32 * r() } : k < 0.17 ? { x, z, kind: 'bloom', tall: 0.14 + 0.12 * r() } : { x, z, kind: 'grass', blades: 5, tall: 0.24 + 0.30 * r() }; } }); scene.userData.near = near;
   }
