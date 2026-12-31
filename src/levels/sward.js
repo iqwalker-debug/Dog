@@ -64,11 +64,11 @@ export function sward(scene, { r, n, spot, ground = () => 0, sun, follow }) {
   const m = new THREE.Mesh(g, mat); m.frustumCulled = !follow; m.name = 'sward'; m.receiveShadow = true; scene.add(m); return m;
 }
 
-/** Per-frame tick: the shade under each paw stays on the ground, 12 mm up, and is no longer pulled toward the lens and over the paw. Looks again when a dog is swapped. */
+/** Per-frame tick: the shade under each paw stays on the ground, 12 mm up, and is no longer pulled toward the lens and over the paw, and is dark, not violet. Looks every few frames: a dog's body arrives late, or is swapped. */
 export function underPaws(scene) {
-  let n = -1, last;
+  let n = 0; const done = new Set();
   return () => {
-    if (scene.children.length === n && scene.children.at(-1) === last) return; n = scene.children.length; last = scene.children.at(-1);
-    scene.traverse((o) => { if (o.geometry?.attributes.at && o.material.isShaderMaterial) o.material.polygonOffsetFactor = 0; });
+    if (n++ % 8) return;
+    scene.traverse((o) => { const m = o.material; if (!o.geometry?.attributes.at || !m.isShaderMaterial || done.has(m)) return; done.add(m); m.polygonOffsetFactor = 0; m.fragmentShader = m.fragmentShader.replace('0.03, 0.06, 0.20', '0.05, 0.055, 0.07'); m.needsUpdate = true; });
   };
 }

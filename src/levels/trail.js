@@ -217,7 +217,7 @@ function summerWood() {
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
       const x = rect[0] + (i + 0.5) / W * rect[2], z = rect[1] + (j + 0.5) / H * rect[3], q = (j * W + i) * 4, wide = Math.abs(x - pathX(z)) > 5, d = wide ? 5 : pathDist(x, z), n = Math.sin(x * 3.1 + 1.6 * Math.sin(z * 1.7)) * Math.sin(z * 2.3 + 1.4 * Math.sin(x * 1.9)), halt = x < pathX(z) ? within(HALT, along(z), 2) : 0;
       const verge = S(d, 0.80, 1.35 + 0.25 * n) * (1 - S(d, 3.0, 4.4)) * (1 - halt * S(d, 1.2, 1.5));
-      D[q] = half(wide ? baseH(x, z) : groundH(x, z, d)); D[q + 1] = half(verge * (0.8 + 0.2 * n)); D[q + 2] = half(verge * 0.6); D[q + 3] = half(0);
+      D[q] = half(wide ? baseH(x, z) : groundH(x, z, d)); D[q + 1] = half(verge * (0.8 + 0.2 * n) * (0.45 + 0.55 * S(d, 1.3, 2.4))); D[q + 2] = half(verge * 0.6 * S(d, 1.3, 2)); D[q + 3] = half(0);
     }
     const map = new THREE.DataTexture(D, W, H, THREE.RGBAFormat, THREE.HalfFloatType); map.minFilter = map.magFilter = THREE.LinearFilter; map.needsUpdate = true;
     sward(scene, { r: seeded(83), n: 1450, sun: new THREE.Vector3(...SUN.offset), follow: { size: [8, 11], map, rect }, spot: (r) => { const x = r() * 8, z = r() * 11, k = r(); return k < 0.08 ? { x, z, kind: 'head', tall: 0.34 + 0.32 * r() } : k < 0.24 ? { x, z, kind: 'bloom', tall: 0.20 + 0.16 * r() } : { x, z, kind: 'grass', blades: 5, tall: 0.24 + 0.30 * r() }; } });
