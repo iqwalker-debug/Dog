@@ -93,6 +93,8 @@ Order is a judgment: how many players meet it, phone first, then how much it blo
 | Checkpoint | None on the trail or at the swimming hole; a reload starts from zero | Save the place on the trail |
 | Mental model, consistency | Space splashes at the swimming hole, calls the dogs on the trail, and does nothing elsewhere | One main button with one meaning |
 | Controller redundancy | No gamepad support | Read the browser's gamepad input |
+| Progress | Treats found at the pool are lost when you leave the level | Save them, with a Start over button |
+| Screen composition | On a phone the right-hand dog of the trail walks behind the buttons | Move the pack or the buttons |
 | Playtest, task success rate | No recorded test with new players on these levels | Three people, five minutes each; note where they stop |
 
 ## 4. Left out on purpose

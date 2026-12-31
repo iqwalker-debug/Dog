@@ -1,0 +1,3 @@
+Creek at 390x844, draw calls per frame (mean of 2 frames), software rendering, 31 Dec 2026
+before (8b74495): 220.5
+after  (1be7ea6): 220.5, and 222 while the paw prints show
