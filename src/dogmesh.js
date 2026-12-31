@@ -129,11 +129,11 @@ const FUR = /* glsl */`
     dim = mix(dim, honey, uWarm);
     float ink = cool*(1. - smoothstep(0.05, 0.16, dot(D, vec3(0.33)))); // white, grey and black coats: blue shade, and blue-violet shapes of sky on the black
     dim = mix(dim, D*mix(mix(vec3(0.77,0.71,0.655), vec3(0.65,0.69,0.80), smoothstep(-0.6, 0.35, u)), mix(vec3(0.55,0.54,0.55), vec3(0.75,0.73,0.74), smoothstep(-0.8, 0.6, u)), 1. - smoothstep(0.018, 0.045, dot(D, vec3(0.33)))), cool*(1. - uWarm)); // white hair in the shade is a light grey: cool where it looks up to the sky, warm where the ground shines on it
-    dim = mix(dim, D*mix(vec3(0.71,0.64,0.615), vec3(0.74,0.755,0.87), mix(top, 0.7, 0.8*head)), milk); // a cream coat stays cream in the shade, lighter and cooler above, warm below
+    dim = mix(dim, D*mix(vec3(0.71,0.64,0.615), vec3(0.74,0.755,0.87), mix(top, 0.7, 0.8*head)), milk); dim = mix(dim, D*mix(vec3(0.69,0.65,0.70), vec3(0.71,0.75,0.95), mix(top, 0.7, 0.8*head)), uCream*CURL*milk); // a cream coat stays cream in the shade, lighter and cooler above, warm below
     dim = mix(dim, dot(dim, vec3(0.3,0.6,0.1))*vec3(0.80,0.72,1.20), deep*0.30*(1. - uWarm)*(1. - milk)*(1. - ink))*mix(mix(0.72, 0.80, uWarm), 1., vCol.r)*mix(mix(mix(0.70, 0.86, uWarm), 1., calm), 1., vCol.b); // belly and inner legs
     vec3 col = mix(dim, lit, sun);
     { float nook = vNook; if (CURL > 0.) nook = max(nook, 0.80*(1. - head)*(1. - smoothstep(-0.18, 0.50, u + 0.30*tone))); // the turn of the body away from the sky, in soft planes that hold in full sun too
-      if (nook > 0.004) col *= mix(vec3(1.), mix(mix(vec3(0.64,0.52,0.52), vec3(0.49,0.48,0.54), milk), vec3(0.62,0.64,0.74), cool), nook*fur*(1. - 0.6*ink)*mix(0.75, 1., CURL)*mix(0.6, 1., sun)); }
+      if (nook > 0.004) col *= mix(vec3(1.), mix(mix(vec3(0.64,0.52,0.52), mix(vec3(0.49,0.48,0.54), vec3(0.56,0.56,0.70), uCream*CURL), milk), vec3(0.62,0.64,0.74), cool), nook*fur*(1. - 0.6*ink)*mix(0.75, 1., CURL)*mix(0.6, 1., sun)); }
     if (ink > 0.) col += ink*fur*(1. - 0.35*calm*SLEEK)*mix(mix(vec3(0.0235,0.0235,0.0265), vec3(0.036,0.0365,0.041), sun), mix(vec3(0.020,0.021,0.026), vec3(0.056,0.053,0.052), sun), SLEEK)*smoothstep(-0.12, 0.16, dot(G, normalize(up*0.6 + L*(0.5*sun) + V*mix(0.8, 0.4, sun))) - mix(0.75, 0.80, sun) + (tone*0.29 + (own*0.04 + grp*0.07)*isLock)*(1. - 0.5*SLEEK)); // sky on black hair, quieter in the shade and on a smooth face (SLEEK: short coat)
     if (ink > 0.) col += ink*fur*max(tone, 0.)*mix(1., 0.5, isLock)*mix(vec3(0.044,0.045,0.050), vec3(0.026,0.025,0.025), SLEEK)*mix(0.45, 1., sun)*(1. - 0.6*head); // hair tips on black
     if (SLEEK*ink > 0.) col += SLEEK*ink*fur*mix(vec3(0.0076,0.0079,0.0092), vec3(0.0095,0.0092,0.0098), sun)*(0.45 + 0.55*smoothstep(-0.5, 0.5, u) + 0.8*calm + head*(2.2*smoothstep(0.35, 0.90, 1. - abs(raw)) + 1.4*smoothstep(0.55, 0.95, dot(G, normalize(up + V*0.5))))); // short black hair: the shade side takes a little light from the sky, most on the face, and the sun lies on it as a warm sheen
@@ -155,12 +155,12 @@ const FUR = /* glsl */`
 function furMaterial({ map, hair, tufts, warm, cream, model }, coat, wet, go, gaze, shut) {
   const mat = new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide });
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uWet = wet; sh.uniforms.uTime = wind; sh.uniforms.uGo = go; sh.uniforms.uGaze = gaze; sh.uniforms.uShut = shut; sh.uniforms.uWarm = { value: +(warm || 0) }; sh.uniforms.uCream = { value: cream ? 1 : 0 }; sh.uniforms.uHead = { value: model.head }; sh.uniforms.uHair = { value: hair }; sh.uniforms.uTuft = { value: tufts }; sh.uniforms.uWetY = WET;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; attribute vec2 uv1; varying vec4 vCol; varying vec3 vTuft; varying vec4 vFace; varying float vSink, vNook; uniform vec4 uHead; uniform float uWet, uTime, uGo, uWetY;')
+    sh.uniforms.uWet = wet; sh.uniforms.uTime = wind; sh.uniforms.uGo = go; sh.uniforms.uBob = go.bob; sh.uniforms.uGaze = gaze; sh.uniforms.uShut = shut; sh.uniforms.uWarm = { value: +(warm || 0) }; sh.uniforms.uCream = { value: cream ? 1 : 0 }; sh.uniforms.uHead = { value: model.head }; sh.uniforms.uHair = { value: hair }; sh.uniforms.uTuft = { value: tufts }; sh.uniforms.uWetY = WET;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; attribute vec2 uv1; varying vec4 vCol; varying vec3 vTuft; varying vec4 vFace; varying float vSink, vNook; uniform vec4 uHead; uniform float uWet, uTime, uGo, uBob, uWetY;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vCol = color; vTuft = vec3(uv1, clamp(uWet*1.7 - smoothstep(-0.55, 0.20, position.y)*0.7, 0., 1.)); // water climbs from the legs
         { float k = color.a < 0.9 ? 1. - 2.*color.a : 0.7*(1. - color.a)/0.09, t = uTime*2.3 - dot(position, vec3(2., 3., 6.)); k *= k*(uv1.y < 0.5 ? 0.12 : 0.5)*(1. - 0.7*vTuft.z)*mix(1., 0.35, smoothstep(-0.42, -0.52, position.z)); // the tips move, the roots hold
-          transformed += k*(vec3(sin(t) + 0.4*sin(t*2.7), 0.3*sin(t*1.7 + 1.), 0.)*(0.013 + 0.010*uGo) + vec3(0., 0.25 + 0.35*sin(uTime*13. - position.z*9.), -1.)*0.032*uGo)
+          transformed += k*(vec3(sin(t) + 0.4*sin(t*2.7), 0.3*sin(t*1.7 + 1.), 0.)*(0.013 + 0.010*uGo) + vec3(0., 0.25 + 0.35*sin(uTime*13. - position.z*9.), -1.)*0.032*uGo + vec3(0., 0.10, -0.03)*uBob)
             - normal*max(0.5 - color.a, 0.)*vTuft.z*0.016; } // a breeze, the wind of running, and water that makes hair cling
         vFace = vec4(normalMatrix*(skinMatrix*vec4(normalize((position - uHead.xyz)*vec3(1., 1., 0.8)), 0.)).xyz, 1. - smoothstep(2.7*uHead.w, 3.5*uHead.w, distance(position, uHead.xyz)));
         { float leg = 1. - smoothstep(-0.32, -0.13, position.y), mid = position.x*sign(normal.x)*step(0.02, abs(position.x)) < 0. ? abs(normal.x) : 0., away = -sign(position.x)*normalize(normalMatrix*skinMatrix[0].xyz).z; // vNook: where the body keeps the sky out, whatever the sun does: the legs on the far side, between the legs, the belly, behind the ears
@@ -181,7 +181,7 @@ function furMaterial({ map, hair, tufts, warm, cream, model }, coat, wet, go, ga
           along = 1. - 2.*vCol.a; if (t.r < mix(0.50, mix(0.20, 0.38, isLock), clamp(size*0.35, 0., 1.)) + soaked*0.12*along + (fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5)*0.07*clamp(size - 0.6, 0., 1.)) discard; // from far away a tuft keeps its body
           grp = vCol.g - 0.5; own = fract(sin(dot(floor(vMapUv*4096. + 0.5), vec2(12.9898, 78.233)))*43758.5453) - 0.5; tone = (t.g - 0.5)*2.*clamp(1.9 - size*0.2, 0.8, 1.5);
           float white = smoothstep(0.35, 0.7, diffuseColor.b)*(1. - 0.85*CURL); tone *= 1. - 0.45*white*isLock; // white locks lie in layers: cool shade at the root of each, quiet strands, a bright tip
-          vec3 h = px*dy.x - py*dx.x; T = normalize(h + 1e-6); round_ = normalize((py*dx.y - px*dy.y)*sign(dx.x*dy.y - dx.y*dy.x) + 1e-6)*(fract(vTuft.x*4.) - 0.5)*isLock*mix(1.2, 0.25, smoothstep(0.0012, 0.0040, length(px))); diffuseColor.rgb = texture2D(map, vMapUv, 3.).rgb*mix(vec3(1.), mix(mix(mix(mix(vec3(0.80,0.71,0.62), vec3(0.93,0.89,0.86), CURL), vec3(0.98), smoothstep(0.30, 0.05, (diffuseColor.r - diffuseColor.b)/max(diffuseColor.r, 1e-3))), mix(vec3(0.74,0.78,0.90), vec3(0.98,0.955,0.93), smoothstep(0.05, 0.10, (diffuseColor.r - diffuseColor.b)/max(diffuseColor.r, 1e-3))), white), vec3(1.07), mix(smoothstep(0., 1., along + 0.2*own), smoothstep(0.15, 0.95, along + 0.10*own + 0.35*grp), white)), isLock)*(1. + (own*0.03 + grp*0.04*(1. - SOFT))*isLock); } // a lock takes the mean color of the coat round its root
+          vec3 h = px*dy.x - py*dx.x; T = normalize(h + 1e-6); round_ = normalize((py*dx.y - px*dy.y)*sign(dx.x*dy.y - dx.y*dy.x) + 1e-6)*(fract(vTuft.x*4.) - 0.5)*isLock*mix(1.2, 0.25, smoothstep(0.0012, 0.0040, length(px))); diffuseColor.rgb = texture2D(map, vMapUv, 3.).rgb*mix(vec3(1.), mix(mix(mix(mix(vec3(0.80,0.71,0.62), vec3(0.93,0.89,0.86), CURL*(1. - 0.8*vFace.w)), vec3(0.98), smoothstep(0.30, 0.05, (diffuseColor.r - diffuseColor.b)/max(diffuseColor.r, 1e-3))), mix(vec3(0.74,0.78,0.90), mix(vec3(0.98,0.955,0.93), vec3(0.80,0.79,0.88), CURL*vFace.w), smoothstep(0.05, 0.10, (diffuseColor.r - diffuseColor.b)/max(diffuseColor.r, 1e-3))), white), vec3(1.07), mix(smoothstep(0., 1., along + 0.2*own), smoothstep(0.15, 0.95, along + 0.10*own + 0.35*grp), white)), isLock)*(1. + (own*0.03 + grp*0.04*(1. - SOFT))*isLock); } // a lock takes the mean color of the coat round its root
         cool = (1. - uCream*smoothstep(0.10, 0.25, diffuseColor.r))*(1. - smoothstep(0.02, 0.18, (diffuseColor.r - diffuseColor.b)/max(diffuseColor.r, 1e-3))); // white, grey and black coats take blue where a red one takes honey
         if (isCard < 0.5) { tone = (texture2D(uHair, vMapUv).g - 0.5)*2.*fur; diffuseColor.rgb *= mix(vec3(1.), mix(vec3(0.93,0.88,0.81), vec3(0.80,0.84,0.95), cool), fur*vTuft.x); } // the dark honey layer between the locks
         tone *= 1. - mix(0.72, 0.40, CURL)*smoothstep(0.0012, 0.0040, length(px)); // from play distance on the coat is one light side, one shade side and a sheen, not strokes
@@ -245,7 +245,7 @@ function fit(bones, J, legs) {
 const at = new THREE.Vector3(), eyeAt = new THREE.Vector3(), buf3 = new THREE.Vector3(), buf = new THREE.Vector2();
 /** joints: { name: Object3D } of the rig in its bind pose, with inv = { name: Matrix4 } taken then. Legs' own joints are made here. */
 export function wear(skin, { rig, group, joints, inv, legs, flop, gear, coat, S, segLen, pawR, gait }) {
-  const { geo, bones } = skin.model, near = skin.model.near[gear], far = skin.model.far[gear], wet = { value: 0 }, px = { value: 1 }, go = { value: 0 }, gaze = { value: new THREE.Vector2() }, shut = { value: 0 }, J = { ...joints };
+  const { geo, bones } = skin.model, near = skin.model.near[gear], far = skin.model.far[gear], wet = { value: 0 }, px = { value: 1 }, go = { value: 0, bob: { value: 0 } }, gaze = { value: new THREE.Vector2() }, shut = { value: 0 }, J = { ...joints };
   fit(bones, J, legs);
   const inverses = bones.map((b) => {
     if (!J[b.name]) { const o = (J[b.name] = new THREE.Object3D()); o.name = b.name; o.position.copy(b.at); rig.add(o); }
@@ -283,7 +283,7 @@ export function wear(skin, { rig, group, joints, inv, legs, flop, gear, coat, S,
   const { clamp, lerp } = THREE.MathUtils;
   const { pelvis, chest, neck, head } = J, tails = Object.keys(J).filter((n) => n.startsWith('tail')).sort().map((n) => J[n]), tail = tails[0].parent, tailAt = tail.position.clone().sub(pelvis.position), low = tail.rotation.x < 0, bend = tails.map((o) => o.rotation.x), lag = tails.map(() => [0, 0]);
   const inverse = new THREE.Matrix4(), v = new THREE.Vector3(), hipAt = pelvis.position.clone(), sprung = (st, goal, dt, w) => { st.v += (w * w * (goal - st.x) - 0.6 * w * st.v) * dt; return (st.x += st.v * dt); }; // overshoots once or twice, like an ear
-  const tailUp = { x: 0, v: 0 }, tailSide = { x: 0, v: 0 }, earUp = { x: 0, v: 0 }, look = { x: 0, y: 0, toX: 0, toY: 0, t: 0, at: null, jit: 0, jx: 0, jy: 0 }, eyeMid = J.lid0.parent.position.clone().setX(0);
+  const tailUp = { x: 0, v: 0 }, coatUp = { x: 0, v: 0 }, tailSide = { x: 0, v: 0 }, earUp = { x: 0, v: 0 }, look = { x: 0, y: 0, toX: 0, toY: 0, t: 0, at: null, jit: 0, jx: 0, jy: 0 }, eyeMid = J.lid0.parent.position.clone().setX(0);
   const spot = new THREE.Vector3(), aim = { x: 0, y: 0 }, toward = (p) => { head.worldToLocal(spot.copy(p)).sub(eyeMid); aim.y = Math.atan2(spot.x, spot.z); aim.x = -Math.atan2(spot.y, Math.hypot(spot.x, spot.z)); return spot.length(); }; // turn from where the head points now, + = left and down
   pack.add(head);
   function choose() { // the camera when it is near, else another dog, else somewhere ahead
@@ -292,7 +292,7 @@ export function wear(skin, { rig, group, joints, inv, legs, flop, gear, coat, S,
     else if (Math.random() < 0.6) for (const o of pack) if (o !== head && sees(buf3.setFromMatrixPosition(o.matrixWorld), 4)) { look.at = o; break; }
     look.toY = (Math.random() - 0.5) * 1.1; look.toX = (Math.random() - 0.55) * 0.2;
   }
-  let clock = Math.random() * 9, headY = null, rumpY = 0;
+  let clock = Math.random() * 9, headY = null, rumpY = 0, slope = 0;
 
   // trunk, neck, tail and ears follow the steps; added to what dog.js has set this frame
   function follow(dt, swim, sit, lie, sniff) {
@@ -309,23 +309,25 @@ export function wear(skin, { rig, group, joints, inv, legs, flop, gear, coat, S,
     const follows = Math.max(still, 0.3 * land * (1 - sniff)), ease = 1 - Math.exp(-dt * 4), quick = 1 - Math.exp(-dt * 38), awake = 1 - sniff;
     look.y += (clamp((look.y + aim.y) * 0.65, -0.6, 0.6) * follows - look.y) * ease; look.x += (clamp((look.x + aim.x) * 0.6, -0.3, 0.25) * follows - look.x) * ease;
     gaze.value.x += (clamp(aim.y * 0.6 + look.jx, -0.30, 0.30) * awake - gaze.value.x) * quick; gaze.value.y += (clamp(-aim.x * 0.6 + look.jy, -0.18, 0.16) * awake - gaze.value.y) * quick;
-    const bow = land * (1 - sniff) * (0.07 + 0.17 * m.go) * up * (low ? 1 : 0.4); neck.rotation.x += m.nod + bow; neck.rotation.y = m.turn * 0.75 + look.y * 0.4 - m.yaw * 0.3; // the head turns first
-    head.rotation.x += look.x - m.nod * 0.5 - bow * 0.85; // on the move the head goes in line with the back
+    const bow = land * (1 - sniff) * (0.07 + 0.17 * m.go) * up * (low ? 1 : 0.4); neck.rotation.x += m.nod * 1.5 + bow; neck.rotation.y = m.turn * 0.75 + look.y * 0.4 - m.yaw * 0.3; // the head turns first
+    head.rotation.x += look.x - m.nod * 0.6 - bow * 0.85; // on the move the head goes in line with the back
     head.rotation.y = m.turn * 0.4 + look.y * 0.6; head.rotation.z = -look.y * 0.15;
 
     const y = group.position.y + rig.position.y, tip = Math.sin(rig.rotation.x) * 0.55 * S, hY = y - tip, rY = y + tip + Math.sin(m.flex) * 0.2 * S;
     if (headY === null) { headY = hY; rumpY = rY; }
-    const per = land / Math.max(dt, 1e-3), vHead = clamp((hY - headY) * per, -1.5, 1.5), vRump = clamp((rY - rumpY) * per, -1.5, 1.5); headY = hY; rumpY = rY;
-    const step = Math.min(dt, 0.033), perk = low ? up * (0.9 + 0.1 * m.go) : 0; // a glad dog flies its tail like a flag
-    tail.position.copy(tailAt).applyMatrix4(pelvis.matrix); tail.rotation.x += m.flex * 0.7 + perk * 0.6; tail.rotation.y = tail.rotation.y * calm + pelvis.rotation.y;
-    lag[0][0] = sprung(tailUp, (m.run * 0.05 - vRump * 0.09) * up, step, 13); lag[0][1] = sprung(tailSide, -m.turn * 0.5, step, 9);
+    const per = land / Math.max(dt, 1e-3), rate = clamp((rY - rumpY) * per, -4, 4); slope += (rate - slope) * (1 - Math.exp(-dt * 3)); // the steady part is the hill the dog walks on, not a bounce
+    const vHead = clamp((hY - headY) * per - slope, -1.5, 1.5), vRump = clamp(rate - slope, -1.5, 1.5); headY = hY; rumpY = rY;
+    const step = Math.min(dt, 0.033), lift = low ? 0 : 0.05; // a long tail hangs, so that the player behind it sees its whole length; held level it points at the lens and shortens to a stump
+    tail.position.copy(tailAt).applyMatrix4(pelvis.matrix); tail.rotation.x += m.flex * 0.7; tail.rotation.y = tail.rotation.y * calm + pelvis.rotation.y;
+    lag[0][0] = sprung(tailUp, (m.run * lift - vRump * 0.17) * up, step, 13); lag[0][1] = sprung(tailSide, -m.turn * 0.5, step, 9);
     tails.forEach((o, i) => { // each piece follows the one before it a moment later
       if (i) { const k = 1 - Math.exp(-dt * 20); lag[i][0] += (lag[i - 1][0] - lag[i][0]) * k; lag[i][1] += (lag[i - 1][1] - lag[i][1]) * k; }
-      o.rotation.x = bend[i] + lag[i][0] + (i ? perk * 0.16 : 0); o.rotation.y = (i ? o.rotation.y * calm : 0) + lag[i][1];
+      o.rotation.x = bend[i] + lag[i][0]; o.rotation.y = (i ? o.rotation.y * calm : 0) + lag[i][1];
     });
-    const fly = clamp(sprung(earUp, (m.run * 0.12 - vHead * 0.42) * land, step, 15), -0.2, 0.7);
+    go.bob.value = clamp(sprung(coatUp, -vHead * 0.8 * land, step, 17), -1, 1); // the long hair of chest and flanks is thrown up as the dog comes down
+    const fly = clamp(sprung(earUp, (m.run * 0.12 - vHead * 0.62) * land, step, 15), -0.3, 0.8);
     [J.ear0, J.ear1].forEach((e, i) => { const side = i ? 1 : -1; // hanging ears fly out and stream back; upright ears fold back
-      if (flop) { e.rotation.z += side * fly; e.rotation.x += m.run * 0.35 * land + fly * 0.3; } else e.rotation.x -= m.run * 0.3 * land + fly * 0.35;
+      if (flop) { e.rotation.z += side * fly; e.rotation.x += m.run * 0.35 * land + fly * 0.3; } else e.rotation.x -= m.run * 0.42 * land + fly * 0.6;
     });
   }
 

@@ -1,5 +1,5 @@
 # Border collie and blue merle aussie, 52 cm: one lean, feathered body with a drawn head (see golden.py), two paints
-SPEC = dict(ruff=True, coat='long', fur='tufts', cards=(200, 220, 70, 50), sn=.130, tail=(5, .10, -.55, -.12), tr=(.034, .034), ear='tipped', blade=.046, ear_size=(.196, .060, .24), ear_at=(.060, .076, -.036), wisps=0, lift=.008, gap=.012, clean=True, gear='', tris=(9000, 2600), stop=False,
+SPEC = dict(ruff=True, coat='long', fur='tufts', back=40, cards=(200, 140, 80, 50), sn=.130, tail=(5, .10, -.55, -.12), tr=(.034, .034), ear='tipped', blade=.046, ear_size=(.196, .060, .24), ear_at=(.060, .076, -.036), wisps=0, lift=.008, gap=.012, clean=True, gear='', tris=(9000, 2600), stop=False,
     head=1.22, nose=.186, nose_size=.83, corner=.060, eye=(.0405, .0330, .0590), eye_r=.0198, eye_out=-.03, eye_round=.45, eye_yaw=.40, eye_open=(.68, .55, .02), glint=1.3, whisk=0, fuzz=420, lids=(.0042, .0032), tongue=(.024, .046, .62),
     at=dict(g=-.681, bone=1.20, paw_r=1.22, tuck=(-.090, -.175), loin=.078, hips=.156, chest=.144, neck_r=(.114, .088)))
 
@@ -17,8 +17,8 @@ def extra():
         E('head', H(0, -.080, -.050), (.074, .052, .074), 0, .06), E('body', (.060, .030, .290), (.082, .155, .175), 0, .10),
         E('body', (0, -.160, .130), (.074, .078, .200), .10, .08), E('body', (0, -.115, -.050), (.062, .074, .175), -.18, .08),
         E('hu', (hx + .012, -.100, -.400), (.064, .180, .078), -.12, .06), E('fl', (ex - .002, -.300, .240), (.016, .110, .024), .08, .04), E('hl', (hx + .022, -.300, -.345), (.024, .068, .038), .15, .05)]
-    for i, r in enumerate((.034, .052, .062, .058, .044)): s.append(E(f'tail{i}', (tail_pts[i] + tail_pts[i + 1]) / 2 - (0, r * .25, 0), (r * .8, r, r * 1.2), 0, .05))
-    return s + [C('tail4', tail_pts[5], tail_pts[5] + (tail_pts[5] - tail_pts[4]) * .9, .040, .008, .03)]
+    for i, r in enumerate((.034, .052, .060, .050, .032)): s.append(E(f'tail{i}', (tail_pts[i] + tail_pts[i + 1]) / 2 - (0, r * .25, 0), (r * .8, r, r * 1.2), 0, .05))
+    return s + [C('tail4', tail_pts[5], tail_pts[5] + (tail_pts[5] - tail_pts[4]) * 1.2, .026, .004, .03)]
 
 INK = '#131214 #1a191a #242324 #343234 #555254'
 RUST = '#8a4219 #a95722 #c4702f #d98c47 #ecac6c'

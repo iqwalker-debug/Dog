@@ -1,0 +1,10 @@
+867b7e9 against ee23476, 960x600: trail (lk) and creek after a run (lkc); page errors per page, then the box of differing pixels (None = equal)
+gb 0
+gn 0
+pb 0
+pn 0
+gb 0
+gn 0
+pb 0
+pn 0
+lk golden None, lk paint None, lkc golden None, lkc paint None

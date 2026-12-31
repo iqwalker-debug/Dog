@@ -1,6 +1,6 @@
 # Goldendoodle, 57 cm: the frame of a golden under large soft curls; a round topknot that falls over the brow, a short square muzzle with a beard,
 # long hanging ears, legs like columns, a plume
-SPEC = dict(coat='wool', fur='tufts', cards=(95, 60, 70, 26), wisps=0, sn=.150, nose=.172, nose_size=.80, tail=(4, .10, .60, .22), tr=(.034, .040), ear='flop', ear_size=(.205, .070, .0170, .08), ear_at=(.104, .038, -.028), ear_shape=(.46, .78, .92, 1, 1.02, .92, .66), ear_fold=(-.030, .000, .010, .014), ear_tip=.012, ear_edge=.008, gear='harness', tris=(10400, 2600),
+SPEC = dict(coat='wool', fur='tufts', cards=(78, 60, 70, 22), wisps=0, sn=.150, nose=.172, nose_size=.80, tail=(4, .10, .60, .22), tr=(.034, .040), ear='flop', ear_size=(.205, .070, .0170, .08), ear_at=(.104, .038, -.028), ear_shape=(.46, .78, .92, 1, 1.02, .92, .66), ear_fold=(-.030, .000, .010, .014), ear_tip=.012, ear_edge=.008, gear='harness', tris=(10400, 2600),
     head=1.24, corner=.060, stop=False, eye=(.0450, .0360, .0610), eye_r=.0208, eye_out=-.03, eye_round=.55, glint=1.3, whisk=0, clean=True, fuzz=160, eye_yaw=.38, eye_open=(.70, .60, -.05), smile=(.75, 1), lids=(.0044, .0032), tongue=(.027, .060, .58),
     at=dict(g=-.655, bone=1.16, paw_r=1.24, tuck=(-.110, -.170), loin=.092, hips=.148, chest=.150, neck=(0, .335, .560), neck_r=(.102, .092)))
 
