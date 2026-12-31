@@ -60,7 +60,7 @@ export const veiled = (list, p, a, back, eye, more = 0) => list.some(([x, z, q, 
 /** The smallest step to the side that is free, or 0; an angle in use stays while it is free. */
 export const stepAside = (now, shut) => !shut(0, now ? 0.2 : 0) ? 0 : now && !shut(now, 0) ? now : [0.5, -0.5, 0.8, -0.8, 1.15, -1.15, 1.5, -1.5].find((a) => !shut(a, 0.05)) ?? 0;
 
-let reach = 1, lift = 0, side = 0, swing = 0;
+let reach = 1, lift = 0, side = 0, swing = 0, pace = 0;
 const tilt = (camera) => 0.66 / camera.projectionMatrix.elements[5]; // the steepest the lens looks down: the horizon stays under the upper edge
 /** Keeps want (where the chase camera would like to be) and look out of a hillside behind the dog: over it where a small lift is enough, else nearer to the dog, else round it, a little at a time; the dog stays in the picture, and so does the sky. base = the dog's hips or the water, back = metres behind it; posts = [x, z, radius] of trunks as thick as a room, low = boats, benches and rocks to look past (veiled). */
 export function clearWay(want, look, camera, p, base, heading, back, groundH, dt, posts = [], low = []) {
@@ -73,7 +73,7 @@ export function clearWay(want, look, camera, p, base, heading, back, groundH, dt
   const flat = ok(free); if (!flat) free = most;
   const hill = (a) => (a ? shut(free, a) : false) || (!(flat && !a) && hid(a)); // a stone at the dog's heels may hide its paws, never the sky; from a steep bank the lens steps aside, and past a boat, a bench or a rock
   const was = side; if (round) side = round; else { side = stepAside(was, (a, more) => hill(a) || veiled(low, p, heading + a, back * free, want.y, more)); if (!side && hill(0)) side = stepAside(was, hill); }
-  const e = 1 - Math.exp(-dt * 4); reach += (free - reach) * e; lift += (Math.max(0, Math.min(need(free, side), high(free))) - lift) * e; swing += Math.min(Math.abs(side - swing) * e, dt) * Math.sign(side - swing); // no faster than 1 radian a second
+  const e = 1 - Math.exp(-dt * 4); reach += (free - reach) * e; lift += (Math.max(0, Math.min(need(free, side), high(free))) - lift) * e; if (dt > 1) { swing = side; pace = 0; } else { pace += (Math.max(-0.8, Math.min(0.8, (side - swing) * 4)) - pace) * (1 - Math.exp(-dt * 8)); swing += pace * dt; } // it gathers speed and slows down, and turns no faster than 0.8 radian a second
   const sn = Math.sin(heading + swing), cs = Math.cos(heading + swing), far = Math.hypot(look.x - p.x, look.z - p.z);
   want.set(p.x - sn * back * reach, base + rise + lift, p.z - cs * back * reach); look.x = p.x + sn * far; look.z = p.z + cs * far;
   keepIn(look, camera, p);
