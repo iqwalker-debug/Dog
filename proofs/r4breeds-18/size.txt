@@ -1,4 +1,4 @@
-trail, fixed clock, 40 frames, least and most; 4981 = a52a6b7, 4982 = 84804fd (620493b changes only the swim pose)
+trail, fixed clock, 40 frames, least and most; 4981 = a52a6b7, 4982 = 84804fd (later: 620493b the swim pose, dd796fa reach of planted paws and cheaper shade terms)
 4981 {"calls":[170,201],"tris":[420803,480878]}
 4982 {"calls":[170,201],"tris":[420803,480878]}
 4981 {"calls":[170,201],"tris":[420803,480878]}

@@ -1,4 +1,4 @@
-o13 = a52a6b7, n13 = 84804fd (620493b changes only the swim pose)
+o13 = a52a6b7, n13 = 84804fd (later: 620493b the swim pose, dd796fa reach of planted paws and cheaper shade terms)
 camera drifts under a pixel a frame; what is left after the best sub-pixel shift, in grey levels: flicker (detail in brackets)
 golden       3 m  o13_ 1.26 (5.68) | n13_ 1.23 (5.40)
 golden       5 m  o13_ 1.56 (5.20) | n13_ 1.44 (4.93)

@@ -1,4 +1,4 @@
-1280x720, play camera, black mask of the dog; c4 = creek standing, c5 = bluff; o = before (a52a6b7), n = after (code of 84804fd; 620493b changes only the swim pose)
+1280x720, play camera, black mask of the dog; c4 = creek standing, c5 = bluff; o = before (a52a6b7), n = after (code of 84804fd; later: 620493b the swim pose, dd796fa reach of planted paws and cheaper shade terms)
 the width includes the tail: the golden's raised tail swings out sideways, so part of its gain is tail
 c4ogolden   stand  w 95 h 213 w/h 0.45 area/h2 0.29 profile top-down [1, 54, 55, 64, 71, 58, 60, 63, 78, 83, 92]
 c4olab      stand  w 64 h 209 w/h 0.31 area/h2 0.18 profile top-down [2, 30, 0, 38, 53, 59, 63, 46, 32, 26, 5]

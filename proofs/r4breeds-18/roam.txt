@@ -1,0 +1,7 @@
+4981 = a52a6b7, 4982 = dd796fa; 24 fixed runs of 4 s per level, then 1.5 s stop
+4981 creek mean metres 11.6 | share of time stuck 0.365 | share of time over 20 deg 0.116 | pitch at rest on land: mean 10.7 worst 28.6 n 20 []
+4982 creek mean metres 10.5 | share of time stuck 0.415 | share of time over 20 deg 0.047 | pitch at rest on land: mean 3.4 worst 6.8 n 20 []
+4982 bluff mean metres 24.9 | share of time stuck 0.019 | share of time over 20 deg 0.002 | pitch at rest on land: mean 5.5 worst 18.0 n 24 []
+4981 bluff mean metres 24.9 | share of time stuck 0.019 | share of time over 20 deg 0.024 | pitch at rest on land: mean 9.4 worst 28.6 n 24 []
+4981 river mean metres 15.3 | share of time stuck 0.091 | share of time over 20 deg 0.005 | pitch at rest on land: mean 6.3 worst 23.4 n 11 []
+4982 river mean metres 15.3 | share of time stuck 0.091 | share of time over 20 deg 0.000 | pitch at rest on land: mean 3.7 worst 6.9 n 11 []

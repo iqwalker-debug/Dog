@@ -1,0 +1,5 @@
+fixed clock, 960x600: gb/gn = ?look=golden before/after, pb/pn = ?look=paint before/after; before a52a6b7, after dd796fa
+trail, 30 frames: gb gn max pixel difference 0
+trail, 30 frames: pb pn max pixel difference 0
+creek, 2 s run and 1 s stop: gb gn max pixel difference 0
+creek, 2 s run and 1 s stop: pb pn max pixel difference 0
