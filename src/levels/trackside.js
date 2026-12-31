@@ -8,7 +8,7 @@ export const SITES = { washing: 24, handcar: 46, bridge: 62, hut: 77, viewpoint:
 const WOOD = 0, ROCK = 1, SMOOTH = 2, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
 
 /** Pieces of one place, joined to one mesh. x = metres to the hill, z = metres down the line, y = height over the line there. */
-function kit(r) {
+export function kit(r) {
   const P = [], N = [], C = [], G = [], c = new THREE.Color();
   const add = (geo, col, kind, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { // every piece a little lighter or darker than the next; the grain runs along its longest side
     const g = geo.index ? geo.toNonIndexed() : geo, soft = kind === SMOOTH && g.attributes.normal.clone(); g.computeBoundingBox(); const b = g.boundingBox.getSize(new THREE.Vector3()), a = [0, 1, 2].sort((i, j) => b.getComponent(j) - b.getComponent(i)), p0 = g.attributes.position.clone(), n0 = (g.computeVertexNormals(), g.attributes.normal.clone()), at = r() * 40, tone = 0.86 + 0.26 * r();
@@ -23,7 +23,7 @@ function kit(r) {
   return { add, box, pole, flowers, planter, done(mat) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('aGrain', new THREE.Float32BufferAttribute(G, 3)); return new THREE.Mesh(g, mat); } };
 }
 
-const worn = () => { // timber with grain and flaking paint, stone with stains and moss on top
+export const worn = () => { // timber with grain and flaking paint, stone with stains and moss on top
   const m = matte({ vertexColors: true, side: THREE.DoubleSide });
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aGrain; varying vec3 vG; varying float vUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvG = aGrain; vUp = normal.y;');
