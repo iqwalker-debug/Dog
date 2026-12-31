@@ -144,7 +144,7 @@ const PATH = `
     for (int i = 0; i < 2; i++) { vec2 p = q*(i < 1 ? 11. : 5.) + float(i)*7.3, c = floor(p), f = fract(p) - 0.5 + 0.30*(vec2(nh(c + 3.), nh(c + 7.)) - 0.5); float h = nh(c + 1.7), r = 0.20 + 0.18*h, d = length(f*vec2(1., 1.25)) - r + 0.08*(n3 - 0.5);
       if (h > (i < 1 ? 0.52 : 0.70)) shore = mix(shore*(1. - 0.45*far*smoothstep(0.14, 0.0, d)), mix(vec3(0.46,0.38,0.32), vec3(1.02,0.90,0.70), fract(h*17.))*(0.72 + 0.55*smoothstep(-0.25, 0.25, f.x*-0.7 - f.y)), far*smoothstep(0.03, -0.03, d)); }
     shore *= mix(vec3(0.46,0.42,0.42), vec3(1.), smoothstep(0.045, 0.085, y)); // wet edge
-    shore = mix(shore, vec3(1.05,1.08,1.08), 0.65*smoothstep(0.007, 0.002, abs(y - 0.012 - 0.008*sin(uTime*0.9 + q.x + q.y)))*smoothstep(0.35, 0.6, nn(q*5. + 0.2*uTime)));
+    shore = mix(shore, vec3(1.05,1.08,1.08), 0.45*smoothstep(0.012, 0.0, abs(vWPos.y - 0.004 + 0.016*(n2 - 0.5) - 0.004*sin(uTime*0.9 + q.x + q.y)))*smoothstep(0.35, 0.7, n3*0.5 + 0.5*nn(q*5. + 0.2*uTime)));
     diffuseColor.rgb = mix(diffuseColor.rgb, shore, smoothstep(-0.28, -0.04, vWPos.y)); }
   float gl = turfLod(vWPos.xz); if (vWPos.y > 0.05) { vec2 q = vWPos.xz; float n1 = nn(q*0.9), n2 = nn(q*4.3), n3 = nn(q*19.), dry = smoothstep(0.13, 0.19, vWPos.y + (n2 - 0.5)*0.14 + (n3 - 0.5)*0.09), away = distance(vWPos, cameraPosition);
     float side = q.x - (7.*sin(q.y*0.045) + 2.*sin(q.y*0.13) - 11. + 1.5*sin(q.y*0.08)), w = abs(side) + (n1 - 0.5)*0.55 + (n2 - 0.5)*0.42 + (n3 - 0.5)*0.12;
