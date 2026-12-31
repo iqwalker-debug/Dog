@@ -23,6 +23,7 @@ watercolor after the paintings in `reference/` stay behind flags. Picture qualit
 - `src/people.js` - summer look: the adults on the trail (`makeAdult`), from `tools/blender/people.py`
 - `src/world.js` - shared engine for dog-controlled levels: sky, water, terrain, forest, player,
   buddy AI, treats, fetch
+- `src/marks.js` - pee checkpoints, poop and stamina for `runLevel` levels; the rules are the `RULES` numbers at its top
 - `src/feel.js` - code-made sounds, splash/dust specks; a level opts in with `feel: true` (river)
 - `src/levels/pool.js` - the summer swimming hole (scenery, reef water, toys); `swimhole.js` runs it and holds the older looks
 - `src/levels/*.js` - one file per level; `station.js` + `swimstation.js` are painted stations

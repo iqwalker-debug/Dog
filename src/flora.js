@@ -126,6 +126,10 @@ const hue = (tint, k = 1) => { const c = col(tint); return c.setRGB(Math.min(c.r
 
 const TOPS = [0.86, 0.98, 0.89, 0.93, 0.87, 0.97, 0.66, 0.95, 0.87, 0.78, 0.40, 0.90]; // how high the plant reaches in each cell of wild.webp
 const TINT = ['#ffffff', '#eaf4d0', '#d2e6bc', '#fff4e0'];
+/** Things that plants must not hide, [{ x, z, r }]: meadows planted later stay short around them, more so on the +z side, where the camera follows. */
+export const inSight = [];
+const short = (x, z) => (inSight.some((o) => Math.hypot(x - o.x, z - o.z - o.r * 0.4) < o.r) ? 0.5 : 1);
+
 /**
  * Plant a bank. where(kind, z, r) -> { x, z, s, cell } or null, called counts[kind] times per chunk ('clump' = a meadow
  * card, cell 0..7 of meadow.webp); tone(x, z) = the color of the ground; nothing grows below floor; extra = [{ kind, x, z, s, turn }] placed by hand; middle = blooms show by the distance to the middle of the strip, for a path between two banks; rootShade = cheaper shadows for thick turf; full = metres up to which every card is drawn; own = each card thins by its own distance, not its chunk's: a wide bank stays thick round the dog; wild = cell 0..11 of wild.webp instead (see beds); a spot's lit = sun patch it stands in, hue = 0..1 picks the colour of its spikes (0.2 blue, 0.5 violet, 0.7 rose, 0.9 pale blue).
@@ -138,7 +142,7 @@ export function plantMeadow(scene, { z0, z1, ground, tone, floor = -0.1, counts,
     const near = new THREE.Group(), lod = new THREE.LOD(), mid = z + CHUNK / 2, all = []; let cx = -1e4;
     for (const kind in counts) {
       const spots = extra.filter((e) => e.kind === kind && e.z >= z && e.z < z + CHUNK && ground(e.x, e.z) > floor);
-      for (let i = 0; i < counts[kind]; i++) { const w = where(kind, z + r() * CHUNK, r); if (w && ground(w.x, w.z) > floor) { spots.push(w); cx = Math.max(cx, w.x); } } // cx: the waterside edge, where the distance is measured
+      for (let i = 0; i < counts[kind]; i++) { const w = where(kind, z + r() * CHUNK, r); if (w && ground(w.x, w.z) > floor) { w.s *= short(w.x, w.z); spots.push(w); cx = Math.max(cx, w.x); } } // cx: the waterside edge, where the distance is measured
       if (spots.length) all.push([kind, spots]);
     }
     if (middle && all.length) { const xs = all.flatMap(([, q]) => q.map((w) => w.x)); cx = xs.reduce((p, q) => p + q) / xs.length; }

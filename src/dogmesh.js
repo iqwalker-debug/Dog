@@ -375,6 +375,12 @@ export function wear(skin, { rig, group, joints, inv, legs, flop, gear, coat, S,
       c.B.position.y = wy + Math.cos(t2) * c.l2; c.B.position.z = wz + Math.sin(t2) * c.l2; c.B.rotation.x = t2 - c.b0; // measured from the paw, so a stretched leg gives at the elbow and never slides on the ground
       c.C.position.y = wy; c.C.position.z = wz; c.C.rotation.x = heel;
       c.D.position.y = dy; c.D.position.z = dz; c.D.rotation.x = toe;
+      const out = l.hip.rotation.z; // a leg lifted sideways: the whole chain turns about the hip
+      if (out || c.out) for (const j of [c.A, c.B, c.C, c.D]) {
+        const X = j.position.x - ax, Y = j.position.y - ay, co = Math.cos(out), si = Math.sin(out);
+        j.rotation.order = 'ZYX'; j.rotation.z = (j === c.A || j === c.B ? lean : 0) + out; j.position.x = ax + X * co - Y * si; j.position.y = ay + X * si + Y * co;
+      }
+      c.out = out;
       for (let k = 0; k < 4; k++) { // world coordinates: the quad lies along the slope
         const v = i * 4 + k, u = quad.at.getX(v) * 0.105 * S, w = quad.at.getY(v) * 0.135 * S, X = x * S + u, Z = zf + w;
         quad.position.setXYZ(v, g.x + cy * X + sy * Z, floorY - Math.tan(slope) * w + 0.012, g.z - sy * X + cy * Z); quad.at.setZ(v, (1 - lift) * (1 - swim));
