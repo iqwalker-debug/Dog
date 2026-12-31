@@ -38,7 +38,7 @@ for (let z = -50; z < 40; z += 5 + rnd() * 3.5) {
   for (let k = 0; k <= n; k++) slab(cx(z) + 4.7 + k * 1.15 + rnd() * 0.4, z + (rnd() - 0.5) * 1.6, 2.2 + rnd() * 1.2, 2.6 + rnd() * 2, 0.28 + k * 0.52 + rnd() * 0.14, (rnd() - 0.5) * 0.5);
 }
 if (SUMMER) for (let x = -7; x < 7; x += 1.5 + rnd()) slab(cx(-50.5) + x, -50.6 + (rnd() - 0.5) * 1.4, 1.6 + rnd() * 1.4, 1.3 + rnd() * 0.9, 0.05 + rnd() * 0.3, (rnd() - 0.5) * 0.7); // the lip of the fall
-const OLD = slabs.length; if (SUMMER) wide.stones(slab);
+const OLD = slabs.length; if (SUMMER) wide.stones(slab, base);
 for (const s of SUMMER ? slabs : []) if ([[-6.7, -10.3], [-3.3, -5.6]].some(([x, z]) => Math.hypot(s.x - x, s.z - z) < 1.2)) { s.v = 4; s.turn = 1; s.top -= LIFT; } // a dog that lies on the rim of these two stays in sight of a phone
 function slabTop(x, z, flat = false) { // flat = without the step and the hollows in a stone's top
   let h = -9;
@@ -106,13 +106,13 @@ function limb(pts, r0, r1, seg = 28) {
   return g;
 }
 // summer: drawn bark with moss, for the oak and the roots of every near tree
-const barkMat = () => {
+const barkMat = (moss = 0.30) => {
   const m = new THREE.MeshLambertMaterial({ color: '#ffffff' });
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aBark; varying vec2 vBark; varying vec3 vAt; varying float vFoot;').replace('#include <begin_vertex>', `#include <begin_vertex>
       vBark = aBark; vec4 at = vec4(position, 1.); vFoot = position.y - ${base(OAK.x, OAK.z).toFixed(2)};\n#ifdef USE_INSTANCING\nat = instanceMatrix*at; vFoot = position.y;\n#endif\nvAt = at.xyz;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vBark; varying vec3 vAt; varying float vFoot;')
-      .replace('#include <map_fragment>', 'vec3 wood = barkAt(vBark, barkLod(vAt)); diffuseColor.rgb = mossy(wood, vAt, max(vFoot, 0.), 0.30)*vec3(1.05,1.,0.95);')
+      .replace('#include <map_fragment>', `vec3 wood = barkAt(vBark, barkLod(vAt)); diffuseColor.rgb = mossy(wood, vAt, max(vFoot, 0.), ${moss.toFixed(2)})*vec3(1.05,1.,0.95);`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb*vec3(0.16,0.19,0.30);'); // cool light from the sky in the shade
     barked(sh);
   };
@@ -276,7 +276,7 @@ runLevel({
       for (const [x, z, h] of [[-15, -24, 6.5], [24, 6, 7]]) tall.push({ p: V(x, base(x, z) - 0.1, z), h, turn: 0, k: 1.3, tint: '#ff9a28' }); // two trees already gold
       for (let i = tall.length; i--;) if (glade(tall[i].p)) tall.splice(i, 1); // the wood opens there
       for (const { p } of tall) if (wide.open(p.x, p.z) > -1) wide.trunk(p.x, p.z);
-      nearTrees(scene, tall, true);
+      nearTrees(scene, [...tall, ...wide.grove(base)], true);
       const foot = new THREE.InstancedMesh(mergeGeometries(spread(6, 0.13, 0.95, K7, V(0, 0, 0), () => 0)), bark.material, tall.length), M4 = new THREE.Matrix4(); tall.forEach(({ p, h }, i) => foot.setMatrixAt(i, M4.makeRotationY(i * 1.7).scale(V(h / 7, h / 7, h / 7)).setPosition(p.x, p.y + 0.06, p.z))); foot.computeBoundingSphere(); foot.receiveShadow = true; foot.name = 'tree feet'; scene.add(foot);
       const from = [[-7, 7, 20, 0.7], [-4.6, 7.6, 19, 0.5], [-2.6, 6.6, 21, 0.8], [0.4, 6.6, 20, 0.6], [-10, 9, 21, 0.9], ...tall.filter((_, i) => i % 2).map(({ p, h }) => [p.x - Math.sign(p.x - cx(p.z)) * 2.4, p.y + h * 0.75, p.z + 1, 0.9])]; shafts(scene, from);
       feet.push(...from.map(([x, y, z, w]) => { let k = (y + 0.3) / 0.545; for (let i = 0; i < 4; i++) k = (y - base(x - 0.203 * k, z + 0.814 * k)) / 0.545; return [x - 0.203 * k, z + 0.814 * k, w * 1.5]; }));
