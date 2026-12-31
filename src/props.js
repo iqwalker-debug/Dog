@@ -1,5 +1,6 @@
 // Golden River's solid things. Summer look: Blender-made boulders, ivy wall, dock, boat, horizon and riverbed (tools/blender/river_*.py).
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { wetShine } from './textures.js';
 import { wind, brush, BRUSH_GLSL } from './scenery.js';
@@ -8,6 +9,7 @@ import { seeded } from './world.js';
 import { PART_VERT, parts, sightUniforms } from './sight.js';
 
 const url = (f) => import.meta.env.BASE_URL + f;
+const RAILS = { house: [1, -1].map((s) => new THREE.Box3().setFromPoints([new THREE.Vector3(-3.4, -2, s * 1.3), new THREE.Vector3(-3, 3, s * 4.4)])) }; // the two rails of the boathouse deck, each with its posts
 const picture = (f, color = true, repeat = false, done) => {
   const t = new THREE.TextureLoader().load(url(f), done); t.anisotropy = repeat ? 2 : 4; // the tiled ground pictures fill the screen: 8 made the ground most of the frame
   if (color) t.colorSpace = THREE.SRGBColorSpace;
@@ -49,7 +51,7 @@ export function placeProps(scene, build, file = 'river', dry = false) { // dry: 
   };
   new GLTFLoader().load(url(`models/${file}.glb`), ({ scene: glb }) => {
     const geo = {}, lists = [[], []], E = new THREE.Euler(), Q = new THREE.Quaternion();
-    glb.traverse((o) => { if (o.isMesh) geo[o.name] = parts(o.geometry); });
+    glb.traverse((o) => { if (o.isMesh) geo[o.name] = parts(o.geometry, RAILS[o.name]); });
     build((name, x, y, z, { turn = 0, tilt = 0, s = 1, c = null, big = false, live } = {}) => {
       lists[+big].push({ name, c, live, m: new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), Q.setFromEuler(E.set(tilt, turn, tilt * 0.6, 'YXZ')), new THREE.Vector3(...(s.length ? s : [s, s, s]))) });
     });
@@ -71,37 +73,47 @@ function rock(rings, hub) {
   const last = rings.at(-1); for (let i = 0; i < N; i++) tri(last[i], hub, last[(i + 1) % N]);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aO', new THREE.Float32BufferAttribute(O, 3)); g.computeVertexNormals(); return g;
 }
+/** Marks a rock for fold() in sight.js: a block that hides the dog goes as a whole, only the big mass opens in a window. */
+function whole(g, big = false) {
+  g.computeBoundingBox(); const n = g.attributes.position.count, m = g.boundingBox.getCenter(new THREE.Vector3()), h = g.boundingBox.getSize(new THREE.Vector3()).multiplyScalar(0.5); if (big) h.x = -1;
+  for (const [k, v] of [['aMid', m], ['aHalf', h]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * 3).map((_, i) => v.getComponent(i % 3)), 3)); return g;
+}
 /** A fallen block of bedded limestone, half size 1: two or three beds, corners broken off. */
-function slab(seed) {
+function slab(seed, chops = 0) {
   const r = seeded(seed), K = 5 + (seed % 3), N = K * 3, beds = 2 + (seed % 2), rings = [], at = Array.from({ length: K }, (_, i) => (i + (r() - 0.5) * 0.62) / K * 6.2832), out = at.map(() => 0.84 + r() * 0.2); let y0 = -1, dx = 0, dz = 0;
   for (let b = 0; b < beds; b++) {
     const y1 = b === beds - 1 ? 1 : y0 + 2 / beds * (0.7 + r() * 0.5), h = y1 - y0, c = out.map((o) => o * (0.93 + r() * 0.2) * (b ? 0.95 - 0.10 * r() : 1)); dx += (r() - 0.5) * 0.16; dz += (r() - 0.5) * 0.16;
     for (const [f, inset, lip, v] of [[0.02, 0.09, 0, 0.05], [0.20, 0.012, 0.3, 0.25], [0.80, 0, 1, 0.85], [0.98, 0.07, 0.8, 1]]) rings.push(Array.from({ length: N }, (_, i) => { const e = (i / 3) | 0, w = (i % 3) / 3, e2 = (e + 1) % K, a = at[e], a2 = at[e2] + (e2 ? 0 : 6.2832), X = Math.cos(a) * c[e] * (1 - w) + Math.cos(a2) * c[e2] * w, Z = Math.sin(a) * c[e] * (1 - w) + Math.sin(a2) * c[e2] * w, q = 1 - inset + (r() - 0.5) * 0.06; return [X * q + dx, y0 + f * h + (r() - 0.5) * 0.16 * h + 0.10 * Z, Z * q + dz, lip, v, 0.3 * (y0 + f * h > 0.6)]; }));
     y0 = y1; }
-  return rock(rings, [dx, 1.05, dz, 0, 1, 0.3]);
+  const hub = [dx, 1.05, dz, 0, 1, 0.3]; if (!chops) return rock(rings, hub);
+  for (let k = 0; k < chops; k++) { const a = (k + r() * 0.7) / chops * 6.2832, up = k ? 0.35 + r() * 0.9 : 2.6, l = Math.hypot(1, up), n = [Math.cos(a) / l, up / l, Math.sin(a) / l], d = k ? 0.80 + r() * 0.16 : 0.86; for (const q of [...rings.flat(), hub]) { const o = q[0] * n[0] + q[1] * n[1] + q[2] * n[2] - d; if (o > 0) { for (let j = 0; j < 3; j++) q[j] -= n[j] * o; q[3] *= 0.5; } } } // planes knock off its corners, the first one tilts its top
+  for (const q of [...rings.flat(), hub]) q[5] = 0.8 * (q[1] < -0.55); // green only where it stands in the dirt
+  return rock(rings, hub);
 }
-/** A rock that stands in the river, radius 1, from the bed (y -0.6) to y 1: one mass on a broad foot. Its beds are lines and small ledges in it, two clefts run down it, and on one side it steps down. tops = points on its green parts, for plants. */
+/** A rock that stands in the river, radius 1, from the bed (y -0.6) to y 1: one mass on a broad foot. Its beds are lines and small ledges in it, two clefts run down it, and on one side it steps down. On top lie broken blocks, each at its own height and slant, with dirt and moss in the gaps. tops = points in those gaps, for plants. */
 function stack(seed) {
   const r = seeded(seed), N = 26, S = THREE.MathUtils.smoothstep, turn = r() * 6.28, clefts = [turn + 1.2 + r(), turn + 3.6 + r()], ph = [r() * 6.28, r() * 6.28, r() * 6.28], rings = [], tops = [], gap = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
   const cut = [-0.6, 0.05 + r() * 0.08, 0.20 + r() * 0.06, 0.58 + r() * 0.10, 0.76 + r() * 0.06, 1], wide = (a) => 0.88 + 0.17 * Math.sin(a * 2 + ph[0]) + 0.09 * Math.sin(a * 3 + ph[1]) + 0.05 * Math.sin(a * 7 + ph[2]);
   const back = Array.from({ length: N }, () => 0), at = Array.from({ length: N }, (_, i) => (i + (r() - 0.5) * 0.5) / N * 6.2832);
-  for (let b = 0; b < cut.length - 1; b++) {
+  for (let b = 0; b < cut.length - 2; b++) {
     const y0 = cut[b], y1 = cut[b + 1], h = y1 - y0, mid = (y0 + y1) / 2, sector = r() * 6.28, chip = at.map(() => (r() - 0.5) * 0.07);
     at.forEach((a, i) => { back[i] += b < 1 ? 0 : 0.16 * S(0.9 - gap(a, sector), 0, 0.4) + (b === 3 ? 0.42 * S(1.25 - gap(a, turn), 0, 0.3) : 0); }); // each bed lies a little inside the one below: here and there a ledge, on one side a step
     for (const [f, inset, lip, v] of [[0.03, 1, 0, 0.14], [0.25, 0, 0.1, 0.3], [0.60, -0.4, 0.2, 0.6], [0.88, 0, 0.9, 0.9], [0.98, 0.7, 0.75, 1]]) rings.push(at.map((a, i) => {
       const y = y0 + f * h, foot = 0.30 * S(0.35 - y, 0, 0.8), open_ = 0.05 * S(Math.sin(a * 1.5 + ph[1] + b * 2.1), -0.3, 0.6), split = 0.17 * clefts.reduce((m, c) => Math.max(m, S(0.30 - gap(a, c), 0, 0.26)), 0) * S(y, -0.2, 0.3), R = wide(a) * (1.0 + foot - 0.10 * S(y, 0.2, 1)) - back[i] - split - inset * open_ + chip[i] + (r() - 0.5) * 0.025;
-      return [Math.cos(a) * R, y + (0.10 * Math.sin(a + ph[0]) + 0.04 * Math.sin(a * 3 + ph[2])) * S(y, -0.1, 0.4) + (r() - 0.5) * 0.05, Math.sin(a) * R, lip, v, S(y, 0.42, 0.95)]; }));
-    if (b > 1) for (const q of rings.at(-1)) if (r() < (b > 2 ? 0.30 : 0.10)) tops.push([q[0] * 0.96, q[1] - 0.01, q[2] * 0.96]); }
-  const last = rings.at(-1), dome = last.map((q) => [q[0] * 0.55, q[1] + 0.05 + r() * 0.06, q[2] * 0.55, 0, 1, 1]); rings.push(dome); tops.push(...dome.filter(() => r() < 0.35).map((q) => q.slice(0, 3)));
-  return Object.assign(rock(rings, [0, 1.12, 0, 0, 1, 1]), { tops });
+      return [Math.cos(a) * R, y + (0.10 * Math.sin(a + ph[0]) + 0.04 * Math.sin(a * 3 + ph[2])) * S(y, -0.1, 0.4) + (r() - 0.5) * 0.05, Math.sin(a) * R, lip, v, b > 0 && f > 0.9 ? 0.62 : 0.1]; }));
+    if (b > 1) for (const q of rings.at(-1)) if (r() < (b > 2 ? 0.30 : 0.10)) tops.push([q[0] * 0.88, q[1] - 0.01, q[2] * 0.88]); }
+  const last = rings.at(-1), dome = last.map((q) => [q[0] * 0.6, q[1] + 0.02, q[2] * 0.6, 0, 1, 1]); rings.push(dome);
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), heap = [[0.05, 0, 0.50, 0.24], [0.52, 1.9, 0.40, 0.20], [0.55, 3.2, 0.44, 0.27], [0.50, 4.5, 0.38, 0.15], [0.62, 0.3, 0.33, 0.12]].map(([far, a, wide_, tall], k) => { a += turn; const g = slab(seed * 5 + k, 4); return g.applyMatrix4(M.compose(new THREE.Vector3(Math.cos(a) * far, 0.70 + tall * 0.75 - 0.20 * (k === 4), Math.sin(a) * far), Q.setFromEuler(E.set((r() - 0.5) * 0.34, r() * 6.28, (r() - 0.5) * 0.34)), new THREE.Vector3(wide_, tall, wide_ * (0.8 + r() * 0.3)))); });
+  return Object.assign(mergeGeometries([whole(rock(rings, [0, 0.80, 0, 0, 1, 1]), true), ...heap.map((g) => whole(g))]), { tops });
 }
 /** Outcrops of limestone. blocks, stacks = [Matrix4]: one draw call. Returns points on the ledges of the stacks, for plants. Painted in the shader from the two noises and the cracks of rock.webp: chips, worn edges, pebbles, rain stains, rust, a dark weedy foot. */
 export function crags(scene, blocks, stacks = []) {
   if (cragMat) return cragMesh(scene, blocks, stacks);
-  const mat = cragMat = new THREE.MeshLambertMaterial(), map = { value: picture('bake/rock.webp', false, true) };
+  // window: the lens goes round these rocks (low in river.js), so the hole is small, and its edge is broken stone, not a circle
+  const mat = cragMat = new THREE.MeshLambertMaterial({ userData: { parts: true, window: '0.80 + 0.5*floor(4.*cell_(vec2(vW.x + vW.z, vW.y + 0.6*vW.x)*2.6))/3.' } }), map = { value: picture('bake/rock.webp', false, true) };
   mat.onBeforeCompile = (sh) => { sh.uniforms.uRock = map;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aO; varying vec3 vW, vN, vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO = aO; mat4 at = modelMatrix*batchingMatrix; vW = (at*vec4(transformed, 1.)).xyz; vN = mat3(at)*(normal/vec3(dot(at[0].xyz, at[0].xyz), dot(at[1].xyz, at[1].xyz), dot(at[2].xyz, at[2].xyz)));');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uRock; varying vec3 vW, vN, vO; float bump = 0.;').replace('#include <map_fragment>', `
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aO; varying vec3 vW, vN, vO; ' + PART_VERT).replace('#include <begin_vertex>', '#include <begin_vertex>\nvO = aO; mat4 at = modelMatrix*batchingMatrix; transformed = fold(transformed, at); vW = (at*vec4(transformed, 1.)).xyz; vN = mat3(at)*(normal/vec3(dot(at[0].xyz, at[0].xyz), dot(at[1].xyz, at[1].xyz), dot(at[2].xyz, at[2].xyz)));');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uRock; varying float vBig; varying vec3 vW, vN, vO; float bump = 0.;').replace('#include <map_fragment>', `
       { vec3 n = normalize(vN), f = abs(n); float wY = vW.y; vec2 q = f.y > max(f.x, f.z) ? vW.xz : f.x > f.z ? vW.zy : vW.xy; float dist = distance(vW, cameraPosition), near = smoothstep(11., 6., dist), side = 1. - smoothstep(0.55, 0.85, n.y);
         vec3 a = texture2D(uRock, q*0.24 + 0.17, 1.6).rgb, b = texture2D(uRock, q.yx*0.80 + 0.4, 1.6).rgb, c = near > 0. ? texture2D(uRock, q*3.7).rgb : vec3(0.5, 0., 0.5); c.rb = mix(vec2(0.5), c.rb, near);
         float tone = mix(0.57, 0.70*a.r + 0.26*b.r + 0.04*c.r, mix(0.22, 1., smoothstep(17., 7., dist))) + 0.10*dot(normalize(vN), vec3(0.6, 0.25, -0.5)); // from afar one pale stone, its flecks only close by; every border below is a hard one: broken stone, not a soft picture of it
@@ -111,7 +123,8 @@ export function crags(scene, blocks, stacks = []) {
         float chip = smoothstep(0.60, 0.62, b.b*0.7 + c.b*0.3)*smoothstep(20., 9., dist), rim = smoothstep(0.86, 0.90, vO.x + 0.10*(b.r - 0.5) + 0.06*(c.r - 0.5)); // the worn edge of the block
         float crack = max(near*smoothstep(0.80, 0.90, b.g)*smoothstep(0.50, 0.54, a.r), dist < 26. && a.b > 0.47 ? smoothstep(0.66, 0.76, texture2D(uRock, q*vec2(0.27, 0.10) + 0.03*b.rb + 0.31).g)*smoothstep(26., 12., dist) : 0.); // big cracks show from the water, small ones close by
         dry *= 1. - 0.14*chip; dry = mix(dry, vec3(0.93,0.87,0.75), 0.6*rim); dry *= 1. - 0.78*crack; dry *= mix(vec3(0.42,0.38,0.42), vec3(1.), smoothstep(0.02, 0.24, vO.y + 0.30*(a.r - 0.45) + 0.16*(b.r - 0.5))); // the joint under a bed lies in the dark
-        float moss = smoothstep(0.47, 0.51, vO.z*(0.34 + 0.62*max(n.y, 0.)) + 0.45*(b.r - 0.5) + 0.35*(a.r - 0.5)); dry = mix(dry, mix(vec3(0.12,0.20,0.05), vec3(0.30,0.40,0.10), smoothstep(0.44, 0.56, 0.6*c.r + 0.4*b.b + 0.12*n.y)), moss); // the cap is green and hangs over the edge in tatters
+        if (n.y > 0.45) dry *= mix(vec3(1.), vec3(0.62,0.60,0.62), 0.8*smoothstep(0.47, 0.50, 0.6*a.r + 0.3*b.b + 0.2*c.r)); // old dark stains where rain stands
+        float moss = smoothstep(0.50, 0.54, vO.z*(0.40 + 0.50*max(n.y, 0.)) + 0.30*crack*step(0.3, n.y) + 0.40*(b.r - 0.5) + 0.30*(a.r - 0.5) + 0.35*(c.r - 0.5)); dry = mix(dry, mix(vec3(0.13,0.17,0.06), vec3(0.27,0.33,0.11), smoothstep(0.40, 0.62, 0.7*c.r + 0.3*b.b)), moss); // moss keeps to cracks and hollows, its edge torn
         if (near > 0. && moss < 1.) { vec2 g = q*13., i = floor(g); vec3 u = fract(i.xyx*vec3(0.1031, 0.1030, 0.0973)); u += dot(u, u.yzx + 33.33); u = fract((u.xxy + u.yzz)*u.zyx); vec2 o = g - i - 0.25 - 0.5*u.xy; float h = u.z; dry *= 1. + near*step(length(o), 0.06 + 0.16*h*h)*(fract(h*7.3) < 0.4 ? 0.10 : -0.20)*step(0.72, fract(h*13.7)); } // pebbles in the stone, and the pits they left
         bump = tone*0.020 - chip*0.022 - crack*0.030 + rim*0.008; dry = mix(dry, vec3(0.16,0.19,0.10), 0.75*smoothstep(0.34, 0.26, wY + 0.22*(b.r - 0.5) + 0.12*(c.r - 0.5))); // dark weed at the water's edge
         float lap = wY - 0.10 - 0.12*(b.r - 0.5) - 0.05*sin(vW.x*2.3 + vW.z*1.9); float foam = step(0., wY)*side*smoothstep(0.13, 0.10, abs(lap) + 0.12*b.b*step(0.02, lap))*(0.55 + 0.45*step(0.45, a.b)); dry = mix(dry, vec3(0.92,0.97,0.96), foam); // broken foam where the water laps
@@ -123,7 +136,7 @@ export function crags(scene, blocks, stacks = []) {
 }
 let cragMat;
 function cragMesh(scene, blocks, stacks) {
-  const geo = [...[7, 12, 16, 23].map(slab), ...stacks.map((_, i) => stack(44 + i))], b = new THREE.BatchedMesh(blocks.length + stacks.length, geo.reduce((n, g) => n + g.attributes.position.count, 0), 0, cragMat), id = geo.map((g) => b.addGeometry(g)), tops = []; // blocks out of view are skipped one by one
+  const geo = [...[7, 12, 16, 23].map((q) => whole(slab(q))), ...stacks.map((_, i) => stack(44 + i))], b = new THREE.BatchedMesh(blocks.length + stacks.length, geo.reduce((n, g) => n + g.attributes.position.count, 0), 0, cragMat), id = geo.map((g) => b.addGeometry(g)), tops = []; // blocks out of view are skipped one by one
   stacks.forEach((m, i) => { b.setMatrixAt(b.addInstance(id[4 + i]), m); for (const [x, y, z] of geo[4 + i].tops) tops.push(new THREE.Vector3(x, y, z).applyMatrix4(m)); }); // the big ones first: they hide what lies behind
   blocks.forEach((m, i) => b.setMatrixAt(b.addInstance(id[i % 4]), m));
   b.sortObjects = false; b.castShadow = b.receiveShadow = true; b.name = 'crags'; scene.add(b); return tops;
