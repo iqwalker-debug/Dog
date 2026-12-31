@@ -1,0 +1,3 @@
+trail, fixed clock, 960x600: gb/gn = ?look=golden before/after, pb/pn = ?look=paint before/after
+gb gn max pixel difference 0
+pb pn max pixel difference 0
