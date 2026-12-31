@@ -143,13 +143,13 @@ const FUR = /* glsl */`
       col += (D*1.25 + 0.05)*vec3(1.20,0.98,0.66)*mix(2.2, 3.2, uWarm)*smoothstep(0.78 - 0.12*uWarm, 0.92 - 0.12*uWarm, edge)*side*behind*fur*mix(0.45, 1.5, along)*(1. - 0.6*head*isCard); // sun through the hair at the outline
       float thin = isCard > 0.5 ? edge : min(edge, 1. - abs(dot(normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))), V))); // the true turn of the skin: the light normal of a head is rounder than its brow
       col += (D*3.2 + mix(1.2, 0.30 - 0.22*SLEEK, max(ink, 1. - smoothstep(0.05, 0.14, dot(D, vec3(0.33))))))*vec3(1.30,0.95,0.50)*smoothstep(0.84, 0.95, thin + (tone*0.06 + own*0.05*isCard)*fur)*smoothstep(0.15, 0.65, side)*smoothstep(0.25, -0.45, dot(L, V))*(1. - smoothstep(0., 0.02, vSink))*fur*mix(0.75, 1.5, along)*(1. - 0.85*head*isCard); // and its hot core: a thin warm line of hair tips, on the dark coats too
-      col += (D*0.30 + 0.035)*vec3(0.34,0.62,1.10)*smoothstep(0.60, 0.92, edge)*(1. - side)*smoothstep(-0.5, 0.3, u)*fur; }
+      col += (D*0.30 + 0.035 + 0.060*ink*(1. - head))*vec3(0.34,0.62,1.10)*smoothstep(0.60, 0.92, edge)*(1. - side*(1. - 0.6*ink*(1. - head)))*smoothstep(-0.5, 0.3, u)*fur; }
     if (isLock > 0.5) { float across = dot(T, normalize(L + V)); col += (D*0.6 + mix(0.14, 0.03, ink))*mix(vec3(1.,0.94,0.82), mix(vec3(0.60,0.72,1.12), vec3(0.86,0.88,0.96), ink), cool)*pow(max(1. - across*across, 0.), mix(14., 40., soaked))*smoothstep(0.1, 0.7, dot(G, L))*shadow*isLock*mix(0.10, 0.6, soaked); }
     float ring = dot(G, normalize(up + V*0.45)) - 0.80 + (own*0.04 + grp*0.06 + tone*0.03 + (along - 0.4)*0.10)*isLock + CURL*tone*0.16*(1. - isLock); // CURL: 1 on the painted curls of a doodle
     col += (D*1.3 + mix(0.34, 0.20, ink))*mix(vec3(1.,0.93,0.76), mix(mix(vec3(0.66,0.74,1.10), vec3(0.86,0.87,0.95), ink), vec3(1.0,0.91,0.80), SLEEK), cool)*fur*(1. - calm)*(isCard > 0.5 ? 0.35*isLock : 0.25)*smoothstep(0.110, mix(0.035, -0.010, ink), abs(ring))*mix(0.22, 1., sun); // sheen: one band round the body, broken by the locks, like the ring of light on drawn hair
     if (soaked > 0.) col += (0.10 + D*0.5)*vec3(0.9,0.95,1.)*soaked*fur*(0.9*shadow*smoothstep(0.95, 1.01, dot(G, normalize(L + V)) + 0.10*tone) + 0.35*smoothstep(0.80, 0.94, dot(G, normalize(up + V*0.6)) + 0.26*tone)); // wet hair lies in points, and each has a line of sheen: from the sun, and a soft one from the sky
-    if (fur < 0.5) { vec3 F = normalize(vNormal), M = reflect(-V, F); float wetLook = gloss*(0.10 + 0.90*pow(1. - max(dot(F, V), 0.), 3.)); // nose: sky in the leather, and the sun as one spot
-      col += wetLook*vec3(0.42,0.66,1.)*smoothstep(-0.1, 0.7, dot(M, up)) + gloss*vec3(0.42)*smoothstep(0.94, 0.985, dot(M, L)); }
+    if (fur < 0.5) { vec3 F = normalize(vNormal), M = reflect(-V, F); float wetLook = gloss*(0.03 + 0.26*pow(1. - max(dot(F, V), 0.), 3.)); // nose: sky in the leather, and the sun as one spot
+      col += wetLook*vec3(0.42,0.66,1.)*smoothstep(-0.1, 0.7, dot(M, up)) + gloss*vec3(0.24)*smoothstep(0.80, 0.99, dot(M, L)); }
     reflectedLight.directDiffuse = col*mix(sunC, vec3(dot(sunC, vec3(0.33))), 0.60); reflectedLight.indirectDiffuse = vec3(0.); }
   #endif`;
 function furMaterial({ map, hair, tufts, warm, cream, model }, coat, wet, go, gaze, shut) {
@@ -178,7 +178,7 @@ function furMaterial({ map, hair, tufts, warm, cream, model }, coat, wet, go, ga
         vec2 dx = dFdx(vTuft.xy), dy = dFdy(vTuft.xy); vec3 px = dFdx(vViewPosition), py = dFdy(vViewPosition);
         float cool = 0.;
         if (isCard > 0.5) { vec4 t = texture2D(uTuft, vTuft.xy); float size = log2(max(length(dx), length(dy))*1024. + 1.);
-          along = 1. - 2.*vCol.a; if (t.r < mix(0.50, mix(0.20, 0.38, isLock), clamp(size*0.35, 0., 1.)) + soaked*0.12*along + (fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5)*0.07*clamp(size - 0.6, 0., 1.)) discard; // from far away a tuft keeps its body
+          along = 1. - 2.*vCol.a; if (t.r < mix(0.50, mix(0.20, 0.38, isLock), clamp(size*0.35, 0., 1.)) + soaked*0.12*along + smoothstep(0.02, 0.10, vSink)*smoothstep(0.12, 0.42, along) + (fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5)*0.07*clamp(size - 0.6, 0., 1.)) discard; // from far away a tuft keeps its body
           grp = vCol.g - 0.5; own = fract(sin(dot(floor(vMapUv*4096. + 0.5), vec2(12.9898, 78.233)))*43758.5453) - 0.5; tone = (t.g - 0.5)*2.*clamp(1.9 - size*0.2, 0.8, 1.5);
           float white = smoothstep(0.35, 0.7, diffuseColor.b)*(1. - 0.85*CURL); tone *= 1. - 0.45*white*isLock; // white locks lie in layers: cool shade at the root of each, quiet strands, a bright tip
           vec3 h = px*dy.x - py*dx.x; T = normalize(h + 1e-6); round_ = normalize((py*dx.y - px*dy.y)*sign(dx.x*dy.y - dx.y*dy.x) + 1e-6)*(fract(vTuft.x*4.) - 0.5)*isLock*mix(1.2, 0.25, smoothstep(0.0012, 0.0040, length(px))); diffuseColor.rgb = texture2D(map, vMapUv, 3.).rgb*mix(vec3(1.), mix(mix(mix(mix(vec3(0.80,0.71,0.62), vec3(0.93,0.89,0.86), CURL*(1. - 0.8*vFace.w)), vec3(0.98), smoothstep(0.30, 0.05, (diffuseColor.r - diffuseColor.b)/max(diffuseColor.r, 1e-3))), mix(vec3(0.74,0.78,0.90), mix(vec3(0.98,0.955,0.93), vec3(0.80,0.79,0.88), CURL*vFace.w), smoothstep(0.05, 0.10, (diffuseColor.r - diffuseColor.b)/max(diffuseColor.r, 1e-3))), white), vec3(1.07), mix(smoothstep(0., 1., along + 0.2*own), smoothstep(0.15, 0.95, along + 0.10*own + 0.35*grp), white)), isLock)*(1. + (own*0.03 + grp*0.04*(1. - SOFT))*isLock); } // a lock takes the mean color of the coat round its root
@@ -187,10 +187,10 @@ function furMaterial({ map, hair, tufts, warm, cream, model }, coat, wet, go, ga
         tone *= 1. - mix(0.72, 0.40, CURL)*smoothstep(0.0012, 0.0040, length(px)); // from play distance on the coat is one light side, one shade side and a sheen, not strokes
         tone *= 1. - 0.75*smoothstep(0., 0.08, vSink); if (soaked > 0.) { float clump = smoothstep(-0.25, 0.35, tone); tone *= 1. - 0.6*soaked*(1. - isCard); diffuseColor.rgb *= mix(vec3(1.), mix(mix(mix(vec3(0.70,0.64,0.61), vec3(0.46,0.36,0.31), smoothstep(0.55, 0.78, (diffuseColor.r - diffuseColor.b)/max(diffuseColor.r, 1e-3))), vec3(0.50,0.54,0.64), cool), vec3(0.74,0.75,0.78), uCream)*mix(mix(mix(0.90, 0.72, CURL), 0.95, vFace.w), 1.06, clump), soaked*fur); } // wet: darker, and darkest between the clumps`)
       .replace('#include <lights_fragment_end>', FUR)
-      .replace('#include <opaque_fragment>', `vec2 tile = vec2(vMapUv.x < 0.9075 ? 0.82 : 0.915, 0.01); // the painted iris slides in its opening (0.0348: half its width on the map), and never past its own tile, or the lid line takes the color of the harness
-        vec3 ball = texture2D(map, mix(vMapUv, clamp(vMapUv - uGaze*vec2(0.0348, -0.0348), tile + 0.003, tile + 0.077), eye)).rgb;
+      .replace('#include <opaque_fragment>', `vec2 tile = vec2(vMapUv.x < 0.9075 ? 0.82 : 0.915, 0.01); // the painted iris slides in its opening (0.0209: under a third of its width on the map), and never past its own tile, or the lid line takes the color of the harness
+        vec3 ball = texture2D(map, mix(vMapUv, clamp(vMapUv - uGaze*vec2(0.0209, -0.0209), tile + 0.003, tile + 0.077), eye)).rgb;
         if (eye > 0.5) { vec2 q = (vMapUv - vec2(vMapUv.x < 0.9075 ? 0.86 : 0.955, 0.05))*vec2(28.7, -28.7); // drawn light that stays with the eye: a corner of white, sky under the lid, a glow across from the sun
-          ball = mix(ball, vec3(0.66,0.60,0.62)*(0.75 - 0.35*q.y), smoothstep(0.96, 1.08, length(q - uGaze))*smoothstep(0.05, 0.18, length(uGaze))*(1. - smoothstep(0.88, 1.0, length(q))));
+          ball = mix(ball, vec3(0.34,0.27,0.25)*(0.75 - 0.35*q.y), 0.7*smoothstep(0.98, 1.12, length(q - uGaze*0.6))*smoothstep(0.05, 0.18, length(uGaze))*(1. - smoothstep(0.88, 1.0, length(q))));
           ball += vec3(0.022,0.034,0.050)*smoothstep(0.55, 0.1, length((q - vec2(0.18, 0.46))*vec2(0.8, 1.7))) + ball*0.28*smoothstep(0.55, 0.05, length(q - vec2(0.30, -0.42))); }
         outgoingLight = mix(outgoingLight, ball*0.95, eye);
         { outgoingLight = mix(outgoingLight, outgoingLight*mix(vec3(1.36, 1.06, 0.74), vec3(1.16, 1.04, 0.94), max(cool, uCream)), smoothstep(-0.01, 0.05, vSink)); // the water drawn over it drinks the red and adds its own blue: give that back first, so the coat keeps its color with a light tint
@@ -317,9 +317,9 @@ export function wear(skin, { rig, group, joints, inv, legs, flop, gear, coat, S,
     if (headY === null) { headY = hY; rumpY = rY; }
     const per = land / Math.max(dt, 1e-3), rate = clamp((rY - rumpY) * per, -4, 4); slope += (rate - slope) * (1 - Math.exp(-dt * 3)); // the steady part is the hill the dog walks on, not a bounce
     const vHead = clamp((hY - headY) * per - slope, -1.5, 1.5), vRump = clamp(rate - slope, -1.5, 1.5); headY = hY; rumpY = rY;
-    const step = Math.min(dt, 0.033), lift = low ? 0 : 0.05; // a long tail hangs, so that the player behind it sees its whole length; held level it points at the lens and shortens to a stump
-    tail.position.copy(tailAt).applyMatrix4(pelvis.matrix); tail.rotation.x += m.flex * (low ? 0.3 : 0.7) - (low ? 0.22 * m.run * up : 0); tail.rotation.y = tail.rotation.y * calm + pelvis.rotation.y;
-    lag[0][0] = sprung(tailUp, (m.run * lift - vRump * 0.17) * up, step, 13); lag[0][1] = sprung(tailSide, -m.turn * 0.5, step, 9);
+    const step = Math.min(dt, 0.033), lift = low ? 0 : 0.05; // a long tail hangs, so that the player behind it sees its whole length; held level it points at the lens and shortens to a stump. In the run it streams about 30 degrees below level
+    tail.position.copy(tailAt).applyMatrix4(pelvis.matrix); tail.rotation.x += m.flex * (low ? 0.2 : 0.7); tail.rotation.y = tail.rotation.y * calm + pelvis.rotation.y;
+    lag[0][0] = sprung(tailUp, (m.run * lift - vRump * (low ? 0.10 : 0.17)) * up, step, 13); lag[0][1] = sprung(tailSide, -m.turn * 0.5, step, 9);
     tails.forEach((o, i) => { // each piece follows the one before it a moment later
       if (i) { const k = 1 - Math.exp(-dt * 20); lag[i][0] += (lag[i - 1][0] - lag[i][0]) * k; lag[i][1] += (lag[i - 1][1] - lag[i][1]) * k; }
       o.rotation.x = bend[i] + lag[i][0]; o.rotation.y = (i ? o.rotation.y * calm : 0) + lag[i][1];
