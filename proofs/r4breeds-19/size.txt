@@ -1,0 +1,32 @@
+4981 = 867b7e9, 4982 = ee23476. The calls swing between 170 and 201 on both builds (proofs/r4breeds-18/size.txt)
+4982 trail, summer look {"calls":201,"tris":482100} []
+4981 trail, summer look {"calls":170,"tris":422651} []
+bytes of the color and normal maps
+161282 public/bake/dog-aussie.webp
+194028 public/bake/dog-bernedoodle.webp
+246018 public/bake/dog-bernese-n.webp
+182208 public/bake/dog-bernese.webp
+224456 public/bake/dog-collie-n.webp
+171514 public/bake/dog-collie.webp
+159102 public/bake/dog-creamGolden.webp
+220428 public/bake/dog-doodle-n.webp
+175994 public/bake/dog-doodle.webp
+150924 public/bake/dog-frenchie-n.webp
+162036 public/bake/dog-frenchie.webp
+246642 public/bake/dog-golden-n.webp
+182802 public/bake/dog-golden.webp
+222996 public/bake/dog-husky-n.webp
+156602 public/bake/dog-husky.webp
+150308 public/bake/dog-lab-n.webp
+158336 public/bake/dog-lab.webp
+174910 public/bake/dog-redGolden.webp
+69520 public/bake/dog-tufts.webp
+170496 public/bake/dog-whiteDoodle.webp
+triangles near model, now
+triangles {'body': 19776, 'bodyFar': 2599, 'gear': 1856, 'gearFar': 419, 'collar': 616, 'collarFar': 160} 1230 KB
+triangles {'body': 19514, 'bodyFar': 2600, 'collar': 616, 'collarFar': 160} 1100 KB
+triangles {'body': 19262, 'bodyFar': 2599} 981 KB
+triangles {'body': 18880, 'bodyFar': 2600, 'collar': 616, 'collarFar': 160} 1006 KB
+triangles {'body': 21592, 'bodyFar': 2600, 'gear': 1856, 'gearFar': 420} 1140 KB
+triangles {'body': 17672, 'bodyFar': 2600, 'gear': 1856, 'gearFar': 420} 965 KB
+triangles {'body': 16384, 'bodyFar': 2599, 'gear': 1856, 'gearFar': 420} 877 KB
