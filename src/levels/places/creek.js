@@ -18,7 +18,7 @@ export const places = [
 // ---- the land ----
 const seg = (x, z, [a, b], [c, d]) => { const u = c - a, v = d - b, k = clamp(((x - a) * u + (z - b) * v) / (u * u + v * v), 0, 1); return Math.hypot(x - a - u * k, z - b - v * k); };
 const TRAIL = [[-10, 9], [-26, 14]], NECK = [[-32, 36], [-20, 54]], PASS = [[24, 28], [23, 48]];
-const lobe = (x, z) => Math.max((1 - Math.hypot((x - 2) / 33, (z - 67) / 29)) * 29, (1 - Math.hypot((x - 24) / 18, (z + 28) / 19)) * 18, (1 - Math.hypot((x - 25) / 13, (z - 12) / 20)) * 13, 3 - seg(x, z, ...PASS), (1 - Math.hypot((x + 32) / 10, (z - 24) / 17)) * 10, 1.8 - seg(x, z, ...TRAIL), 4 - seg(x, z, ...NECK));
+const lobe = (x, z) => Math.max((1 - Math.hypot((x - 2) / 33, (z - 67) / 29)) * 29, (1 - Math.hypot((x - 24) / 18, (z + 28) / 19)) * 18, (1 - Math.hypot((x - 25) / 13, (z - 12) / 20)) * 13, 3 - seg(x, z, ...PASS), 6 - seg(x, z, [25, -2], [25, -14]), (1 - Math.hypot((x + 32) / 10, (z - 24) / 17)) * 10, 1.8 - seg(x, z, ...TRAIL), 4 - seg(x, z, ...NECK));
 /** Metres from (x, z) to the nearest edge of the land a dog can walk; below 0 outside. */
 export const open = (x, z) => Math.min(Math.max(Math.min(15.2 - Math.abs(x - cx(z)), 46 - z), lobe(x, z)), z + 49.4);
 /** How far from the middle of the creek a point counts as; south of the first bridge the creek runs out of a round pond. */
@@ -27,7 +27,7 @@ export const across = (x, z) => (z < 38 ? Math.abs(x - cx(z)) : Math.min(Math.ab
 export function shape(x, z, h) {
   if (z > 60) { const r = Math.hypot(x - POND.x, z - POND.z); h -= 0.5 * smoothstep(9 - r, 0, 4); h = Math.max(h, lerp(-1.2, 0.62, smoothstep(5.6 - r + 0.3 * Math.sin(x * 2 + z), 0, 3.4))); }
   if (Math.abs(z - DAM) < 5) h = Math.max(h, -0.75 + (1.2 - 0.02 * Math.abs(x - cx(DAM))) * Math.exp(-(((z - DAM - 0.03 * (x - cx(DAM)) ** 2) / 1.35) ** 2)));
-  return h + 2.7 * smoothstep(9 - Math.hypot(x - KNOLL.x, z - KNOLL.z), 0, 7) - 20 * smoothstep(z, 103, 118);
+  return h + 2.7 * smoothstep(9 - Math.hypot(x - KNOLL.x, z - KNOLL.z), 0, 7) - (z > 36 ? 6 * smoothstep(-open(x, z), 4, 12) + 14 * smoothstep(z, 103, 118) : 0); // behind the hedge the land falls away: no bare lawn beyond it
 }
 /** Where a dog stands: on the bridge, on the steps and the deck of the mill, or on the ground h. */
 export function footing(x, z, h) {
@@ -76,8 +76,8 @@ export const marks = [{ kind: 'cone', x: pathX(57) + 0.9, z: 57 }, { kind: 'hydr
 /** A place for a treat: 5 in the old valley, the rest over the new ground. */
 export const treatSpot = (() => { const spots = [[21, -20], [33, -31], [37, -20], [24, -42], [-34, 14], [-30, 30], [14, 47], [24, 70], [2, 83], [-14, 66], [-24, 60]]; let i = -5; return (r) => { const s = i++ >= 0 && spots[i - 1]; if (s) return { x: s[0], z: s[1] }; const z = -45 + r() * 80; return { x: cx(z) + (r() - 0.5) * 22, z }; }; })();
 export const things = {
-  digs: [{ x: 27, z: -22 }, { x: 12, z: -38 }, { x: -11, z: -12 }, { x: 27, z: 63 }, { x: -20, z: 68 }, { x: 13, z: 88 }, { x: 33, z: 5 }],
-  piles: [{ x: 15, z: -13 }, { x: 36, z: -26 }, { x: 26, z: -40 }, { x: 13, z: 14 }, { x: -13.5, z: -36 }, { x: -21, z: 47 }, { x: 17, z: 51 }, { x: 28, z: 74 }, { x: -11, z: 74 }, { x: -28, z: 71 }, { x: 24, z: 4 }, { x: 31, z: 14 }, { x: 24.5, z: 24 }],
+  digs: [{ x: 27, z: -22 }, { x: 8.5, z: -32 }, { x: -11, z: -12 }, { x: 33, z: 5 }, { x: -20, z: 68 }, { x: 13, z: 88 }],
+  piles: [{ x: 15, z: -12 }, { x: 36, z: -26 }, { x: 24, z: -40 }, { x: 13, z: 14 }, { x: 24, z: 2 }, { x: 31, z: 14 }, { x: 24.5, z: 24 }, { x: -21, z: 47 }, { x: 17, z: 51 }, { x: 28, z: 74 }],
   race: { gates: [[-9, 60], [-15, 54], [-23, 57], [-27, 65], [-24, 74], [-17, 79], [-13, 72], [-14, 64]].map(([x, z]) => ({ x, z })), time: 30 },
   flock: { home: { x: 15, z: 80 }, at: [{ x: 22, z: 84 }, { x: 25, z: 76 }, { x: 18, z: 88 }, { x: 28, z: 68 }, { x: 24.5, z: 54 }] },
 };
@@ -143,7 +143,7 @@ export function build({ scene, base, groundH, bark, way, dark, WOODS }) {
   for (let a = 0.15; a < 6.28; a += 0.42) { const x = 2 + Math.sin(a) * (33.5 + R() * 2.5), z = 67 + Math.cos(a) * (29.5 + R() * 2.5); if (open(x, z) < -1 && Math.abs(x - pathX(z)) > 3 && !glade({ x, z })) rim.push(oak(x, z, 6.5 + R() * 3, { k: 0.8 + R() * 0.4 })); }
   nearTrees(scene, [oak(POND.x + 0.3, POND.z + 1.4, 6.5, { tint: '#ff9a28', k: 1.3 }), oak(23.5, 91, 10, { kind: 4 }), oak(26, 88.6, 8, { kind: 4 }), oak(-23, 69.5, 8), oak(17.4, 57.6, 7), ...rim.filter((o) => o.p.z > 58)], true);
   const cards = (a, b, o) => mixedTreeline(scene, a, b, { h: [6, 10], depth: 5, cols: WOODS, bark: true, open: true, lit: 1.12, r: R, hole: (p) => open(p.x, p.z) > -5, ...o });
-  for (let i = 0; i < 12; i++) { const at = (k) => { const a = k / 12 * 6.283, x = 2 + Math.sin(a) * 42, z = 67 + Math.cos(a) * 38; return V(x, y(x, z, -0.4), z); }; if (i !== 5 && i !== 6) cards(at(i), at(i + 1), { n: 13 }); }
+  for (let i = 0; i < 12; i++) { const at = (k) => { const a = k / 12 * 6.283, x = 2 + Math.sin(a) * 42, z = 67 + Math.cos(a) * 38; return V(x, y(x, z, -0.4), z); }; if (i !== 5 && i !== 6) cards(at(i), at(i + 1), { n: 13, h: [7.5, 11.5] }); }
   cards(V(-48, y(-48, 4), 4), V(-48, y(-48, 46), 46), { n: 16 }); cards(V(45, y(45, -10), -10), V(45, y(45, 36), 36), { n: 16 });
 
   // the hedge: it grows wherever the land ends, low in the glades so that the sky stays free
@@ -152,7 +152,7 @@ export function build({ scene, base, groundH, bark, way, dark, WOODS }) {
     const cliff = a > 34 && b < -10, tall = cliff ? 0.75 : (glade({ x: a, z: b }) ? 1.15 : 2.3) * (0.8 + 0.25 * Math.sin(a * 0.5) + 0.25 * Math.sin(b * 0.63 + 1)) * smoothstep(-o, 0.2, 1.3), h = y(a, b); if (cliff && R() < 0.5) continue;
     for (let t = 0.25; t < Math.max(tall, 0.5); t += 0.55) { const up = t / Math.max(tall, 0.6); rows[b < 48 ? 0 : a < 2 ? 1 : 2].push({ p: V(a + (R() - 0.5) * 0.5, h + t, b + (R() - 0.5) * 0.5), s: 0.42 + R() * 0.26, k: 0.26 + 0.75 * up * up + 0.25 * R(), tint: ['#ffffff', '#d6dc8c', '#a8d8c0', '#ffffff'][(Math.sin(a * 0.4) + Math.sin(b * 0.37) + 2) | 0] }); }
   }
-  rows.forEach((q) => leafMass(scene, q));
+  rows.forEach((q) => leafMass(scene, q)); scene.children.slice(-9, -6).forEach((m) => { m.castShadow = false; }); // the northern hedge throws no shadow: it is always in the first view
 
   // the meadow: the drifts of creek.js go on, reeds at the pond
   const soil = new THREE.Color('#4f8430'), free = (x, z) => open(x, z) > -2.4 && way(x, z) < 0.15 && !solid(x, z) && groundH(x, z) - base(x, z) < 0.02 && (z > 38 || Math.abs(x - cx(z)) > 23);
