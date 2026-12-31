@@ -270,13 +270,13 @@ runLevel({
     const tall = [];
     for (let i = 0; i < 30; i++) {
       const z = -52 + (i / 30) * 94, side = i % 2 ? -1 : 1, x = cx(z) + side * (SUMMER ? 17.5 + R() * 5 : 10 + R() * 12); // summer crowns hang lower: further from the banks
-      if (clear(x, z)) { if (SUMMER) tall.push({ p: V(x, base(x, z) - 0.1, z), h: 6 + R() * 3, turn: (R() - 0.5) * 1.6, k: 0.72 + R() ** 2 * 0.40 }); else forest.tree(V(x, base(x, z), z), 5 + R() * 3); }
+      if (clear(x, z)) { if (SUMMER) tall.push({ p: V(x, base(x, z) - 0.1, z), h: 6 + R() * 3, turn: (R() - 0.5) * 1.6, k: 0.95 + R() ** 2 * 0.40 }); else forest.tree(V(x, base(x, z), z), 5 + R() * 3); }
     }
     if (SUMMER) {
       for (const [x, z, h] of [[-15, -24, 6.5], [24, 6, 7]]) tall.push({ p: V(x, base(x, z) - 0.1, z), h, turn: 0, k: 1.3, tint: '#ff9a28' }); // two trees already gold
       for (let i = tall.length; i--;) if (glade(tall[i].p)) tall.splice(i, 1); // the wood opens there
       for (const { p } of tall) if (wide.open(p.x, p.z) > -1) wide.trunk(p.x, p.z);
-      nearTrees(scene, [...tall, ...wide.grove(base)], true);
+      nearTrees(scene, [...tall, ...wide.grove(base)], true, true);
       const foot = new THREE.InstancedMesh(mergeGeometries(spread(6, 0.13, 0.95, K7, V(0, 0, 0), () => 0)), bark.material, tall.length), M4 = new THREE.Matrix4(); tall.forEach(({ p, h }, i) => foot.setMatrixAt(i, M4.makeRotationY(i * 1.7).scale(V(h / 7, h / 7, h / 7)).setPosition(p.x, p.y + 0.06, p.z))); foot.computeBoundingSphere(); foot.receiveShadow = true; foot.name = 'tree feet'; scene.add(foot);
       const from = [[-7, 7, 20, 0.7], [-4.6, 7.6, 19, 0.5], [-2.6, 6.6, 21, 0.8], [0.4, 6.6, 20, 0.6], [-10, 9, 21, 0.9], ...tall.filter((_, i) => i % 2).map(({ p, h }) => [p.x - Math.sign(p.x - cx(p.z)) * 2.4, p.y + h * 0.75, p.z + 1, 0.9])]; shafts(scene, from);
       feet.push(...from.map(([x, y, z, w]) => { let k = (y + 0.3) / 0.545; for (let i = 0; i < 4; i++) k = (y - base(x - 0.203 * k, z + 0.814 * k)) / 0.545; return [x - 0.203 * k, z + 0.814 * k, w * 1.5]; }));
