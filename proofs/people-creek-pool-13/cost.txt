@@ -1,0 +1,12 @@
+cpu4.cjs: CPU ms of the software GPU process per frame, both builds open, drawn in turn (A B B A), 402x760 @2, 8 pairs per session, base 4347ea1 against 90c28eb, start views.
+The final commit differs from 90c28eb in a few constants of leaf light and no operation.
+creek  per session %: 4.11 -0.23 -5.04 -4.97 | mean -1.53 se 2.19 | base ms 1242
+creek  per session %: -1.85 -1.51 -2.25 0.29 | mean -1.33 se 0.56 | base ms 1103
+swimhole  per session %: 1.05 -2.28 -5.06 -5.05 | mean -2.84 se 1.45 | base ms 1085
+swimhole  per session %: -5.91 0.14 0.28 -5.35 | mean -2.71 se 1.69 | base ms 986
+trail  per session %: -1.02 -5.42 -3.35 3.19 | mean -1.65 se 1.85 | base ms 1037
+trail  per session %: 0.68 -1.62 2.60 2.15 | mean 0.95 se 0.95 | base ms 977
+8 sessions each, 95 % interval (t, 7 df):
+creek    -1.43 [-3.91, +1.05]
+swimhole -2.77 [-5.21, -0.33]
+trail    -0.35 [-2.90, +2.21]
