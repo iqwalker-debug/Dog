@@ -356,7 +356,7 @@ export function runLevel(cfg) {
   const clearWay = (a, b) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.35); for (let i = 1; i <= n; i++) if (!inBounds(a.x + (b.x - a.x) * i / n, a.z + (b.z - a.z) * i / n)) return false; return true; };
   /** Where buddy b goes when it cannot walk straight to the player: the newest of the player's steps with a clear way to it. */
   function findVia(b, p) {
-    const q = b.dog.group.position; if (Math.hypot(p.x - q.x, p.z - q.z) < 4.5 || clearWay(q, p)) { b.via = null; b.lost = 0; return; }
+    const q = b.dog.group.position, far = Math.hypot(p.x - q.x, p.z - q.z); if (far < 4.5 || clearWay(q, p)) { b.via = far > 8 ? p : null; b.lost = 0; return; } // from far away straight to the player: a place beside the player can lie behind a rock
     b.via = null; for (let i = steps.length - 1; i >= 0 && !b.via; i -= 2) if (clearWay(q, steps[i])) b.via = steps[i];
     b.lost = (b.lost || 0) + 1; const back = steps[steps.length - 10];
     if (b.lost > 22 && back && Math.hypot(p.x - q.x, p.z - q.z) > 11 && (back.x - p.x) * Math.sin(heading) + (back.z - p.z) * Math.cos(heading) < -6) { q.set(back.x, groundH(back.x, back.z), back.z); b.vel.set(0, 0, 0); b.via = null; b.lost = 0; } // lost for good: it comes from behind the camera
@@ -619,7 +619,10 @@ export function runLevel(cfg) {
         const ox = bx - o.group.position.x, oz = bz - o.group.position.z, l = Math.hypot(ox, oz) || 1e-3, push = Math.max(0, 1.2 - l) * Math.min(1, dt * 8) / l;
         bx += ox * push; bz += oz * push;
       }
-      if (inBounds(bx, bz) && groundH(bx, bz) - groundH(bp.x, bp.z) < 0.25) { bp.x = bx; bp.z = bz; } else b.vel.multiplyScalar(-0.3);
+      if (inBounds(bx, bz) && groundH(bx, bz) - groundH(bp.x, bp.z) < 0.25) { bp.x = bx; bp.z = bz; }
+      else if (SUMMER && Math.abs(b.vel.x) > 0.3 && inBounds(bx, bp.z) && groundH(bx, bp.z) - groundH(bp.x, bp.z) < 0.25) bp.x = bx; // along it, as the player
+      else if (SUMMER && Math.abs(b.vel.z) > 0.3 && inBounds(bp.x, bz) && groundH(bp.x, bz) - groundH(bp.x, bp.z) < 0.25) bp.z = bz;
+      else b.vel.multiplyScalar(-0.3);
       marks?.keepOut(bp);
       const v = Math.hypot(b.vel.x, b.vel.z);
       if (v > 0.2) {
