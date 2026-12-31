@@ -82,7 +82,7 @@ export function createMarks(scene, { id, marks, poops = [], groundH, snapshot, r
   let won = false, last = read(); // last is also kept here, so a restart works where storage is blocked
   const write = (s) => { last = s; try { s ? localStorage.setItem(key, JSON.stringify(s)) : localStorage.removeItem(key); } catch { /* storage blocked: the save lasts until the page closes */ } backBtn.hidden = !s; };
   function load() {
-    won = false; restore(last && last.level); used = new Set(last ? last.used : []); saved = last ? last.saved : -1;
+    won = false; restore(last && last.level); used = new Set(last ? last.used.filter((i) => spots[i]) : []); saved = last ? last.saved : -1;
     stamina = 1; tired = false; strongT = peeT = yaw = 0; armed = false; near = saved;
     piles.forEach((p, i) => { p.eaten = false; showPile(i); }); showSigns();
   }

@@ -65,6 +65,7 @@ function star() {
 const CSS = `#place{position:fixed;left:50%;top:25vh;transform:translateX(-50%);padding:7px 34px 9px;max-width:84vw;box-sizing:border-box;background:#fffaf0;color:#17323c;font:900 clamp(21px,6.4vw,34px)/1.1 system-ui;text-align:center;text-wrap:balance;pointer-events:none;opacity:0;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 50%,100% 100%,0 100%,14px 50%)}
 #place small{display:block;margin-top:2px;font:700 13px system-ui;color:#0d6e8a} #place.go{animation:place 2.4s cubic-bezier(.2,1.2,.4,1)} body.fight #place{visibility:hidden}
 @keyframes place{0%{opacity:0;transform:translateX(-50%) scaleX(.3)}12%,82%{opacity:1;transform:translateX(-50%)}100%{opacity:0;transform:translate(-50%,-14px)}}
+@media (max-height:500px){#place{top:52vh}}
 @media (prefers-reduced-motion:reduce){#place.go{animation:placestill 2.4s} @keyframes placestill{0%,90%{opacity:1}100%{opacity:0}}}`;
 
 /**
@@ -130,6 +131,7 @@ export function createThings(scene, { id, places = [], digs = [], piles = [], ra
   function goIn(d) { d.st = 'in'; d.T = 0; d.fx = d.x; d.fz = d.z; d.long = Math.max(0.3, Math.hypot(d.sx - d.x, d.sz - d.z) / 2.4); }
   function moveDuck(d, i, dt, p) {
     const ox = d.x, oz = d.z; let hop = 0;
+    if ((d.st === 'wait' || d.st === 'home') && far(d, p) > 12 && d.gx === ox && d.gz === oz) return;
     if (d.st === 'wait') {
       const l = far(d, p); if (l < 8) d.yaw = Math.atan2(p.x - d.x, p.z - d.z);
       if (l < 8 && !calm.matches) hop = Math.max(0, Math.sin(clock * 5 + i)) * 0.05;
@@ -146,7 +148,8 @@ export function createThings(scene, { id, places = [], digs = [], piles = [], ra
     } else if (d.st === 'home') { d.yaw += Math.atan2(Math.sin(mumYaw - d.yaw), Math.cos(mumYaw - d.yaw)) * Math.min(1, dt * 3); if (far(d, p) < 2.5 && !calm.matches) hop = Math.max(0, Math.sin(clock * 9 + i * 2)) * 0.07; }
     const mx = d.x - ox, mz = d.z - oz, went = Math.hypot(mx, mz);
     if (went > 1e-4) { d.yaw = Math.atan2(mx, mz); if (!hop && !calm.matches) hop = Math.abs(Math.sin(clock * 16 + i)) * 0.04; }
-    d.y = floor(d.x, d.z) + hop;
+    if (d.gx !== d.x || d.gz !== d.z) { d.gx = d.x; d.gz = d.z; d.low = floor(d.x, d.z); } // the creek's ground is slow to ask
+    d.y = d.low + hop;
   }
   const count = () => { let n = 0; for (const d of ducks) if (d.st === 'home') n++; return n; };
 
@@ -159,11 +162,11 @@ export function createThings(scene, { id, places = [], digs = [], piles = [], ra
     else if (marks && marks.state.stamina < 0.5) { marks.refill(); cue('treat'); toast('Full of energy! ⚡'); burst(h, { n: 12, color: '#3fd05f', speed: 1, up: 2.6 }); }
   }
   let heapDirty = false;
-  function toss(h, n, yaw) { for (let k = 0; k < n; k++) { const b = bits[nextBit++ % FLY], a = yaw + (Math.random() - 0.5) * 2.6, v = 0.6 + Math.random() * 2.2; b.x = h.x + (Math.random() - 0.5) * 0.9; b.z = h.z + (Math.random() - 0.5) * 0.9; b.y = h.y + 0.1 + Math.random() * 0.3; b.vx = Math.sin(a) * v; b.vz = Math.cos(a) * v; b.vy = 1.4 + Math.random() * 2.4; b.spin = Math.random() * 6; b.life = 1.3 + Math.random() * 0.8; } }
+  function toss(h, n, yaw) { for (let k = 0; k < n; k++) { const b = bits[nextBit++ % FLY], a = yaw + (Math.random() - 0.5) * 2.6, v = 0.6 + Math.random() * 2.2; b.x = h.x + (Math.random() - 0.5) * 0.9; b.z = h.z + (Math.random() - 0.5) * 0.9; b.low = h.y + 0.03; b.y = h.y + 0.1 + Math.random() * 0.3; b.vx = Math.sin(a) * v; b.vz = Math.cos(a) * v; b.vy = 1.4 + Math.random() * 2.4; b.spin = Math.random() * 6; b.life = 1.3 + Math.random() * 0.8; } }
   function flying(dt) {
     let any = false;
     for (let i = 0; i < bits.length; i++) {
-      const b = bits[i]; if (b.life > 0) { any = true; b.life -= dt; const drag = Math.exp(-dt * 1.6); b.vx *= drag; b.vz *= drag; b.vy = Math.max(-0.9, b.vy - 6 * dt); b.x += b.vx * dt; b.z += b.vz * dt; b.y = Math.max(floor(b.x, b.z) + 0.03, b.y + b.vy * dt); }
+      const b = bits[i]; if (b.life > 0) { any = true; b.life -= dt; const drag = Math.exp(-dt * 1.6); b.vx *= drag; b.vz *= drag; b.vy = Math.max(-0.9, b.vy - 6 * dt); b.x += b.vx * dt; b.z += b.vz * dt; b.y = Math.max(b.low, b.y + b.vy * dt); }
       Q.setFromEuler(E.set(b.spin + b.life * 5, b.spin * 2, b.life * 3)); fly.setMatrixAt(i, M.compose(P.set(b.x, b.y, b.z), Q, S.setScalar(b.life > 0 ? Math.min(1, b.life * 3) : 0)));
     }
     if ((fly.visible = any)) fly.instanceMatrix.needsUpdate = true;
@@ -221,7 +224,7 @@ export function createThings(scene, { id, places = [], digs = [], piles = [], ra
       ...(spots.length ? [{ icon: '🧭', text: 'Discover every place', done: () => done.places.length === spots.length, count: () => `${done.places.length}/${spots.length}` }] : []),
       ...(dirt.length ? [{ icon: '✨', text: 'Dig up every treasure', done: () => done.digs.length === dirt.length, count: () => `${done.digs.length}/${dirt.length}` }] : []),
       ...(ducks.length ? [{ icon: '🐥', text: 'Bring the ducklings home', done: () => count() === ducks.length, count: () => `${count()}/${ducks.length}` }] : []),
-      ...(gates.length ? [{ icon: '🏁', text: 'Win the flag race', done: () => done.race, count: () => (best ? `${best.toFixed(1)} s` : '') }] : []),
+      ...(gates.length ? [{ icon: '🏁', text: 'Win the flag race', done: () => done.race, count: () => (best ? `${done.race ? '' : 'best '}${best.toFixed(1)} s` : '') }] : []),
     ],
     hints: [
       { id: 'dig', text: 'Stand still on the dirt to dig', when: () => nearest(dirt, 7, open), done: () => done.digs.length > 0 },

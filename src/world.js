@@ -352,6 +352,15 @@ export function runLevel(cfg) {
 
   // ---- treats ----
   const inBounds = (x, z) => x > cfg.bounds.x0 && x < cfg.bounds.x1 && z > cfg.bounds.z0 && z < cfg.bounds.z1 && (!cfg.blocked || !cfg.blocked(x, z));
+  const steps = []; let viaT = 0, viaI = 0;
+  const clearWay = (a, b) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.35); for (let i = 1; i <= n; i++) if (!inBounds(a.x + (b.x - a.x) * i / n, a.z + (b.z - a.z) * i / n)) return false; return true; };
+  /** Where buddy b goes when it cannot walk straight to the player: the newest of the player's steps with a clear way to it. */
+  function findVia(b, p) {
+    const q = b.dog.group.position; if (Math.hypot(p.x - q.x, p.z - q.z) < 4.5 || clearWay(q, p)) { b.via = null; b.lost = 0; return; }
+    b.via = null; for (let i = steps.length - 1; i >= 0 && !b.via; i -= 2) if (clearWay(q, steps[i])) b.via = steps[i];
+    b.lost = (b.lost || 0) + 1; const back = steps[steps.length - 10];
+    if (b.lost > 22 && back && Math.hypot(p.x - q.x, p.z - q.z) > 11 && (back.x - p.x) * Math.sin(heading) + (back.z - p.z) * Math.cos(heading) < -6) { q.set(back.x, groundH(back.x, back.z), back.z); b.vel.set(0, 0, 0); b.via = null; b.lost = 0; } // lost for good: it comes from behind the camera
+  }
   const TREATS = cfg.treats ?? 12;
   const treats = [];
   for (let i = 0; i < TREATS; i++) {
@@ -567,6 +576,12 @@ export function runLevel(cfg) {
     }
 
     // buddies: follow, wander, chase the ball
+    if (SUMMER) { // the player's own steps, 1 m apart: a buddy with something in its way walks those
+      const l = steps[steps.length - 1], d = l ? Math.hypot(p.x - l.x, p.z - l.z) : 9;
+      if (d > 8) { steps.length = 0; for (const b of buddies) b.via = null; }
+      if (d > 1) { steps.push({ x: p.x, z: p.z }); if (steps.length > 90) steps.shift(); }
+      if ((viaT -= dt) < 0 && buddies.length) { viaT = 0.12; findVia(buddies[viaI++ % buddies.length], p); }
+    }
     buddies.forEach((b, i) => {
       const bp = b.dog.group.position;
       let target, hurry = false;
@@ -588,6 +603,7 @@ export function runLevel(cfg) {
           else if (inLane(target, 1.9)) { const side = ((bp.x - p.x) * cs - (bp.z - p.z) * sn < 0 ? -1 : 1) * 2.2; target.set(p.x + cs * side + sn * 1.5, p.y, p.z - sn * side + cs * 1.5); }
         }
       }
+      if (b.via && !foe && ballState !== 'down' && ballState !== 'flying') { target.set(b.via.x, bp.y, b.via.z); hurry = true; b.sniff = 0; }
       if (cfg.way) cfg.way(bp, target);
       b.sniff = Math.max(0, b.sniff - dt); b.dog.sniff(b.sniff > 0 && ballState !== 'down');
       const want = target.sub(bp).setY(0), dist = want.length();

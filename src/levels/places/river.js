@@ -38,7 +38,7 @@ export function riverPlaces(bankL, bankR) {
     return x > -17.4 && x < -10.9 && z > -60.4 && z < -58.5 ? 0.62 : -9; }; // the landing of the fishing hut
   const inWall = (x, z) => { const g = GARDEN; if (x < g.x0 || x > g.x1 + 0.45 || z > g.z1 + 0.45) return false; return (z > g.z1 - 0.45 && Math.abs(x - g.gate) > 0.95) || (x > g.x1 - 0.45 && Math.abs(z - g.side) > 0.95); };
   const near = (x, z, a, b, r) => (x - a) ** 2 + (z - b) ** 2 < r * r;
-  const bars = [[27, 41.6, 1.25], [FIELD.x + 1.9, FIELD.z + 6.9, 0.4], [-27.8, -74, 1.15], [FIRE.x, FIRE.z, 0.7], [FIRE.x + 3, FIRE.z + 1.7, 1], [OAK.x, OAK.z, 1.05], [HUT.x - 3.1, HUT.z - 1.2, 0.9], [-24.8, -49.4, 0.55], ...ORCHARD.map(([x, z]) => [x, z, 0.45]), ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => [PAVILION.x + a * 1.75, PAVILION.z + b * 1.75, 0.3])];
+  const bars = [[27, 41.6, 1.25], [FIELD.x + 1.9, FIELD.z + 6.9, 0.4], [-27.8, -74, 1.15], [FIRE.x, FIRE.z, 0.7], [FIRE.x + 3, FIRE.z + 1.7, 1], [OAK.x, OAK.z, 1.05], [HUT.x - 3.1, HUT.z - 1.2, 0.9], [HUT.x + 1.25, HUT.z + 2.2, 0.35], [-32.8, -74.5, 0.45], [-32.8, -73.5, 0.45], ...LAMPS.map(([x, z]) => [x, z, 0.25]), [-24.8, -49.4, 0.55], ...ORCHARD.map(([x, z]) => [x, z, 0.45]), ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => [PAVILION.x + a * 1.75, PAVILION.z + b * 1.75, 0.3])];
   /** What stops a dog on the land: the garden wall, trunks, posts, the hut, the bridge walls. */
   const shut = (x, z) => {
     if (x < 0 && x < edge(z)) return true;
@@ -219,7 +219,7 @@ export function riverPlaces(bankL, bankR) {
     things: {
       digs: [[-19.6, 42], [-31.8, 5.6], [-33, -24.6], [-32.8, -43.4], [-24.6, -63.6], [35.6, 34]].map(([x, z]) => ({ x, z })),
       piles: [[-19.8, 25.6], [-31.8, 27], [-22, 18], [-32.2, 16], [-24, -22], [-33, -37], [-25, -44], [-32, -60], [9.4, 52], [35.4, 21.6]].map(([x, z]) => ({ x, z })),
-      race: { gates: [[-26, 20], [-27, 12], [-27, 3], [-27, -5], [-27, -13], [-29.2, -21.5], [-30.2, -31.2], [-30.2, -40], [-30, -48]].map(([x, z]) => ({ x, z })), time: 30 },
+      race: { gates: [[-26, 20], [-27, 12], [-28, 3], [-28, -5], [-27.6, -13], [-29.2, -21.5], [-30.2, -27.4], [-30.8, -36.5], [-30, -48]].map(([x, z]) => ({ x, z })), time: 30 },
       flock: { home: { x: 24.4, z: 44.4 }, at: [[33.6, 41.4], [35.6, 44], [29, 50.6], [21, 51.4], [14.6, 51.9]].map(([x, z]) => ({ x, z })) },
     },
   };

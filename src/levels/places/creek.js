@@ -96,6 +96,7 @@ function bridge(add) {
   for (let u = -L + 0.15; u < L; u += 0.31) add(board(at(u, -0.04, (r() - 0.5) * 0.06), 0.28, 0.07, 2.2, (r() - 0.5) * 0.04, 1.35 + r() * 0.5));
   for (const e of [-1, 1]) for (let k = 0; k < 6; k++) { const a = -L + k * L / 3, b = a + L / 3; add(stick(at(a, -0.22, e * 0.8), at(b, -0.22, e * 0.8), 0.15, 0.15, 1.1)); add(stick(at(a, 0.92, e), at(b, 0.92, e), 0.065, 0.06, 1.4)); add(stick(at(a, 0.48, e), at(b, 0.48, e), 0.045, 0.04, 1.4)); }
   for (const e of [-1, 1]) for (let k = 0; k < 7; k++) { const u = -L + 0.1 + k * (L - 0.1) / 3; add(stick(at(u, k % 6 ? -1.6 : -0.7, e), at(u, k % 6 ? 1.0 : 1.35, e), k % 6 ? 0.085 : 0.13, k % 6 ? 0.08 : 0.12, 1.2)); }
+  for (const e of [-1, 1]) for (let u = -4.4; u < 4.5; u += 0.42) add(stick(at(u, -deck(u / L) - 1.6, e), at(u + (r() - 0.5) * 0.3, -deck(u / L) + 0.3 + r() * 0.35, e), 0.07, 0.05, 0.9 + r() * 0.5, 5)); // stakes in the water: here a swimmer goes round by land
 }
 function dam(add) {
   const r = seeded(9), x0 = cx(DAM); for (let i = 0; i < 150; i++) { const x = x0 + (r() - 0.5) * 12.5, z = DAM + 0.03 * (x - x0) ** 2 + (r() - 0.5) * 2.6, a = r() * 3.14, l = 0.5 + r() * 0.9, y = shape(x, z, -0.6) + 0.02 + r() * 0.05, t = (r() - 0.5) * 0.5; add(stick(V(x - Math.cos(a) * l, y - t * 0.4, z - Math.sin(a) * l), V(x + Math.cos(a) * l, y + t * 0.5, z + Math.sin(a) * l), 0.045 + r() * 0.05, 0.03, 0.8 + r() * 0.9, 5)); }
