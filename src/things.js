@@ -63,7 +63,7 @@ function star() {
 }
 
 const CSS = `#place{position:fixed;left:50%;top:25vh;transform:translateX(-50%);padding:7px 34px 9px;max-width:84vw;box-sizing:border-box;background:#fffaf0;color:#17323c;font:900 clamp(21px,6.4vw,34px)/1.1 system-ui;text-align:center;text-wrap:balance;pointer-events:none;opacity:0;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 50%,100% 100%,0 100%,14px 50%)}
-#place small{display:block;margin-top:2px;font:700 13px system-ui;color:#0d6e8a} #place.go{animation:place 2.4s cubic-bezier(.2,1.2,.4,1)} body.fight #place{visibility:hidden}
+#place small{display:block;margin-top:2px;font:700 13px system-ui;color:#0d6e8a} #place.go{animation:place 2.4s cubic-bezier(.2,1.2,.4,1)} body.fight #place{visibility:hidden} body.sign #hint{opacity:0}
 @keyframes place{0%{opacity:0;transform:translateX(-50%) scaleX(.3)}12%,82%{opacity:1;transform:translateX(-50%)}100%{opacity:0;transform:translate(-50%,-14px)}}
 @media (max-height:500px){#place{top:52vh}}
 @media (prefers-reduced-motion:reduce){#place.go{animation:placestill 2.4s} @keyframes placestill{0%,90%{opacity:1}100%{opacity:0}}}`;
@@ -109,13 +109,13 @@ export function createThings(scene, { id, places = [], digs = [], piles = [], ra
 
   // ---- state ----
   let done = { places: [], digs: [], race: false, row: [], home: [] }, best = +read(bestKey) || 0;
-  let clock = 0, slow = 0, digT = 0, digSpot = -1, pawT = 0, held = -1, holdT = 0, bannerT = 0, title = '', small = '', next = 0, raceT = 0, armed = false, head = 0, lx = 0, lz = 0, mumYaw = 0, mumHop = 0, peepT = 0, raced = 0, paw = 0, rowT = 0;
+  let clock = 0, slow = 0, digT = 0, digSpot = -1, pawT = 0, held = -1, holdT = 0, bannerT = 0, next = 0, raceT = 0, armed = false, head = 0, lx = 0, lz = 0, mumYaw = 0, mumHop = 0, peepT = 0, raced = 0, paw = 0, rowT = 0;
   const tx = new Float32Array(N), tz = new Float32Array(N), back = new Float32Array(52);
   const save = () => store(key, done), racing = () => next > 0;
   const bannerEl = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'place' })), nameEl = document.createTextNode(''), smallEl = document.createElement('small'); bannerEl.append(nameEl, smallEl); bannerEl.setAttribute('role', 'status');
   document.head.append(Object.assign(document.createElement('style'), { textContent: CSS }));
-  const banner = (a, b) => { title = a; small = b; }; // shown in update: not over a fight, and not over another one
-  const showBanner = () => { nameEl.data = title; smallEl.textContent = small; title = ''; bannerT = 2.4; bannerEl.classList.remove('go'); void bannerEl.offsetWidth; bannerEl.classList.add('go'); };
+  const signsUp = [], banner = (a, b) => { signsUp.push([a, b]); }; // shown in update, one after the other: not over a fight
+  const showBanner = () => { [nameEl.data, smallEl.textContent] = signsUp.shift(); bannerT = 2.4; bannerEl.classList.remove('go'); void bannerEl.offsetWidth; bannerEl.classList.add('go'); };
 
   // ---- the row of ducklings ----
   const push = (x, z) => { tx[head % N] = x; tz[head % N] = z; head++; lx = x; lz = z; };
@@ -233,6 +233,7 @@ export function createThings(scene, { id, places = [], digs = [], piles = [], ra
       { id: 'race', text: 'Run through the hoop to start the race', when: () => !racing() && nearest(gates, 9, start), done: () => raced > 0 },
       { id: 'pile', text: 'Run through the leaves', when: () => nearest(leaves, 7, whole), done: () => leaves.some((h) => !h.full) },
     ],
+    get racing() { return racing(); }, get busy() { return racing() || digT > 0 || done.row.length > 0; }, // hints about other things wait
     /** What the player is doing now, for the line at the top. */
     now() {
       const p = me.dog.group.position;
@@ -243,7 +244,7 @@ export function createThings(scene, { id, places = [], digs = [], piles = [], ra
     },
     reset(fresh) {
       if (fresh) { done = { places: [], digs: [], race: false, row: [], home: [] }; save(); load(); }
-      quit(); next = raceT = holdT = bannerT = slow = mumHop = 0; armed = false; title = ''; bannerEl.classList.remove('go'); if (held >= 0) finds[held].visible = false; held = -1;
+      quit(); next = raceT = holdT = bannerT = slow = mumHop = 0; armed = false; signsUp.length = 0; bannerEl.classList.remove('go'); document.body.classList.remove('sign'); if (held >= 0) finds[held].visible = false; held = -1;
       for (const h of leaves) h.full = true; for (const b of bits) b.life = 0; for (const g of gates) g.wob = 0; seed();
     },
     update(dt, t) {
@@ -253,7 +254,7 @@ export function createThings(scene, { id, places = [], digs = [], piles = [], ra
       else for (let n = Math.floor(jump / STEP), i = 1, x = lx, z = lz; i <= n; i++) push(lerp(x, p.x, i * STEP / jump), lerp(z, p.z, i * STEP / jump));
 
       for (let i = 0; i < spots.length; i++) if (!done.places.includes(i) && far(spots[i], p) < (spots[i].r || 6)) { done.places.push(i); save(); cue('place'); banner(spots[i].name, `Places ${done.places.length}/${spots.length}`); }
-      bannerT -= dt; if (title && bannerT <= 0 && !combat?.fighting) showBanner();
+      bannerT -= dt; if (signsUp.length && bannerT <= 0 && !combat?.fighting) showBanner(); document.body.classList.toggle('sign', bannerT > 0 && !combat?.fighting);
 
       touch(dirt, 0.9, p, onDirt); touch(gates, 1.7, p, onGate); touch(mum, 2.2, p, onMum); dig(dt, p);
       if (held >= 0) { const m = finds[held]; holdT -= dt; m.visible = holdT > 0; const k = Math.min(1, (THINGS.hold - holdT) * 4); m.position.set(p.x, p.y + 0.35 + 0.65 * k, p.z); m.rotation.y = calm.matches ? me.heading + 2.6 : t * 2.4; if (holdT <= 0) held = -1; }

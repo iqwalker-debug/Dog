@@ -43,7 +43,9 @@ export function createGuide({ id, goals, hints = [], extra = [], busy = () => ''
   const keep = () => { if (known[id] !== goals.length) { known[id] = goals.length; write('dog-goals', known); }
     const n = got(); if (n > (best[id] || 0)) { best = { ...read('dog-paws', {}), [id]: n }; write('dog-paws', best); } };
 
+  let won = false;
   function show(win) {
+    won = win;
     const n = got(), next = ORDER[(ORDER.indexOf(id) + 1) % ORDER.length], button = (text, fn, cls = '') => { const b = el('button', { type: 'button', textContent: text, className: cls }); b.onclick = fn; return b; };
     keep();
     const list = el('ul'); for (const g of goals) { const li = el('li'); li.append(el('span', { textContent: g.done() ? '✅' : g.icon }), el('span', { textContent: g.text }), el('b', { textContent: g.count ? g.count() : '' })); list.append(li); }
@@ -69,7 +71,7 @@ export function createGuide({ id, goals, hints = [], extra = [], busy = () => ''
   document.addEventListener('visibilitychange', () => { if (document.hidden && !open && !ended) show(false); });
 
   return {
-    get open() { return open; }, close,
+    get open() { return open; }, close, redraw() { if (open) show(won); }, // a switch in the panel changed the goals
     get state() { return { paws: got(), ended, hint: shown && shown.id, best: { ...best } }; }, // read by tests
     /** The level starts again: it can be won again. */
     again() { ended = false; endT = -1; had = null; close(); },

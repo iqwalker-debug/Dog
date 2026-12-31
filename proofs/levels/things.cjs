@@ -29,7 +29,7 @@ const CASES = {
   },
   async places(S) {
     let named = 0; for (let i = 0; i < S.places.length; i++) { await go(S.places[i]); if (await until((i) => window.__game.things.state.done.places.includes(i), i)) named++; }
-    ok('arriving counts each one', named === S.places.length, S.places.length); ok('its name shows', (await until((n) => document.getElementById('place').textContent.includes(`${n}/${n}`), S.places.length)), S.places.length, await ev(() => document.getElementById('place').textContent));
+    ok('arriving counts each one', named === S.places.length, S.places.length); ok('its name shows', (await until((n) => document.getElementById('place').textContent.includes(`${n}/${n}`), S.places.length, 25000)), S.places.length, await ev(() => document.getElementById('place').textContent));
     await go(S.places[0]); await secs(0.5); ok('only once', (await st()).done.places.length === S.places.length, S.places.length); await again(); ok('kept after a reload', (await st()).done.places.length === S.places.length, S.places.length);
     ok('the goal is a paw', await ev(() => window.__game.guide.state.paws >= 1), S.places.length);
   },

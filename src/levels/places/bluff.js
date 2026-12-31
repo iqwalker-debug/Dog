@@ -50,16 +50,16 @@ export const wear = (F) => { const k = F.W / F.w, wob = (x, z) => 0.22 * Math.si
 // standing stones round the mound; the way in is on the near side, the tall gate on the far one
 const STONES = [-2.45, -1.75, -0.95, -0.2, 0.62, 2.52, 3.3].map((a, i) => ({ x: RING.x + 5.3 * Math.cos(a + 0.35), z: RING.z + 5.3 * Math.sin(a + 0.35), h: 1.9 + 0.75 * Math.abs(Math.sin(i * 2.3 + 1)), r: 0.62, turn: -a - 0.35 }));
 const GATE = [-1.25, 1.25].map((o) => ({ x: RING.x + o, z: RING.z + 5.5, h: 3.4, r: 0.6, turn: 1.57 }));
-const FEET2 = [-3.1, 3.1].map((o) => ({ x: ARCH.x + o, z: ARCH.z, r: 1.35 })), JAWS = [[-27.7, -21.5, 1.15, 2.5], [-33.1, -21.4, 1.2, 2.9]]; // the arch, and the two rocks that make the way to the ledge tight
+const FEET2 = [-3.1, 3.1].map((o) => ({ x: ARCH.x + o, z: ARCH.z, r: 1.75 })), JAWS = [[-27.7, -21.5, 1.15, 2.5], [-33.1, -21.4, 1.2, 2.9]]; // the arch, and the two rocks that make the way to the ledge tight
 /** Trees inside the walk: [x, z, height, kind (4 = spruce)]. */
 const TREES = [[-17.5, 24.5, 9], [-9.5, 23.6, 11, 4], [11.5, 24.8, 11, 4], [19.5, 23.6, 9], [-34, 21.5, 12, 4], [41.6, 8.5, 9], [41.8, 2, 11, 4], [-43.6, 3.6, 10, 4], [35.5, 27, 10, 4], [-12, 39.8, 10, 4], [15.6, 41, 9], [40, -17, 10, 4], [7.6, 28.6, 9], [-41.5, 30, 9], [22, 30, 8], [-19, 38.6, 10, 4], [53, 13.5, 10, 4], [-52, 2, 9], [-38.4, -9.5, 9, 4], [33.5, 41.8, 10, 4]];
 const POSTS = [[-1.9, 27.4], [40.9, 24.4], [-25.4, 26.4]], LOGS = [[-5.5, 28, 0.5], [36.4, 23, 1.2], [-46, -5, 0.9], [10.6, 31.6, 0.2], [52, -13, 1.9], [18.4, -7.4, 0.7]], STUMPS = [[-39.6, 23.6], [22.8, 33], [44.6, 13], [-35.4, -14.2], [-9.4, 34.4], [31, 14.6], [-13.4, -8.6]], CAIRNS = [[33, -21.4], [-51.5, -1], [52.6, 3.6], [-22.4, 17.4], [13.4, 37.6], [-23.4, -16.4]], NESTS = [[-37.4, 31.2], [30.6, 31.6], [45, -14], [29.5, -9.5]]; // signposts, fallen logs, stumps with mushrooms, piled stones, birdhouses
 const TENT = { x: CAMP.x + 3.6, z: CAMP.z + 1.2, turn: -1.9 }, FIRE = { x: CAMP.x - 0.4, z: CAMP.z + 0.2 };
-const SOLID = [[OAK.x, OAK.z, 2], [VANE.x, VANE.z, 0.4], [KITE.x, KITE.z, 0.35], [FIRE.x, FIRE.z, 0.8], [TENT.x, TENT.z, 1.5], [POND.x - 5.7, POND.z + 1.6, 0.8], [POND.x + 3.4, POND.z + 2, 0.75], [POND.x + 1.6, POND.z + 4.9, 0.85], [CAMP.x - 3.4, CAMP.z + 4, 0.25], [CAMP.x + 4.6, CAMP.z + 5, 0.25], [31.3, 43.9, 0.4], [45.4, -2.7, 0.5], [52.9, -5.2, 0.5], ...STONES.map((q) => [q.x, q.z, 0.72]), ...GATE.map((q) => [q.x, q.z, 0.72]), ...FEET2.map((q) => [q.x, q.z, q.r]), ...JAWS.map((q) => [q[0], q[1], q[2]]), ...TREES.map((q) => [q[0], q[1], 0.45]), ...POSTS.map((q) => [...q, 0.3]), ...STUMPS.map((q) => [...q, 0.5]), ...CAIRNS.map((q) => [...q, 0.6]), ...NESTS.map((q) => [...q, 0.3]), [-31.9, -27.2, 0.5], [-29.3, -26.2, 0.5]];
+const SOLID = [[OAK.x, OAK.z, 2], [VANE.x, VANE.z, 0.4], [KITE.x, KITE.z, 0.35], [FIRE.x, FIRE.z, 0.8], [TENT.x, TENT.z, 1.5], [POND.x - 5.7, POND.z + 1.6, 0.8], [POND.x + 3.4, POND.z + 2, 0.75], [POND.x + 1.6, POND.z + 4.9, 0.85], [CAMP.x - 3.4, CAMP.z + 4, 0.25], [CAMP.x + 4.6, CAMP.z + 5, 0.25], [31.3, 43.9, 0.4], [45.4, -2.7, 0.5], [52.9, -5.2, 0.5], ...STONES.map((q) => [q.x, q.z, 0.72]), ...GATE.map((q) => [q.x, q.z, 0.72]), ...FEET2.map((q) => [q.x, q.z, q.r]), ...JAWS.map((q) => [q[0], q[1], q[2]]), ...TREES.map((q) => [q[0], q[1], 0.45]), ...POSTS.map((q) => [...q, 0.3]), ...STUMPS.map((q) => [...q, 0.5]), ...CAIRNS.map((q) => [...q, 0.6]), ...NESTS.map((q) => [...q, 0.3]), [-31.9, -27.2, 0.5], [-29.3, -26.2, 0.5], [-26.2, -21.1, 0.65], [-34.6, -21, 0.65]];
 const shut = (x, z) => LOGS.some(([a, b, q]) => { const dx = x - a, dz = z - b, c = Math.cos(q), s = Math.sin(q); return Math.abs(dx * c - dz * s) < 1.5 && Math.abs(dx * s + dz * c) < 0.42; });
 export const blocked = (x, z) => !inside(x, z) || inThicket(x, z) || SOLID.some(([a, b, r]) => (x - a) ** 2 + (z - b) ** 2 < r * r) || shut(x, z);
 /** Thick things the lens goes round. */
-export const posts = [[OAK.x, OAK.z, 2.1], ...FEET2.map((q) => [q.x, q.z, 1.5]), ...JAWS.map((q) => [q[0], q[1], q[2] + 0.1]), ...STONES.map((q) => [q.x, q.z, 1.05]), ...GATE.map((q) => [q.x, q.z, 0.9]), [TENT.x, TENT.z, 1.3]];
+export const posts = [[OAK.x, OAK.z, 2.1], ...FEET2.map((q) => [q.x, q.z, q.r + 0.15]), ...JAWS.map((q) => [q[0], q[1], q[2] + 0.1]), ...STONES.map((q) => [q.x, q.z, 1.05]), ...GATE.map((q) => [q.x, q.z, 0.9]), [TENT.x, TENT.z, 1.3]];
 /** Bare of tall plants: the ways, the water, and where a thing stands. */
 export const bare = (x, z) => wayD(x, z) < 0.75 || pondD(x, z) < 1.02 || Math.hypot(x - FIRE.x, z - FIRE.z) < 2.2 || Math.hypot(x - OAK.x, z - OAK.z) < 2.3 || SOLID.some(([a, b, r]) => Math.hypot(x - a, z - b) < r * 0.8);
 
@@ -202,7 +202,7 @@ const at = (list) => list.map(([x, z]) => ({ x, z }));
 export const things = {
   digs: at([[-53, 7], [21.4, 41], [53, -17], [-40.4, 36.6], [-9, 11.4], [30, -3]]),
   piles: at([[-2.6, 21.6], [-20.6, 20.6], [-44, 23], [-52, 16], [12, 33.6], [38, 37.6], [52.6, 28], [52, 9], [-46.8, -7.6]]),
-  race: { gates: at([[9, 34.2], [17, 34], [25, 35.4], [32.4, 38], [39.4, 33.6], [44.6, 28], [46, 18.6], [47.6, 10.4], [49, 2]]), time: 30 },
+  race: { gates: at([[11.6, 35.2], [17.2, 34.3], [25, 35.4], [32.4, 38], [39.4, 33.6], [44.6, 28], [46, 18.6], [47.6, 10.4], [49, 2]]), time: 30 },
   flock: { home: { x: POND.x + 1.4, z: POND.z - 4.6 }, at: at([[-15.4, 29.2], [-20, 41], [-38.4, 32.6], [-30.4, 25], [-6.4, 36]]) },
 };
 export const treatSpots = at([[RING.x, RING.z + 0.6], [-30.4, -28], [-46.4, 12.6], [24.6, 45], [51, 19.4], [ARCH.x, ARCH.z], [-11, -16.5], [11.5, -16.4], [20.6, 3], [-19, 5], [31, -10]]); // with the one on the rock: all twelve

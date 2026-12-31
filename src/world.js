@@ -461,7 +461,7 @@ export function runLevel(cfg) {
     return 0;
   }
 
-  let guide = null, combat = null, campsDone = [], things = null; // made below, once the goals are known
+  let dodge = 1, guide = null, combat = null, campsDone = [], things = null; // made below, once the goals are known
   // ---- pee checkpoints and poop (opt-in per level) ----
   const marks = cfg.marks ? createMarks(scene, {
     id: cfg.id, marks: cfg.marks, poops: cfg.poops, groundH, cue, toast,
@@ -513,7 +513,7 @@ export function runLevel(cfg) {
     ...(things ? things.goals : []),
     ...(combat?.on ? [bandits] : []),
   ];
-  if (combat) combat.onToggle = (on) => { if (on) goals.push(bandits); else goals.splice(goals.indexOf(bandits), 1); };
+  if (combat) combat.onToggle = (on) => { if (on) goals.push(bandits); else goals.splice(goals.indexOf(bandits), 1); guide.redraw(); combat.toggle.focus(); };
   guide = createGuide({
     id: cfg.id, extra: [...(marks ? [marks.box] : []), ...(combat ? [combat.toggle] : [])], busy: () => (marks && marks.state.peeing ? 'Stay still to mark it 💧' : ''),
     goals,
@@ -523,12 +523,12 @@ export function runLevel(cfg) {
       { id: 'bark', text: `${phone ? 'Tap Bark' : 'Press B'} to stun every bandit near you`, when: () => combat?.fighting, done: () => combat && (combat.state.barks > 0 || combat.full) },
       { id: 'pack', text: `${phone ? 'Tap PACK!' : 'Press B'} now: all the dogs attack together`, when: () => combat?.fighting && combat.full, done: () => combat && combat.state.pack > 0 },
       { id: 'walk', text: phone ? 'Drag up to walk, sideways to turn' : 'W to walk, A and D to turn', done: () => walked > 4 },
-      { id: 'sniff', text: `Find all ${TREATS} treats. ${phone ? 'Tap Sniff' : 'Press Q'} to smell the nearest`, done: () => sniffs > 0 },
-      ...(things ? things.hints : []),
+      ...(things ? things.hints : []), // what stands in front of the dog comes before the general ones
+      { id: 'sniff', when: () => !things?.busy, text: `Find all ${TREATS} treats. ${phone ? 'Tap Sniff' : 'Press Q'} to smell the nearest`, done: () => sniffs > 0 },
       { id: 'pee', text: 'Stop beside the hydrant or cone to mark it and save', when: nearMark, done: () => marks && marks.state.saved >= 0 },
       { id: 'run', text: phone ? 'Drag further up to run' : 'Hold Shift to run', when: () => got > 0 && dog.mode === 'land', done: () => ran > 1 },
       { id: 'throw', text: `${phone ? 'Tap Throw' : 'Press F'}, then beat the pack to the ball`, when: () => got > 1, done: () => fetchScore > 0 },
-    ].map((h) => (['dodge', 'pounce', 'bark', 'pack'].includes(h.id) ? h : { ...h, when: () => !combat?.fighting && (!h.when || h.when()) })),
+    ].map((h) => (['dodge', 'pounce', 'bark', 'pack'].includes(h.id) ? h : { ...h, when: () => !combat?.fighting && !things?.racing && (!h.when || h.when()) })),
   });
   let walked = 0, ran = 0;
 
@@ -555,11 +555,15 @@ export function runLevel(cfg) {
     // a wall in front of the forepaws (or behind the hind ones) stops the dog before it stands up against it; away from one it may always go
     const steep = (x, z) => { const dx = x - p.x, dz = z - p.z, k = 0.4 / (Math.hypot(dx, dz) || 1), up = (a, b) => groundH(a + dx * k, b + dz * k) - groundH(a, b), now = up(x, z); return SUMMER && now > 0.66 && now > up(p.x, p.z) - 1e-3; };
     const free = (x, z) => Math.hypot(x - p.x, z - p.z) > Math.abs(speed * dt) * 0.25 && inBounds(x, z) && groundH(x, z) - groundH(p.x, p.z) < Math.hypot(x - p.x, z - p.z) * 1.2 && !steep(x, z);
+    // straight against something narrow (a cactus, the end of a slab): step to the side on which the way ahead opens first
+    const round = () => { const s = Math.sin(heading), c = Math.cos(heading), f = Math.sign(speed) * 0.6, go = (x, z) => inBounds(x, z) && groundH(x, z) - groundH(p.x, p.z) < 0.3 && !steep(x, z);
+      for (let d = 0.3; d < 1.6; d += 0.3) for (const k of [dodge, -dodge]) if (go(p.x + c * k * d + s * f, p.z - s * k * d + c * f) && free(p.x + c * k * Math.abs(speed) * dt, p.z - s * k * Math.abs(speed) * dt)) { dodge = k; return true; } return false; };
     // can't climb walls steeper than ~1:1 (keeps you off the bluff face)
     const rise = groundH(nx, nz) - groundH(p.x, p.z);
     if (inBounds(nx, nz) && rise < Math.abs(speed * dt) * 1.2 * power + 0.05 && !steep(nx, nz)) { p.x = nx; p.z = nz; }
     else if (SUMMER && free(nx, p.z)) p.x = nx, speed *= 0.97; // along the rock or the bank, not stuck on it
     else if (SUMMER && free(p.x, nz)) p.z = nz, speed *= 0.97;
+    else if (SUMMER && round()) { p.x += Math.cos(heading) * dodge * Math.abs(speed) * dt; p.z -= Math.sin(heading) * dodge * Math.abs(speed) * dt; }
     else speed *= 0.4;
     if (marks) { marks.keepOut(p); marks.update(dt, t, { dog, speed, heading, running, steering: thrust !== 0 || turn !== 0 || sprung }); }
     dog.group.rotation.y = heading + (marks ? marks.yaw : 0);

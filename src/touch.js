@@ -13,7 +13,7 @@ export function touchButtons(actions) {
   const send = (type, code) => dispatchEvent(new KeyboardEvent(type, { code }));
   const box = Object.assign(document.createElement('div'), { id: 'touch-actions', style: 'position:fixed;right:14px;bottom:120px;max-height:calc(100vh - 170px);display:flex;flex-flow:column wrap-reverse;gap:8px;pointer-events:none' }); // low screen: a second column to the left
   const tidy = document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '#speed,#speed-out,#res4k,#sound,.more{display:none!important}' }));
-  const more = () => { tidy.disabled = !tidy.disabled; };
+  const more = () => { tidy.disabled = !tidy.disabled; document.body.classList.toggle('more', tidy.disabled); }; // Pounce and Bark make room (combat.js)
   for (const [i, [label, code, hold]] of [...actions, ['More', more]].entries()) {
     const b = Object.assign(document.createElement('button'), { type: 'button', textContent: label, style: 'width:64px;height:46px;padding:0;border:0;border-radius:23px;background:#0b2e3a8c;box-shadow:inset 0 0 0 1.5px #fffa;text-shadow:0 0 4px #0b2e3a,0 0 2px #0b2e3a;color:#fff;font:600 13px system-ui;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none' });
     if (i > 1 && code !== more) b.className = 'more';
