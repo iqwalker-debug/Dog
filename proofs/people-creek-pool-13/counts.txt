@@ -1,0 +1,4 @@
+stat4.cjs, start view, 640x360, mean of two frames: base 4347ea1 -> new
+creek    calls 227.5 -> 227.5   triangles 449453 -> 449453
+swimhole calls 139 -> 139       triangles 217393 -> 217341
+trail    calls 194.5 -> 194.5   triangles 451271 -> 451271

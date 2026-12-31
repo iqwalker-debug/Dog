@@ -1,0 +1,6 @@
+PASS page opens the swimming hole
+PASS menu opens trail
+PASS menu opens bluff
+PASS menu opens creek
+PASS menu opens river
+PASS no page errors, no missing files

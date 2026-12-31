@@ -1,0 +1,37 @@
+PASS counter: a wind-up is seen 
+PASS counter: counted, takes 2 or more {"c":1,"lost":3,"hearts":5}
+PASS counter: no page errors 
+PASS pack: a full meter gives a pack attack or the camp is cleared [1.2350000000000003,0,0]
+PASS reset right after a win: the camp wakes again 
+PASS off and on: the bandits can be seen when they fight 
+PASS resets: no page errors 
+PASS pack: runs in the second camp 
+PASS pack: no page errors 
+ALL PASS
+PASS phone: both buttons are there 
+PASS phone: Bark works by tap 
+PASS phone: buttons do not cover each other 
+PASS phone: no page errors 
+ALL PASS
+PASS checkpoint beside a camp: no fight at once 
+PASS checkpoint beside a camp: a step nearer starts it 
+PASS calm: no page errors 
+PASS off: no camp wakes, hearts hidden 
+PASS sign: the spot is marked 
+PASS sign: "Checkpoint saved" shows 
+PASS king: a light hit does not hide his warning {"hit":true,"seen":true,"n":17}
+PASS king: no page errors 
+PASS thief: a raccoon takes the treat 
+PASS off: remembered after a reload 
+PASS save: a cleared camp stays cleared after a reload 1,1
+PASS save: no page errors 
+PASS on again: the camp wakes 
+PASS off: no page errors 
+PASS thief: drops it by itself, treat stays on ground dogs reach 
+PASS thief: treat still there and in bounds 
+PASS thief: no page errors 
+PASS knock-out: an idle dog loses all hearts 
+PASS knock-out: wakes up with 5 hearts, no fight 
+PASS knock-out: treats kept, camp not cleared 
+PASS knockout: no page errors 
+ALL PASS
