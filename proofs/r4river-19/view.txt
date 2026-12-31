@@ -1,0 +1,31 @@
+# river, 1,792 views, before 552a017, after 759482e
+near rocks, docks, bridge w 
+  before {'n': 656, 'over25': 0, 'over12': 2, 'sky15': 95, 'sky5': 0, 'cut': 0, 'hidden': 1, 'maxdown': 14.9, 'minD': 4.8} 
+  after  {'n': 656, 'over25': 0, 'over12': 2, 'sky15': 56, 'sky5': 0, 'cut': 0, 'hidden': 1, 'maxdown': 14.9, 'minD': 4.8}
+near rocks, docks, bridge p 
+  before {'n': 656, 'over25': 0, 'over12': 0, 'sky15': 63, 'sky5': 8, 'cut': 0, 'hidden': 0, 'maxdown': 10.9, 'minD': 6.4} 
+  after  {'n': 656, 'over25': 0, 'over12': 0, 'sky15': 40, 'sky5': 3, 'cut': 0, 'hidden': 0, 'maxdown': 10.9, 'minD': 6.4}
+walk grid w 
+  before {'n': 240, 'over25': 0, 'over12': 2, 'sky15': 50, 'sky5': 3, 'cut': 0, 'hidden': 0, 'maxdown': 13.1, 'minD': 4.8} 
+  after  {'n': 240, 'over25': 0, 'over12': 2, 'sky15': 32, 'sky5': 1, 'cut': 0, 'hidden': 0, 'maxdown': 13.1, 'minD': 4.8}
+walk grid p 
+  before {'n': 240, 'over25': 0, 'over12': 1, 'sky15': 41, 'sky5': 9, 'cut': 0, 'hidden': 0, 'maxdown': 12.1, 'minD': 6.4} 
+  after  {'n': 240, 'over25': 0, 'over12': 1, 'sky15': 33, 'sky5': 4, 'cut': 0, 'hidden': 0, 'maxdown': 12.1, 'minD': 6.4}
+
+# pool, 440 views; bad = under 60 % of the dog seen, or something at the lens
+swimhole w 220 bad 7 -> 7 | over 25 down 0 -> 0 max 17.1 -> 17.1 | no sky 0 -> 0 min sky 7.9 min seen 0.27 -> 0.27
+swimhole p 220 bad 7 -> 7 | over 25 down 0 -> 0 max 22.4 -> 22.4 | no sky 0 -> 0 min sky 9.6 min seen 0.29 -> 0.28
+
+# the twelve views with the least sky: share of sky before, after (w = wide, p = phone)
+[17.5, -54, 7.3] 0.012 0.051
+[23.9, 37.9, 1.2] 0.013 0.093
+[16, 9, 1.6] 0.017 0.076
+[-23.3, -22.1, 5.9] 0.018 0.018
+[14, -49.1, 7.1] 0.019 0.036
+[16, -48.5, 1] 0.027 0.07
+[-21.8, -7, 3.5] 0.042 0.044
+[-12, 12.8, 5.5] 0.044 0.054
+[-18.8, 19.9, 5.9] 0.049 0.052
+[-18.3, 27.8, 5.1] 0.06 0.102
+[21.5, 30, 6.8] 0.059 0.096
+[19.8, -43.2, 5.9] 0.063 0.071
