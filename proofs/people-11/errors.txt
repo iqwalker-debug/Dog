@@ -1,0 +1,13 @@
+page errors, warnings: wide 1280x720 then phone 390x844, start and turn-round view
+trail ok
+bluff ok
+creek ok
+river ok
+swimhole ok
+trail ok
+bluff ok
+creek ok
+river ok
+swimhole ok
+golden and paint, trail and swimhole:
+errors []

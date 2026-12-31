@@ -1,0 +1,22 @@
+CPU ms of the software GPU process per frame, cpu4.cjs: both builds open at once, only one draws, 4 alternating pairs of 6 frames per session. Shared machine. Interval = mean +- t * se.
+Base 4a08f26 (4973) against this work (4963); 'trail 80' stands 80 m along, near a person.
+trail  per session %: 1.46 -1.07 -1.42 -7.72 | mean -2.19 se 1.95 | base ms 969
+trail 80 per session %: -0.60 1.80 -3.75 -4.37 | mean -1.73 se 1.44 | base ms 981
+bluff  per session %: 3.22 5.45 0.50 0.30 | mean 2.37 se 1.22 | base ms 944
+creek  per session %: -0.54 -0.31 -1.17 -3.87 | mean -1.47 se 0.82 | base ms 1159
+river  per session %: -5.08 -1.28 -0.39 3.71 | mean -0.76 se 1.80 | base ms 1098
+swimhole  per session %: 1.77 1.61 -4.10 -4.77 | mean -1.37 se 1.77 | base ms 996
+bluff  per session %: 12.05 -1.42 -2.90 -2.12 1.41 | mean 1.40 se 2.76 | base ms 1002
+trail 80 per session %: 0.00 7.08 6.98 4.08 -2.39 -3.84 | mean 1.99 se 1.93 | base ms 1032
+
+River, trees of the round before: a52a6b7 against 4a08f26
+river  per session %: -0.40 0.42 0.36 0.11 | mean 0.12 se 0.19 | base ms 1105
+
+Pooled
+trail start: 4 sessions, mean -2.19 %, 95 % interval -8.40 to +4.03 %
+trail 80: 10 sessions, mean +0.50 %, 95 % interval -2.61 to +3.61 %
+bluff: 9 sessions, mean +1.83 %, 95 % interval -1.74 to +5.40 %
+creek: 4 sessions, mean -1.47 %, 95 % interval -4.08 to +1.14 %
+river: 4 sessions, mean -0.76 %, 95 % interval -6.50 to +4.98 %
+swimhole: 4 sessions, mean -1.37 %, 95 % interval -7.02 to +4.27 %
+river, trees of a52a6b7 against 4a08f26: 4 sessions, mean +0.12 %, 95 % interval -0.47 to +0.72 %
