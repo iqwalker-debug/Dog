@@ -38,6 +38,7 @@ for (let z = -50; z < 40; z += 5 + rnd() * 3.5) {
   for (let k = 0; k <= n; k++) slab(cx(z) + 4.7 + k * 1.15 + rnd() * 0.4, z + (rnd() - 0.5) * 1.6, 2.2 + rnd() * 1.2, 2.6 + rnd() * 2, 0.28 + k * 0.52 + rnd() * 0.14, (rnd() - 0.5) * 0.5);
 }
 if (SUMMER) for (let x = -7; x < 7; x += 1.5 + rnd()) slab(cx(-50.5) + x, -50.6 + (rnd() - 0.5) * 1.4, 1.6 + rnd() * 1.4, 1.3 + rnd() * 0.9, 0.05 + rnd() * 0.3, (rnd() - 0.5) * 0.7); // the lip of the fall
+for (const s of SUMMER ? slabs : []) if ([[-6.7, -10.3], [-3.3, -5.6]].some(([x, z]) => Math.hypot(s.x - x, s.z - z) < 1.2)) { s.v = 4; s.turn = 1; s.top -= LIFT; } // a dog that lies on the rim of these two stays in sight of a phone
 function slabTop(x, z, flat = false) { // flat = without the step and the hollows in a stone's top
   let h = -9;
   for (const s of slabs) {
@@ -58,7 +59,7 @@ function wornShape(seed) {
 }
 function wornSlab({ r, N, edge, top }) {
   const pos = [], idx = [];
-  const rings = [[-1, 1.0], [-0.62, 1.03], [-0.46, 0.95], [-0.20, 1.0], [-0.07, 0.97], [0, 0.90], [0, 0.74], [0, 0.56], [0, 0.38], [0, 0.18]];
+  const rings = [[-1, 1.0], [-0.62, 1.03], [-0.46, 0.95], [-0.26, 0.98], [-0.11, 0.90], [0, 0.78], [0, 0.68], [0, 0.56], [0, 0.38], [0, 0.18]];
   rings.forEach(([y, q], j) => { for (let i = 0; i < N; i++) { const [x, z] = edge(i), f = q + (j < 5 ? 0.035 * (r() - 0.5) : 0), u = x * f, w = z * f; pos.push(u, j > 4 ? top(u, w) : y + (j ? 0.09 * (r() - 0.5) * (j < 4 ? 1 : 0.5) : 0), w); } });
   pos.push(0, top(0, 0), 0);
   for (let j = 0; j < rings.length; j++) for (let i = 0; i < N; i++) { const a = j * N + i, b = j * N + (i + 1) % N; if (j === rings.length - 1) idx.push(a, rings.length * N, b); else idx.push(a, a + N, b, b, a + N, b + N); }
