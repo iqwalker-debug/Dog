@@ -1,6 +1,6 @@
 # Goldendoodle, 57 cm: the frame of a golden under large soft curls; a round topknot that falls over the brow, a short square muzzle with a beard,
 # long hanging ears, legs like columns, a plume
-SPEC = dict(coat='wool', fur='tufts', cards=(78, 60, 70, 22), wisps=0, sn=.150, nose=.1665, nose_size=.95, planes=1.1, lip=.0030, tail=(4, .10, .60, .22), tr=(.034, .040), ear='flop', ear_size=(.205, .070, .0170, .08), ear_at=(.104, .038, -.028), ear_shape=(.46, .78, .92, 1, 1.02, .92, .66), ear_fold=(-.030, .000, .010, .014), ear_tip=.012, ear_edge=.008, gear='harness', tris=(10400, 2600),
+SPEC = dict(coat='wool', fur='tufts', cards=(78, 60, 70, 22), wisps=0, sn=.150, nose=.1665, nose_size=.80, planes=1.1, lip=.0030, tail=(4, .10, .60, .22), tr=(.034, .040), ear='flop', ear_size=(.205, .070, .0170, .08), ear_at=(.104, .038, -.028), ear_shape=(.46, .78, .92, 1, 1.02, .92, .66), ear_fold=(-.030, .000, .010, .014), ear_tip=.012, ear_edge=.008, gear='harness', tris=(10400, 2600),
     head=1.24, corner=.055, stop=False, eye=(.0415, .0265, .0590), eye_r=.0180, eye_out=-.03, eye_round=.30, iris=.95, glint=1.3, whisk=0, clean=True, fuzz=120, eye_yaw=.38, eye_open=(.70, .60, -.05), smile=(.75, 1), lids=(.0040, .0030), tongue=(.027, .060, .58),
     at=dict(g=-.655, bone=1.16, paw_r=1.24, tuck=(-.110, -.170), loin=.092, hips=.148, chest=.150, neck=(0, .335, .560), neck_r=(.102, .092)))
 
@@ -47,7 +47,7 @@ PALE = '#c99a62 #e2bc86 #f2d6aa #fae8c8 #fef5e0'
 RUST = '#7a4220 #9a5a2c #b8753e #d0935a #e4b484'
 def marks(name, c):       # a pale face; the bernedoodle black, white and rust: brows, cheeks and legs rust; muzzle, blaze, chest, paws and tail tip white
     ax, y, z = np.abs(c.q[:, 0]), c.q[:, 1], c.q[:, 2]; soft = c.soft; j = (c.rn - .5) * .010 + (noise(c.P * 38) - .5) * .010; on = c.hd * (~c.ear)
-    muzzle = on * soft(z - .078 + j, .005) * soft(.050 - y + j, .005); cheek = on * soft(.046 - np.hypot(np.hypot(ax - .088, y + .040), (z - .030) * .8) + j, .008); u, v_ = (ax - .047) * .98 + (y - .094) * .17, (y - .094) * .98 - (ax - .047) * .17; brow = on * soft(1 - np.hypot(u / .0160, (v_ + 14 * u * u) / .0100) + j * 16, .30) * sm(z, .01, .04)      # a short level arch: one that falls outward looks sad
+    curl_ = field(c.P, FRINGE) < .0035; muzzle = on * soft(z - .078 + j, .005) * soft(.050 - y + j, .005) * (~curl_ | (ax < .020)); cheek = on * soft(.046 - np.hypot(np.hypot(ax - .088, y + .040), (z - .030) * .8) + j, .008); u, v_ = (ax - .047) * .98 + (y - .094) * .17, (y - .094) * .98 - (ax - .047) * .17; brow = on * soft(1 - np.hypot(u / .0160, (v_ + 14 * u * u) / .0100) + j * 16, .30) * sm(z, .01, .04)      # a short level arch: one that falls outward looks sad
     under = on * soft(y - .030, .008) * soft(.058 - y + j, .010) * soft(z - .020, .015) * soft(ax - .028, .008) * soft(.078 - ax, .010)      # the shade under the curls of the brow
     if name == 'doodle': return [(PALE, .70 * np.maximum(muzzle, .55 * cheek)), ('#7a4420 #95582c #b5743f #cf9458 #e6b988', .40 * under)]
     if name == 'whiteDoodle': return [('#948a90 #ada3a8 #c6bcbf #ddd4d3 #efe8e4', .40 * under)]
