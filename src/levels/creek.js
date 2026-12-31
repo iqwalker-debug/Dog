@@ -1,6 +1,8 @@
 // Level 7 — Hill-country creek (painting 15): a leaning live oak frames the view, a tan path with daisies and
 // prickly pear on the left, a calm pool with stepping slabs, stacked limestone ledges right, blue hills behind.
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { whole } from '../props.js';
+import { folding } from '../sight.js';
 import { runLevel, THREE, seeded, softTexture, makeRiverbedMaterial, addDetail, matte, TEX } from '../world.js';
 import { foliageMaterial, foliageDepth, leafTexture } from '../scenery.js';
 import { SUMMER } from '../cinema.js';
@@ -224,7 +226,7 @@ runLevel({
 
     for (const v of SUMMER ? [0, 1, 2, 3, 4] : [0, 1]) {
       const list = slabs.filter((s) => s.v === v);
-      scatter(SUMMER ? wornSlab(shapes[v], v === 4) : slabGeo(31 + v * 8), addDetail(SUMMER ? limestone() : matte({ vertexColors: true }), TEX.boulder, { scale: 0.35, strength: 0.9 }), list.length, (i) => {
+      scatter(SUMMER ? whole(wornSlab(shapes[v], v === 4)) : slabGeo(31 + v * 8), addDetail(SUMMER ? folding(limestone()) : matte({ vertexColors: true }), TEX.boulder, { scale: 0.35, strength: 0.9 }), list.length, (i) => {
         const s = list[i];
         return { p: V(s.x, s.top, s.z), s: V(s.w, s.h ?? clamp(s.top - base(s.x, s.z) + 0.25, 0.45, 1.3), s.d), rot: new THREE.Euler(0, s.rot + (s.turn < 0 ? Math.PI : 0), 0), c: pick(SUMMER ? ['#ebe2ce', '#dcd4c2', '#eee0c2', '#ded3b9'] : ['#f6eedd', '#e6dcc8', '#fbf5e8', '#ecdfc8']) };
       }, { cast: true });

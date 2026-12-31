@@ -8,7 +8,7 @@ import { updateTrees } from '../trees.js';
 import { makeSky, makeGrass, updateBrush } from '../scenery.js';
 import { CINEMA, LENS, SUMMER, SUN } from '../cinema.js';
 import { makeAir } from '../air.js';
-import { keepIn, openSight, rest, stepAside, updateSight, veiled } from '../sight.js';
+import { keepIn, openSight, follow, rest, steady, stepAside, updateSight, veiled } from '../sight.js';
 import { createSpecks } from '../feel.js';
 import { sunBox } from './anime.js';
 import { LOW, buildPool, canGo, crowded, footing, groundHeight as poolBed, pastRails, reefWater } from './pool.js';
@@ -331,14 +331,14 @@ function tick() {
   }
 
   // low, dog's-eye chase camera
-  const camBase = Math.max(0, p.y);
+  const camBase = Math.max(0, p.y), to = SUMMER ? follow(heading, t > dt ? dt : 9) : heading;
   const up = SUMMER ? upright() : 0; let back = 5 + up * 1.4; // a phone held upright: step back and up
   if (SUMMER) { // a boat between lens and dog: look past it from the side
-    const shut = (a, more) => veiled(LOW, p, heading + a, back, camBase + 1.6 + up * 0.7, more) || (a !== 0 && crowded(p.x - Math.sin(heading + a) * back, p.z - Math.cos(heading + a) * back));
-    side = stepAside(side, shut); const goal = side || rest((a) => shut(a, 0.1) || p.z - Math.cos(heading + a) * back < -18.6); // straight behind it where the wall holds the lens close
+    const shut = (a, more) => veiled(LOW, p, to + a, back, camBase + 1.6 + up * 0.7, more) || (a !== 0 && crowded(p.x - Math.sin(to + a) * back, p.z - Math.cos(to + a) * back));
+    side = stepAside(side, shut); const goal = side || rest((a) => shut(a, 0.1) || p.z - Math.cos(to + a) * back < -18.6); // straight behind it where the wall holds the lens close
     swing += Math.min(Math.abs(goal - swing) * (1 - Math.exp(-dt * 4)), dt) * Math.sign(goal - swing);
   }
-  const view = heading + swing;
+  const view = to + swing;
   if (SUMMER) while (back > 3.2 && crowded(p.x - Math.sin(view) * back, p.z - Math.cos(view) * back, 0.47)) back -= 0.3; // closer, before the lens is in the leaves; what is left of them melts (sight.js)
   camPos.set(p.x - Math.sin(view) * back, camBase + 1.6 * Math.min(1, 0.45 + back / 9) + up * 0.7, p.z - Math.cos(view) * back);
   camPos.z = Math.max(camPos.z, SUMMER ? -18.6 - 6 * THREE.MathUtils.smoothstep(camPos.x, -2, 0.5) * THREE.MathUtils.smoothstep(-camPos.x, -14, -11.5) : wallZ(camPos.x - 1) + 0.6); // never inside the wall or a bank; out over the lip, where there is only air
@@ -353,7 +353,7 @@ function tick() {
   }
   camera.position.lerp(camPos, SUMMER && t <= dt ? 1 : 1 - Math.exp(-dt * 4)); // summer: start behind the dog
   if (SUMMER) { camera.fov = LENS + up * 14; camera.updateProjectionMatrix(); sunBox(sun, p, heading, 22); }
-  if (SUMMER) keepIn(camLook, camera, p);
+  if (SUMMER) steady(camLook, camera, p), keepIn(camLook, camera, p);
   camera.lookAt(camLook);
 
   if (SHOWROOM) {
@@ -382,5 +382,6 @@ function tick() {
   }
   requestAnimationFrame(tick);
 }
+window.__more = { get dog() { return dog; }, keys, buddies, groundH: groundHeight, setHeading: (h) => { heading = h; } }; // for tools/step_check.cjs
 tick();
 window.__game = { scene, camera, dog, R, go: (x, z, h) => { dog.group.position.set(x, Math.max(0, groundHeight(x, z)), z); heading = h; speed = 0; } }; // go: tests put the dog down at (x, z), facing h

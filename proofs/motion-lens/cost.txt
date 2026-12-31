@@ -1,0 +1,15 @@
+base a5ee32e against c968fd0bbb1d42402b51a98adf131a7482d73a5e
+gait code
+ms per dog update at the run, bumpy ground, median of 24 turns: before 0.0272 after 0.0275
+creek, whole frame, 402 x 760 at 2x, software GPU, 14 turns
+http://localhost:5423 median 1009 0.0%  runs 1010 998 985 963 1018 1005 1008 975 1045 993 1130 1043 1025 1010
+http://localhost:5422 median 1027 1.8%  runs 1000 953 1030 1010 1025 1000 1040 1028 1065 1025 1055 990 1038 1190
+paired median diff 20 2.0%
+n 14; means 1015 and 1032 ms: +1.7% +- 1.6%; medians +1.7%; paired median +1.6%
+draw calls and triangles, four frames in a row (640 x 360, start view)
+base creek [[206,416213],[246,482529],[206,416213],[246,482529]]
+base bluff [[139,342705],[172,417697],[139,342705],[172,417697]]
+base swimhole [[135,257715],[176,204463],[135,257715],[110,148981]]
+new creek [[206,416213],[246,482529],[206,416213],[246,482529]]
+new bluff [[139,342705],[172,417697],[139,342705],[172,417697]]
+new swimhole [[135,257715],[176,204463],[135,257715],[110,148981]]
