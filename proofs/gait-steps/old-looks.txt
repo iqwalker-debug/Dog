@@ -1,0 +1,11 @@
+4347ea1 against 623bf13, frame 45 with W and Shift held, 1280x720, seeded random numbers and clock
+golden bluff pixels that differ: 0
+golden creek pixels that differ: 0
+golden river pixels that differ: 0
+golden swimhole pixels that differ: 0
+golden trail pixels that differ: 0
+paint bluff pixels that differ: 0
+paint creek pixels that differ: 0
+paint river pixels that differ: 0
+paint swimhole pixels that differ: 0
+paint trail pixels that differ: 0
