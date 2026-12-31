@@ -9,7 +9,7 @@ const FRAG = /* glsl */`
   float w_h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
   #ifdef REEF
   #define CLEAR 0.3, 1.0
-  #define SOFT , 2.0 // the mirror is drawn 2.8 times smaller than the picture (level -1.5): this reads its first mipmap, so leaves melt into soft masses instead of a staircase of large pixels
+  #define SOFT , 2.3 // the mirror is drawn 3 times smaller than the picture (level -1.6): this reads its first mipmap, so leaves melt into soft masses instead of a staircase of large pixels
   uniform sampler2D uWaves, uReef, uCoral; uniform vec4 uReefBox, uHull; float glit = 0.;
   vec3 w_d(vec2 p){ vec3 t = texture2D(uWaves, p/16.).rgb; return vec3(t.x, (t.yz - 0.5)*4.); } // the same noise, stored. Not inside an if: the mip level goes wrong along its border
   float foot; vec3 w_n(vec2 p, float k){ vec3 t = textureLod(uWaves, p/16., log2(max(foot*k*16., 1.))).rgb; return vec3(t.x, (t.yz - 0.5)*4.); } // for use inside an if: k = the scale of p, foot = metres of water in a pixel
@@ -195,7 +195,7 @@ export function wakeTrail(scene, y, ground = () => -9) {
 export function mirrorWater(scene, { w, d, cx, cz, y, ground, uniforms, follow, reef = null, wake = false }) {
   const mirror = new Reflector(new THREE.PlaneGeometry(1, 1), { textureWidth: 960, textureHeight: 540, clipBias: 0.001, multisample: 0 });
   mirror.rotation.x = -Math.PI / 2; mirror.position.y = y; mirror.updateMatrixWorld(); // never added to the scene: rendered by hand
-  if (reef) { const t = mirror.getRenderTarget().texture; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; }
+  if (reef) { const t = mirror.getRenderTarget().texture; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapNearestFilter; }
   if (reef) Object.assign(uniforms, reef, { uWaves: { value: waves() } });
   const rings = Array.from({ length: RINGS }, () => new THREE.Vector4());
   Object.assign(uniforms, { tMirror: { value: mirror.getRenderTarget().texture }, uMirrorM: mirror.material.uniforms.textureMatrix, uRings: { value: rings } });
@@ -242,7 +242,7 @@ export function mirrorWater(scene, { w, d, cx, cz, y, ground, uniforms, follow, 
     if ((odd = !odd) === false) { renderer.shadowMap.needsUpdate = true; return; } // every second frame: the picture keeps the matrix it was drawn with, so it stays put on the water
     scene.traverse(sift); camera.updateMatrixWorld();
     renderer.getDrawingBufferSize(size);
-    const k = THREE.MathUtils.clamp(Math.max(size.x, size.y) / (reef ? 2.8 : 2), reef ? 512 : 640, 1024) / Math.max(size.x, size.y); mirror.getRenderTarget().setSize(Math.round(size.x * k), Math.round(size.y * k));
+    const k = THREE.MathUtils.clamp(Math.max(size.x, size.y) / (reef ? 3 : 2), reef ? 512 : 640, 1024) / Math.max(size.x, size.y); mirror.getRenderTarget().setSize(Math.round(size.x * k), Math.round(size.y * k));
     const e = camera.projectionMatrix.elements, [ex, ey] = [e[0], e[5]]; e[0] *= 0.93; e[5] *= 0.93; // a little wider than the view: a picture one frame old still reaches the edges while you turn
     mirror.onBeforeRender(renderer, scene, camera); e[0] = ex; e[5] = ey;
   }
