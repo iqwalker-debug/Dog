@@ -57,8 +57,8 @@ function flags() { // two poles with a pennant each; the way between them stays 
 }
 function star() {
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
-  g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? 9 : 29; g[i ? 'lineTo' : 'moveTo'](32 + Math.sin(a) * r, 32 - Math.cos(a) * r); } g.closePath();
-  g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = '#ffc400'; g.fill();
+  g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? 12 : 27; g[i ? 'lineTo' : 'moveTo'](32 + Math.sin(a) * r, 32 - Math.cos(a) * r); } g.closePath();
+  g.lineJoin = 'round'; for (const [w, c] of [[9, '#12305c'], [4, '#fff']]) { g.lineWidth = w; g.strokeStyle = c; g.stroke(); } g.fillStyle = '#ffc400'; g.fill();
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; return map;
 }
 
@@ -80,6 +80,8 @@ export function createThings(scene, { id, places = [], digs = [], piles = [], ra
   gates.forEach((g, i) => { const a = gates[Math.max(0, i - 1)], b = gates[Math.min(gates.length - 1, i + 1)]; g.turn = Math.atan2(b.x - a.x, b.z - a.z); }); // it stands across the way
   const home = flock && at(flock.home), ducks = (flock?.at || []).map((s, i) => { const a = i / flock.at.length * 6.28, x = home.x + Math.sin(a) * 0.85, z = home.z + Math.cos(a) * 0.85, ok = inBounds(x, z); return { at: s, x: s.x, z: s.z, y: 0, yaw: i * 2, st: 'wait', T: 0, long: 1, a: 0, goal: 0, fx: 0, fz: 0, near: false, sx: ok ? x : home.x, sz: ok ? z : home.z }; });
 
+  const flockAll = home ? [home, ...ducks] : []; // the mother first
+
   // ---- drawing: one call for each kind, only what is near ----
   const mesh = (parts, n, cast = false) => { const m = new THREE.InstancedMesh(mergeGeometries(parts), mat, n); m.castShadow = cast; m.receiveShadow = true; m.count = 0; m.visible = false; m.setColorAt(0, C.set('#fff')); scene.add(m); return m; };
   const dirtM = dirt.length && mesh(mound(rnd), dirt.length), heapM = leaves.length && mesh(heap(rnd), leaves.length), gateM = gates.length && mesh(flags(), gates.length), duckM = home && mesh(duck('#ffffff'), ducks.length + 1, true);
@@ -88,7 +90,7 @@ export function createThings(scene, { id, places = [], digs = [], piles = [], ra
   const hoop = gates.length ? new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.075, 10, 48), new THREE.MeshBasicMaterial({ vertexColors: true })) : null;
   if (hoop) { const pos = hoop.geometry.attributes.position, col = new Float32Array(pos.count * 3); for (let i = 0; i < pos.count; i++) C.set(Math.floor((Math.atan2(pos.getY(i), pos.getX(i)) / 6.283 + 1) * 12) % 2 ? '#ffc21a' : '#fff6d8').toArray(col, i * 3); hoop.geometry.setAttribute('color', new THREE.BufferAttribute(col, 3)); hoop.visible = false; scene.add(hoop); }
   const finds = dirt.map((d, i) => { const m = new THREE.Mesh(mergeGeometries(FINDS[i % FINDS.length][1]()), mat); m.visible = false; m.castShadow = true; m.scale.setScalar(1.5); scene.add(m); return m; });
-  const signs = dirt.length + ducks.length, signAt = new Float32Array(signs * 3).fill(-999), sign = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(signAt, 3)), new THREE.PointsMaterial({ size: 0.42, map: signs ? star() : null, alphaTest: 0.5, fog: false })); // a star over everything that is still to find
+  const signs = dirt.length + flockAll.length, signAt = new Float32Array(signs * 3).fill(-999), sign = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(signAt, 3)), new THREE.PointsMaterial({ size: 0.6, map: signs ? star() : null, alphaTest: 0.5, fog: false })); // a star over everything that is still to find
   sign.frustumCulled = false; sign.visible = false; if (signs) scene.add(sign);
   /** Put the near ones of a list in the mesh. put(item, i) sets P, Q, S and C. */
   function draw(m, list, put) {
@@ -99,15 +101,14 @@ export function createThings(scene, { id, places = [], digs = [], piles = [], ra
   const putDirt = (d, i) => { P.set(d.x, d.y, d.z); Q.setFromEuler(E.set(0, i * 2.1, 0)); if (done.digs.includes(i)) { S.set(1.1, 0.25, 1.1); C.setRGB(0.6, 0.55, 0.55); } };
   const putHeap = (h, i) => { P.set(h.x, h.y, h.z); Q.setFromEuler(E.set(0, i * 1.7, 0)); if (!h.full) S.set(1.25, 0.12, 1.25); };
   const putGate = (g, i) => { P.set(g.x, g.y, g.z); Q.setFromEuler(E.set(0, g.turn, Math.sin(g.wob * 26) * g.wob * 0.25)); if (!i) S.set(1.15, 1.25, 1.15); if (i !== next) C.setRGB(0.62, 0.66, 0.74); };
-  const flockAll = home ? [home, ...ducks] : [];
   const putDuck = (d, i) => {
-    if (!i) { P.set(d.x, floor(d.x, d.z) + Math.max(0, mumHop) * 0.25, d.z); Q.setFromEuler(E.set(0, mumYaw, 0)); S.setScalar(2); return; }
+    if (!i) { P.set(d.x, floor(d.x, d.z) + Math.max(0, mumHop) * 0.25, d.z); Q.setFromEuler(E.set(0, mumYaw, 0)); S.setScalar(2.4); return; }
     P.set(d.x, d.y, d.z); Q.setFromEuler(E.set(0, d.yaw, d.st === 'wait' || d.st === 'home' ? 0 : Math.sin(clock * 16 + i) * 0.13)); S.setScalar(1.15); C.setRGB(1, 0.78, 0.12);
   };
 
   // ---- state ----
   let done = { places: [], digs: [], race: false, row: [], home: [] }, best = +read(bestKey) || 0;
-  let clock = 0, slow = 0, digT = 0, digSpot = -1, pawT = 0, held = -1, holdT = 0, bannerT = 0, title = '', small = '', next = 0, raceT = 0, armed = false, head = 0, lx = 0, lz = 0, mumYaw = 0, mumHop = 0, peepT = 0, raced = 0, paw = 0;
+  let clock = 0, slow = 0, digT = 0, digSpot = -1, pawT = 0, held = -1, holdT = 0, bannerT = 0, title = '', small = '', next = 0, raceT = 0, armed = false, head = 0, lx = 0, lz = 0, mumYaw = 0, mumHop = 0, peepT = 0, raced = 0, paw = 0, rowT = 0;
   const tx = new Float32Array(N), tz = new Float32Array(N), back = new Float32Array(52);
   const save = () => store(key, done), racing = () => next > 0;
   const bannerEl = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'place' })), nameEl = document.createTextNode(''), smallEl = document.createElement('small'); bannerEl.append(nameEl, smallEl); bannerEl.setAttribute('role', 'status');
@@ -225,7 +226,7 @@ export function createThings(scene, { id, places = [], digs = [], piles = [], ra
     hints: [
       { id: 'dig', text: 'Stand still on the dirt to dig', when: () => nearest(dirt, 7, open), done: () => done.digs.length > 0 },
       { id: 'duck', text: 'Touch a duckling and it follows you', when: () => nearest(ducks, 9, waits), done: () => done.row.length + done.home.length > 0 },
-      { id: 'mother', text: 'Lead them to their mother. The arrow shows the way', when: () => done.row.length > 0, done: () => count() > 0 },
+      { id: 'mother', text: 'Lead them to their mother: follow the arrow', when: () => done.row.length > 0 && !racing(), done: () => count() > 0 || rowT > 8 },
       { id: 'race', text: 'Run through the hoop to start the race', when: () => !racing() && nearest(gates, 9, start), done: () => raced > 0 },
       { id: 'pile', text: 'Run through the leaves', when: () => nearest(leaves, 7, whole), done: () => leaves.some((h) => !h.full) },
     ],
@@ -264,6 +265,7 @@ export function createThings(scene, { id, places = [], digs = [], piles = [], ra
       if (gates.length) runRace(dt, p);
 
       if (home) {
+        if (done.row.length && !racing()) rowT += dt; // the hint has been read by then
         if (done.row.length && far(home, p) < THINGS.home) { for (const i of done.row) { const d = ducks[i]; if (d.st === 'join') goIn(d); else { d.st = 'go'; d.goal = head - 1; } done.home.push(i); } done.row.length = 0; save(); cue('quack'); }
         for (let i = 0; i < ducks.length; i++) moveDuck(ducks[i], i, dt, p);
         mumHop = Math.max(0, mumHop - dt * 3); if (far(home, p) < 12) mumYaw = Math.atan2(p.x - home.x, p.z - home.z);
@@ -279,8 +281,8 @@ export function createThings(scene, { id, places = [], digs = [], piles = [], ra
       if (hoop) { const g = gates[next], k = calm.matches ? 1 : 1 + Math.sin(t * 5) * 0.05; hoop.visible = far(g, p) < THINGS.see; hoop.position.set(g.x, g.y + 0.8, g.z); hoop.rotation.y = g.turn; hoop.scale.setScalar(k); }
       let any = false;
       for (let i = 0; i < signs; i++) {
-        const n = i - dirt.length, s = n < 0 ? dirt[i] : ducks[n], show = (n < 0 ? !done.digs.includes(i) : s.st === 'wait') && far(s, p) < THINGS.see; any ||= show;
-        signAt[i * 3] = s.x; signAt[i * 3 + 1] = show ? s.y + 0.85 + (calm.matches ? 0 : Math.sin(t * 3 + i) * 0.07) : -999; signAt[i * 3 + 2] = s.z;
+        const n = i - dirt.length, s = n < 0 ? dirt[i] : flockAll[n], show = (n < 0 ? !done.digs.includes(i) : n ? s.st === 'wait' : done.home.length < ducks.length) && far(s, p) < THINGS.see; any ||= show;
+        signAt[i * 3] = s.x; signAt[i * 3 + 1] = show ? s.y + (n ? 0.85 : 1.5) + (calm.matches ? 0 : Math.sin(t * 3 + i) * 0.07) : -999; signAt[i * 3 + 2] = s.z;
       }
       if ((sign.visible = any)) sign.geometry.attributes.position.needsUpdate = true;
     },
