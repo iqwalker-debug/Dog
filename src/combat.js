@@ -11,17 +11,17 @@ import { phone } from './guide.js';
 export const FIGHT = {
   hearts: 5, safe: 1.2,        // seconds without harm after a hit
   heal: 7,                     // seconds for one heart outside a fight
-  see: 9, leave: 24,           // a camp wakes inside `see` and goes back to rest beyond `leave`
-  pounce: 0.34, rest: 0.2, reach: 4.6, hop: 0.62, // time in the air, pause after it, how far the aim helps, height
+  see: 9, near: 4.5, leave: 24,           // a camp wakes inside `see` and goes back to rest beyond `leave`; right after a checkpoint only inside `near`
+  pounce: 0.34, rest: 0.2, tired: 0.6, reach: 4.6, hop: 0.62, // time in the air, pause after it and after the third hit in a row, how far the aim helps, height
   combo: 1.6,                  // seconds in which the next hit still counts as the same combo; every third hit is a heavy one
   bark: 5, barkRest: 6, stun: 1.7,
   pack: 6, packReach: 10, packHurt: 3, // meter: a hit gives 1, a counter 2, a buddy's nip 0.5
   gap: [0.7, 1.3],             // pause between two attacks: only one bandit attacks at a time
 };
 const FOES = {
-  raccoon: { hp: 3, pace: 3.6, near: 2.7, wind: 0.75, name: 'Bandit' },
-  skunk: { hp: 2, pace: 3.0, near: 4.4, wind: 0.95, name: 'Skunk' },
-  king: { hp: 10, pace: 3.2, near: 3.4, wind: 0.85, name: 'Bandit King' },
+  raccoon: { hp: 4, pace: 3.6, near: 2.7, wind: 0.75, name: 'Bandit' },
+  skunk: { hp: 3, pace: 3.0, near: 4.4, wind: 0.95, name: 'Skunk' },
+  king: { hp: 16, pace: 3.2, near: 3.4, wind: 0.85, name: 'Bandit King' },
 };
 const KEY = 'dog-bandits', { clamp, lerp } = THREE.MathUtils;
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), rand = ([a, b]) => a + Math.random() * (b - a);
@@ -37,13 +37,13 @@ const pips = (hp, of) => picture(of * 24 + 8, 32, (g) => { for (let i = 0; i < o
 
 /** A flat ring that lies on the ground, whatever its shape. */
 function groundRing(scene, groundH, color) {
-  const N = 56, pos = new Float32Array((N + 1) * 6), idx = []; for (let i = 0; i < N; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3);
+  const N = 48, M = 6, pos = new Float32Array((N + 1) * M * 3), idx = []; for (let i = 0; i < N; i++) for (let j = 0; j < M - 1; j++) { const a = i * M + j, b = a + M; idx.push(a, a + 1, b, b, a + 1, b + 1); } // M points across, so that it follows bumps
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setIndex(idx);
   const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide, fog: false }));
   m.frustumCulled = false; m.visible = false; m.renderOrder = 4; scene.add(m);
   return { mesh: m, hide() { m.visible = false; },
     show(x, z, r, wide, opacity) {
-      for (let i = 0; i <= N; i++) { const a = i / N * 6.2832, s = Math.sin(a), c = Math.cos(a); for (const [k, q] of [[0, Math.max(0, r - wide)], [3, r]]) { const px = x + s * q, pz = z + c * q; pos.set([px, groundH(px, pz) + 0.07, pz], i * 6 + k); } }
+      for (let i = 0; i <= N; i++) { const a = i / N * 6.2832, s = Math.sin(a), c = Math.cos(a); for (let j = 0; j < M; j++) { const q = Math.max(0, r - wide) + (r - Math.max(0, r - wide)) * j / (M - 1), px = x + s * q, pz = z + c * q, k = (i * M + j) * 3; pos[k] = px; pos[k + 1] = groundH(px, pz) + 0.15; pos[k + 2] = pz; } }
       geo.attributes.position.needsUpdate = true; m.material.opacity = opacity; m.visible = true;
     } };
 }
@@ -55,10 +55,10 @@ function crown() {
   const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#ffc62e', emissive: '#a35a00', emissiveIntensity: 0.55, roughness: 0.3, side: THREE.DoubleSide })); m.castShadow = true; return m;
 }
 
-const CSS = `#hearts{position:fixed;left:14px;top:37px;font:700 17px/1 system-ui;letter-spacing:1px;color:#ff4b4b;-webkit-text-stroke:.6px #fff;text-shadow:0 1px 3px #0009;pointer-events:none;transition:transform .12s} #hearts.hit{transform:scale(1.35)} #hearts s{text-decoration:none;color:#0006}
+const CSS = `#hearts{position:fixed;left:14px;top:37px;font:700 17px/1 system-ui;letter-spacing:1px;color:#ff4b4b;-webkit-text-stroke:.6px #fff;text-shadow:0 1px 3px #0009;pointer-events:none;transition:transform .12s} #hearts{transform-origin:left} #hearts.hit{transform:scale(1.8)} body.fight #touch-actions{display:none!important} #hearts s{text-decoration:none;color:#0006}
 #hud{top:64px!important}
-#boss{position:fixed;left:50%;top:max(58px,8vh);transform:translateX(-50%);width:min(58vw,340px);font:800 13px system-ui;letter-spacing:2px;color:#fff;text-align:center;text-shadow:0 1px 3px #000a;pointer-events:none} #boss[hidden]{display:none} #boss div{height:11px;margin-top:3px;border:2px solid #fff;background:#0007;transform:skewX(-18deg);overflow:hidden} #boss i{display:block;height:100%;background:linear-gradient(90deg,#ff2d3d,#ff8a2b);transform-origin:left;transition:transform .2s}
-#call{position:fixed;left:50%;top:33vh;padding:5px 30px 7px;background:#14101a;color:#ffe14a;font:italic 900 clamp(24px,7.6vw,46px)/1.1 system-ui;white-space:nowrap;letter-spacing:1px;pointer-events:none;opacity:0;clip-path:polygon(4% 0,100% 6%,96% 100%,0 92%)}
+#boss{position:fixed;left:50%;top:max(58px,8vh);transform:translateX(-50%);width:min(58vw,340px);font:800 13px system-ui;letter-spacing:2px;color:#fff;text-align:center;text-shadow:0 0 4px #000,0 0 8px #000,0 1px 3px #000;pointer-events:none} #boss[hidden]{display:none} #boss div{height:11px;margin-top:3px;border:2px solid #fff;background:#0007;transform:skewX(-18deg);overflow:hidden} #boss i{display:block;height:100%;background:linear-gradient(90deg,#ff2d3d,#ff8a2b);transform-origin:left;transition:transform .2s}
+#call{position:fixed;left:50%;top:36vh;padding:5px 30px 7px;background:#14101a;color:#ffe14a;font:italic 900 clamp(24px,7.6vw,46px)/1.1 system-ui;white-space:nowrap;letter-spacing:1px;pointer-events:none;opacity:0;clip-path:polygon(4% 0,100% 6%,96% 100%,0 92%)}
 #call.go{animation:call .85s cubic-bezier(.2,1.4,.4,1)} @keyframes call{0%{opacity:0;transform:translateX(-50%) rotate(-7deg) scale(1.9)}14%{opacity:1;transform:translateX(-50%) rotate(-5deg) scale(1)}72%{opacity:1;transform:translateX(-50%) rotate(-5deg) scale(1.03)}100%{opacity:0;transform:translateX(-46%) rotate(-5deg) scale(1.03)}}
 #boss:not([hidden])~#hint{top:max(112px,20vh)}
 #ouch{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,#ff2d3d00 45%,#ff2d3d99);transition:opacity .25s}
@@ -68,7 +68,7 @@ const CSS = `#hearts{position:fixed;left:14px;top:37px;font:700 17px/1 system-ui
 #meter{position:fixed;left:14px;top:60px;width:104px;height:7px;border:1.5px solid #fff;border-radius:5px;background:#0005;overflow:hidden;pointer-events:none} #meter i{display:block;height:100%;background:#ffb700;transform-origin:left} #meter.full{box-shadow:0 0 10px #ffb700}`;
 
 /**
- * me: { dog, heading, speed, steering } of the player, read and written; canGo(x, z, fromX, fromZ) -> bool for a bandit's step;
+ * me: { dog, heading, speed, steering, busy, place(spot), say(text) } of the player, read and written; canGo(x, z, fromX, fromZ) -> bool for a bandit's step;
  * wakeAt() -> { x, z, heading }, where a dog without hearts wakes up; treats: the level's bones; freeze(s): hit pause; strong() -> bool.
  * Every frame: drive(dt) before the player moves, update(dt, t) after the dogs have moved.
  */
@@ -81,7 +81,7 @@ export function createCombat(scene, { camps: places, me, buddies, treats, ground
   const bang = alarm(), pipMats = {};
   const read = () => { try { return localStorage.getItem(KEY) !== 'off'; } catch { return true; } };
 
-  let on = read(), hearts = FIGHT.hearts, safeT = 0, healT = 0, meter = 0, barkT = 0, barkWave = 0, hop = null, restT = 0, combo = 0, comboT = 0, camp = null, gapT = 1, down = 0, hits = 0, barks = 0, counters = 0, slam = null, stink = null, aimed = null;
+  let on = read(), calmStart = true, still = matchMedia('(prefers-reduced-motion: reduce)'), hearts = FIGHT.hearts, safeT = 0, healT = 0, meter = 0, barkT = 0, barkWave = 0, hop = null, restT = 0, combo = 0, comboT = 0, camp = null, gapT = 1, down = 0, hits = 0, barks = 0, counters = 0, slam = null, stink = null, aimed = null;
   const v = new THREE.Vector3(), camps = places.map((c, i) => ({ ...c, i, clear: cleared.includes(i) }));
   const call = (text) => { callEl.textContent = text; callEl.classList.remove('go'); void callEl.offsetWidth; callEl.classList.add('go'); };
   const puff = (p, n = 10, color = '#fff6e2', spread = 1.6, up = 1.4) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, s = spread * (0.3 + Math.random()); puffs.shoot(p.x + Math.sin(a) * 0.2, p.y + 0.1 + Math.random() * 0.3, p.z + Math.cos(a) * 0.2, Math.sin(a) * s, up * Math.random(), Math.cos(a) * s, { color, life: 0.5, fall: 0.6 }); } };
@@ -92,7 +92,7 @@ export function createCombat(scene, { camps: places, me, buddies, treats, ground
   const all = Object.values(cast).flat();
   function make(kind) {
     const dog = createDog(kind); dog.setGround(groundH); dog.setPose('stand'); dog.group.visible = false; dog.drops.visible = false; scene.add(dog.group); if (kind === 'king') dog.hat(crown());
-    const sign = new THREE.Sprite(bang), life = new THREE.Sprite(); sign.visible = life.visible = false; sign.scale.set(0.34, 0.5, 1); scene.add(sign, life);
+    const sign = new THREE.Sprite(bang), life = new THREE.Sprite(); sign.visible = life.visible = false; sign.scale.set(0.6, 0.9, 1); scene.add(sign, life);
     return { kind, F: FOES[kind], dog, p: dog.group.position, sign, life, hp: 0, state: 'off', T: 0, yaw: 0, v: 0, push: new THREE.Vector3(), side: Math.random() < 0.5 ? 1 : -1, hopY: 0, tip: 0, loot: null, aim: 0, sore: 0 };
   }
   const alive = () => (camp ? camp.crew.filter((f) => f.state !== 'off' && f.state !== 'flee') : []);
@@ -104,7 +104,7 @@ export function createCombat(scene, { camps: places, me, buddies, treats, ground
     const used = {}; c.crew = c.foes.map((kind, i) => {
       const f = cast[kind][used[kind] = (used[kind] ?? -1) + 1], a = c.i * 2 + i / c.foes.length * 6.28; let r = c.foes.length > 1 ? 1.3 : 0, x, z;
       do { x = c.x + Math.sin(a) * r; z = c.z + Math.cos(a) * r; r -= 0.4; } while (r > 0 && !canGo(x, z, c.x, c.z));
-      f.p.set(x, groundH(x, z) + 0.34, z); f.dog.gait.reset(); f.yaw = f.dog.group.rotation.y = a + Math.PI; f.home = { x, z }; f.hp = f.F.hp; f.push.set(0, 0, 0); f.v = f.hopY = f.tip = f.sore = 0; f.angry = false; drop(f, true); f.dog.group.visible = true; set(f, 'rest'); return f;
+      f.p.set(x, groundH(x, z) + 0.34, z); f.dog.gait.reset(); f.yaw = f.dog.group.rotation.y = a + Math.PI; f.home = { x, z }; f.hp = f.F.hp; f.push.set(0, 0, 0); f.v = f.hopY = f.tip = f.sore = 0; f.angry = f.packed = false; drop(f, true); f.dog.group.visible = true; set(f, 'rest'); return f;
     });
     c.bone && (c.bone.position.copy(c.boneAt), c.bone.userData.y = c.boneAt.y);
   }
@@ -117,7 +117,7 @@ export function createCombat(scene, { camps: places, me, buddies, treats, ground
   function hurtFoe(f, n, from, push = 5) {
     if (f.state === 'off' || f.state === 'flee' || f.sore > 0) return false;
     f.hp -= n; f.sore = 0.18; const d = Math.max(0.01, far(f.p, from)); const k = push * (f.kind === 'king' ? 0.35 : 1) / d; f.push.set((f.p.x - from.x) * k, 0, (f.p.z - from.z) * k);
-    if (f.loot) { drop(f); call('DROPPED IT!'); }
+    if (f.loot) { drop(f); call('TREAT DROPPED!'); }
     puff(f.p, 7); spark(f.p);
     if (f.hp <= 0) { set(f, 'flee'); f.life.visible = false; cue('chitter', 1); if (f.kind === 'king') call('KING DOWN!'); if (!alive().length) win(); } else if (f.kind !== 'king' || n > 1) set(f, 'hurt');
     if (f.kind === 'king' && f.hp > 0 && f.hp <= f.F.hp / 2 && !f.angry) { f.angry = true; call('HE’S FURIOUS!'); cue('roar'); }
@@ -129,7 +129,7 @@ export function createCombat(scene, { camps: places, me, buddies, treats, ground
   }
   function hurtMe(from, n = 1) {
     if (safeT > 0 || down > 0 || (hop && hop.t < FIGHT.pounce)) return false; // in the air a dog cannot be hit: a pounce is also the dodge
-    hearts -= n; safeT = FIGHT.safe; healT = 0; combo = 0; hop = null; cue('hurt'); freeze(0.06); ouch.style.opacity = 1; setTimeout(() => (ouch.style.opacity = 0), 130); heartsEl.className = 'hit'; setTimeout(() => (heartsEl.className = ''), 160);
+    hearts -= n; safeT = FIGHT.safe; healT = 0; combo = 0; hop = null; cue('hurt'); freeze(0.06); if (!still.matches) ouch.style.opacity = 1; setTimeout(() => (ouch.style.opacity = 0), 130); heartsEl.className = 'hit'; setTimeout(() => (heartsEl.className = ''), 160);
     const p = me.dog.group.position, d = Math.max(0.01, far(p, from)); shove.set((p.x - from.x) / d * 4.5, 0, (p.z - from.z) / d * 4.5); puff(p, 6);
     if (hearts <= 0) { down = 2.1; me.dog.setPose('lie'); call('KNOCKED OUT'); }
     return true;
@@ -149,7 +149,7 @@ export function createCombat(scene, { camps: places, me, buddies, treats, ground
     if (on && meter >= FIGHT.pack && alive().length) return packAttack();
     if (barkT > 0) return cue('bark', 0.3);
     barkT = FIGHT.barkRest; barkWave = 1e-6; barks++; cue('bark', 1); const p = me.dog.group.position;
-    for (const f of alive()) if (far(f.p, p) < FIGHT.bark) { if (f.loot) { drop(f); call('DROPPED IT!'); } if (f.kind === 'king' && f.state !== 'wind') { f.push.set(0, 0, 0); continue; } endAttack(f); set(f, 'stun'); }
+    for (const f of alive()) if (far(f.p, p) < FIGHT.bark) { if (f.loot) { drop(f); call('TREAT DROPPED!'); } if (f.kind === 'king' && f.state !== 'wind') { f.push.set(0, 0, 0); continue; } endAttack(f); set(f, 'stun'); }
   }
   let pack = 0;
   function packAttack() { // everybody jumps in: a cloud of dust, then all near bandits take the hit
@@ -159,15 +159,15 @@ export function createCombat(scene, { camps: places, me, buddies, treats, ground
   const endAttack = (f) => { if (slam?.f === f) { slam = null; ring.hide(); } f.sign.visible = false; f.hopY = 0; };
 
   function land() { // the pounce arrives
-    const p = me.dog.group.position; let any = false;
+    const p = me.dog.group.position; let any = false, tired = false;
     for (const f of alive()) {
       if (far(f.p, p) > (f === hop.f ? 1.35 : 0.95) + (f.kind === 'king' ? 0.4 : 0)) continue;
-      const counter = f === hop.f && hop.counter, heavy = combo % 3 === 2; endAttack(f);
-      if (!hurtFoe(f, 1 + (counter ? 1 : 0) + (heavy ? 1 : 0) + (strong() ? 1 : 0), p, heavy || counter ? 8 : 5)) continue;
-      any = true; hits++; combo++; comboT = FIGHT.combo; meter = Math.min(FIGHT.pack, meter + (counter ? 2 : 1)); cue('hit', heavy || counter ? 1 : 0.5); freeze(counter ? 0.13 : heavy ? 0.1 : 0.05);
+      const counter = f === hop.f && hop.counter, heavy = combo % 3 === 2, power = 1 + (counter ? 2 : 0) + (heavy ? 1 : 0) + (strong() ? 1 : 0); if (f.kind !== 'king' || power > 1) endAttack(f); // a light hit does not stop the King, so his warning stays
+      if (!hurtFoe(f, power, p, heavy || counter ? 8 : 5)) continue;
+      any = true; hits++; combo++; comboT = FIGHT.combo; meter = Math.min(FIGHT.pack, meter + (counter ? 2 : 1)); cue('hit', heavy || counter ? 1 : 0.5); freeze(counter ? 0.32 : heavy ? 0.1 : 0.05); if (heavy) tired = true;
       if (counter) { counters++; barkT = 0; if (f.hp > 0) set(f, 'stun'); call('COUNTER!'); } else if (heavy) call(`COMBO ×${combo}`);
     }
-    hop.hit = any; me.speed *= any ? 0.15 : 0.45; if (!any) puff(p, 4, '#e8dcc0', 0.9, 0.5);
+    hop.hit = any; restT = tired ? FIGHT.tired : FIGHT.rest; me.speed *= any ? 0.15 : 0.45; if (!any) puff(p, 4, '#e8dcc0', 0.9, 0.5);
   }
 
   // ---- a bandit's mind ----
@@ -198,7 +198,7 @@ export function createCombat(scene, { camps: places, me, buddies, treats, ground
         if (f.T > FIGHT.stun * (f.kind === 'king' ? 0.7 : 1) && !f.packed) { f.tip = 0; set(f, 'circle'); } break;
       case 'steal': { // to the camp's treat, then away with it
         const b = camp.bone; if (!b?.visible) { f.loot = null; set(f, 'circle'); break; }
-        if (!f.loot) { face = Math.atan2(b.position.x - f.p.x, b.position.z - f.p.z); want = 4.6; if (far(f.p, b.position) < 0.5) { f.loot = b; f.T = 0; call('STOP, THIEF!'); } else if (f.T > 4) set(f, 'circle'); } else {
+        if (!f.loot) { face = Math.atan2(b.position.x - f.p.x, b.position.z - f.p.z); want = 4.6; if (far(f.p, b.position) < 0.5) { f.loot = b; f.T = 0; call('IT STOLE A TREAT!'); } else if (f.T > 4) set(f, 'circle'); } else {
           const home = Math.atan2(camp.x - f.p.x, camp.z - f.p.z), out = far(f.p, camp); face = d < 7 ? to + Math.PI + f.side * clamp(out - 5, 0, 5) * 0.28 : home + f.side; want = d < 7 ? 4.7 : 2; if (f.stuck > 0.25) { f.side *= -1; f.yaw += f.side * 1.4; f.stuck = 0; }
           f.dog.mouthWorld(b.position); b.userData.y = b.position.y; if (f.T > 14) { drop(f); set(f, 'circle'); } }
         break; }
@@ -214,39 +214,42 @@ export function createCombat(scene, { camps: places, me, buddies, treats, ground
     const went = Math.hypot(f.p.x - x, f.p.z - z); f.stuck = want > 1 && went < want * dt * 0.25 ? (f.stuck || 0) + dt : 0;
     f.dog.group.rotation.y = f.yaw; f.dog.watch(f.state === 'rest' ? null : v.copy(p).setY(p.y + 0.3).clone()); f.dog.update(dt, went > 1e-4 ? f.v : 0, false, groundH(f.p.x, f.p.z), 0);
     pose(f.dog, f.hopY, f.tip);
-    const top = f.p.y + (f.kind === 'king' ? 1.15 : 0.72); f.sign.position.set(f.p.x, top + 0.42 + Math.sin(f.T * 18) * 0.03, f.p.z);
+    const top = f.p.y + (f.kind === 'king' ? 1.15 : 0.72); f.sign.position.set(f.p.x, top + 0.6 + Math.sin(f.T * 18) * 0.05, f.p.z);
     const show = f.kind !== 'king' && f.hp > 0 && !['rest', 'off', 'flee'].includes(f.state); f.life.visible = show; if (show) { const k = f.hp + '/' + F.hp; f.life.material = pipMats[k] ??= pips(f.hp, F.hp); f.life.scale.set(0.13 * F.hp + 0.04, 0.17, 1); f.life.position.set(f.p.x, top, f.p.z); }
   }
   const pose = (dog, y, tip) => { const rig = dog.group.children[0]; rig.position.y += y; rig.rotation.x += tip; }; // dog.update sets both afresh every frame
 
   // ---- buttons and keys ----
-  addEventListener('keydown', (e) => { if (e.repeat) return; if (e.code === 'Space') { e.preventDefault(); pounce(); } if (e.code === 'KeyB') bark(); });
+  addEventListener('keydown', (e) => { if (e.code === 'Space') { if (e.target.closest?.('button,summary,a')) return; e.preventDefault(); if (!e.repeat) pounce(); } if (e.repeat) return; if (e.code === 'KeyB') bark(); });
   let barkBtn = null;
   if (phone) for (const [id, text, fn] of [['pounce', 'Pounce', pounce], ['bark', 'Bark', bark]]) {
     const b = document.body.appendChild(Object.assign(document.createElement('button'), { id, type: 'button', textContent: text })); if (id === 'bark') barkBtn = b;
     b.addEventListener('pointerdown', fn); b.addEventListener('click', (e) => { if (!e.detail) fn(); }); for (const e of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) b.addEventListener(e, (ev) => ev.stopPropagation()); // the other thumb keeps steering
   }
   const toggle = Object.assign(document.createElement('button'), { type: 'button' }), label = () => { toggle.textContent = on ? '🦝 Bandits: on' : '🦝 Bandits: off'; toggle.setAttribute('aria-pressed', on); };
-  toggle.addEventListener('click', () => { try { localStorage.setItem(KEY, on ? 'off' : 'on'); } catch { /* storage blocked: it lasts until the page closes */ } on = !on; if (!on) { camps.forEach((c) => c.crew && !c.clear && sleep(c)); camp = null; } label(); draw(); api.onToggle?.(on); }); label();
+  toggle.addEventListener('click', () => { try { localStorage.setItem(KEY, on ? 'off' : 'on'); } catch { /* storage blocked: it lasts until the page closes */ } on = !on; if (!on) { camps.forEach((c) => { if (c.crew) sleep(c); c.crew = c.fled = null; }); camp = null; pack = 0; } label(); draw(); api.onToggle?.(on); }); label();
 
-  let drawn = '';
+  let drawn = '', barkLook = null, meterDrawn = -1, fought = false;
   function draw() {
+    if (fought !== !!camp) { fought = !!camp; document.body.classList.toggle('fight', fought); } // the buttons a fight does not need leave the view
     const now = [hearts, on].join(); if (now !== drawn) { drawn = now; const n = Math.max(0, hearts); heartsEl.innerHTML = '♥'.repeat(n) + '<s>♥</s>'.repeat(FIGHT.hearts - n); heartsEl.setAttribute('aria-label', `${n} of ${FIGHT.hearts} hearts`); heartsEl.hidden = meterEl.hidden = !on; heartsEl.style.display = meterEl.style.display = on ? '' : 'none'; }
-    const full = meter >= FIGHT.pack; meterEl.firstChild.style.transform = `scaleX(${meter / FIGHT.pack})`; meterEl.className = full ? 'full' : '';
-    if (barkBtn) { barkBtn.className = full && camp ? 'full' : ''; barkBtn.textContent = full && camp ? 'PACK!' : 'Bark'; barkBtn.style.setProperty('--k', `${Math.round((1 - barkT / FIGHT.barkRest) * 100)}%`); }
+    const full = meter >= FIGHT.pack; if (meter !== meterDrawn) { meterDrawn = meter; meterEl.firstChild.style.transform = `scaleX(${meter / FIGHT.pack})`; meterEl.className = full ? 'full' : ''; }
+    const k = Math.round((1 - barkT / FIGHT.barkRest) * 100), look = full && camp ? 'full' : k; if (barkBtn && look !== barkLook) { barkLook = look; barkBtn.className = look === 'full' ? look : ''; const text = look === 'full' ? 'PACK!' : 'Bark'; if (barkBtn.textContent !== text) barkBtn.textContent = text; barkBtn.style.setProperty('--k', `${k}%`); }
     const king = camp?.crew.find((f) => f.kind === 'king' && f.hp > 0); bossEl.hidden = !king; if (king) bossEl.querySelector('i').style.transform = `scaleX(${king.hp / king.F.hp})`;
   }
 
   const api = {
     camps, toggle, pounce, bark, all,
-    get on() { return on; }, get fighting() { return !!camp; }, get airborne() { return !!hop && hop.t < FIGHT.pounce; }, get down() { return down > 0; },
+    get on() { return on; }, get hearts() { return hearts; }, get fighting() { return !!camp; }, get airborne() { return !!hop && hop.t < FIGHT.pounce; }, get down() { return down > 0; }, get danger() { return !!(stink || (slam && !slam.wave)); }, get full() { return meter >= FIGHT.pack; },
+    /** The middle of the bandits that still fight, or null: the camera looks a little toward it. */
+    middle(out) { const a = alive(); if (!a.length || down > 0) return null; out.set(0, 0, 0); for (const f of a) out.add(f.p); return out.divideScalar(a.length); },
     get done() { return camps.filter((c) => c.clear).length; },
     get state() { return { on, hearts, meter, barkT, hits, barks, counters, combo, down, camp: camp ? camp.i : -1, pack, foes: camp ? camp.crew.map((f) => ({ kind: f.kind, state: f.state, hp: f.hp, loot: !!f.loot, x: f.p.x, z: f.p.z })) : [] }; }, // read by tests
     get dogs() { return all.filter((f) => f.dog.group.visible).map((f) => f.dog); },
     /** Hearts from a treat, or all of them at a checkpoint. */
     heal(n) { hearts = Math.min(FIGHT.hearts, hearts + n); },
     /** The level went back to a save, or to its start. */
-    reset(list = []) { camps.forEach((c) => { if (c.crew) sleep(c); c.crew = null; c.clear = list.includes(c.i); }); camp = null; hearts = FIGHT.hearts; meter = barkT = down = pack = 0; hop = null; ouch.style.opacity = 0; me.dog.setPose('auto'); },
+    reset(list = []) { camps.forEach((c) => { if (c.crew) sleep(c); c.crew = c.fled = null; c.clear = list.includes(c.i); }); calmStart = true; safeT = 2; shove.set(0, 0, 0); restT = combo = 0; camp = null; hearts = FIGHT.hearts; meter = barkT = down = pack = 0; hop = null; ouch.style.opacity = 0; me.dog.setPose('auto'); },
     /** Where a buddy should run to help, or null. */
     help(b) {
       if (!camp || down > 0) return null; const bp = b.dog.group.position, p = me.dog.group.position; let f = null, least = 12; for (const q of alive()) { const d = far(q.p, bp); if (d < least) { least = d; f = q; } } if (!f) return null;
@@ -259,17 +262,17 @@ export function createCombat(scene, { camps: places, me, buddies, treats, ground
     drive(dt) {
       api.dt = dt; restT -= dt; safeT -= dt; barkT = Math.max(0, barkT - dt); if ((comboT -= dt) < 0) combo = 0; const p = me.dog.group.position;
       if (down > 0) {
-        me.speed = 0; if ((down -= dt) <= 0) { const w = wakeAt(); if (camp) { const c = camp; sleep(c); c.crew = null; camp = null; } hearts = FIGHT.hearts; meter = 0; safeT = 2; me.dog.setPose('auto'); me.place(w); }
+        me.speed = 0; if ((down -= dt) <= 0) { const w = wakeAt(); if (camp) { const c = camp; sleep(c); c.crew = null; camp = null; } hearts = FIGHT.hearts; meter = 0; safeT = 2; calmStart = true; me.dog.setPose('auto'); me.place(w); me.say('The bandits are back at their camp. You keep your treats'); }
         return true;
       }
       if (hop) {
         if (hop.f && hop.t < FIGHT.pounce * 0.6 && hop.f.state !== 'off') hop.yaw = Math.atan2(hop.f.p.x - p.x, hop.f.p.z - p.z); // it stays on its target for the first part
         me.heading += wrap(hop.yaw - me.heading) * (1 - Math.exp(-dt * 26)); me.speed = hop.v; hop.t += dt;
-        if (hop.t >= FIGHT.pounce) { land(); hop = null; restT = FIGHT.rest; return true; }
+        if (hop.t >= FIGHT.pounce) { land(); hop = null; return true; }
         return true;
       }
       if (shove.lengthSq() > 0.01) { const x = p.x + shove.x * dt, z = p.z + shove.z * dt; if (canGo(x, z, p.x, p.z)) { p.x = x; p.z = z; } shove.multiplyScalar(Math.exp(-dt * 7)); }
-      if (camp && !me.steering) { // only while the player does not steer
+      if (camp && !me.steering && !me.busy) { // only while the player does not steer
         const f = alive().sort((a, b) => far(a.p, p) - far(b.p, p))[0]; if (f && far(f.p, p) < 9) { const off = wrap(Math.atan2(f.p.x - p.x, f.p.z - p.z) - me.heading); if (Math.abs(off) > 0.12) me.heading += clamp(off, -1, 1) * dt * 2.6; }
       }
       return false;
@@ -277,12 +280,12 @@ export function createCombat(scene, { camps: places, me, buddies, treats, ground
     update(dt, t) {
       const p = me.dog.group.position;
       if (hop) { const k = Math.min(1, hop.t / FIGHT.pounce); pose(me.dog, Math.sin(k * Math.PI) * FIGHT.hop, -0.42 * Math.cos(k * Math.PI)); }
-      me.dog.group.visible = !(safeT > 0 && down <= 0 && hearts < FIGHT.hearts && Math.floor(t * 14) % 2); // blinks while it cannot be hit
       if (on && !camp) { // the nearest camp comes to life near the player; the others wait, because they share the same bandits
         const c = camps.filter((q) => !q.clear).sort((q, w) => far(q, p) - far(w, p))[0], d = c ? far(c, p) : 1e9;
         for (const q of camps) if (q.crew && !q.fled && (q !== c || d > 48)) { sleep(q); q.crew = null; }
         if (c && !c.crew && d < 42 && !camps.some((q) => q.fled)) settle(c);
-        if (c?.crew && d < FIGHT.see && down <= 0) { camp = c; gapT = 1.3; c.crew.forEach((f) => { set(f, 'alert'); f.sign.visible = true; f.dog.sniff(false); }); cue('chitter', 1); call(c.foes.includes('king') ? 'THE BANDIT KING!' : 'BANDITS!'); }
+        if (d > FIGHT.see) calmStart = false;
+        if (c?.crew && d < (calmStart ? FIGHT.near : FIGHT.see) && down <= 0) { camp = c; gapT = 1.3; c.crew.forEach((f) => { set(f, 'alert'); f.sign.visible = true; f.dog.sniff(false); }); cue('chitter', 1); call(c.foes.includes('king') ? 'THE BANDIT KING!' : 'BANDITS!'); }
       }
       if (camp && far(camp, p) > FIGHT.leave) { const c = camp; sleep(c); c.crew = null; camp = null; } // it got away: the camp starts again
       gapT -= dt;

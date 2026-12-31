@@ -749,3 +749,10 @@ What: `sight.js` opens stones with `pane()`: narrow, only in front of the dog, w
 Check: `node tools/trail_buttons.cjs URL` walks the trail at 390 x 844 and counts dogs behind buttons.
 Lessons: noise read on the stone itself leaves splinters, noise read where the line of sight passes the dog leaves fewer. The lime leaf looked like a lens problem but stood 5.4 m away: measure the distance first. Most dogs behind the buttons were sniffing dogs the walker had overtaken.
 proof: proofs/sight-camera.md
+
+## Bandits and a fight • 2026-12-31
+What: three camps each on river, creek and bluff (`camps` in the level, `src/combat.js`): raccoons that lunge and steal the camp's treat, a skunk that sprays a circle, the Bandit King with a slam. Pounce (Space) jumps at the nearest one, at a "!" it is a counter; Bark (B) stuns; a full yellow bar makes Bark a pack attack. 5 hearts; a dog without hearts wakes up at its checkpoint and keeps its treats. Chasing off all three camps is the fourth paw. Menu has an on/off switch. Trail and swimming hole have no bandits.
+Also fixed: since the design dictionary step, the green tick, the sound and "Checkpoint saved" after a mark did not run; they stood behind a `//` on the same line.
+Lessons: 39 passing checks did not see the missing tick, so `rules.cjs` now looks for the text. Low cameras hide small enemies behind the player's own dog and tall flowers: in a fight the camera goes up, looks toward the bandits, and `trodden` in `flora.js` keeps plants short there. Hide the buttons a fight does not need. A fresh player won by blind tapping, so three hits in a row now need a rest and a counter takes 3. Every reset path (R, switch, knock-out) must clear every flag of a camp.
+Check: `node proofs/combat/fight.cjs URL OUT levels...` and `node proofs/combat/rules.cjs URL OUT cases...`
+proof: proofs/combat.md

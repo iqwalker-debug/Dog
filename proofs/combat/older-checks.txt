@@ -1,0 +1,96 @@
+PASS  river: starts with nothing used  
+PASS  river: moving away stops the pee and saves nothing  
+PASS  river: stopping at a checkpoint saves  
+PASS  river: the save is stored  
+PASS  river: R goes back to the checkpoint with the treats of that moment  46.7 m away -> 0.01 m, treats 1 -> 0
+PASS  river: reload starts at the checkpoint  
+PASS  river: the dog cannot walk through it  closest 0.75 m
+PASS  river: running empties the bar  12.0 s at 7.0 m/s, then 3.2 m/s
+PASS  river: poop: stronger, but out of breath sooner  6.0 s at 9.4 m/s
+PASS  river: the strength ends and the bar refills  
+PASS  river: drag walks, a longer drag runs  3.1 -> 6.9 m/s
+PASS  river: Start over needs two taps and clears the save  
+PASS  river: no page errors  
+PASS  river: the first hint says how to move  Drag up to walk, sideways to turn
+PASS  river: walking answers it with a tick  
+PASS  river: the menu holds the level still  
+PASS  river: it shows every goal and five levels  4 goals
+PASS  river: it fits the phone  
+PASS  river: Continue goes on  
+PASS  river: the next hint names the goal and the sniff  Find all 12 treats. Tap Sniff to smell the nearest
+PASS  river: paw prints lead to the nearest treat  12 prints, treat 9.5 m away
+PASS  river: the main goal opens the end card  Next: Swimming Hole
+PASS  river: the paws are saved  {"river":1}
+PASS  river: Next opens another level by tap  level=swimhole
+PASS  river: a learned hint does not come back  Stop beside the hydrant or cone to mark it and save
+PASS  river: no page errors  
+PASS  river: a long drag up is faster than a short one  3.17 and 6.85 m/s
+PASS  river: 8 px sideways does not turn the dog  0.000 rad
+PASS  river: 70 px sideways does  0.78 rad
+PASS  river: 4 throws go where the dog looks  worst 0.000 rad off
+PASS  river: no page errors  
+PASS  river: 12 treats and 4 checkpoints can be reached  118984 cells  
+PASS  creek: starts with nothing used  
+PASS  creek: moving away stops the pee and saves nothing  
+PASS  creek: stopping at a checkpoint saves  
+PASS  creek: the save is stored  
+PASS  creek: R goes back to the checkpoint with the treats of that moment  37.6 m away -> 0.00 m, treats 1 -> 0
+PASS  creek: reload starts at the checkpoint  
+PASS  creek: the dog cannot walk through it  closest 0.75 m
+PASS  creek: running empties the bar  12.0 s at 7.0 m/s, then 3.2 m/s
+PASS  creek: poop: stronger, but out of breath sooner  6.0 s at 9.4 m/s
+PASS  creek: the strength ends and the bar refills  
+PASS  creek: drag walks, a longer drag runs  3.1 -> 6.9 m/s
+PASS  creek: Start over needs two taps and clears the save  
+PASS  creek: no page errors  
+PASS  creek: the first hint says how to move  Drag up to walk, sideways to turn
+PASS  creek: walking answers it with a tick  
+PASS  creek: the menu holds the level still  
+PASS  creek: it shows every goal and five levels  4 goals
+PASS  creek: it fits the phone  
+PASS  creek: Continue goes on  
+PASS  creek: the next hint names the goal and the sniff  Find all 12 treats. Tap Sniff to smell the nearest
+PASS  creek: paw prints lead to the nearest treat  18 prints, treat 15.8 m away
+PASS  creek: the main goal opens the end card  Next: Golden River
+PASS  creek: the paws are saved  {"creek":1}
+PASS  creek: Next opens another level by tap  level=river
+PASS  creek: a learned hint does not come back  (none)
+PASS  creek: no page errors  
+PASS  creek: a long drag up is faster than a short one  3.21 and 6.86 m/s
+PASS  creek: 8 px sideways does not turn the dog  0.000 rad
+PASS  creek: 70 px sideways does  0.76 rad
+PASS  creek: 4 throws go where the dog looks  worst 0.000 rad off
+PASS  creek: no page errors  
+PASS  creek: 12 treats and 4 checkpoints can be reached  48700 cells  
+PASS  bluff: starts with nothing used  
+PASS  bluff: moving away stops the pee and saves nothing  
+PASS  bluff: stopping at a checkpoint saves  
+PASS  bluff: the save is stored  
+PASS  bluff: R goes back to the checkpoint with the treats of that moment  14.7 m away -> 0.00 m, treats 1 -> 0
+PASS  bluff: reload starts at the checkpoint  
+PASS  bluff: the dog cannot walk through it  closest 0.75 m
+PASS  bluff: running empties the bar  12.0 s at 7.0 m/s, then 3.2 m/s
+PASS  bluff: poop: stronger, but out of breath sooner  6.0 s at 9.4 m/s
+PASS  bluff: the strength ends and the bar refills  
+PASS  bluff: drag walks, a longer drag runs  3.1 -> 6.9 m/s
+PASS  bluff: Start over needs two taps and clears the save  
+PASS  bluff: no page errors  
+PASS  bluff: the first hint says how to move  Drag up to walk, sideways to turn
+PASS  bluff: walking answers it with a tick  
+PASS  bluff: the menu holds the level still  
+PASS  bluff: it shows every goal and five levels  4 goals
+PASS  bluff: it fits the phone  
+PASS  bluff: Continue goes on  
+PASS  bluff: the next hint names the goal and the sniff  Find all 12 treats. Tap Sniff to smell the nearest
+PASS  bluff: paw prints lead to the nearest treat  12 prints, treat 11.3 m away
+PASS  bluff: the main goal opens the end card  Next: Hill-Country Creek
+PASS  bluff: the paws are saved  {"bluff":1}
+PASS  bluff: Next opens another level by tap  level=creek
+PASS  bluff: a learned hint does not come back  Stop beside the hydrant or cone to mark it and save
+PASS  bluff: no page errors  
+PASS  bluff: a long drag up is faster than a short one  3.22 and 7.04 m/s
+PASS  bluff: 8 px sideways does not turn the dog  0.000 rad
+PASS  bluff: 70 px sideways does  0.76 rad
+PASS  bluff: 4 throws go where the dog looks  worst 0.000 rad off
+PASS  bluff: no page errors  
+PASS  bluff: 12 treats and 4 checkpoints can be reached  74003 cells  

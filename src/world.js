@@ -435,7 +435,7 @@ export function runLevel(cfg) {
   if (SUMMER && R.painterly.ao) R.painterly.ao.configuration.color.set('#1c2560'); // blue-violet creases, not umber
   if (SUMMER && !st && R.painterly.ao) R.painterly.ao.configuration.transparencyAware = false; // no second drawing of the water, motes and drops to keep creases off them
   const clock = new THREE.Clock();
-  let fightK = 0, odd = false, heading = cfg.start.heading, speed = 0, t = 0, rippleT = 0, settled = false; // settled: the camera has its place behind the dog
+  let fightK = 0, dodged = 0, unhurt = true, odd = false, heading = cfg.start.heading, speed = 0, t = 0, rippleT = 0, settled = false; // settled: the camera has its place behind the dog
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), tmp = new THREE.Vector3(), mouth = new THREE.Vector3();
   const sunX = new THREE.Vector3(toSun[2], 0, -toSun[0]).normalize(), sunY = new THREE.Vector3(...toSun).normalize().cross(sunX); // the shadow map's own axes
 
@@ -467,7 +467,7 @@ export function runLevel(cfg) {
   const dry = (x, z) => waterY === null || groundH(x, z) > waterY - 0.12;
   combat = cfg.camps ? createCombat(scene, {
     camps: cfg.camps, buddies, treats, groundH, cue, cleared: campsDone, strong: () => !!marks && marks.power > 1,
-    me: { get dog() { return dog; }, get heading() { return heading; }, set heading(h) { heading = h; }, get speed() { return speed; }, set speed(s) { speed = s; }, get steering() { return steering; },
+    me: { get dog() { return dog; }, get heading() { return heading; }, set heading(h) { heading = h; }, get speed() { return speed; }, set speed(s) { speed = s; }, get steering() { return steering; }, get busy() { return !!marks?.state.peeing; }, say: (text) => toast(text), // busy: it marks a checkpoint
       place(w) { heading = w.heading; speed = 0; settled = false; dog.group.position.set(w.x, groundH(w.x, w.z), w.z); buddies.forEach((b, i) => { const bx = w.x + (i + 1) * 1.6 * (inBounds(w.x + (i + 1) * 1.6, w.z + 1) ? 1 : -1); b.dog.group.position.set(bx, groundH(bx, w.z + 1), w.z + 1); b.vel.set(0, 0, 0); }); } },
     canGo: (x, z, x0, z0) => inBounds(x, z) && dry(x, z) && groundH(x, z) - groundH(x0, z0) < Math.max(0.04, Math.hypot(x - x0, z - z0) * 1.2),
     wakeAt() { const s = marks && marks.state.saved >= 0 && marks.spots[marks.state.saved]; return s ? { x: s.x, z: s.z + 1.5, heading: heading } : cfg.start; },
@@ -503,14 +503,16 @@ export function runLevel(cfg) {
     id: cfg.id, extra: [...(marks ? [marks.box] : []), ...(combat ? [combat.toggle] : [])], busy: () => (marks && marks.state.peeing ? 'Stay still to mark it 💧' : ''),
     goals,
     hints: [
+      { id: 'dodge', text: 'Red ground is about to hurt. Run or pounce out of it', when: () => combat?.danger, done: () => dodged > 1 },
       { id: 'pounce', text: `${phone ? 'Tap Pounce' : 'Press Space'} to jump at a bandit. Jump at ❗ for a counter`, when: () => combat?.fighting, done: () => combat && combat.state.hits > 1 },
-      { id: 'bark', text: `${phone ? 'Tap Bark' : 'Press B'} to stun every bandit near you`, when: () => combat?.fighting, done: () => combat && combat.state.barks > 0 },
+      { id: 'bark', text: `${phone ? 'Tap Bark' : 'Press B'} to stun every bandit near you`, when: () => combat?.fighting, done: () => combat && (combat.state.barks > 0 || combat.full) },
+      { id: 'pack', text: `${phone ? 'Tap PACK!' : 'Press B'} now: all the dogs attack together`, when: () => combat?.fighting && combat.full, done: () => combat && combat.state.pack > 0 },
       { id: 'walk', text: phone ? 'Drag up to walk, sideways to turn' : 'W to walk, A and D to turn', done: () => walked > 4 },
       { id: 'sniff', text: `Find all ${TREATS} treats. ${phone ? 'Tap Sniff' : 'Press Q'} to smell the nearest`, done: () => sniffs > 0 },
       { id: 'pee', text: 'Stop beside the hydrant or cone to mark it and save', when: nearMark, done: () => marks && marks.state.saved >= 0 },
       { id: 'run', text: phone ? 'Drag further up to run' : 'Hold Shift to run', when: () => got > 0 && dog.mode === 'land', done: () => ran > 1 },
       { id: 'throw', text: `${phone ? 'Tap Throw' : 'Press F'}, then beat the pack to the ball`, when: () => got > 1, done: () => fetchScore > 0 },
-    ].map((h) => (h.id === 'pounce' || h.id === 'bark' ? h : { ...h, when: () => !combat?.fighting && (!h.when || h.when()) })),
+    ].map((h) => (['dodge', 'pounce', 'bark', 'pack'].includes(h.id) ? h : { ...h, when: () => !combat?.fighting && (!h.when || h.when()) })),
   });
   let walked = 0, ran = 0;
 
@@ -543,7 +545,7 @@ export function runLevel(cfg) {
     else if (SUMMER && free(nx, p.z)) p.x = nx, speed *= 0.97; // along the rock or the bank, not stuck on it
     else if (SUMMER && free(p.x, nz)) p.z = nz, speed *= 0.97;
     else speed *= 0.4;
-    if (marks) { marks.keepOut(p); marks.update(dt, t, { dog, speed, heading, running, steering: thrust !== 0 || turn !== 0 }); }
+    if (marks) { marks.keepOut(p); marks.update(dt, t, { dog, speed, heading, running, steering: thrust !== 0 || turn !== 0 || sprung }); }
     dog.group.rotation.y = heading + (marks ? marks.yaw : 0);
     stepDog(dog, dt, speed);
     walked += Math.abs(speed) * dt; if (running) ran += dt; guide.update(dt);
@@ -603,7 +605,7 @@ export function runLevel(cfg) {
       if (carrier === b.dog && dist < 1.4) { carrier = null; ballState = 'down'; ball.position.copy(bp).setY(groundH(bp.x, bp.z) + 0.06); ballState = 'atFeet'; toast(`${b.dog.name} brought it back!`); }
     });
 
-    combat?.update(dt, t);
+    if (combat) { const was = combat.danger, h = combat.hearts; combat.update(dt, t); if (combat.hearts < h) unhurt = false; if (!was && combat.danger) unhurt = true; if (was && !combat.danger && unhurt) dodged++; }
 
     // ball physics + pickup
     if (ballState === 'flying') {
@@ -642,6 +644,7 @@ export function runLevel(cfg) {
       camPos.set(p.x - Math.sin(heading) * back, base + 1.5 + fightK * 1.5 + up * (0.7 + (cfg.lift || 0)), p.z - Math.cos(heading) * back);
       if (groundH(camPos.x, camPos.z) + 0.6 > camPos.y) camPos.y = groundH(camPos.x, camPos.z) + 0.6;
       const ahead = 8 - fightK * 4; camLook.set(p.x + Math.sin(heading) * ahead, base + (SUMMER ? 0.95 : 0.3) - fightK * 0.6, p.z + Math.cos(heading) * ahead); // summer looks up a little, into the clouds
+      const mid = fightK > 0.05 && combat.middle(tmp); if (mid) { const f = fightK * 0.4 * Math.min(1, 9 / Math.max(1, mid.distanceTo(p))); camLook.x += (mid.x - camLook.x) * f; camLook.z += (mid.z - camLook.z) * f; }
       if (SUMMER) clearWay(camPos, camLook, camera, p, base, heading, back, groundH, settled ? dt : 9, cfg.posts, cfg.low);
       camera.position.lerp(camPos, settled ? 1 - Math.exp(-dt * 4) : 1); // start behind the dog, not gliding in from the origin
       if (SUMMER) camera.position.y = Math.max(camera.position.y, groundH(camera.position.x, camera.position.z) + 0.4); // on its way too
@@ -658,13 +661,14 @@ export function runLevel(cfg) {
       if (air) air(t, camera, p);
       if (SUMMER) { openSight(scene, [dog, ...buddies.map((b) => b.dog), ...(combat ? combat.all.map((f) => f.dog) : [])]); updateSight(camera, p); }
     }
-    for (const d of [dog, ...buddies.map((b) => b.dog)]) { const dist = d.group.position.distanceTo(camera.position); d.setFurDetail(dist < 10 ? 24 : dist < 25 ? 12 : 6); }
+    for (const d of [dog, ...buddies.map((b) => b.dog), ...(combat ? combat.dogs : [])]) { const dist = d.group.position.distanceTo(camera.position); d.setFurDetail(dist < 10 ? 24 : dist < 25 ? 12 : 6); }
     water?.render?.(R.renderer, camera, dt);
     if (SUMMER && !water && !st) { R.renderer.shadowMap.autoUpdate = false; R.renderer.shadowMap.needsUpdate = (odd = !odd); } // shadows every second frame, as on the water levels
     R.render(dt);
 
     toastT -= dt;
-    toastEl.textContent = [`🦴 ${got}/${TREATS}  ·  🎾 ${fetchScore}${marks ? '  ·  ' + marks.count : ''}`, toastT > 0 && toastMsg, scent.say(dog.group.position, heading)].filter(Boolean).join('\n');
+    const gap = phone ? '  ' : '  ·  ', foes = combat?.on ? `🦝 ${combat.done}/${combat.camps.length}` : '';
+    toastEl.textContent = [combat?.fighting ? foes : [`🦴 ${got}/${TREATS}`, `🎾 ${fetchScore}`, marks?.count, foes].filter(Boolean).join(gap), toastT > 0 && toastMsg, scent.say(dog.group.position, heading)].filter(Boolean).join('\n');
     toastEl.style.whiteSpace = 'pre';
     if (hud.style.display === 'block') hud.textContent = `${(1 / dt).toFixed(0)} fps · drawn at ${R.size().join('×')} of ${canvas.width}×${canvas.height} · ${dog.mode} · wet ${dog.wet.toFixed(2)} · gait ${OLD_GAIT ? 'old' : gaitFrameMs().toFixed(2) + 'ms'}`;
     requestAnimationFrame(tick);

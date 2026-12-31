@@ -11,7 +11,7 @@ export const farUp = (drag) => !!drag && drag.dy < -110;
 export function touchButtons(actions) {
   if (!phone) return;
   const send = (type, code) => dispatchEvent(new KeyboardEvent(type, { code }));
-  const box = Object.assign(document.createElement('div'), { style: 'position:fixed;right:14px;bottom:120px;max-height:calc(100vh - 170px);display:flex;flex-flow:column wrap-reverse;gap:8px;pointer-events:none' }); // low screen: a second column to the left
+  const box = Object.assign(document.createElement('div'), { id: 'touch-actions', style: 'position:fixed;right:14px;bottom:120px;max-height:calc(100vh - 170px);display:flex;flex-flow:column wrap-reverse;gap:8px;pointer-events:none' }); // low screen: a second column to the left
   const tidy = document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '#speed,#speed-out,#res4k,#sound,.more{display:none!important}' }));
   const more = () => { tidy.disabled = !tidy.disabled; };
   for (const [i, [label, code, hold]] of [...actions, ['More', more]].entries()) {
