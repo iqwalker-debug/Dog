@@ -44,7 +44,7 @@ export function createGait({ legs, rig, group, B, S, segLen, pawR }) {
   const cur = { ...GAITS[0], off: [...GAITS[0].off] };
   let phase = 0, init = false, lastYaw = 0, weight = 0, which = 0, go = 0, crab = 0, clock = Math.random() * 9;
   const pitch = { x: 0, v: 0 }, lift = { x: 0, v: 0, at: null }, bank = { x: 0, v: 0 }, turn = { x: 0, v: 0 }, sink = { x: 0, v: 0 }; // sink: how far the body gives after a step down
-  const ROOM = 0.42 * (L1 + L2), need = [0, 0]; // a paw stays at least this far below its hip; need: what is missing at the shoulders and at the hips
+  const ROOM = 0.48 * (L1 + L2), need = [0, 0]; // a paw stays at least this far below its hip; need: what is missing at the shoulders and at the hips
   const HOLD = 1.1 * (L1 + L2);                         // hip to paw: with more than that the drawn leg lifts the paw off
   legs.forEach((l) => { l.foot = new THREE.Vector3(); l.aim = new THREE.Vector3(); l.goal = new THREE.Vector3(); l.fk = new THREE.Vector3(); }); // where the paw belongs (world), and where the two-bone leg got it (rig)
 
@@ -144,7 +144,7 @@ export function createGait({ legs, rig, group, B, S, segLen, pawR }) {
         let foot = s.planted;
         if (s.swing) {
           const sw = s.swing, left = due ? (1 - p) * cycleT : 0; // seconds until this paw is due on the ground
-          sw.t = Math.min(1, sw.t + (due ? (1 - sw.t) * dPhase / (1 - p + dPhase) : dt / (moving ? 0.08 : 0.22)));
+          sw.t = Math.min(1, sw.t + (due ? (1 - sw.t) * dPhase / (1 - p + dPhase) : dt / (moving ? (whole ? 0.12 : 0.08) : 0.22)));
           // land where the hip will be, ahead by half a stance, so the paw passes under the hip mid-stance
           const y1 = yaw + yawRate * left, y2 = yaw + yawRate * left * 0.5, go1 = v * left * dir, lead = moving ? stride * duty * 0.5 * dir : 0;
           under(to, l, pos.x + Math.sin(y2 + crab) * go1 + Math.sin(y1 + crab) * lead, pos.z + Math.cos(y2 + crab) * go1 + Math.cos(y1 + crab) * lead, y1);
@@ -155,7 +155,7 @@ export function createGait({ legs, rig, group, B, S, segLen, pawR }) {
         const far = Math.hypot(foot.x - hx, foot.z - hz) / (B.legH * 1.4); // a dog pulled away fast drags its paw: a leg never stretches
         if (far > 1) { foot.x = hx + (foot.x - hx) / far; foot.z = hz + (foot.z - hz) / far; }
         if (whole) { // when the dog runs into something, or the ground breaks off, the landing place jumps; the paw moves there
-          const most = 12 * dt, was = l.aim, x = foot.x - hx, z = foot.z - hz, near = l.near && Math.hypot(x - was.x, foot.y - was.y, z - was.z) < B.legH * 3, to = (a, b) => (near ? a + clamp(b - a, -most, most) : b);
+          const most = (s.swing ? Math.min(12, 18 * B.legH) : 12) * dt, was = l.aim, x = foot.x - hx, z = foot.z - hz, near = l.near && Math.hypot(x - was.x, foot.y - was.y, z - was.z) < B.legH * 3, to = (a, b) => (near ? a + clamp(b - a, -most, most) : b);
           was.set(to(was.x, x), to(was.y, foot.y), to(was.z, z)); l.near = true; foot = tmp.set(hx + was.x, was.y, hz + was.z);
           if (!s.swing && Math.hypot(foot.x - s.planted.x, foot.z - s.planted.z) > 0.02) s.planted.set(foot.x, ground(foot.x, foot.z), foot.z); // it lands where it got to
         }
