@@ -351,13 +351,13 @@ export function createDog(opts = {}) {
         group.position.y = THREE.MathUtils.lerp(group.position.y, waterY, 1 - Math.exp(-dt * 6));
         gait += dt * (4 + Math.abs(speed) * 1.5);
         rig.position.y = -0.1 * S + Math.sin(t * 2.6) * 0.035 + (splashT > 0 ? Math.sin(splashT * 10) * 0.12 : 0);
-        rig.rotation.x = -0.2;
+        rig.rotation.x = baked ? -0.08 : -0.2;
         legs.forEach((l) => {
           const ph = gait + l.phase;
           l.hip.rotation.x = (l.front ? -0.9 : 0.1) + Math.sin(ph) * 0.7;
           l.knee.rotation.x = (l.front ? 0.9 : -0.6) + Math.max(0, Math.sin(ph + 1.3)) * 0.8 * (l.front ? 1 : -1);
         });
-        tailLift = -0.4; wagAmp = 0.25;
+        tailLift = baked && T.root < 0 ? 0.4 : -0.4; wagAmp = 0.25; // a long tail floats behind the swimmer
         tongue.visible = false; mouthOpen = 0.04;
       } else {
         landTime += dt;

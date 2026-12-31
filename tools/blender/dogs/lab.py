@@ -10,6 +10,7 @@ HEAD = [(-.150, .050, -.050, .054, .000, 2, 2), (-.120, .070, -.074, .080, -.002
     (.148, .021, -.066, .045, -.026, 2.4, 2.4), (.168, .013, -.062, .040, -.027, 2.6, 2.4), (.181, .000, -.054, .029, -.028, 2.3, 2.5), (.188, -.012, -.043, .015, -.028, 2, 2)]
 JAW_ = [(-.030, -.048, -.076, .034, -.062, 2.2, 2), (.040, -.048, -.081, .038, -.062, 2.5, 2.2), (.090, -.048, -.078, .030, -.062, 2.6, 2.3), (.130, -.049, -.075, .025, -.061, 2.6, 2.3), (.148, -.051, -.070, .018, -.061, 2.3, 2.2), (.156, -.057, -.065, .009, -.062, 2, 2)]
 LIP = ((.182, -.0510), (.170, -.0595), (.145, -.0638), (.120, -.0610), (.100, -.0530), (.084, -.0420), (.074, -.0330))
+HEAD = [(z, t, b, w * (1.09 if z < .05 else 1.05), *r) for z, t, b, w, *r in HEAD]      # the broad skull and square muzzle of the breed
 def head(): return [loft('head', HEAD), E('head', H(.038, .062, .040), (.024, .012, .014), .30, .026), E('head', H(.066, -.030, -.004), (.034, .038, .052), 0, .040), C('neck', H(0, -.026, -.075), H(0, -.080, -.215), .100, .128, .07)]      # brow and cheek
 
 def extra(): return [C('neck', (0, .140, .285), (0, .270, .470), .128, .104, .10), E('neck', (0, .070, .450), (.100, .160, .096), .45, .08), E('body', (0, -.075, .430), (.112, .150, .092), .2, .07), E('body', (0, -.020, .080), (.166, .182, .235), .05, .08),      # full neck, deep breast, barrel ribs
@@ -18,7 +19,7 @@ def extra(): return [C('neck', (0, .140, .285), (0, .270, .470), .128, .104, .10
 PAINTS = {'lab': dict(coat='#131213 #1b1a1b #272526 #3f3c3c #6a6664', muzzle=.04, dark='#141112', lid='#2a2627', gear='#7b3fb0', eyes=(('#241109', '#54301a', '#7d5030'),) * 2)}
 def marks(name, c):       # a soft lighter rim round the eyes, light lips under the line of the mouth
     x, y, z = np.abs(c.q[:, 0]), c.q[:, 1], c.q[:, 2]; rho = eye_rho(c.P); on = c.hd * (~c.ear)
-    rim_ = on * sm(rho, 1.10, 1.30) * (1 - sm(rho, 1.45, 2.2)) * .25; lz, ly = np.array(sorted(LIP)).T; d = y - np.interp(z, lz, ly); at_ = on * sm(z, .066, .080) * (c.N[:, 1] > -.8)      # d: how far over the line of the mouth
+    rim_ = on * sm(rho, 1.10, 1.30) * (1 - sm(rho, 1.45, 2.2)) * .55; lz, ly = np.array(sorted(LIP)).T; d = y - np.interp(z, lz, ly); at_ = on * sm(z, .066, .080) * (c.N[:, 1] > -.8)      # d: how far over the line of the mouth
     lip = at_ * np.maximum(sm(-d, .0022, .0040) * (1 - sm(-d, .009, .017)), sm(d, .0018, .0034) * (1 - sm(d, .007, .018)))      # a black line reads only between two lighter lips
     face = on * sm(z, -.05, .05)       # nearly neutral here: the sky then lies on the face in a soft tone, not in a hard shape
     return [('#1c1a1a #2a2827 #3b3837 #5b5757 #85828a', .28 * face), ('#2b2a2c #39383a #4b4a4d #66656a #87868d', .62 * face * sm(z, .050, .075) * sm(c.N[:, 1], .20, .75)), ('#2f2e31 #3a393d #4a4a50 #62636c #83868f', .95 * rim_), ('#282627 #323030 #403d3d #524e4d #686361', np.maximum(.95 * lip, .5 * (c.pid == 1) * sm(z, .02, .06)))]

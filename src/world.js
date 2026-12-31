@@ -420,6 +420,15 @@ export function runLevel(cfg) {
   const sunX = new THREE.Vector3(toSun[2], 0, -toSun[0]).normalize(), sunY = new THREE.Vector3(...toSun).normalize().cross(sunX); // the shadow map's own axes
   const inBounds = (x, z) => x > cfg.bounds.x0 && x < cfg.bounds.x1 && z > cfg.bounds.z0 && z < cfg.bounds.z1 && (!cfg.blocked || !cfg.blocked(x, z));
 
+  // a dog that stops does not stay with half its paws on a step: it goes on, or back, to where the ground is more level
+  function offStep({ position: p, rotation }, dt) {
+    const sn = Math.sin(rotation.y), cs = Math.cos(rotation.y), step = (at) => Math.abs(groundH(p.x + sn * (at + 0.32), p.z + cs * (at + 0.32)) - groundH(p.x + sn * (at - 0.32), p.z + cs * (at - 0.32))), now = step(0);
+    if (now < 0.22) return 0;
+    const fits = (at) => step(at) < now * 0.6 && inBounds(p.x + sn * at, p.z + cs * at) && (waterY === null || waterY - groundH(p.x + sn * at, p.z + cs * at) < 0.45);
+    for (const at of [0.2, -0.2, 0.4, -0.4, 0.6, -0.6]) if (fits(at)) { const v = Math.sign(at) * 0.8; p.x += sn * v * dt; p.z += cs * v * dt; return v; }
+    return 0;
+  }
+
   // swim if deeper than ~80% of leg height; wade otherwise
   function stepDog(d, dt, spd) {
     const p = d.group.position, gy = groundH(p.x, p.z);
@@ -429,6 +438,7 @@ export function runLevel(cfg) {
       d.wetten(dt * 0.6);
       if (Math.abs(spd) > 0.3 && Math.random() < dt * 4) ripple(p.x, p.z, 0.6);
     }
+    if (SUMMER && !swim && Math.abs(spd) < 0.15) spd = offStep(d.group, dt) || spd;
     d.watch(ballState === 'flying' || ballState === 'down' ? ball.position : null); d.update(dt, spd, swim, gy, waterY ?? 0);
     if (swim && Math.random() < dt * (1 + Math.abs(spd))) ripple(p.x, p.z, 0.7);
     return swim;
@@ -451,10 +461,12 @@ export function runLevel(cfg) {
     speed = THREE.MathUtils.lerp(speed, thrust * top, 1 - Math.exp(-dt * (swimming ? 2 : 4)));
     const p = dog.group.position;
     const nx = p.x + Math.sin(heading) * speed * dt, nz = p.z + Math.cos(heading) * speed * dt;
-    const free = (x, z) => Math.hypot(x - p.x, z - p.z) > Math.abs(speed * dt) * 0.25 && inBounds(x, z) && groundH(x, z) - groundH(p.x, p.z) < Math.hypot(x - p.x, z - p.z) * 1.2;
+    // a wall in front of the forepaws (or behind the hind ones) stops the dog before it stands up against it; away from one it may always go
+    const steep = (x, z) => { const dx = x - p.x, dz = z - p.z, k = 0.4 / (Math.hypot(dx, dz) || 1), up = (a, b) => groundH(a + dx * k, b + dz * k) - groundH(a, b), now = up(x, z); return SUMMER && now > 0.66 && now > up(p.x, p.z) - 1e-3; };
+    const free = (x, z) => Math.hypot(x - p.x, z - p.z) > Math.abs(speed * dt) * 0.25 && inBounds(x, z) && groundH(x, z) - groundH(p.x, p.z) < Math.hypot(x - p.x, z - p.z) * 1.2 && !steep(x, z);
     // can't climb walls steeper than ~1:1 (keeps you off the bluff face)
     const rise = groundH(nx, nz) - groundH(p.x, p.z);
-    if (inBounds(nx, nz) && rise < Math.abs(speed * dt) * 1.2 + 0.05) { p.x = nx; p.z = nz; }
+    if (inBounds(nx, nz) && rise < Math.abs(speed * dt) * 1.2 + 0.05 && !steep(nx, nz)) { p.x = nx; p.z = nz; }
     else if (SUMMER && free(nx, p.z)) p.x = nx, speed *= 0.97; // along the rock or the bank, not stuck on it
     else if (SUMMER && free(p.x, nz)) p.z = nz, speed *= 0.97;
     else speed *= 0.4;

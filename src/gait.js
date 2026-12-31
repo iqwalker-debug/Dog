@@ -17,9 +17,9 @@ export function gaitFrameMs() { gaitStats.ms += (gaitStats.acc - gaitStats.ms) *
 // leg order matches dog.js: fore pair, then hind pair. A leg lands at phase (1 - off) and stands for `duty` of the stride.
 // heave, pitch: rise and fall of the trunk; flex: the loin rounds and stretches; sway: hips swing; nod: neck
 const GAITS = [
-  { off: [0.75, 0.25, 0.0, 0.5], duty: 0.64, step: 0.15, heave: 0.012, pitch: 0.012, flex: 0, sway: 0.085, nod: 0.045, narrow: 0.25 },   // walk: lateral sequence, 4 beats
-  { off: [0.5, 0.0, 0.0, 0.5], duty: 0.42, step: 0.2, heave: 0.032, pitch: 0, flex: 0, sway: 0.06, nod: 0.02, narrow: 0.4 },           // trot: diagonal pairs, a short float
-  { off: [0.55, 0.45, 0.0, 0.9], duty: 0.27, step: 0.26, heave: 0.05, pitch: 0.085, flex: 0.3, sway: 0, nod: 0.08, narrow: 0.35 },      // gallop: hinds, stretched float, fores, gathered float
+  { off: [0.75, 0.25, 0.0, 0.5], duty: 0.64, step: 0.15, heave: 0.012, pitch: 0.012, flex: 0, sway: 0.085, nod: 0.045, narrow: SUMMER ? 0.08 : 0.25 },   // walk: lateral sequence, 4 beats
+  { off: [0.5, 0.0, 0.0, 0.5], duty: 0.42, step: 0.2, heave: 0.032, pitch: 0, flex: 0, sway: 0.06, nod: 0.02, narrow: SUMMER ? 0.15 : 0.4 },           // trot: diagonal pairs, a short float
+  { off: [0.55, 0.45, 0.0, 0.9], duty: 0.27, step: 0.26, heave: 0.05, pitch: 0.085, flex: 0.3, sway: 0, nod: 0.08, narrow: SUMMER ? 0.15 : 0.35 },      // gallop: hinds, stretched float, fores, gathered float
 ];
 const UP = [0.55, 2.6], DOWN = [0.4, 2.0];  // Froude number v²/(g·leg) where a dog changes gait, so short legs change sooner
 
@@ -105,8 +105,9 @@ export function createGait({ legs, rig, group, B, S, segLen, pawR }) {
       sp.nod = (cur.nod * lerp(wave(2, 0.33), wave(1, 0.55), gallop) - tip * 0.7) * weight;
       sp.turn = spring(turn, clamp(0.6 * yawRate / Math.max(v, 1), -0.45, 0.45), dt, 7);
       const shift = Math.sin(clock * 0.55) * Math.sin(clock * 0.23) * 0.022 * (1 - go); // standing: weight goes from side to side
-      rig.rotation.x = lerp(rig.rotation.x, spring(pitch, clamp(-Math.atan2(gF - gH, span), -0.5, 0.5), dt, 10) + tip, weight);
-      rig.position.y = lerp(rig.position.y, spring(lift, (gF + gH) / 2 - gC, dt, 14) - (L1 + L2) * S * CROUCH + rise * B.legH, weight);
+      const step = gF - gH, fold = SUMMER && B.model ? Math.sign(step) * clamp(Math.abs(step) - span * 0.12, 0, 0.4 * B.legH) : 0; // on a step the legs above it fold, and the back stays nearly level
+      rig.rotation.x = lerp(rig.rotation.x, spring(pitch, clamp(-Math.atan2(step - fold, span), -0.5, 0.5), dt, 10) + tip, weight);
+      rig.position.y = lerp(rig.position.y, spring(lift, (gF + gH - Math.abs(fold)) / 2 - gC, dt, 14) - (L1 + L2) * S * CROUCH + rise * B.legH, weight);
       rig.rotation.z = api.bank = (spring(bank, clamp(-yawRate * v * 0.022, -0.2, 0.2), dt, 8) - shift) * weight;
       rig.position.x = (-bank.x * 0.6 * B.legH + shift * S) * weight; // the lean pivots on the paws
       rig.updateWorldMatrix(true, false); inv.copy(rig.matrixWorld).invert();
