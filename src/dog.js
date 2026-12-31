@@ -342,7 +342,7 @@ export function createDog(opts = {}) {
       t += dt;
       const run = Math.min(Math.abs(speed) / 5, 1);
       mode = inWater ? 'swim' : 'land';
-      let wagSpeed = 2, wagAmp = 0.3, tailLift = 0;
+      let wagSpeed = 2, wagAmp = 0.3, tailLift = 0; const env = shakeT > 0 ? Math.sin(Math.min(shakeT / 1.1, 1) * Math.PI) : 0, twist = Math.sin(t * 42) * 0.45 * env * (baked ? 1 - 0.5 * planted.spine.go : 1); // a skinned dog that walks on while it shakes rolls half as far
 
       if (inWater) {
         planted.update(dt, speed, () => groundY, 0, true); // fades IK out while swimming
@@ -376,7 +376,7 @@ export function createDog(opts = {}) {
         rig.rotation.x = Math.sin(gait * 2) * 0.03 * run;
         // planted paws + IK over the sine pose (fades out while sitting/lying; ?gait=old disables)
         const ground = groundFn || (() => groundY);
-        planted.update(dt, speed, ground, 1 - Math.min(1, (sitB + lieB) * 1.5), sitB + lieB > 0.1 || poseMode === 'sit' || poseMode === 'lie');
+        planted.update(dt, speed, ground, 1 - Math.min(1, (sitB + lieB) * 1.5), sitB + lieB > 0.1 || poseMode === 'sit' || poseMode === 'lie', baked ? twist : 0);
         wagSpeed = 8 + run * 6; wagAmp = baked ? 0.42 : 0.55; tailLift = 0.15;
         tongue.visible = true;
         mouthOpen = (baked ? 0.2 : 0.32) + run * 0.12 + Math.sin(t * 9) * (baked ? 0.03 : 0.05); // panting
@@ -423,8 +423,7 @@ export function createDog(opts = {}) {
       tailSegs.forEach((s, i) => { if (i) s.rotation.y = Math.sin(wag - i * 0.7) * wagAmp * 0.35; });
 
       if (shakeT > 0) {
-        const env = Math.sin(Math.min(shakeT / 1.1, 1) * Math.PI);
-        rig.rotation.z = Math.sin(t * 42) * 0.45 * env;
+        rig.rotation.z = twist + (baked && !inWater ? planted.bank : 0);
         neck.rotation.z = Math.sin(t * 42 - 0.8) * 0.6 * env; if (baked) neckBase.rotation.z = neck.rotation.z * 0.4;
         tailRoot.rotation.z = Math.sin(t * 42 - 1.6) * 0.8 * env;
         if (wet > 0.05) emitDrops(Math.ceil(dt * 220 * env * wet), 3.5);
