@@ -4,7 +4,7 @@ import { wind, brush, BRUSH_GLSL } from '../scenery.js';
 
 const S = THREE.MathUtils.smoothstep;
 /**
- * spot(r) -> null or { x, z, tall, kind }: tall = metres, kind = 'grass' (a tuft of blades), 'clover', 'bloom' or 'stone' (tall = its half width); blades = how many in a tuft; plain = each blade one triangle, for the distance.
+ * spot(r) -> null or { x, z, tall, kind }: tall = metres, kind = 'grass' (a tuft of blades), 'clover', 'bloom' or 'stone' (tall = its half width); blades = how many in a tuft; plain = each blade one triangle, for the distance; hue = 0..4: white, cream, yellow, pink, blue for a bloom.
  * ground(x, z) = height; n = how often spot is asked; sun = direction to the sun.
  * follow = { size, map, rect }: the piece of size x size metres (spots lie in 0..size, ground is 0) goes with the lens instead: every plant that falls behind comes up again ahead, small at first.
  * map = height, how tall grass grows (0..1), how many flowers (0..1), shade (0..1) over rect = [x, z, w, d]. 'head' = one tall flower with a big open head, for the sides of the picture.
@@ -14,17 +14,17 @@ export function sward(scene, { r, n, spot, ground = () => 0, sun, follow }) {
   const put = (x, y, z, col, k, root, tall, nx = 0, ny = 1, nz = 0) => { P.push(x, y, z); N.push(nx, ny, nz); C.push(col.r, col.g, col.b); R.push(root[0], root[1], k, tall); return P.length / 3 - 1; }; // k: 0 at the root .. 1 at the tip
   const foot = hex('#2c5216'), greens = ['#6f9f2a', '#85b332', '#5a8c2c', '#9dbf3c', '#c3bd58'].map(hex), leaf = ['#4f9238', '#5fa440', '#43803a'].map(hex), petals = ['#ffffff', '#fff6e6', '#ffd23c', '#ff8fc0', '#8ea2ff'].map(hex), rock = ['#cbb795', '#b8a788', '#d8c49c'].map(hex), eye = hex('#f3b52a'), heads = ['#ffd21f', '#ffd21f', '#ff7fb6', '#f2559a', '#ffffff', '#7f9bff', '#ff9a2e'].map(hex);
   const blade = (x, z, tall, turn, tone, plain) => { // a strip in two joints that narrows to a point and bends over
-    const y = ground(x, z) - 0.012, dx = Math.cos(turn), dz = Math.sin(turn), w = (0.0036 + 0.0030 * r()) * (0.75 + tall * 2.4), bow = tall * (0.18 + 0.75 * r() ** 1.4), root = [x, z], q = greens[r() < 0.06 ? 4 : (r() * 4) | 0], b = [];
+    const y = ground(x, z) - 0.012, dx = Math.cos(turn), dz = Math.sin(turn), w = (0.0044 + 0.0036 * r()) * (0.75 + tall * 2.4), bow = tall * (0.18 + 0.75 * r() ** 1.4), root = [x, z], q = greens[r() < 0.06 ? 4 : (r() * 4) | 0], b = [];
     for (const [k, half, o] of plain ? [[0, 1.25, 0]] : [[0, 1, 0], [0.55, 0.82, 0.34]]) for (const s of [-1, 1]) b.push(put(x - dz * w * half * s + dx * bow * o, y + tall * k, z + dx * w * half * s + dz * bow * o, c.copy(foot).lerp(q, S(k, -0.15, 0.75)).multiplyScalar(tone), k, root, tall));
-    b.push(put(x + dx * bow, y + tall * (1 - 0.22 * bow / tall), z + dz * bow, c.copy(q).multiplyScalar(1.22 * tone), 1, root, tall)); I.push(...(plain ? b : [b[0], b[1], b[2], b[1], b[3], b[2], b[2], b[3], b[4]])); };
+    b.push(put(x + dx * bow, y + tall * (1 - 0.22 * bow / tall), z + dz * bow, c.copy(q).multiplyScalar(1.42 * tone), 1, root, tall)); I.push(...(plain ? b : [b[0], b[1], b[2], b[1], b[3], b[2], b[2], b[3], b[4]])); };
   const disc = (x, y, z, a, size, count, make, k, root, tall) => { for (let i = 0; i < count; i++) make(a + i / count * 6.2832, i); };
   for (let i = 0; i < n; i++) {
     const q = spot(r); if (!q) continue; const { x, z, tall, kind } = q, tone = 0.86 + 0.28 * r();
-    if (kind === 'grass') { const m = (q.blades ?? 14) + (r() * 8 | 0), wide = 0.06 + 0.35 * tall; for (let j = 0; j < m; j++) { const a = r() * 6.2832, d = wide * Math.sqrt(r()), t = tall * (0.38 + 0.62 * r()) * (1.05 - 0.35 * d / wide); blade(x + Math.cos(a) * d, z + Math.sin(a) * d, t, a + (r() - 0.5) * 1.6, tone, q.plain); } }
-    else if (kind === 'clover') for (let j = 0, m = 9 + r() * 14; j < m; j++) { // three round leaves on a stalk, each folded a little along its middle
-      const a = r() * 6.2832, d = 0.17 * Math.sqrt(r()), cx = x + Math.cos(a) * d, cz = z + Math.sin(a) * d, t = tall * (0.6 + 0.4 * r()), y = ground(cx, cz) + t, s = 0.016 + 0.011 * r(), root = [cx, cz], q3 = leaf[(r() * 3) | 0], a0 = r() * 6.28, mid = put(cx, y, cz, c.copy(q3).multiplyScalar(0.62 * tone), 0.9, root, t);
+    if (kind === 'grass') { const m = (q.blades ?? 14) + (r() * 5 | 0), wide = 0.06 + 0.35 * tall; for (let j = 0; j < m; j++) { const a = r() * 6.2832, d = wide * Math.sqrt(r()), t = tall * (0.38 + 0.62 * r()) * (1.05 - 0.35 * d / wide); blade(x + Math.cos(a) * d, z + Math.sin(a) * d, t, a + (r() - 0.5) * 1.6, tone, q.plain); } }
+    else if (kind === 'clover') for (let j = 0, m = 7 + r() * 9; j < m; j++) { // three round leaves on a stalk, each folded a little along its middle
+      const a = r() * 6.2832, d = 0.15 * Math.sqrt(r()), cx = x + Math.cos(a) * d, cz = z + Math.sin(a) * d, t = tall * (0.6 + 0.4 * r()), y = ground(cx, cz) + t, s = 0.016 + 0.011 * r(), root = [cx, cz], q3 = leaf[(r() * 3) | 0], a0 = r() * 6.28, mid = put(cx, y, cz, c.copy(q3).multiplyScalar(0.62 * tone), 0.9, root, t);
       disc(cx, y, cz, a0, s, 3, (b) => { const e = (f, l, h, m2) => put(cx + Math.cos(b + f) * s * l, y + h * s, cz + Math.sin(b + f) * s * l, c.copy(q3).multiplyScalar(m2 * tone), 0.9, root, t), l0 = e(-0.62, 1.25, 0.30, 0.98), m0 = e(0, 1.75, 0.05, 1.4), r0 = e(0.62, 1.25, 0.30, 1.1); I.push(mid, m0, l0, mid, r0, m0); }); }
-    else if (kind === 'bloom') for (let j = 0, m = 2 + r() * 4, col = petals[(r() * 5) | 0]; j < m; j++) { // a stalk, and six petals round a yellow eye, tipped toward the light
+    else if (kind === 'bloom') for (let j = 0, m = 2 + r() * 4, col = petals[q.hue ?? (r() * 5) | 0]; j < m; j++) { // a stalk, and six petals round a yellow eye, tipped toward the light
       const a = r() * 6.2832, d = 0.11 * Math.sqrt(r()), cx = x + Math.cos(a) * d, cz = z + Math.sin(a) * d, t = tall * (0.65 + 0.35 * r()), g = ground(cx, cz), s = 0.017 + 0.013 * r(), root = [cx, cz], a0 = r() * 6.28, tip = v.set((r() - 0.5) * 0.7 - 0.25, 1, (r() - 0.5) * 0.7 + 0.35).normalize().clone(), e1 = new THREE.Vector3().crossVectors(tip, up).normalize(), e2 = new THREE.Vector3().crossVectors(tip, e1);
       I.push(put(cx - 0.002, g, cz, foot, 0, root, t), put(cx + 0.002, g, cz, foot, 0, root, t), put(cx, g + t, cz, greens[0], 1, root, t));
       const at = (b, l, h, cc) => { v.copy(e1).multiplyScalar(Math.cos(b) * l * s).addScaledVector(e2, Math.sin(b) * l * s).addScaledVector(tip, h * s); return put(cx + v.x, g + t + v.y, cz + v.z, cc, 1, root, t); };
@@ -60,6 +60,15 @@ export function sward(scene, { r, n, spot, ground = () => 0, sun, follow }) {
       .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;') // both faces lit alike
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb*(vec3(0.20, 0.25, 0.30) + vRim*vec3(1.00, 0.78, 0.26));'); // light through the tips, warm toward the sun
   };
-  if (follow) mat.customProgramCacheKey = () => 'sward-follow';
+  if (follow) mat.customProgramCacheKey = () => 'sward-follow' + follow.size;
   const m = new THREE.Mesh(g, mat); m.frustumCulled = !follow; m.name = 'sward'; m.receiveShadow = true; scene.add(m); return m;
+}
+
+/** Per-frame tick: the shade under each paw stays on the ground, 12 mm up, and is no longer pulled toward the lens and over the paw. Looks again when a dog is swapped. */
+export function underPaws(scene) {
+  let n = -1, last;
+  return () => {
+    if (scene.children.length === n && scene.children.at(-1) === last) return; n = scene.children.length; last = scene.children.at(-1);
+    scene.traverse((o) => { if (o.geometry?.attributes.at && o.material.isShaderMaterial) o.material.polygonOffsetFactor = 0; });
+  };
 }
