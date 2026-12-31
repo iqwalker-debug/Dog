@@ -318,7 +318,7 @@ export function wear(skin, { rig, group, joints, inv, legs, flop, gear, coat, S,
     const per = land / Math.max(dt, 1e-3), rate = clamp((rY - rumpY) * per, -4, 4); slope += (rate - slope) * (1 - Math.exp(-dt * 3)); // the steady part is the hill the dog walks on, not a bounce
     const vHead = clamp((hY - headY) * per - slope, -1.5, 1.5), vRump = clamp(rate - slope, -1.5, 1.5); headY = hY; rumpY = rY;
     const step = Math.min(dt, 0.033), lift = low ? 0 : 0.05; // a long tail hangs, so that the player behind it sees its whole length; held level it points at the lens and shortens to a stump
-    tail.position.copy(tailAt).applyMatrix4(pelvis.matrix); tail.rotation.x += m.flex * 0.7; tail.rotation.y = tail.rotation.y * calm + pelvis.rotation.y;
+    tail.position.copy(tailAt).applyMatrix4(pelvis.matrix); tail.rotation.x += m.flex * (low ? 0.3 : 0.7) - (low ? 0.22 * m.run * up : 0); tail.rotation.y = tail.rotation.y * calm + pelvis.rotation.y;
     lag[0][0] = sprung(tailUp, (m.run * lift - vRump * 0.17) * up, step, 13); lag[0][1] = sprung(tailSide, -m.turn * 0.5, step, 9);
     tails.forEach((o, i) => { // each piece follows the one before it a moment later
       if (i) { const k = 1 - Math.exp(-dt * 20); lag[i][0] += (lag[i - 1][0] - lag[i][0]) * k; lag[i][1] += (lag[i - 1][1] - lag[i][1]) * k; }

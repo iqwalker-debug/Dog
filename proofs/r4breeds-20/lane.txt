@@ -1,0 +1,6 @@
+share of frames (%) in which a buddy hides the player dog, 60 s simulated with turns; 4981 = 867b7e9, 4982 = 19af76d
+creek 4982 {"hidden":0.9,"first3s":0} 0
+river 4981 {"hidden":20.4,"first3s":19} 0
+river 4982 {"hidden":2.3,"first3s":0} 0
+bluff 4981 {"hidden":18.1,"first3s":47} 0
+bluff 4982 {"hidden":6.9,"first3s":0} 0
