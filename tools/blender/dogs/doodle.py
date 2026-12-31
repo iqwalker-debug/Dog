@@ -47,9 +47,9 @@ PALE = '#c99a62 #e2bc86 #f2d6aa #fae8c8 #fef5e0'
 RUST = '#7a4220 #9a5a2c #b8753e #d0935a #e4b484'
 def marks(name, c):       # a pale face; the bernedoodle black, white and rust: brows, cheeks and legs rust; muzzle, blaze, chest, paws and tail tip white
     ax, y, z = np.abs(c.q[:, 0]), c.q[:, 1], c.q[:, 2]; soft = c.soft; j = (c.rn - .5) * .010 + (noise(c.P * 38) - .5) * .010; on = c.hd * (~c.ear)
-    curl_ = field(c.P, FRINGE) < .0035; muzzle = on * soft(z - .078 + j, .005) * soft(.050 - y + j, .005) * (~curl_ | (ax < .020)); cheek = on * soft(.046 - np.hypot(np.hypot(ax - .088, y + .040), (z - .030) * .8) + j, .008); u, v_ = (ax - .047) * .98 + (y - .094) * .17, (y - .094) * .98 - (ax - .047) * .17; brow = on * soft(1 - np.hypot(u / .0160, (v_ + 14 * u * u) / .0100) + j * 16, .30) * sm(z, .01, .04)      # a short level arch: one that falls outward looks sad
+    curl_ = field(c.P, FRINGE) < .0035; muzzle = on * soft(z - .078 + j, .005) * soft(.050 - y + j, .005) * (~curl_ | (ax < .020)) * ((ax < .045) | (y < 0)); cheek = on * soft(.046 - np.hypot(np.hypot(ax - .088, y + .040), (z - .030) * .8) + j, .008); u, v_ = (ax - .047) * .98 + (y - .094) * .17, (y - .094) * .98 - (ax - .047) * .17; brow = on * soft(1 - np.hypot(u / .0160, (v_ + 14 * u * u) / .0100) + j * 16, .30) * sm(z, .01, .04)      # a short level arch: one that falls outward looks sad
     under = on * soft(y - .030, .008) * soft(.058 - y + j, .010) * soft(z - .020, .015) * soft(ax - .028, .008) * soft(.078 - ax, .010)      # the shade under the curls of the brow
-    if name == 'doodle': return [(PALE, .70 * np.maximum(muzzle, .55 * cheek)), ('#7a4420 #95582c #b5743f #cf9458 #e6b988', .40 * under)]
+    if name == 'doodle': return [(PALE, .70 * np.maximum(muzzle, .55 * cheek)), ('#7a4420 #95582c #b5743f #cf9458 #e6b988', .25 * under)]
     if name == 'whiteDoodle': return [('#948a90 #ada3a8 #c6bcbf #ddd4d3 #efe8e4', .40 * under)]
     if name != 'bernedoodle': return []
     rho = eye_rho(c.P); over = on * sm(rho, 1.12, 1.30) * (1 - sm(rho, 1.45, 2.1)) * (.45 + .55 * sm(eye_xy(c.P)[1], -.4, .5)); lid = ('#302e30 #3b393b #484648 #5b585b #747175', .65 * over)      # soft light on the lid: a dark one frowns
