@@ -44,7 +44,7 @@ export function riverPlaces(bankL, bankR) {
     if (x < 0 && x < edge(z)) return true;
     if (x < bankL(z) + 1) { if (inWall(x, z)) return true; const q = DECKS[0], u = Math.abs(x - q.x); if (u > q.u - 0.12 && u < q.u + 0.5 && Math.abs(z - q.z) < q.v - 0.7) return true; }
     if (Math.abs(x - HUT.x) < 2 && Math.abs(z - HUT.z) < 1.95) return true;
-    return bars.some(([a, b, r]) => near(x, z, a, b, r)) || trunks.some(([a, b, r]) => near(x, z, a, b, r));
+    return bars.some(([a, b, r]) => near(x, z, a, b, r)) || FLAGS.some(([a, b]) => near(x, z, a, b, 0.35)) || trunks.some(([a, b, r]) => near(x, z, a, b, r));
   };
   /** The far bank: open from the beach at the head of the river up to the wall at z 19. */
   const farShut = (x, z) => x > bankR(z) - 2.4 && !(z > 40) && !(z > 19.6 && x > bankR(z) + 0.7);
@@ -125,7 +125,9 @@ export function riverPlaces(bankL, bankR) {
       const { x, z } = PAVILION, y = 1.6; for (const a of [-1, 1]) for (const b of [-1, 1]) { tube(0.10, 0.12, 2.9, 8, '#fff6e4', x + a * 1.75, y + 1.4, z + b * 1.75); stone(0.42, 0.3, 0.42, '#d9c5a2', x + a * 1.75, y + 0.1, z + b * 1.75); } for (const s of [-1, 1]) { box(3.9, 0.18, 0.16, '#f3ead6', x, y + 2.85, z + s * 1.75); box(0.16, 0.18, 3.9, '#f3ead6', x + s * 1.75, y + 2.85, z); }
       for (let k = 0; k < 3; k++) for (let i = 0; i < 8; i++) { const a = [2.75, 1.95, 1.1][k], b = [1.85, 1.0, 0.12][k]; put(new THREE.CylinderGeometry(b, a, 0.72, 1, 1, true, i / 8 * 6.2832 + 0.39, 0.7854), of(['#3f7fd0', '#4a8bdc', '#356fbe']), x, y + 3.2 + k * 0.66, z, 0, 0, 0, 0.08); } tube(0.05, 0.05, 0.9, 6, '#e8c25a', x, y + 5.2, z); ball(0.14, '#e8c25a', x, y + 5.65, z);
       for (let i = 0; i < 8; i++) for (let k = 0; k < 4; k++) if (Math.hypot(i - 3.5, k * 2 - 3) < 4.4) stone(0.5, 0.12, 0.98, of(['#cdb996', '#d9c8a8', '#bba684']), x - 1.75 + i * 0.5, y - 0.02, z - 1.5 + k * 1.0);
-      done(); }
+      done([room(x, z, 3, 3, y + 3.1)]); }
+    { // flag poles that lead round the head of the river
+      FLAGS.forEach(([x, z], k) => { const y = G(x, z); tube(0.04, 0.06, 3.4, 6, '#f3ead6', x, y + 1.6, z); ball(0.08, '#e8c25a', x, y + 3.35, z); for (let i = 0; i < 4; i++) box(0.30, 0.52 - i * 0.09, 0.02, [['#ff6a55', '#ffd23f', '#4a8bdc'][k % 3], '#fff6e4'][i % 2], x + 0.18 + i * 0.29, y + 2.95 - i * 0.04, z + 0.05 * Math.sin(i * 1.4), 0, 0.12 * Math.cos(i * 1.4), 0, 0.03); }); done(); }
     { // lantern posts where a camp can be seen whole and nobody wakes yet
       for (const [x, z] of LAMPS) { const y = G(x, z); box(0.11, 1.9, 0.11, '#8d6844', x, y + 0.9, z); box(0.55, 0.08, 0.08, '#8d6844', x + 0.2, y + 1.8, z); box(0.20, 0.28, 0.20, '#ffe08a', x + 0.4, y + 1.52, z, 0, 0, 0, 0); box(0.27, 0.06, 0.27, '#3b3f4a', x + 0.4, y + 1.70, z); box(0.27, 0.05, 0.27, '#3b3f4a', x + 0.4, y + 1.36, z); box(0.62, 0.2, 0.05, '#e2574a', x + 0.05, y + 1.1, z + 0.08, 0, 0.1, 0.05); }
       done(); }
@@ -182,23 +184,24 @@ export function riverPlaces(bankL, bankR) {
   function plant(scene, ground) {
     const green = new THREE.Color('#5fa03a'), tone = () => green, g = GARDEN, bedOf = (x, z) => { const a = Math.abs(x + 27.8), b = Math.abs(z + 74); return Math.abs(a - 4.15) < 1.4 && Math.abs(b - 4.4) < 1.4; }, r2 = seeded(311);
     const beds = [[-1, -1, 2, 0.7], [1, -1, 1, 0.2], [-1, 1, 3, 0.5], [1, 1, 2, 0.5]].flatMap(([a, b, cell, hue]) => Array.from({ length: 34 }, (_, i) => ({ kind: i < 5 ? ['cosmos', 'daisy', 'cosmos', 'hibiscus', 'daisy'][i] : 'clump', x: -27.8 + a * 4.15 + (r2() - 0.5) * 2.0, z: -74 + b * 4.4 + (r2() - 0.5) * 1.9, s: (i < 5 ? 0.9 : 0.42) + r2() * 0.35, cell, hue })));
-    plantMeadow(scene, { z0: -81, z1: 45, ground, tone, floor: 0.12, rootShade: true, full: 9, own: true, wild: true, middle: true, r: seeded(301), extra: beds, counts: { clump: 230, cosmos: 9, hibiscus: 3, daisy: 0 }, where: (kind, z, r) => {
+    plantMeadow(scene, { long: 18, z0: -81, z1: 45, ground, tone, floor: 0.12, rootShade: true, full: 9, own: true, wild: true, middle: true, r: seeded(301), extra: beds, counts: { clump: 460, cosmos: 0, hibiscus: 0, daisy: 0 }, where: (kind, z, r) => {
       const x = Math.min(bankL(z) - 0.6, lerp(edge(z) + 0.1, bankL(z) - (z < -68 ? 0.4 : Math.abs(z + 31) < 4 ? 4 : 15), r())), t = r(), q = drifts(x, z, r); if (z > 44.5 || onWay(x, z, 0.05)) return null;
       if (x < g.x1 + 0.4 && z < g.z1 + 0.4) return bedOf(x, z) ? null : kind === 'clump' && t < 0.5 && !(Math.abs(x + 33) < 0.9 && Math.abs(z + 74) < 1.3) ? { x, z, s: 0.24 + t * 0.3, cell: 6 } : null;
       if (Math.abs(x - FIELD.x) < 6.7 && Math.abs(z - FIELD.z) < 6.6) return kind === 'clump' && t < 0.6 ? { x, z, s: 0.24 + t * 0.35, cell: t < 0.12 ? 3 : 6, hue: 0.9 } : null;
-      return kind === 'clump' ? { x, z, s: q.s * (x < edge(z) + 1.2 ? 1.35 : 1), cell: q.cell, hue: q.hue } : q.cell === 2 ? { x, z, s: 0.8 + t * 0.6 } : null; } });
-    plantMeadow(scene, { z0: 18, z1: 49, ground, tone, floor: 0.75, rootShade: true, full: 9, own: true, wild: true, middle: true, r: seeded(307), counts: { clump: 230, cosmos: 8, daisy: 6 }, where: (kind, z, r) => {
-      const x = lerp(bankR(z) + 0.5, BOUNDS.x1 + 0.6, r()), t = r(), q = drifts(x, z, r); if (z < 18.8 || onWay(x, z, 0.05) || near(x, z, PAVILION.x, PAVILION.z, 2.5) || near(x, z, FIRE.x, FIRE.z, 1.6) || near(x, z, FIRE.x + 3, FIRE.z + 1.6, 1.4)) return null; return kind === 'clump' ? { x, z, ...q } : q.cell < 4 ? { x, z, s: 0.8 + t * 0.6 } : null; } });
+      return kind === 'clump' ? { x, z, s: q.s * (x < edge(z) + 1.2 ? 1.35 : 1), cell: q.cell, hue: q.hue } : null; } }); // real blooms only in the beds: every kind is a draw call
+    plantMeadow(scene, { long: 16, z0: 18, z1: 49, ground, tone, floor: 0.75, rootShade: true, full: 9, own: true, wild: true, middle: true, r: seeded(307), counts: { clump: 410, cosmos: 0 }, where: (kind, z, r) => {
+      const x = lerp(bankR(z) + 0.5, BOUNDS.x1 + 0.6, r()), t = r(), q = drifts(x, z, r); if (z < 18.8 || onWay(x, z, 0.05) || near(x, z, PAVILION.x, PAVILION.z, 2.5) || near(x, z, FIRE.x, FIRE.z, 1.6) || near(x, z, FIRE.x + 3, FIRE.z + 1.6, 1.4)) return null; return kind === 'clump' ? { x, z, ...q } : null; } });
   }
 
   /** Walls, rocks and boats of river.glb: called inside river.js's own placeProps, so they cost no draw call. */
-  function props(add, ground) {
+  function props(add, ground, dry) { // dry: the ground without the stream, for the feet of the walls
     const r = seeded(223), g = GARDEN; let n = 0;
-    const wall = (ax, az, bx, bz, h = 1) => { const l = Math.hypot(bx - ax, bz - az), k = Math.max(1, Math.round(l / 8)); for (let i = 0; i < k; i++) { const x = lerp(ax, bx, i / k), z = lerp(az, bz, i / k), y = Math.min(ground(x, z), ground(lerp(ax, bx, (i + 1) / k), lerp(az, bz, (i + 1) / k))); add(n++ % 2 ? 'wall1' : 'wall0', x, y - 0.05, z, { turn: Math.atan2(az - bz, bx - ax), s: [l / k / 7.98, h, 1.3], c: WARM, big: true }); } }; // its ivy hangs on the left side of the line a-b
+    const wall = (ax, az, bx, bz, h = 1) => { const l = Math.hypot(bx - ax, bz - az), k = Math.max(1, Math.round(l / 8)); for (let i = 0; i < k; i++) { const x = lerp(ax, bx, i / k), z = lerp(az, bz, i / k), y = Math.min(dry(x, z), dry(lerp(ax, bx, (i + 1) / k), lerp(az, bz, (i + 1) / k))); add(n++ % 2 ? 'wall1' : 'wall0', x, y - 0.05, z, { turn: Math.atan2(az - bz, bx - ax), s: [l / k / 7.98, h, 1.3], c: WARM, big: true }); } }; // its ivy hangs on the left side of the line a-b
     for (let z = 54; z > -81; z -= 7.5) { const b = Math.max(z - 7.5, -81.4); if (z - 7.5 < -31 && z > -31) { wall(edge(z) - 0.75, z, edge(-29) - 0.75, -29.4); wall(edge(-33) - 0.75, -32.9, edge(b) - 0.75, b); } else wall(edge(z) - 0.75, z, edge(b) - 0.75, b); }
     wall(-35.8, -81.4, -19.4, -81.4, 1.15); wall(-16.7, -81.4, bankL(-81) + 0.4, -81.4, 1.15); // the end of the path
     wall(g.x0, g.z1, g.gate - 1.4, g.z1, 0.75); wall(g.gate + 1.4, g.z1, g.x1, g.z1, 0.75); wall(g.x1, g.side + 1.4, g.x1, g.z1, 0.75); wall(g.x1, g.z0, g.x1, g.side - 1.4, 0.75); // ivy outside
     wall(BOUNDS.x1 + 0.7, 18.6, BOUNDS.x1 + 0.7, 54); wall(bankR(18.6) + 0.2, 18.7, BOUNDS.x1 + 0.7, 18.7);
+    wall(BOUNDS.x1 + 0.7, 53.9, -36, 53.9, 0.62); // before the hedge at the head of the river
     const rocks = (list) => { for (const [x, z, s] of list) add('rock' + (n++ % 5), x, ground(x, z) - 0.05, z, { turn: r() * 6.28, tilt: (r() - 0.5) * 0.2, s: [s * 1.2, s, s * 1.1], c: WOOD, big: true }); };
     rocks([[-35.2, -29.2, 1], [-35.4, -32.9, 1.1], [-34.6, -28.7, 0.5]]); // where the stream comes out from under the wall
     for (let i = 0; i < 34; i++) { const x = -34.6 + i * 0.54, s = 0.14 + r() * 0.26, side = i % 2 ? 1 : -1, z = streamZ(x) + side * (1.0 + r() * 0.9); if (DECKS.every((q) => Math.abs(x - q.x) > q.u + 0.7)) rocks([[x, z, s]]); }
@@ -215,7 +218,7 @@ export function riverPlaces(bankL, bankR) {
     places: [['Swing Oak', -25.5, 35, 5], ['Sunflower Field', -27, -4, 6.5], ['Old Stone Bridge', STONE.x, DECKS[0].z, 4], ['Apple Orchard', -27, -51, 6], ['Fishing Hut', -14.5, -59.4, 4.5], ['Rose Garden', -27.8, -71.5, 5], ['Far Shore Camp', 30, 44, 6], ['Blue Pavilion', 33, 26, 5]].map(([name, x, z, r]) => ({ name, x, z, r })),
     things: {
       digs: [[-19.6, 42], [-31.8, 5.6], [-33, -24.6], [-32.8, -43.4], [-24.6, -63.6], [35.6, 34]].map(([x, z]) => ({ x, z })),
-      piles: [[-31.8, 27], [-22, 18], [-32.2, 16], [-24, -22], [-33, -37], [-25, -44], [-32, -60], [9.4, 52], [35.4, 21.6]].map(([x, z]) => ({ x, z })),
+      piles: [[-19.8, 25.6], [-31.8, 27], [-22, 18], [-32.2, 16], [-24, -22], [-33, -37], [-25, -44], [-32, -60], [9.4, 52], [35.4, 21.6]].map(([x, z]) => ({ x, z })),
       race: { gates: [[-26, 20], [-27, 12], [-27, 3], [-27, -5], [-27, -13], [-29.2, -21.5], [-30.2, -31.2], [-30.2, -40], [-30, -48]].map(([x, z]) => ({ x, z })), time: 30 },
       flock: { home: { x: 24.4, z: 44.4 }, at: [[33.6, 41.4], [35.6, 44], [29, 50.6], [21, 51.4], [14.6, 51.9]].map(([x, z]) => ({ x, z })) },
     },
@@ -223,3 +226,4 @@ export function riverPlaces(bankL, bankR) {
 }
 /** Safe spots: from here a camp can be seen whole, and it does not wake (it wakes at 9 m, see combat.js). */
 export const LAMPS = [[-19.2, 15.6], [-18.4, -7.2], [-20.2, -52.6]];
+const FLAGS = [[-13.4, 44.6], [0.6, 52.6], [12.2, 52.6], [22, 51.6]];

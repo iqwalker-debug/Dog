@@ -73,6 +73,7 @@ function bedH(x, z, dry) { // dry: as if the stream were not there
   if (SUMMER && !dry && x < l + 2) { const k = LAND.brook(x, z); if (k) h = Math.min(h, THREE.MathUtils.lerp(h, -0.34, k)); }
   if (SUMMER) h += (Math.sin(z * 1.1 + 2 * Math.sin(z * 0.43)) * 0.07 + Math.sin(z * 2.9 + x) * 0.03) * Math.exp(-((x - l) ** 2) / 1.6) + 0.62 * Math.exp(-((x - ISLET[0]) ** 2 + (z - ISLET[1]) ** 2) / 1.3);
   if (SUMMER) for (const [X, Z, s] of STACKS) { const q = ((x - X) ** 2 + (z - Z) ** 2) / (s * s); if (q < 6) h = Math.max(h, THREE.MathUtils.lerp(h, 0.84 * s, Math.exp(-q * q * 16))); }
+  if (SUMMER && x > 44) h += 4 * THREE.MathUtils.smoothstep(x, 44, 68) * THREE.MathUtils.smoothstep(z, 2, 18); // a rise behind the far shore hides the end of the land
   if (SUMMER && z < -88 && h > 0.3) h = THREE.MathUtils.lerp(h, 0.3, THREE.MathUtils.smoothstep(-z, 88, 108)); // the banks sink away, so that the headlands beyond them stand clear
   if (SUMMER && z > 47) h = Math.max(h, THREE.MathUtils.lerp(h, 0.55 + 0.15 * Math.sin(x * 0.4), THREE.MathUtils.smoothstep(z + 1.6 * Math.sin(x * 0.31) + 0.7 * Math.sin(x * 0.9), 48.5, 51.5))); // the reach behind the start ends at a meadow
   if (SUMMER && z > 57) h += 2.7 * THREE.MathUtils.smoothstep(z + 2.2 * Math.sin(x * 0.17 + 1) + 1.1 * Math.sin(x * 0.43), 58, 71) * (0.86 + 0.24 * Math.sin(x * 0.11 + 2.2)); // and a rise under the wood, so no strip of far water shows between the trunks
@@ -87,7 +88,7 @@ function summerGround(scene) {
   const { mat, time } = bedMaterial(), sm = THREE.MathUtils.smoothstep, steps = (a, b, d) => Array.from({ length: Math.round((b - a) / d) }, (_, i) => a + i * d);
   const near = [...steps(-6.4, -1.5, 0.55), ...steps(-1.5, 1.6, 0.35), ...steps(1.65, 6.6, 0.6), ...steps(6.6, 11.5, 0.8), 11.5, 13, 15, 18, 21, 24]; // columns, metres out from the left waterline
   bankMesh(scene, mat, [-111, ...steps(-108, -84, 6), ...steps(-84, -48, 2), ...steps(-48, -36, 1.5), ...steps(-36, -25.5, 0.5), ...steps(-25.5, 19.5, 1.5), ...steps(20, 33, 0.65), ...steps(33, 45, 2), ...steps(45, 54, 1), 54, 58, 62, 66, 70],
-    (z) => { const l = bankL(z), r = bankR(z); return [-60, l - 42, l - 32, l - 25, ...steps(-23.6, -7, 1.2).map((d) => l + d), ...near.map((d) => l + d), l + 28, l + 32, ...[-6, -1, -0.5, -0.3, -0.1, 0.1, 0.3, 0.5].map((d) => r + d), 70]; }, bedH,
+    (z) => { const l = bankL(z), r = bankR(z); return [-60, l - 42, l - 32, l - 25, ...steps(-23.6, -7, 1.2).map((d) => l + d), ...near.map((d) => l + d), l + 28, l + 32, ...[-6, -1, -0.5, -0.3, -0.1, 0.1, 0.3, 0.5].map((d) => r + d), 44, 56, 70]; }, bedH,
     (x, z, y) => { if (y < 0) return 0; if (x > 0) return Math.max(1 - LAND.soft(z), sm(y, 0.5, 1), sm(z, 47, 50.5)); const d = inland(x, z); return d < -1.5 ? 0.9 : turf(d, z); }, -0.9);
   horizon(scene, 5, -25);
   placeProps(scene, (add) => {
@@ -110,7 +111,7 @@ function summerGround(scene) {
     for (let i = 0; i < 40; i++) { const z = 28 - R() * 60, x = bankL(z) + 1.6 + R() * R() * 9, s = 0.12 + R() * 0.26; if (Math.hypot(x + 9, z - 24) > 1.6) at('rock' + (i % 5), x, z, 0, { turn: turn(), s, c: C('#ffffff', '#c9d6cf', '#b9c2c8') }); } // on the bed
     [[24.35, -0.15, 0.42], [24.8, 0.3, 0.2], [25.15, -0.3, 0.3], [25.5, 0.12, 0.4], [25.85, -0.45, 0.24], [26.2, -0.1, 0.34], [26.5, 0.35, 0.18], [24.6, -0.65, 0.22], [25.35, 0.5, 0.15], [25.95, 0.35, 0.16]].forEach(([z, d, s], i) => at('rock' + (i % 5), bankL(z) + d, z, s * 0.05, { turn: i * 2.1, tilt: 0.2, s: [s * 1.2, s * 0.8, s], c: warm, big: s > 0.25 })); // the bank at the lower left of the start view
     for (let i = 0; i < 75; i++) { const z = 30 - R() ** 1.5 * 80, s = 0.6 + R() * 0.8; const x = bankL(z) + 0.35 - R() * 0.9, o = { turn: turn(), s, c: C('#cfc4b0', '#f0dcb4', '#d0a884', '#ece4d2') }; if (z > -20) at('pebbles', x, z, 0.01, o); } // too small to see further out
-    LAND.props(add, bedH);
+    LAND.props(add, bedH, (x, z) => bedH(x, z, true));
   });
   const K = seeded(97), blocks = []; // what fell from the rocks lies round their feet
   for (const [x, z, s] of STACKS) for (let i = 0, a = K() * 6; i < 7; i++) { a += 0.5 + K() * 0.9; const q = s * (0.92 + K() * 0.42), k = s * (0.12 + K() * K() * 0.24); blocks.push(block(x + Math.cos(a) * q, k * (0.1 + K() * 0.35), z + Math.sin(a) * q, k * 1.3, k * 0.75, k, K() * 6.28, (K() - 0.5) * 0.7)); }
