@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createPainterlyRenderer, makeRiverbedMaterial } from './painterly.js';
 import { createDog } from './dog.js';
+import { makePals } from './alive.js';
 import { gaitFrameMs, OLD_GAIT } from './gait.js';
 import { BREED_ORDER } from './breeds.js';
 import { placeTree, updateTrees } from './trees.js';
@@ -416,7 +417,8 @@ export function runLevel(cfg) {
   if (SUMMER && R.painterly.ao) R.painterly.ao.configuration.color.set('#1c2560'); // blue-violet creases, not umber
   if (SUMMER && !st && R.painterly.ao) R.painterly.ao.configuration.transparencyAware = false; // no second drawing of the water, motes and drops to keep creases off them
   const clock = new THREE.Clock();
-  let odd = false, heading = cfg.start.heading, speed = 0, t = 0, rippleT = 0;
+  const pals = SUMMER && !st ? makePals(() => dog, buddies, { groundH, waterY, inBounds }) : null; // what the buddies do on their own (alive.js)
+  let odd = false, turnV = 0, heading = cfg.start.heading, speed = 0, t = 0, rippleT = 0;
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), tmp = new THREE.Vector3(), mouth = new THREE.Vector3();
   const sunX = new THREE.Vector3(toSun[2], 0, -toSun[0]).normalize(), sunY = new THREE.Vector3(...toSun).normalize().cross(sunX); // the shadow map's own axes
 
@@ -439,7 +441,7 @@ export function runLevel(cfg) {
       if (Math.abs(spd) > 0.3 && Math.random() < dt * 4) ripple(p.x, p.z, 0.6);
     }
     if (SUMMER && !swim && Math.abs(spd) < 0.15) spd = offStep(d.group, dt) || spd;
-    d.watch(ballState === 'flying' || ballState === 'down' ? ball.position : null); d.update(dt, spd, swim, gy, waterY ?? 0);
+    d.watch(ballState === 'flying' || ballState === 'down' ? ball.position : d.eye ?? null); d.update(dt, spd, swim, gy, waterY ?? 0);
     if (swim && Math.random() < dt * (1 + Math.abs(spd))) ripple(p.x, p.z, 0.7);
     return swim;
   }
@@ -457,7 +459,7 @@ export function runLevel(cfg) {
     if (drag) { turn = THREE.MathUtils.clamp(-drag.dx / 120, -1, 1); thrust = THREE.MathUtils.clamp(-drag.dy / 120 + 0.6, -0.5, 1); }
     const swimming = dog.mode === 'swim';
     const top = swimming ? 2.6 : keys.ShiftLeft || keys.ShiftRight ? 7 : 3.2;
-    heading += turn * dt * 2;
+    turnV = SUMMER ? turnV + (turn - turnV) * (1 - Math.exp(-dt * 14)) : turn; dog.alive?.steer(turn); heading += turnV * dt * 2; pals?.tick(dt, Math.max(Math.abs(speed), Math.abs(turn))); // the head turns first, then the dog
     speed = THREE.MathUtils.lerp(speed, thrust * top, 1 - Math.exp(-dt * (swimming ? 2 : 4)));
     const p = dog.group.position;
     const nx = p.x + Math.sin(heading) * speed * dt, nz = p.z + Math.cos(heading) * speed * dt;
@@ -484,7 +486,7 @@ export function runLevel(cfg) {
     // buddies: follow, wander, chase the ball
     buddies.forEach((b, i) => {
       const bp = b.dog.group.position;
-      let target, hurry = false;
+      let target, hurry = false, pace = null;
       if (ballState === 'down' || (ballState === 'flying' && ballV.y < 0)) target = tmp.copy(ball.position);
       else if (carrier === b.dog) target = tmp.copy(p).addScaledVector(new THREE.Vector3(Math.sin(heading), 0, Math.cos(heading)), 1.2);
       else {
@@ -494,6 +496,7 @@ export function runLevel(cfg) {
         if (!st) { // stay out of the lane between the chase camera and the player's dog
           const sn = Math.sin(heading), cs = Math.cos(heading);
           const inLane = (q, w) => { const a = (q.x - p.x) * sn + (q.z - p.z) * cs; return a > -5.4 && a < 0.8 && Math.abs((q.x - p.x) * cs - (q.z - p.z) * sn) < w; };
+          pace = pals?.move(b, dt, target, heading, inLane) ?? null;
           if (inLane(bp, 1.4)) b.sniff = 0;
           const lat = (q) => (q.x - p.x) * cs - (q.z - p.z) * sn, by = lat(bp) < 0 ? -1 : 1, ahead = (bp.x - p.x) * sn + (bp.z - p.z) * cs;
           if (SUMMER && inLane(bp, 1.4)) { const out = by * 2.6 - lat(bp); hurry = true; target.set(bp.x + cs * out + sn, bp.y, bp.z - sn * out + cs); } // straight out to its own side
@@ -502,17 +505,19 @@ export function runLevel(cfg) {
         }
       }
       if (cfg.way) cfg.way(bp, target);
+      if (pace !== null) b.sniff = 0;
       b.sniff = Math.max(0, b.sniff - dt); b.dog.sniff(b.sniff > 0 && ballState !== 'down');
       const want = target.sub(bp).setY(0), dist = want.length();
-      const chasing = ballState === 'down' || carrier === b.dog;
-      const maxV = b.sniff > 0 && !chasing ? 0 : chasing ? 5.5 : hurry ? 4 : Math.min(4, dist * 0.9);
+      const chasing = ballState === 'down' || carrier === b.dog; if (chasing) pals?.off(b);
+      const maxV = b.sniff > 0 && !chasing ? 0 : chasing ? 5.5 : hurry ? 4 : pace ?? Math.min(4, dist * 0.9);
       b.vel.lerp(dist > 0.6 ? want.normalize().multiplyScalar(maxV) : tmp.set(0, 0, 0), 1 - Math.exp(-dt * 3));
       let bx = bp.x + b.vel.x * dt, bz = bp.z + b.vel.z * dt;
       for (const o of [dog, ...buddies.map((q) => q.dog)]) if (o !== b.dog) { // bodies do not pass through each other
         const ox = bx - o.group.position.x, oz = bz - o.group.position.z, l = Math.hypot(ox, oz) || 1e-3, push = Math.max(0, 1.2 - l) * Math.min(1, dt * 8) / l;
         bx += ox * push; bz += oz * push;
       }
-      if (inBounds(bx, bz) && groundH(bx, bz) - groundH(bp.x, bp.z) < 0.25) { bp.x = bx; bp.z = bz; } else b.vel.multiplyScalar(-0.3);
+      const can = (x, z) => inBounds(x, z) && groundH(x, z) - groundH(bp.x, bp.z) < 0.25;
+      if (can(bx, bz)) { bp.x = bx; bp.z = bz; } else if (!pals?.round(b, dt, can)) b.vel.multiplyScalar(-0.3);
       const v = Math.hypot(b.vel.x, b.vel.z);
       if (v > 0.2) {
         const to = Math.atan2(b.vel.x, b.vel.z), left = Math.atan2(Math.sin(to - b.heading), Math.cos(to - b.heading)); // the short way round
@@ -589,5 +594,5 @@ export function runLevel(cfg) {
     requestAnimationFrame(tick);
   }
   tick();
-  window.__game = { scene, camera, R, water, groundH, sound, specks, ball, treats, get speed() { return speed; }, get hold() { return hold; }, get ballState() { return ballState; }, get dog() { return dog; }, buddies, keys, throwBall, setHeading: (h) => (heading = h) };
+  window.__game = { scene, camera, R, water, groundH, sound, specks, ball, treats, get speed() { return speed; }, get hold() { return hold; }, get ballState() { return ballState; }, get dog() { return dog; }, buddies, pals, keys, throwBall, setHeading: (h) => (heading = h) };
 }

@@ -6,6 +6,7 @@ import { SUMMER } from './cinema.js';
 import { sculpt, sdf, smoothUnion, smoothSubtract } from './sculpt.js';
 import { BREEDS } from './breeds.js';
 import { createGait } from './gait.js';
+import { makeAlive } from './alive.js';
 import { isBaked, loadBaked, wear, NECK_BASE } from './dogmesh.js';
 
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -307,6 +308,7 @@ export function createDog(opts = {}) {
     }
   }
 
+  const alive = baked ? makeAlive({ gait: planted, group, legH: B.legH, neck: neckBase, head, jaw, ears, tail: tailSegs }) : null;
   let t = Math.random() * 10, gait = 0, splashT = 0, shakeT = 0, wet = 0, landTime = 0;
   let prevY = 0, prevVy = 0, mode = 'swim', mouthOpen = 0, idle = 0, blinkT = 2;
   let poseMode = 'auto', pose = 'stand', sitB = 0, lieB = 0, sniffing = false, sniffB = 0, swimB = 0, wag = 0;
@@ -325,6 +327,8 @@ export function createDog(opts = {}) {
     /** a point the dog keeps its eyes on, or null */
     watch(p) { if (skin) skin.watch = p; },
     get pose() { return pose; },
+    /** steer(turn), bow(on), glad(k): see alive.js; null in the older looks */
+    alive,
     /** called with the paw's world position each time a moving paw lands */
     set onStep(fn) { planted.onStep = fn; },
     get shaking() { return shakeT > 0; },
@@ -344,6 +348,7 @@ export function createDog(opts = {}) {
       mode = inWater ? 'swim' : 'land';
       let wagSpeed = 2, wagAmp = 0.3, tailLift = 0; const env = shakeT > 0 ? Math.sin(Math.min(shakeT / 1.1, 1) * Math.PI) : 0, twist = Math.sin(t * 42) * 0.45 * env * (baked ? 1 - 0.5 * planted.spine.go : 1); // a skinned dog that walks on while it shakes rolls half as far
 
+      const quiet = alive?.before(dt, speed, inWater, pose, landTime === 0);
       if (inWater) {
         planted.update(dt, speed, () => groundY, 0, true); // fades IK out while swimming
         wet = Math.min(1, wet + dt * 2);
@@ -380,12 +385,13 @@ export function createDog(opts = {}) {
         wagSpeed = 8 + run * 6; wagAmp = baked ? 0.42 : 0.55; tailLift = 0.15;
         tongue.visible = true;
         mouthOpen = (baked ? 0.2 : 0.32) + run * 0.12 + Math.sin(t * 9) * (baked ? 0.03 : 0.05); // panting
-        idle = Math.abs(speed) < 0.2 ? idle + dt : 0;
+        idle = alive ? quiet : Math.abs(speed) < 0.2 ? idle + dt : 0;
+        if (alive) { mouthOpen = alive.mouth(t, run); [wagSpeed, wagAmp] = alive.wag(run, sitB + lieB); }
 
         // ---- poses: sit / lie, blended in when stopped ----
-        pose = poseMode === 'auto' ? (idle > 12 ? 'lie' : idle > 4 ? 'sit' : 'stand') : poseMode;
+        pose = poseMode === 'auto' ? (alive ? alive.pose() : idle > 12 ? 'lie' : idle > 4 ? 'sit' : 'stand') : poseMode;
         if (Math.abs(speed) > 0.3) pose = 'stand';
-        const k = 1 - Math.exp(-dt * 4);
+        const k = 1 - Math.exp(-dt * (alive && pose === 'stand' ? 9 : 4)); // up at once, down with ease
         sitB = THREE.MathUtils.lerp(sitB, pose === 'sit' ? 1 : 0, k);
         lieB = THREE.MathUtils.lerp(lieB, pose === 'lie' ? 1 : 0, k);
         const lieDrop = (B.legH - (baked ? 0.235 : 0.22) * S);
@@ -412,7 +418,7 @@ export function createDog(opts = {}) {
         tailLift -= 0.6 * (sitB + lieB);
         wagAmp *= 1 - 0.6 * lieB;
       }
-      sniffB = THREE.MathUtils.lerp(sniffB, sniffing && !inWater ? 1 : 0, 1 - Math.exp(-dt * 5));
+      sniffB = THREE.MathUtils.lerp(sniffB, inWater ? 0 : sniffing ? 1 : alive?.nose ?? 0, 1 - Math.exp(-dt * 5));
       neck.rotation.x = (baked ? 0.5 : 0.75) * sniffB; neckBase.rotation.x = 1.1 * sniffB + (baked ? 0.2 * sitB + 0.15 * lieB : 0);
       if (sniffB > 0.5) { mouthOpen = 0.02; nose.scale.setScalar(1 + Math.sin(t * 30) * 0.06); }
 
@@ -460,6 +466,7 @@ export function createDog(opts = {}) {
       if (skin) {
         skin.wet.value = wet; tongue.scale.x = tongue.scale.y = tongue.visible ? 1 : 0.01;
         skin.update({ dt, swim: swimB, sit: sitB, lie: lieB, sniff: sniffB, ground: groundFn || (() => groundY) });
+        alive?.after(dt, sitB, lieB, swimB, skin.mesh);
       }
 
       for (let i = 0; i < DROPS; i++) {
