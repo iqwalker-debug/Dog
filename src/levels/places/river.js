@@ -63,7 +63,7 @@ export function riverPlaces(bankL, bankR) {
     const tube = (a, b, h, n, col, x, y, z, rx, ry, rz, k) => put(new THREE.CylinderGeometry(a, b, h, n), col, x, y, z, rx, ry, rz, k);
     const ball = (s, col, x, y, z, k) => put(new THREE.SphereGeometry(s, 7, 5), col, x, y, z, 0, 0, 0, k);
     const beam = (a, b, t, col) => { const d = b.clone().sub(a), l = d.length(); return tube(t, t, l, 5, col, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2, Math.acos(d.y / l), Math.atan2(d.x, d.z), 0); };
-    const made = [], done = (name, live) => { const g = mergeGeometries(list); list = []; made.push({ name, g: parts(g), live }); };
+    const made = [], done = (sets, live) => { const g = mergeGeometries(list); list = []; made.push({ g: parts(g, sets), live }); }, room = (x, z, a, b, y0 = 0, y1 = 9) => new THREE.Box3(V3(x - a, y0, z - b), V3(x + a, y1, z + b)); // sets: what folds away as one when it stands between lens and dog;
     const PLANK = ['#b98a58', '#a87a4c', '#c79a68', '#9a7048'], LIME = ['#e9d9ba', '#d9c5a2', '#f2e6cc', '#c9b694', '#dccdb4'], of = (a) => a[(r() * a.length) | 0], G = ground;
 
     { // the stone bridge on the bank path: an arch of wedge stones, a hump of paving, a low wall on both sides
@@ -74,12 +74,12 @@ export function riverPlaces(bankL, bankR) {
         for (const e of [-1, 1]) { stone(0.62, 1.25, 0.62, of(LIME), x + s * (u + 0.25), top(v) + 0.25, z + e * v, 0, 0, 0); stone(0.74, 0.16, 0.74, '#f4ead2', x + s * (u + 0.25), top(v) + 0.93, z + e * v); ball(0.24, '#e9d9ba', x + s * (u + 0.25), top(v) + 1.2, z + e * v); }
       }
       for (let q = -v - 0.2; q < v + 0.3; q += 0.46) for (let i = -2; i <= 2; i++) stone(0.52, 0.24, 0.50, of(['#cdb996', '#bba684', '#d9c8a8', '#a99677']), x + i * 0.46, top(Math.min(Math.abs(q), v)) - 0.12, z + q + (i % 2) * 0.12, Math.atan(2 * up * q / v / v), 0, 0);
-      done('bridge'); }
+      done(); }
     { // boards over the stream on the trail, with a rope rail
       const { x, z, u, v, y0, up } = DECKS[1], top = (q) => y0 + up * (1 - (q / v) ** 2);
       for (let q = -v; q <= v; q += 0.31) box(u * 2 + r() * 0.16, 0.08, 0.28, of(PLANK), x, top(q) - 0.05, z + q, 0, (r() - 0.5) * 0.05, 0);
       for (const s of [-1, 1]) { box(0.14, 0.16, v * 2, '#7d5a3a', x + s * 0.7, y0 - 0.12, z); for (const q of [-v, 0, v]) tube(0.07, 0.08, 1.2, 6, '#8d6844', x + s * (u + 0.05), top(q) + 0.35, z + q); for (const q of [-1, 1]) for (let k = 0; k < 4; k++) { const f = (n) => V3(x + s * (u + 0.05), top(0) + 0.8 - 0.5 * (n / 4) * (1 - n / 4), z + q * v * n / 4); beam(f(k), f(k + 1), 0.022, '#e6d3a4'); } }
-      done('planks'); }
+      done(); }
     { // the fishing hut on stilts
       const { x, z } = HUT, f = 0.62;
       for (const a of [-1.7, 1.7]) for (const b of [-1.7, 1.7, 3.5]) tube(0.10, 0.12, 3.2, 6, '#6f5138', x + a, f - 1.6, z + b);
@@ -92,17 +92,17 @@ export function riverPlaces(bankL, bankR) {
       tube(0.26, 0.24, 0.6, 9, '#a8743f', x + 1.25, f + 0.3, z + 2.2); tube(0.275, 0.275, 0.05, 9, '#5d6670', x + 1.25, f + 0.42, z + 2.2); // barrel
       for (const s of [0, 1]) { beam(V3(x - 1.2 - s * 0.35, f, z + 1.68), V3(x + 0.4 - s * 0.9, f + 3.3, z + 2.5), 0.025, '#d8b06a'); } // rods
       for (const q of [0, 1.7]) tube(0.05, 0.06, 1.9, 5, '#8d6844', x - 4.0 + q, f + 0.75, z - 1.2); beam(V3(x - 4.05, f + 1.6, z - 1.2), V3(x - 2.25, f + 1.6, z - 1.2), 0.03, '#8d6844'); for (let i = 0; i < 5; i++) { put(new THREE.SphereGeometry(0.13, 6, 4).scale(0.5, 1.5, 0.35), of(['#9fc4d6', '#7fb0cc', '#c5dbe0']), x - 3.85 + i * 0.35, f + 1.36, z - 1.2); } // fish on a line
-      done('hut'); }
+      done(); }
     { // the sunflower field's keeper
       const x = FIELD.x + 1.9, z = FIELD.z + 6.9, y = G(x, z); tube(0.06, 0.08, 2.4, 6, '#7d5a3a', x, y + 1.1, z); tube(0.045, 0.045, 1.9, 6, '#8d6844', x, y + 1.62, z, 0, 0, Math.PI / 2);
       tube(0.20, 0.34, 0.85, 8, '#e2574a', x, y + 1.33, z); for (const s of [-1, 1]) { tube(0.09, 0.13, 0.62, 7, '#e2574a', x + s * 0.42, y + 1.62, z, 0, 0, s * Math.PI / 2); for (let i = 0; i < 4; i++) box(0.03, 0.03, 0.22, '#f0cf6a', x + s * 0.88, y + 1.62 + (i - 1.5) * 0.045, z + (i - 1.5) * 0.05, i, s * 1.5, 0); }
       box(0.24, 0.24, 0.02, '#ffd23f', x + 0.08, y + 1.2, z + 0.29, -0.15); box(0.14, 0.07, 0.72, '#3f7fc4', x, y + 1.74, z, 0, 0.4); ball(0.21, '#f3dca2', x, y + 2.0, z); for (const s of [-1, 1]) ball(0.03, '#3a2a20', x + s * 0.08, y + 2.04, z + 0.19); tube(0.46, 0.48, 0.05, 12, '#dcae4c', x, y + 2.14, z); tube(0.15, 0.25, 0.30, 9, '#e6bd5e', x, y + 2.3, z); tube(0.26, 0.26, 0.06, 9, '#e2574a', x, y + 2.19, z);
-      done('keeper'); }
+      done(); }
     { // orchard: apples in the crowns and on the grass, a ladder, two full crates
       for (const [x, z] of ORCHARD) for (let i = 0; i < 13; i++) { const a = r() * 6.28, low = i > 10, q = low ? 0.7 + r() * 1.3 : 0.7 + r() * 0.75; const X = x + Math.cos(a) * q, Z = z + Math.sin(a) * q; put(new THREE.SphereGeometry(0.065, 6, 4), of(['#e23a2e', '#d42c2c', '#f0573a', '#f2b53a']), X, low ? G(X, Z) + 0.06 : G(x, z) + 1.95 + r() * 1.1, Z); }
       const x = -24.8, z = -49.4, y = G(x, z); for (const [a, b] of [[0, -0.35], [0.1, 0.4]]) { for (const s of [-1, 1]) { for (let k = 0; k < 3; k++) { box(0.72, 0.12, 0.03, of(PLANK), x + a, y + 0.1 + k * 0.15, z + b + s * 0.26); box(0.03, 0.12, 0.52, of(PLANK), x + a + s * 0.36, y + 0.1 + k * 0.15, z + b); } } for (let i = 0; i < 12; i++) put(new THREE.SphereGeometry(0.095, 6, 4), of(['#e23a2e', '#d42c2c', '#f0573a']), x + a - 0.27 + (i % 4) * 0.18, y + 0.46 + r() * 0.05, z + b - 0.17 + ((i / 4) | 0) * 0.17); }
       const [X, Z] = ORCHARD[1], Y = G(X, Z); for (const s of [-1, 1]) beam(V3(X + 1.0, Y, Z + 0.9 + s * 0.26), V3(X + 0.25, Y + 2.7, Z + 0.25 + s * 0.15), 0.035, '#c79a68'); for (let k = 1; k < 8; k++) { const t = k / 8.4; box(0.05, 0.05, 0.6 - 0.2 * t, '#b98a58', X + 1 - 0.75 * t, Y + 2.7 * t, Z + 0.9 - 0.65 * t); }
-      done('orchard'); }
+      done(); }
     { // the walled garden: two gate arches with roses, a well under a little roof, edged beds, a bench; the closed door to the town at the end of the path
       const g = GARDEN, arch = (x, z, turn, w, col) => { const cs = Math.cos(turn), sn = Math.sin(turn), P = (u, y, v = 0) => [x + u * cs + v * sn, y, z - u * sn + v * cs], y = G(x, z);
         for (const s of [-1, 1]) { for (let k = 0; k < 6; k++) stone(0.58, 0.42, 0.58, of(LIME), ...P(s * (w + 0.3), y + 0.05 + k * 0.40), 0, turn, 0); stone(0.74, 0.14, 0.74, '#f4ead2', ...P(s * (w + 0.3), y + 2.34), 0, turn, 0); }
@@ -115,22 +115,22 @@ export function riverPlaces(bankL, bankR) {
       for (const s of [-1, 1]) for (let i = 0; i < 3; i++) for (let k = 0; k < 4; k++) box(0.62, 0.05, 0.36, of(['#e2574a', '#d14a40', '#ee6a52']), x - 0.9 + k * 0.6, y + 2.72 - i * 0.18, z + s * (0.13 + i * 0.30), s * 0.55, 0, 0, 0.1);
       for (const a of [-1, 1]) for (const b of [-1, 1]) { const X = x + a * 4.15, Z = z + b * 4.4, one = (dx, dz, turn) => stone(0.50, 0.26, 0.24, of(LIME), X + dx, G(X + dx, Z + dz) + 0.06, Z + dz, 0, turn, 0); for (let i = -2; i <= 2; i++) for (const s of [-1, 1]) { one(i * 0.49, s * 1.15, 0); one(s * 1.2, i * 0.46, 1.57); } } // four edged beds
       const bx = -33, bz = -74; for (const s of [-1, 1]) for (const t of [0, 0.42]) box(0.09, t ? 0.48 : 0.95, 0.09, '#8d6844', bx + t, y + (t ? 0.22 : 0.45), bz + s * 0.75); for (let i = 0; i < 3; i++) { box(0.14, 0.05, 1.75, of(PLANK), bx + 0.05 + i * 0.17, y + 0.48, bz); box(0.05, 0.12, 1.75, of(PLANK), bx - 0.03, y + 0.62 + i * 0.16, bz); }
-      done('garden'); }
+      done([room(g.gate, g.z1, 1.9, 0.75), room(g.x1, g.side, 0.75, 1.9), room(-18, -81.2, 1.9, 0.75), room(x, z, 1.4, 1, y + 0.9)]); }
     { // the far shore: camp fire with logs, a striped parasol, a paddle; and floats on a rope where the river leaves the level
       const { x, z } = FIRE, y = G(x, z); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.2832; stone(0.30, 0.24, 0.26, of(LIME), x + Math.cos(a) * 0.55, y + 0.08, z + Math.sin(a) * 0.55, 0, a, 0); } for (let i = 0; i < 4; i++) tube(0.055, 0.07, 0.8, 6, '#6f5138', x, y + 0.26, z, 0.95, i * 1.57, 0); for (let i = 0; i < 5; i++) put(new THREE.ConeGeometry(0.13 - i * 0.012, 0.5 + r() * 0.3, 5), ['#ff8a2a', '#ffb52e', '#ffd84a'][i % 3], x + (r() - 0.5) * 0.3, y + 0.42, z + (r() - 0.5) * 0.3, 0, 0, 0, 0);
       const px = x + 3, pz = z + 1.7, py = G(px, pz); tube(0.04, 0.05, 2.7, 6, '#f3ead6', px, py + 1.3, pz, 0.12); for (let i = 0; i < 10; i++) put(new THREE.ConeGeometry(1.5, 0.62, 1, 1, true, i / 10 * 6.2832, 0.6283), i % 2 ? '#fff6e4' : '#ff6a55', px, py + 2.55, pz + 0.16, 0.12, 0, 0, 0.03); box(0.9, 0.04, 1.7, '#5bb5d6', px - 0.2, py + 0.03, pz - 0.2, 0, 0.3); box(0.9, 0.045, 0.28, '#fff6e4', px - 0.02, py + 0.032, pz + 0.38, 0, 0.3);
-      done('shore'); }
-    { const z = -81.2; for (let x = bankL(z) + 0.8, i = 0; x < bankR(z) - 0.6; x += 1.3, i++) { put(new THREE.SphereGeometry(0.19, 7, 5), i % 2 ? '#fff6e4' : '#ff5a48', x, 0.05, z, 0, 0, 0, 0.03); } beam(V3(bankL(z), 0.05, z), V3(bankR(z), 0.05, z), 0.03, '#e6d3a4'); done('floats'); }
+      done(); }
+    { const z = -81.2; for (let x = bankL(z) + 0.8, i = 0; x < bankR(z) - 0.6; x += 1.3, i++) { put(new THREE.SphereGeometry(0.19, 7, 5), i % 2 ? '#fff6e4' : '#ff5a48', x, 0.05, z, 0, 0, 0, 0.03); } beam(V3(bankL(z), 0.05, z), V3(bankR(z), 0.05, z), 0.03, '#e6d3a4'); done(); }
     { // the pavilion on the far bank: a landmark from everywhere on the water
       const { x, z } = PAVILION, y = 1.6; for (const a of [-1, 1]) for (const b of [-1, 1]) { tube(0.10, 0.12, 2.9, 8, '#fff6e4', x + a * 1.75, y + 1.4, z + b * 1.75); stone(0.42, 0.3, 0.42, '#d9c5a2', x + a * 1.75, y + 0.1, z + b * 1.75); } for (const s of [-1, 1]) { box(3.9, 0.18, 0.16, '#f3ead6', x, y + 2.85, z + s * 1.75); box(0.16, 0.18, 3.9, '#f3ead6', x + s * 1.75, y + 2.85, z); }
       for (let k = 0; k < 3; k++) for (let i = 0; i < 8; i++) { const a = [2.75, 1.95, 1.1][k], b = [1.85, 1.0, 0.12][k]; put(new THREE.CylinderGeometry(b, a, 0.72, 1, 1, true, i / 8 * 6.2832 + 0.39, 0.7854), of(['#3f7fd0', '#4a8bdc', '#356fbe']), x, y + 3.2 + k * 0.66, z, 0, 0, 0, 0.08); } tube(0.05, 0.05, 0.9, 6, '#e8c25a', x, y + 5.2, z); ball(0.14, '#e8c25a', x, y + 5.65, z);
       for (let i = 0; i < 8; i++) for (let k = 0; k < 4; k++) if (Math.hypot(i - 3.5, k * 2 - 3) < 4.4) stone(0.5, 0.12, 0.98, of(['#cdb996', '#d9c8a8', '#bba684']), x - 1.75 + i * 0.5, y - 0.02, z - 1.5 + k * 1.0);
-      done('pavilion'); }
+      done(); }
     { // lantern posts where a camp can be seen whole and nobody wakes yet
       for (const [x, z] of LAMPS) { const y = G(x, z); box(0.11, 1.9, 0.11, '#8d6844', x, y + 0.9, z); box(0.55, 0.08, 0.08, '#8d6844', x + 0.2, y + 1.8, z); box(0.20, 0.28, 0.20, '#ffe08a', x + 0.4, y + 1.52, z, 0, 0, 0, 0); box(0.27, 0.06, 0.27, '#3b3f4a', x + 0.4, y + 1.70, z); box(0.27, 0.05, 0.27, '#3b3f4a', x + 0.4, y + 1.36, z); box(0.62, 0.2, 0.05, '#e2574a', x + 0.05, y + 1.1, z + 0.08, 0, 0.1, 0.05); }
-      done('lamps'); }
+      done(); }
     { // the tyre on its rope, hung from a bough: it swings, and more when a dog runs into it. Its own zero is where the rope is tied
-      tube(0.022, 0.022, 3.6, 5, '#e6d3a4', 0, -1.8, 0); put(new THREE.TorusGeometry(0.40, 0.14, 7, 14), '#3c4250', 0, -3.95, 0, 0, 0.6); tube(0.17, 0.17, 0.12, 6, '#e6d3a4', 0, -3.52, 0, 0, 0, 1.57); done('tyre', { x: OAK.x + 2.6, y: G(OAK.x, OAK.z) + 4.75, z: OAK.z + 1.6, a: 0.16, v: 0 }); }
+      tube(0.022, 0.022, 3.6, 5, '#e6d3a4', 0, -1.8, 0); put(new THREE.TorusGeometry(0.40, 0.14, 7, 14), '#3c4250', 0, -3.95, 0, 0, 0.6); tube(0.17, 0.17, 0.12, 6, '#e6d3a4', 0, -3.52, 0, 0, 0, 1.57); done([], { x: OAK.x + 2.6, y: G(OAK.x, OAK.z) + 4.75, z: OAK.z + 1.6, a: 0.16, v: 0 }); }
     const rock = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'bake/rock.webp'); rock.wrapS = rock.wrapT = THREE.RepeatWrapping;
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, userData: { parts: true } });
     mat.onBeforeCompile = (sh) => { sh.uniforms.uRock = { value: rock };
@@ -212,12 +212,12 @@ export function riverPlaces(bankL, bankR) {
     /** A friend finds the gates of the garden when the player is on the other side of its wall. */
     way(p, to) { const g = GARDEN, inside = (q) => q.x < g.x1 && q.z < g.z1; if (inside(p) === inside(to) || p.x > 0 || to.x > 0) return; const from = inside(p) ? to : p, north = from.z > g.z1 - 1 && from.x < g.x1 + 1, s = inside(p) ? 1.2 : -1.2; if (north) { const lined = Math.abs(p.x - g.gate) < 0.6; to.set(g.gate, to.y, g.z1 + (lined ? s : -s)); } else { const lined = Math.abs(p.z - g.side) < 0.6; to.set(g.x1 + (lined ? s : -s), to.y, g.side); } },
     treats: [[-30.6, 36.6], [-31.6, 9], [STONE.x, DECKS[0].z], [-25.2, -55.4], [-11.6, -59.4], [-32, -78.4], [35.4, 47.2], [33, 26]].map(([x, z]) => ({ x, z })),
-    places: [['Swing Oak', -25.5, 35, 5], ['Sunflower Field', -27, -4, 6.5], ['Old Stone Bridge', STONE.x, DECKS[0].z, 4], ['Apple Orchard', -27, -51, 6], ['Fishing Hut', -14.5, -59.4, 4.5], ['Rose Garden', -27.8, -74, 6], ['Far Shore Camp', 30, 44, 6], ['Blue Pavilion', 33, 26, 5]].map(([name, x, z, r]) => ({ name, x, z, r })),
+    places: [['Swing Oak', -25.5, 35, 5], ['Sunflower Field', -27, -4, 6.5], ['Old Stone Bridge', STONE.x, DECKS[0].z, 4], ['Apple Orchard', -27, -51, 6], ['Fishing Hut', -14.5, -59.4, 4.5], ['Rose Garden', -27.8, -71.5, 5], ['Far Shore Camp', 30, 44, 6], ['Blue Pavilion', 33, 26, 5]].map(([name, x, z, r]) => ({ name, x, z, r })),
     things: {
       digs: [[-19.6, 42], [-31.8, 5.6], [-33, -24.6], [-32.8, -43.4], [-24.6, -63.6], [35.6, 34]].map(([x, z]) => ({ x, z })),
-      piles: [[-31.8, 27], [-22, 18], [-32.2, 16], [-24, -22], [-33, -37], [-25, -44], [-32, -60], [10, 50.2], [35.4, 21.6]].map(([x, z]) => ({ x, z })),
+      piles: [[-31.8, 27], [-22, 18], [-32.2, 16], [-24, -22], [-33, -37], [-25, -44], [-32, -60], [9.4, 52], [35.4, 21.6]].map(([x, z]) => ({ x, z })),
       race: { gates: [[-26, 20], [-27, 12], [-27, 3], [-27, -5], [-27, -13], [-29.2, -21.5], [-30.2, -31.2], [-30.2, -40], [-30, -48]].map(([x, z]) => ({ x, z })), time: 30 },
-      flock: { home: { x: 24.4, z: 44.4 }, at: [[33.6, 41.4], [35.6, 44], [29, 50.6], [21, 51.4], [15.4, 50]].map(([x, z]) => ({ x, z })) },
+      flock: { home: { x: 24.4, z: 44.4 }, at: [[33.6, 41.4], [35.6, 44], [29, 50.6], [21, 51.4], [14.6, 51.9]].map(([x, z]) => ({ x, z })) },
     },
   };
 }
