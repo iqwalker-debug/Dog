@@ -469,6 +469,7 @@ def set_weights(o, Wt):
         for i in n: vg.add([int(i)], float(Wt[i, j_]), 'REPLACE')
 one = lambda n, b: np.eye(len(BONES))[np.full(n, BONES.index(b))]
 SV = verts(skin); SW = weights(SV); JV = verts(jaw)
+if 'dock' in SPEC: k_ = [i for i, b in enumerate(BONES) if b[:4] == 'tail']; SW[:, k_] *= (1 - sm(np.abs(SV[:, :1]), SPEC['dock'], SPEC['dock'] + .04)); SW /= SW.sum(1, keepdims=True).clip(1e-6)      # the rump beside the tail does not follow it: it would be drawn out to a point
 def web_weights(o):            # straps give with the shoulders under them, but evenly: webbing bends in long curves and cannot kink
     Wt = weights(verts(o))
     if o.name[:5] == 'strap':
