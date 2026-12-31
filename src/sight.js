@@ -13,11 +13,18 @@ export const SIGHT_VERT = /* glsl */`uniform float uAway; uniform vec4 uDog; uni
   float stoop(vec3 p, float tall){ vec2 a = cameraPosition.xz, d = uDog.xz - a; float k = clamp(dot(p.xz - a, d)/max(dot(d, d), 0.01), 0., 1.); // a plant right in that line stands only as high as the line passes over it
     return mix(1., clamp((mix(cameraPosition.y, uDog.y - 0.85, k) - p.y - 0.08)/tall, 0.15, 1.), uDog.w*smoothstep(1.05 + 0.3*tall, 0.55 + 0.3*tall, distance(p.xz, a + d*k))*smoothstep(1., 0.94, k)); }`;
 /** For props made of loose parts (posts, boards, a parasol's cloth): a part on the line from lens to dog folds away whole, no dots. aMid, aHalf = middle and half size of the part (parts()); a wall, a hull or a canopy, wide both ways (aHalf.x < 0), opens in one clean round window instead (vBig). */
-export const PART_VERT = /* glsl */`uniform vec4 uDog; attribute vec3 aMid, aHalf; varying float vBig;
+const partVert = (air, end) => /* glsl */`uniform vec4 uDog; attribute vec3 aMid, aHalf; varying float vBig;
   vec3 fold(vec3 p, mat4 at){ vBig = step(aHalf.x, 0.); if (vBig > 0. || uDog.w*step(uDog.y, cameraPosition.y) < 0.5) return p;
     vec3 m = (at*vec4(aMid, 1.)).xyz, d = uDog.xyz - cameraPosition; float reach = length(aHalf)*length(at[0].xyz) + 0.7, t = clamp(dot(m - cameraPosition, d)/dot(d, d), 0., 1.); if (distance(m, cameraPosition + d*t) > reach || m.y + aHalf.y*length(at[1].xyz) < uDog.y - 0.28) return p; // most parts end here, and what lies under the paws stays
-    mat3 r = mat3(at); vec3 k2 = vec3(dot(r[0], r[0]), dot(r[1], r[1]), dot(r[2], r[2])), h = aHalf + vec3(0.36, 0.45, 0.36)/sqrt(k2), a = ((cameraPosition - m)*r)/k2/h, b = (d*r)/k2/h; t = clamp(-dot(a, b)/dot(b, b), 0., 0.97);
+    mat3 r = mat3(at); vec3 k2 = vec3(dot(r[0], r[0]), dot(r[1], r[1]), dot(r[2], r[2])), h = aHalf + vec3(${air})/sqrt(k2), a = ((cameraPosition - m)*r)/k2/h, b = (d*r)/k2/h; t = clamp(-dot(a, b)/dot(b, b), 0., ${end});
     vec3 c = abs(a + b*t); return mix(p, aMid, smoothstep(1.12, 1.0, max(c.x, max(c.y, c.z)))); }`;
+export const PART_VERT = partVert('0.36, 0.45, 0.36', '0.97');
+/** For instanced stones marked by whole() in props.js: a stone goes whole or stays whole, never cut to a splinter. One beside the dog, or one it swims up to, stays: only what stands clearly in front of it goes. */
+export function folding(m) {
+  const inner = m.onBeforeCompile; m.userData.parts = true;
+  m.onBeforeCompile = (sh, r) => { inner.call(m, sh, r); sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${partVert('0.15, 0.25, 0.15', '0.86')}`).replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = fold(transformed, modelMatrix*instanceMatrix);'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vBig;'); };
+  return m;
+}
 /** Finds the loose parts of a geometry and writes their middle and half size into it. sets = [Box3]: what has its middle in one of them goes as one part (a rail with its posts). */
 export function parts(g, sets = []) {
   const P = g.attributes.position, n = P.count, up = Int32Array.from({ length: n }, (_, i) => i), at = new Map(), find = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, box = new Map(), mid = new Float32Array(n * 3), half = new Float32Array(n * 3), v = new THREE.Vector3(), I = g.index;
@@ -62,13 +69,21 @@ export const veiled = (list, p, a, back, eye, more = 0) => list.some(([x, z, q, 
 /** The smallest step to the side that is free, or 0; an angle in use stays while it is free. */
 export const stepAside = (now, shut) => !shut(0, now ? 0.2 : 0) ? 0 : now && !shut(now, 0) ? now : [0.5, -0.5, 0.8, -0.8, 1.15, -1.15, 1.5, -1.5].find((a) => !shut(a, 0.05)) ?? 0;
 
-/** Where the lens rests once the player walks: a little to one side of the dog's back, so that head, back and tail stand apart; on the other side where the first is shut, straight behind it where both are. */
-export const rest = (shut) => { const a = LEAN * away.value; return a < 0.02 ? 0 : [a, -a].find((q) => !shut(q)) ?? 0; };
-const LEAN = 0.36;
+/** Where the lens rests once the player walks: a little to one side of the dog's back, so that head, back and tail stand apart; it stays on its side until that is shut, then changes to the other; straight behind the dog where both are. */
+export const rest = (shut) => { const a = LEAN * away.value * hand; if (Math.abs(a) < 0.02) return 0; if (!shut(a)) return a; if (shut(-a)) return 0; hand = -hand; return -a; };
+const LEAN = 0.36; let hand = 1;
+let eye = null;
+/** Where the lens takes the dog to look: small turns left and right, up to FREE radians, it waits out and only drifts after them; a real turn it follows. */
+export function follow(heading, dt) {
+  const d = eye === null || dt > 1 ? 0 : Math.atan2(Math.sin(heading - eye), Math.cos(heading - eye)), free = THREE.MathUtils.clamp(d, -FREE, FREE);
+  return (eye = heading - free * Math.exp(-dt * 1.5));
+}
+const FREE = 0.25;
 let reach = 1, lift = 0, side = 0, swing = 0, pace = 0;
 const tilt = (camera) => 0.66 / camera.projectionMatrix.elements[5]; // the steepest the lens looks down: the horizon stays under the upper edge
 /** Keeps want (where the chase camera would like to be) and look out of a hillside behind the dog: over it where a small lift is enough, else nearer to the dog, else round it, a little at a time; the dog stays in the picture, and so does the sky. base = the dog's hips or the water, back = metres behind it; posts = [x, z, radius] of trunks as thick as a room, low = boats, benches and rocks to look past (veiled). */
 export function clearWay(want, look, camera, p, base, heading, back, groundH, dt, posts = [], low = []) {
+  const aside = Math.atan2(look.x - p.x, look.z - p.z) - heading; heading = follow(heading, dt); want.x = p.x - Math.sin(heading) * back; want.z = p.z - Math.cos(heading) * back;
   want.y += 0.3 * away.value; const rise = want.y - base, paws = base > p.y ? base + 0.3 : groundH(p.x, p.z) + 0.1;
   const need = (r, a = 0, foot = paws) => { const sn = Math.sin(heading + a) * back * r, cs = Math.cos(heading + a) * back * r; let up = 0; for (let k = 0.1; k <= 1.01; k += 0.09) up = Math.max(up, (groundH(p.x - sn * k, p.z - cs * k) + 0.05 + 0.55 * k - foot - (want.y - foot) * k) / k); return up; }; // metres the line from the dog's paws to the lens must rise to pass over the ground
   const shut = (r, a = 0) => posts.some(([x, z, wide]) => { const sn = Math.sin(heading + a), cs = Math.cos(heading + a), u = x - p.x, v = z - p.z, k = -(u * sn + v * cs); return k > 0 && k < back * r + wide && Math.abs(u * cs - v * sn) < wide; }); // a trunk too thick to melt stands between dog and lens, or round the lens
@@ -81,7 +96,13 @@ export function clearWay(want, look, camera, p, base, heading, back, groundH, dt
   const e = 1 - Math.exp(-dt * 4); reach += (free - reach) * e; lift += (Math.max(0, Math.min(need(free, side), high(free))) - lift) * e; if (dt > 1) { swing = side; pace = 0; } else { const goal = side || rest((a) => hill(a) || shut(free, a) || need(free, a) > Math.max(high(free), 0) || veiled(low, p, heading + a, back * free, want.y, 0.1)); pace += (Math.max(-0.8, Math.min(0.8, (goal - swing) * 4)) - pace) * (1 - Math.exp(-dt * 8)); swing += pace * dt; } // it gathers speed and slows down, and turns no faster than 0.8 radian a second
   const sn = Math.sin(heading + swing), cs = Math.cos(heading + swing), far = Math.hypot(look.x - p.x, look.z - p.z);
   want.set(p.x - sn * back * reach, base + rise + lift, p.z - cs * back * reach); look.x = p.x + sn * far; look.z = p.z + cs * far;
-  keepIn(look, camera, p);
+  if (dt < 1) steady(look, camera, p); const off = Math.atan2(Math.sin(aside), Math.cos(aside)); if (Math.abs(off) > 1e-6) { const a = Math.atan2(look.x - p.x, look.z - p.z) + off; look.x = p.x + Math.sin(a) * far; look.z = p.z + Math.cos(a) * far; } keepIn(look, camera, p); // off: where the level looks beside the way the dog goes (a fight)
+}
+
+/** The lens looks mostly at the dog and only a little to where the dog has turned, so that quick turns left and right do not shake the picture; walking straight on, both are the same. */
+export function steady(look, camera, p) {
+  const x = p.x - camera.position.x, z = p.z - camera.position.z, far = Math.hypot(look.x - p.x, look.z - p.z), to = Math.atan2(look.x - p.x, look.z - p.z), off = Math.atan2(x, z) - to;
+  const a = to + Math.atan2(Math.sin(off), Math.cos(off)) * 0.8 * THREE.MathUtils.smoothstep(Math.hypot(x, z), 1.5, 3.5); look.x = p.x + Math.sin(a) * far; look.z = p.z + Math.cos(a) * far;
 }
 
 /** Turns the lens down where it would lose the dog under the lower edge of the picture. */

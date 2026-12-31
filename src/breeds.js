@@ -111,6 +111,21 @@ export const BREEDS = {
     },
     gear: { type: 'collar', color: '#d8443c' },
   },
+  // the bandits (combat.js): they stand on the dogs' rig, but no number key picks them
+  raccoon: {
+    model: 'raccoon', name: 'Bandit', size: 0.72, legH: 0.338, depth: 0.95, width: 1.15, snout: 0.10, ears: 'bat', tail: 'brush',
+    coat: '#7f7980', second: '#efe9e4', furLen: 0.08, curl: 0.1, shells: 16,
+    mark: (p, part) => (part === 'head' ? (p.y < 0 || p.y > 0.085 ? 1 : 0) : part === 'body' ? under(p, -0.12) * 0.6 : 0.2),
+    paint: (p, part, c) => { if (part === 'leg' || part === 'paw' || part === 'tailTip' || (part === 'tail' && p.z < -0.05) || (part === 'head' && p.z > 0.02 && Math.abs(p.y - 0.045) < 0.03)) c.set('#26222a'); }, // mask, rings, dark hands
+    gear: null,
+  },
+  skunk: {
+    model: 'raccoon', name: 'Skunk', size: 0.66, legH: 0.31, depth: 0.95, width: 1.1, snout: 0.10, ears: 'bat', tail: 'brush',
+    coat: '#232027', sheen: '#38425a', second: '#f6f1ec', furLen: 0.09, curl: 0.1, shells: 16,
+    mark: (p, part) => (part === 'body' ? (p.y > 0.1 && Math.abs(Math.abs(p.x) - 0.08) < 0.04 ? 1 : 0) : part === 'head' ? (Math.abs(p.x) < 0.015 || (p.z < 0 && p.y > 0.06) ? 1 : 0) : part === 'tailTip' ? 1 : 0),
+    gear: null,
+  },
 };
+BREEDS.king = { ...BREEDS.raccoon, name: 'Bandit King', paintOf: 'raccoon', size: 1.18, legH: 0.554 }; // the same bandit, larger than a golden
 
 export const BREED_ORDER = ['golden', 'doodle', 'husky', 'lab', 'frenchie', 'redGolden', 'bernedoodle', 'creamGolden', 'whiteDoodle', 'collie', 'aussie', 'bernese'];

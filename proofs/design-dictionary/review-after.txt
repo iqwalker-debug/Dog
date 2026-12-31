@@ -1,0 +1,10 @@
+PASS  a dog that climbs out and shakes by itself earns the paw  
+PASS  Space at the end does not press Next  
+PASS  a key let go in another window does not keep the dog running  
+PASS  a win stays won, but is not saved as a finished level  
+PASS  a ball that a buddy brought back does not count  ok
+PASS  Start over works with two presses of Enter, and Tab stays in the panel  Tab inside: true
+PASS  the Sniff arrow turns with the dog  ⬇ then ⬆
+PASS  marking says stay still, and the last mark names the new paw  Stay still to mark it 💧 | W to walk, A and D to turn | 🐾 Mark every hydrant and cone
+PASS  the hint for the signal comes before the one for walking faster  Stop at the signal and press Space: the pack sits
+PASS  a hint nobody answers gives way to the one for this place  Find all 12 treats. Press Q to smell the nearest | Stop beside the hydrant or cone to mark it and save

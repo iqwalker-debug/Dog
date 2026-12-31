@@ -1,0 +1,6 @@
+// node proofs/levels/places.cjs URL OUT level "name,x,z,tox,toz;..."   Phone picture from x,z towards tox,toz. Bandits and hints off.
+const { chromium, devices } = require('playwright'); const [,, BASE, OUT, l, views] = process.argv;
+(async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), c = await b.newContext(devices['iPhone 13']), p = await c.newPage();
+  await p.addInitScript(() => localStorage.setItem('dog-bandits', 'off')); await p.goto(`${BASE}/?level=${l}&scale=1`); await p.waitForFunction(() => window.__game?.things, null, { timeout: 60000 }); await p.addStyleTag({ content: '#hint,#place{display:none!important}' });
+  for (const v of views.split(';')) { const [n, x, z, u, w] = v.split(','); const ok = await p.evaluate(([x, z, u, w]) => { const G = window.__game; if (!G.inBounds(x, z)) return false; G.dog.group.position.set(x, G.groundH(x, z), z); G.setHeading(Math.atan2(u - x, w - z)); return true; }, [x, z, u, w].map(Number)); await p.waitForTimeout(5000); await p.screenshot({ path: `${OUT}/${l}-${n}.png` }); console.log(l, n, ok ? 'ok' : 'NOT WALKABLE'); }
+  await b.close(); })();

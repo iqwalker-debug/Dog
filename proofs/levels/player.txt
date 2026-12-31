@@ -1,0 +1,14 @@
+PASS bluff: near the first hoop the hint is about the race Run through the hoop to start the race
+PASS bluff: walking straight on starts the race 
+PASS bluff: no hint during the race 
+PASS bluff: no page error 
+PASS with More open, sound, Speed and 4K can be tapped sound,speed,res4k
+PASS Pounce is back when More closes 
+PASS bandits off: their goal leaves the open menu 
+PASS bandits on: it comes back 
+PASS creek: the dog gets past the slab at the start 7.0 m on in 2.6 s
+PASS creek: the dog gets past the round cactus, eastwards 7.3 m on in 2.6 s
+PASS creek: the dog gets past the round cactus, westwards 7.4 m on in 2.6 s
+PASS creek: no page error 
+PASS river: race time and new place are both shown Apple Orchard | 4.6 s!
+PASS river: no page error 

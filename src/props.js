@@ -74,7 +74,7 @@ function rock(rings, hub) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aO', new THREE.Float32BufferAttribute(O, 3)); g.computeVertexNormals(); return g;
 }
 /** Marks a rock for fold() in sight.js: a block that hides the dog goes as a whole, only the big mass opens in a window. */
-function whole(g, big = false) {
+export function whole(g, big = false) {
   g.computeBoundingBox(); const n = g.attributes.position.count, m = g.boundingBox.getCenter(new THREE.Vector3()), h = g.boundingBox.getSize(new THREE.Vector3()).multiplyScalar(0.5); if (big) h.x = -1;
   for (const [k, v] of [['aMid', m], ['aHalf', h]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * 3).map((_, i) => v.getComponent(i % 3)), 3)); return g;
 }
