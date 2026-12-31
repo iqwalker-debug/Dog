@@ -1,0 +1,16 @@
+Console errors and warnings, page errors (GPU stall warnings left out). 'ok' = none.
+final commit, creek and swimhole: 1280x720 and 390x844:
+creek ok
+swimhole ok
+swimhole ok
+swimhole ok
+creek ok
+creek ok
+tw done
+swimhole ok
+90c28eb (same code but for a few constants of leaf light), trail, bluff, river 1280x720 and 24 phone views of creek and swimhole:
+creek ok
+swimhole ok
+trail ok
+bluff ok
+river ok
