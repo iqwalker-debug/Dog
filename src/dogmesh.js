@@ -132,8 +132,8 @@ const FUR = /* glsl */`
     dim = mix(dim, D*mix(vec3(0.71,0.64,0.615), vec3(0.74,0.755,0.87), mix(top, 0.7, 0.8*head)), milk); // a cream coat stays cream in the shade, lighter and cooler above, warm below
     dim = mix(dim, dot(dim, vec3(0.3,0.6,0.1))*vec3(0.80,0.72,1.20), deep*0.30*(1. - uWarm)*(1. - milk)*(1. - ink))*mix(mix(0.72, 0.80, uWarm), 1., vCol.r)*mix(mix(mix(0.70, 0.86, uWarm), 1., calm), 1., vCol.b); // belly and inner legs
     vec3 col = mix(dim, lit, sun);
-    { float low = CURL*(1. - head)*(1. - smoothstep(-0.18, 0.50, u + 0.30*tone)), nook = max(vNook, 0.80*low); // the turn of the body away from the sky, in soft planes that hold in full sun too
-      col *= mix(vec3(1.), mix(mix(vec3(0.64,0.52,0.52), vec3(0.49,0.48,0.54), milk), vec3(0.62,0.64,0.74), cool), nook*fur*(1. - 0.6*ink)*mix(0.75, 1., CURL)*mix(0.6, 1., sun)); }
+    { float nook = vNook; if (CURL > 0.) nook = max(nook, 0.80*(1. - head)*(1. - smoothstep(-0.18, 0.50, u + 0.30*tone))); // the turn of the body away from the sky, in soft planes that hold in full sun too
+      if (nook > 0.004) col *= mix(vec3(1.), mix(mix(vec3(0.64,0.52,0.52), vec3(0.49,0.48,0.54), milk), vec3(0.62,0.64,0.74), cool), nook*fur*(1. - 0.6*ink)*mix(0.75, 1., CURL)*mix(0.6, 1., sun)); }
     if (ink > 0.) col += ink*fur*(1. - 0.35*calm*SLEEK)*mix(mix(vec3(0.0235,0.0235,0.0265), vec3(0.036,0.0365,0.041), sun), mix(vec3(0.020,0.021,0.026), vec3(0.056,0.053,0.052), sun), SLEEK)*smoothstep(-0.12, 0.16, dot(G, normalize(up*0.6 + L*(0.5*sun) + V*mix(0.8, 0.4, sun))) - mix(0.75, 0.80, sun) + (tone*0.29 + (own*0.04 + grp*0.07)*isLock)*(1. - 0.5*SLEEK)); // sky on black hair, quieter in the shade and on a smooth face (SLEEK: short coat)
     if (ink > 0.) col += ink*fur*max(tone, 0.)*mix(1., 0.5, isLock)*mix(vec3(0.044,0.045,0.050), vec3(0.026,0.025,0.025), SLEEK)*mix(0.45, 1., sun)*(1. - 0.6*head); // hair tips on black
     if (SLEEK*ink > 0.) col += SLEEK*ink*fur*mix(vec3(0.0076,0.0079,0.0092), vec3(0.0095,0.0092,0.0098), sun)*(0.45 + 0.55*smoothstep(-0.5, 0.5, u) + 0.8*calm + head*(2.2*smoothstep(0.35, 0.90, 1. - abs(raw)) + 1.4*smoothstep(0.55, 0.95, dot(G, normalize(up + V*0.5))))); // short black hair: the shade side takes a little light from the sky, most on the face, and the sun lies on it as a warm sheen
@@ -163,7 +163,7 @@ function furMaterial({ map, hair, tufts, warm, cream, model }, coat, wet, go, ga
           transformed += k*(vec3(sin(t) + 0.4*sin(t*2.7), 0.3*sin(t*1.7 + 1.), 0.)*(0.013 + 0.010*uGo) + vec3(0., 0.25 + 0.35*sin(uTime*13. - position.z*9.), -1.)*0.032*uGo)
             - normal*max(0.5 - color.a, 0.)*vTuft.z*0.016; } // a breeze, the wind of running, and water that makes hair cling
         vFace = vec4(normalMatrix*(skinMatrix*vec4(normalize((position - uHead.xyz)*vec3(1., 1., 0.8)), 0.)).xyz, 1. - smoothstep(2.7*uHead.w, 3.5*uHead.w, distance(position, uHead.xyz)));
-        { float leg = 1. - smoothstep(-0.32, -0.13, position.y), mid = position.x*sign(normal.x)*step(0.02, abs(position.x)) < 0. ? abs(normal.x) : 0., away = -sign(position.x)*normalize(normalMatrix*(skinMatrix*vec4(1., 0., 0., 0.)).xyz).z; // vNook: where the body keeps the sky out, whatever the sun does: the legs on the far side, between the legs, the belly, behind the ears
+        { float leg = 1. - smoothstep(-0.32, -0.13, position.y), mid = position.x*sign(normal.x)*step(0.02, abs(position.x)) < 0. ? abs(normal.x) : 0., away = -sign(position.x)*normalize(normalMatrix*skinMatrix[0].xyz).z; // vNook: where the body keeps the sky out, whatever the sun does: the legs on the far side, between the legs, the belly, behind the ears
           vNook = clamp(max(leg*smoothstep(0.25, 0.75, away), max(leg*0.75*smoothstep(0.25, 0.8, mid), 0.8*smoothstep(0.35, 0.95, -normal.y)*(1. - smoothstep(-0.10, 0.10, position.y))*(1. - leg*0.6))), 0., 1.)*(1. - vFace.w) + 0.7*vFace.w*smoothstep(0.1, 0.7, -normal.z)*(1. - smoothstep(-0.02, 0.06, position.y - uHead.y)); }`);
     sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
         vSink = uWetY - (modelMatrix*vec4(transformed, 1.)).y; // how far under water
@@ -360,8 +360,8 @@ export function wear(skin, { rig, group, joints, inv, legs, flop, gear, coat, S,
       if (posed < 0.01 && off() > 0) { // the paw is out of reach: a leg never stretches
         const from = heel, to = from + Math.atan2(Math.sin(Math.atan2(az - dz, ay - dy) - Math.atan2(c.cz, c.cy) - from), Math.cos(Math.atan2(az - dz, ay - dy) - Math.atan2(c.cz, c.cy) - from));
         for (let k = 1; k <= 8 && off() > 0; k++) { heel = lerp(from, to, k / 8); wy = dy + c.cy * Math.cos(heel) - c.cz * Math.sin(heel); wz = dz + c.cy * Math.sin(heel) + c.cz * Math.cos(heel); } // first the heel comes up
-        const far = Math.max(0, off()), pull = lerp(Math.max(0, far - 0.09), far, Math.min(1, lift * 4)) / (far + most), py = (wy - ay) * pull, pz = (wz - az) * pull; wy -= py; dy -= py; wz -= pz; dz -= pz; // then a paw in the air follows the leg, and one that hangs over a step too
-        const give = Math.min(Math.max(0, off()), 0.09) / (off() + most); ay += (wy - ay) * give; az += (wz - az) * give; // and over a planted one the shoulder or hip gives
+        const far = Math.max(0, off()), pull = lerp(Math.max(0, far - 0.12), far, Math.min(1, lift * 4)) / (far + most), py = (wy - ay) * pull, pz = (wz - az) * pull; wy -= py; dy -= py; wz -= pz; dz -= pz; // then a paw in the air follows the leg, and one that hangs over a step too
+        const give = Math.min(Math.max(0, off()), 0.12) / (off() + most); ay += (wy - ay) * give; az += (wz - az) * give; // and over a planted one the shoulder or hip gives
       }
       const ey = wy - ay, ez = wz - az, d = clamp(Math.hypot(ey, ez), Math.abs(c.l1 - c.l2) + 0.01, (c.l1 + c.l2) * 0.995);
       const alpha = Math.acos(clamp((c.l1 * c.l1 + d * d - c.l2 * c.l2) / (2 * c.l1 * d), -1, 1)), t1 = Math.atan2(-ez, -ey) + (l.front ? alpha : -alpha);
