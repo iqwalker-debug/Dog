@@ -1,7 +1,7 @@
 // npm run dev, then: node tools/alive_check.cjs URL [levels] [breed]   (needs playwright; nothing is drawn; exit 1 = a limit is broken)
 // jolt: hardest jerk of a body part (muzzle, chest, pelvis, tail tip, seen from the dog) while a gait changes, against the steady gallop: 1 = no harder; the limit is 1.25
 // rest: 90 s in a level with no key pressed: seconds until the player's dog sits and lies, what the buddies do (seconds), share of the time one stands between lens and player's dog, two dogs that sit or lie down within 0.1 s of each other;
-// rude: frames in which a dog sat, lay, bowed or played during a fight (fought: there was one) or with its nose down;
+// rude: frames in which a dog sat, lay, bowed or played during a fight (fought: its seconds) or with its nose down;
 // up: seconds from a key to four paws on the ground again, from lying
 const { chromium } = require('playwright'), [,, base, levels = 'bluff,creek', breed = 'redGolden'] = process.argv; let bad = 0;
 (async () => {
@@ -28,11 +28,11 @@ const { chromium } = require('playwright'), [,, base, levels = 'bluff,creek', br
         g.buddies.forEach((q) => { const Q = q.dog.group.position, a = (Q.x - P.x) * sn + (Q.z - P.z) * cs; if (a > -5.4 && a < 0.8 && Math.abs((Q.x - P.x) * cs - (Q.z - P.z) * sn) < 1) shut = 1; const act = (q.dog.shaking ? 'shake' : q.dog.pose !== 'stand' ? q.dog.pose : g.pals?.doing(q)) ?? 'wander'; acts[act] = (acts[act] ?? 0) + dt; }); lane += shut; });
       const up = {}; for (const key of ['KeyW', 'KeyA']) { g.dog.setPose('auto'); K(key, 0); run(30); const from = g.dog.pose; K(key, 1); let t = 0; while (t < 5 && (t === 0 || g.dog.gait.weight < 0.9)) { __tick(dt); t += dt; } up[key] = [from, +t.toFixed(2)]; K(key, 0); }
       // a fight beside a buddy that is about to bow, then 15 s with the nose down: nobody sits, lies, bows or plays
-      let rude = 0; const still = (d) => !['sit', 'lie'].includes(d.pose) && (d.alive?.bowed ?? 0) < 0.1; let fought = 0, smelt = 0;
-      if (g.combat?.on) { const c = g.combat.camps[0]; P.set(c.x + 1.5, g.groundH(c.x + 1.5, c.z + 5), c.z + 5); run(20, () => { if (!g.combat.fighting || g.combat.down) { fought = 0; return; } if ((fought += dt) > 0.7 && (!all.every(still) || g.buddies.some((q) => g.pals?.doing(q)))) rude++; }); fought = g.combat.state.hearts < 5 || g.combat.fighting; g.combat.toggle.click(); run(3); }
+      let rude = 0; const still = (d) => !['sit', 'lie'].includes(d.pose) && (d.alive?.bowed ?? 0) < 0.1; let fight = 0, fought = 0, smelt = 0;
+      if (g.combat) { if (!g.combat.on) g.combat.toggle.click(); const c = g.combat.camps[0]; P.set(c.x + 1.5, g.groundH(c.x + 1.5, c.z + 5), c.z + 5); run(20, () => { if (!g.combat.fighting || g.combat.down) { fight = 0; return; } fought += dt; if ((fight += dt) > 0.7 && (!all.every(still) || g.buddies.some((q) => g.pals?.doing(q)))) rude++; }); g.combat.toggle.click(); run(3); }
       for (let i = 0; i < 900; i++) { g.dog.sniff(true); __tick(dt); if (++smelt > 40 && !still(g.dog)) rude++; } g.dog.sniff(false);
       for (const a in acts) acts[a] = +acts[a].toFixed(1); let twins = 0; starts.sort((a, b) => a[0] - b[0]).forEach((s, i) => { if (i && s[1] === starts[i - 1][1] && s[0] - starts[i - 1][0] < 0.1) twins++; });
-      return { sit: +(sit ?? NaN).toFixed(1), lie: +(lie ?? NaN).toFixed(1), buddies: acts, inTheWay: +(lane / n).toFixed(4), twins, up, fought, rude }; });
+      return { sit: +(sit ?? NaN).toFixed(1), lie: +(lie ?? NaN).toFixed(1), buddies: acts, inTheWay: +(lane / n).toFixed(4), twins, up, fought: +fought.toFixed(1), rude }; });
     if (r.rude || r.inTheWay > 0.01 || r.twins || Object.values(r.up).some((u) => u[1] > 0.8)) bad++; console.log(level, JSON.stringify(r)); await p.close();
   }
   for (const n in jolts) if (n !== 'steady' && jolts[n].some((x) => x > 1.25)) bad++;

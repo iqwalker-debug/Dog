@@ -710,4 +710,5 @@ export function runLevel(cfg) {
     requestAnimationFrame(tick);
   }
   tick();
+  window.__game = { scene, camera, R, water, sound, specks, ball, treats, marks, combat, things, guide, scent, sniffOut, inBounds, groundH, get speed() { return speed; }, get hold() { return hold; }, get ballState() { return ballState; }, get dog() { return dog; }, buddies, pals, keys, throwBall, setHeading: (h) => (heading = h) };
 }
