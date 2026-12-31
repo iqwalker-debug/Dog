@@ -1,0 +1,98 @@
+Old = a52a6b7 unless said otherwise. Final work commit 8d434d3a1317adbe4e07493777ece82154907c9f
+
+COST, GPU-process CPU ms, paired builds in turn, 402x760 at dpr 2, measured at cf2a584 against a52a6b7
+bluff pairs 40 median +0.3 % 95% -0.4 to 0.6
+creek pairs 40 median -0.2 % 95% -1.1 to 0.8
+bluff http://127.0.0.1:5168 median 786 min 780 | 836 786 830 780 780
+bluff http://127.0.0.1:5166 median 802 min 774 | 818 790 774 802 812
+bluff http://127.0.0.1:5166 median 792 min 764 | 782 764 802 792 820
+bluff http://127.0.0.1:5168 median 800 min 762 | 780 762 800 836 806
+creek http://127.0.0.1:5168 median 1066 min 1020 | 1068 1150 1066 1024 1020
+creek http://127.0.0.1:5166 median 1036 min 1020 | 1036 1184 1038 1026 1020
+creek http://127.0.0.1:5166 median 1108 min 1030 | 1030 1194 1108 1102 1154
+creek http://127.0.0.1:5168 median 1102 min 1074 | 1074 1132 1102 1206 1084
+bluff http://127.0.0.1:5168 median 782 min 756 | 776 756 782 796 786
+bluff http://127.0.0.1:5166 median 778 min 768 | 782 778 782 768 776
+bluff http://127.0.0.1:5166 median 788 min 768 | 774 768 794 788 798
+bluff http://127.0.0.1:5168 median 780 min 760 | 768 760 792 780 804
+creek http://127.0.0.1:5168 median 1048 min 1032 | 1058 1122 1032 1048 1042
+creek http://127.0.0.1:5166 median 1064 min 1008 | 1070 1130 1008 1038 1064
+creek http://127.0.0.1:5166 median 1046 min 1010 | 1086 1146 1026 1046 1010
+creek http://127.0.0.1:5168 median 1040 min 1028 | 1040 1162 1028 1048 1032
+bluff http://127.0.0.1:5168 median 762 min 760 | 792 762 784 760 762
+bluff http://127.0.0.1:5166 median 784 min 760 | 794 760 794 766 784
+bluff http://127.0.0.1:5166 median 756 min 752 | 784 756 772 752 752
+bluff http://127.0.0.1:5168 median 768 min 760 | 770 768 780 760 764
+creek http://127.0.0.1:5168 median 1068 min 1002 | 1002 1130 1022 1082 1068
+creek http://127.0.0.1:5166 median 1062 min 988 | 988 1118 1016 1062 1066
+creek http://127.0.0.1:5166 median 1064 min 1032 | 1236 1162 1032 1044 1064
+creek http://127.0.0.1:5168 median 1056 min 1032 | 1150 1260 1032 1056 1050
+bluff http://127.0.0.1:5168 median 776 min 768 | 778 768 796 774 776
+bluff http://127.0.0.1:5166 median 780 min 768 | 770 768 810 810 780
+bluff http://127.0.0.1:5166 median 782 min 774 | 778 774 782 792 786
+bluff http://127.0.0.1:5168 median 790 min 776 | 796 776 830 790 790
+creek http://127.0.0.1:5168 median 1058 min 1044 | 1044 1128 1048 1058 1074
+creek http://127.0.0.1:5166 median 1054 min 1036 | 1054 1160 1036 1050 1098
+creek http://127.0.0.1:5166 median 1126 min 1110 | 1110 1222 1112 1348 1126
+creek http://127.0.0.1:5168 median 1138 min 1112 | 1124 1208 1138 1142 1112
+
+FULL CHECKS at cf2a584: older looks old against new, console, play, draw calls and triangles (5168 = old, 5166 = new)
+bluff_golden pixels that differ 0 mean 94.1
+bluff_paint pixels that differ 0 mean 115.7
+creek_golden pixels that differ 0 mean 106.9
+creek_paint pixels that differ 0 mean 94.5
+river_golden pixels that differ 0 mean 128.1
+river_paint pixels that differ 0 mean 116.4
+river_summer pixels that differ 0 mean 126.4
+swimhole_golden pixels that differ 0 mean 77.0
+swimhole_paint pixels that differ 0 mean 87.6
+swimhole_summer pixels that differ 0 mean 127.2
+trail_golden pixels that differ 0 mean 90.0
+trail_paint pixels that differ 0 mean 81.3
+swimhole errors and warnings: 0
+creek errors and warnings: 0
+river errors and warnings: 0
+bluff errors and warnings: 0
+trail errors and warnings: 0
+foot of the rock {"x":9.5,"y":0.62,"z":8.7,"drinks":0,"treats":12,"hud":"0/12"}
+on the rock {"x":3.05,"y":1.72,"z":8.7,"drinks":0,"treats":12,"hud":"1/12"} highest 1.87
+at the bowl {"x":0.6,"y":0.57,"z":12.62,"drinks":29,"treats":12,"hud":"1/12"}
+against the bench (15.2) {"x":2.56,"y":0.71,"z":14.61,"drinks":41,"treats":12,"hud":"1/12"}
+swing {"seats":2,"windOnly":0.12,"afterDog":0.23}
+trail {"lampColorsNear":2,"lampColorsFar":1,"walked":1.8,"farthestDog":3.49,"pawGap":[-9.05,-8.89,-9.44,-9.34]}
+bluff 5168 "calls": 153.5 "tris": 386519 
+bluff 5166 "calls": 148.5 "tris": 381531 
+creek 5168 "calls": 225.5 "tris": 537328 
+creek 5166 "calls": 225.5 "tris": 537328 
+trail 5168 "calls": 194.5 "tris": 450840.5 
+trail 5166 "calls": 194.5 "tris": 450840.5 
+new creek w views 140 bad 1 near 0.008 lens 0.001 seen 0.967 min seen 0.59
+new creek p views 140 bad 3 near 0.005 lens 0.001 seen 0.902 min seen 0.51
+new bluff w views 84 bad 0 near 0.003 lens 0.001 seen 0.977 min seen 0.74
+new bluff p views 84 bad 0 near 0.002 lens 0.000 seen 0.916 min seen 0.64
+
+CREEK AT THE LIMITS, one change of colour before the final commit: share of the dog seen, 140 views each
+wide mean 0.944 at bfd2de5, 0.966 now
+lower by more than .03: 13.3: 0.86 to 0.77
+lower by more than .03: 20.2: 0.92 to 0.87
+lower by more than .03: 30.3: 0.94 to 0.83
+lower by more than .03: 31.1: 0.91 to 0.83
+lower by more than .03: 31.2: 0.86 to 0.81
+phone mean 0.859 at bfd2de5, 0.900 now
+asked view 22.2: 0.58 at bfd2de5, now 0.59
+asked view 22.3: 0.63 at bfd2de5, now 0.66
+asked view 24.1: 0.68 at bfd2de5, now 0.78
+asked view 24.2: 0.48 at bfd2de5, now 0.51
+lower by more than .03: 2.2: 0.69 to 0.64
+lower by more than .03: 2.3: 0.88 to 0.84
+lower by more than .03: 13.3: 0.85 to 0.8
+lower by more than .03: 25.1: 0.98 to 0.94
+
+CREEK STONES at the start, 1920x1080, brightness old, new, change; saturation old, new (final commit)
+top 182 207 +13% sat 0.26 0.21
+side 86 100 +16% sat 0.19 0.16
+fartop 175 196 +12% sat 0.25 0.21
+farside 89 113 +27% sat 0.34 0.28
+mid 183 205 +12% sat 0.25 0.15
+
+CREEK golden and paint at the final commit: 0 and 0 pixels differ
