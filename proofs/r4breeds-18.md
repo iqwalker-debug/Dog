@@ -17,7 +17,7 @@ Checked by: Claude agent r4anat, https://claude.ai/code/session_01RTjLHdcyrtB5Xn
 | 6 | Frenchie from behind has a round, wide rump; lab eye rims are dark, not purple | PASS | proofs/r4breeds-18/backs.jpg, proofs/r4breeds-18/heads.jpg | by eye, builder only |
 | 7 | Husky in motion clearly better | FAIL | proofs/r4breeds-18/motion.jpg | small change only: neck line, stance, leg shade |
 | 8 | A clear tail from behind on every breed | FAIL | proofs/r4breeds-18/backs.jpg | golden, lab yes; collie and bernese tails point at the lens and shorten to a round stub with a white tip |
-| 9 | No added flicker | FAIL | proofs/r4breeds-18/flicker.txt | 15 cases: 9 lower or equal, 6 higher by 2 to 4 %; doodle at 5 m 2.83 to 1.08. Measured on 84804fd |
+| 9 | No added flicker | FAIL | proofs/r4breeds-18/flicker.txt | 15 cases: 8 lower or equal, 7 higher by 2 to 4 %; doodle at 5 m 2.83 to 1.08. Measured on 84804fd |
 | 10 | Checked in five levels, start view and run, 1280x720 and 390x844 | PASS | proofs/r4breeds-18/play.jpg, proofs/r4breeds-18/play-phone.jpg, proofs/r4breeds-18/levels.txt | the trail has a fixed pack. No page errors |
 | 11 | Trail cost: upper end of the interval at most +1 % | FAIL | proofs/r4breeds-18/cost.txt | first run +1.1 % (+0.8 to +1.5 %); after making the shade terms cheaper, second run +0.8 % (+0.5 to +1.3 %). Served dog files checked: proofs/r4breeds-18/ports.txt |
 | 12 | `?look=golden` and `?look=paint` are unchanged | PASS | proofs/r4breeds-18/looks.txt | 0 pixel difference on the trail and in the creek after a run |
