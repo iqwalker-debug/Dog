@@ -7,7 +7,7 @@ Line numbers are from that commit. Section 3 also says what was then built and w
 
 | Source | Read | Not read |
 |---|---|---|
-| [The Critical-Glossary](https://www.gamedeveloper.com/design/game-design-dictionary), Richard Terrell, 2011 (a PDF linked from the article, which states 450 terms) | About 400 headwords, A to "puzzle stage" | "Puzzle stage" to Z: the copy was cut off |
+| [The Critical-Glossary](https://critical-gaming.squarespace.com/storage/Critical-Gaming_glossary_Richard_Terrell.pdf), Richard Terrell, 2011 (a PDF; its [article](https://www.gamedeveloper.com/design/game-design-dictionary) states 450 terms) | All: A to "puzzle stage" first, the rest after the work below was built | - |
 | [The Indie Game Studio Glossary](https://medium.com/kitfox-games/the-indie-game-studio-glossary-6ea8d422065c), Tanya X. Short, 2020 | All, about 290 terms and sub-terms | - |
 | [Games User Research Glossary](https://start.playtestcloud.com/insightful/games-user-research-glossary), PlaytestCloud, 2025 | All, 88 terms | - |
 | [Glow Scotland glossary](https://blogs.glowscotland.org.uk/nl/CHSCGDGD/glossary/), no author shown | All, 82 terms | - |
@@ -95,6 +95,9 @@ Order is a judgment: how many players meet it, phone first, then how much it blo
 | Controller redundancy | No gamepad support | Read the browser's gamepad input |
 | Progress | Treats found at the pool are lost when you leave the level | Save them, with a Start over button |
 | Screen composition | On a phone the right-hand dog of the trail walks behind the buttons | Move the pack or the buttons |
+| Tension timer | Nothing presses the player for a moment | A short optional dash, such as a treat that floats away; no timer on the level itself |
+| Setpiece | No level has one scripted moment to remember | One per level, such as a train that passes the trail |
+| Skill ceiling, viable options | One way to do each thing; a good player does nothing differently | Needs the jump or a harder throw first |
 | Playtest, task success rate | No recorded test with new players on these levels | Three people, five minutes each; note where they stop |
 
 ## 4. Left out on purpose
