@@ -25,7 +25,7 @@ const hill = (x, z) => S(-x - 0.22 * (z + 22) + 2.6 * Math.sin(z * 0.21 + 1) + 1
 const land = (x, z) => 0.25 * Math.sin(x * 0.15) * Math.cos(z * 0.2) + 0.12 * Math.sin(x * 0.6 + z * 0.4)
   + S(-z, 20, 34) * 5 * rise(x) + (SUMMER ? 0 : S(cliffZ(x) - z, 0.6, 2.6) * 14)
   + S(z, 14, 26) * 2.5 + S(SUMMER ? x : Math.abs(x), 40, 56) * 3
-  - (SUMMER ? (1 - rise(x)) * (S(-z, 2, 24) * 3.5 + S(-z, 5, 21) * 3.2 * (1 - S(x, 3, 11)) + S(-z, 23, 46) * 22 * (1 - hill(x, z))) - hill(x, z) * S(-z, 20, 56) * 12 : 0); // the meadow rolls over the edge; on the left it runs on along the hillside
+  - (SUMMER ? (1 - rise(x)) * (S(-z, 2, 24) * 3.5 + S(-z, 5, 21) * 3.2 * (1 - S(x, 3, 11)) + S(-z, 23, 46) * 22 * (1 - hill(x, z))) - hill(x, z) * S(-z, 20, 56) * 9 : 0); // the meadow rolls over the edge; on the left it runs on along the hillside
 
 // summer: under the end of the cliff the slope is broken rock, stepping down to the sea in blocks
 const SEA = -19, hash2 = (a, b) => { const f = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return f - Math.floor(f); };
@@ -262,7 +262,7 @@ function summerWoods({ scene, terrain, rnd, tone, V, C, onBed }) {
   row(-51, -20, -51, 34, 4, { n: 14, h: [8, 13], depth: 6 }); skip(48);
   row(-50, -22, -71, -56, 3, { n: 14, h: [9, 14], depth: 8 }); join(3); row(-50, -25, -62, -57, 2, { n: 17, h: [3, 6], depth: 7, bush: true }); skip(88); join(2); // the far picture is coarse from here on round
   row(-66, -56, -41, -56.5, 2, { n: 26, h: [4, 8], depth: 5 }); row(-62, -50, -44, -52, 2, { n: 22, h: [3, 5], depth: 8, bush: true }); // the far edge of the shoulder on the left
-  { const r = seeded(29); row(-15, -33, -27, -57, 2, { n: 12, h: [4, 7.5], depth: 7, r, lit: 1.15 }); row(-13, -29, -25, -55, 1, { n: 16, h: [3, 5], depth: 5, bush: true, r, lit: 1.2 }); row(-24, -31, -46, -44, 1, { n: 9, h: [2.4, 4.4], depth: 10, bush: true, r, lit: 1.15 }); } // shrubs down its side
+  { const r = seeded(29); row(-15, -33, -27, -57, 2, { n: 12, h: [4, 7.5], depth: 7, r, lit: 1.15 }); row(-13, -29, -25, -55, 1, { n: 16, h: [3, 5], depth: 5, bush: true, r, lit: 1.2 }); row(-24, -31, -46, -44, 1, { n: 9, h: [2.4, 4.4], depth: 10, bush: true, r, lit: 1.15 }); row(-10, -29, -20, -60, 1, { n: 30, h: [1.2, 3.4], depth: 15, bush: true, r, lit: 1.3 }); row(-20, -36, -12, -50, 1, { n: 7, h: [2.6, 4.6], depth: 9, r, lit: 1.25 }); } // shrubs down its side
   row(-42, -24, 20, -24, 3, { n: 13, h: [0.9, 2.2], depth: 2.5, bush: true }); // the near edge of the far picture stays behind these
   vista(scene, { coast: true, turn: 0.3, glint: 0.32, far: [7000, 1000, 260], near: 4.5 });
   const tall = [], heap = [], twigs = []; // no tree at the drop or anywhere the lens can reach, but two high crowns: the valley stays open
