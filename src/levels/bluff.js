@@ -317,7 +317,7 @@ function rest(scene) {
 }
 
 runLevel({
-  id: 'bluff', clearAir: true, name: 'Limestone Bluff', seed: 62,
+  id: 'bluff', clearAir: true, feel: true, breeze: true, name: 'Limestone Bluff', seed: 62,
   fog: ['#c3d9d8', 50, 230], groundTint: '#a39c86',
   groundH, waterY: null,
   bounds: SUMMER ? { x0: -38, x1: 38, z0: -21, z1: 18 } : { x0: -42, x1: 42, z0: -22, z1: 22 }, // summer: the lens, 6 m behind the dog, stays out of the trees all round

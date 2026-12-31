@@ -27,6 +27,7 @@ export const CUES = {
   win: (c, o, n, t) => { [523, 659, 784, 1047].forEach((f, i) => tone(c, o, t + i * 0.12, { f0: f, dur: 0.5, gain: 0.2, type: 'triangle' })); },
   pee: (c, o, n, t) => { hiss(c, o, n, t + 0.5, { f0: 3400, f1: 2600, q: 1.5, dur: 1.1, gain: 0.12, attack: 0.15 }); },
   munch: (c, o, n, t) => { for (let i = 0; i < 3; i++) hiss(c, o, n, t + i * 0.16, { f0: 900, f1: 350, q: 1.5, dur: 0.1, gain: 0.4 }); },
+  sniff: (c, o, n, t) => { for (const d of [0, 0.17, 0.34, 0.6]) hiss(c, o, n, t + d, { f0: 1300, f1: 2600, q: 1.5, dur: 0.11, gain: 0.45, attack: 0.05 }); },
   shake: (c, o, n, t) => { for (let i = 0; i < 9; i++) hiss(c, o, n, t + i * 0.1, { f0: 1800, f1: 900, dur: 0.09, gain: 0.4 * Math.sin((i + 1) / 10 * Math.PI) }); },
 };
 export function makeNoise(c) {
@@ -36,7 +37,7 @@ export function makeNoise(c) {
 }
 
 /** Sound for a level. Browsers block audio until the first key or tap, so the context starts there. M or the button mutes. */
-export function createSound() {
+export function createSound(breeze = false) {
   let c = null, master, noise, muted = false;
   try { muted = localStorage.getItem('dog-muted') === '1'; } catch { /* storage blocked: start unmuted */ }
   const btn = Object.assign(document.createElement('button'), { type: 'button', id: 'sound', style: 'position:fixed;right:14px;bottom:12px;width:44px;height:44px;border:0;border-radius:22px;background:#0006;color:#fff;font-size:20px;cursor:pointer' });
@@ -52,10 +53,10 @@ export function createSound() {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     c = new AC(); noise = makeNoise(c);
     master = c.createGain(); master.gain.value = muted ? 0 : 0.8; master.connect(c.destination);
-    // river bed: quiet looping noise whose level breathes slowly
+    // under everything: a stream, or on dry levels wind; quiet looping noise whose level breathes slowly
     const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
-    s.buffer = noise; s.loop = true; f.type = 'lowpass'; f.frequency.value = 650; g.gain.value = 0.045;
-    lfo.frequency.value = 0.13; lg.gain.value = 0.015; lfo.connect(lg).connect(g.gain);
+    s.buffer = noise; s.loop = true; f.type = 'lowpass'; f.frequency.value = breeze ? 320 : 650; g.gain.value = breeze ? 0.05 : 0.045;
+    lfo.frequency.value = breeze ? 0.07 : 0.13; lg.gain.value = breeze ? 0.03 : 0.015; lfo.connect(lg).connect(g.gain);
     s.connect(f).connect(g).connect(master); s.start(); lfo.start();
   };
   addEventListener('keydown', (e) => { start(); if (e.code === 'KeyM' && !e.repeat) setMuted(!muted); });

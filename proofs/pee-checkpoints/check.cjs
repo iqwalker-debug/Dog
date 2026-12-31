@@ -47,7 +47,7 @@ const { chromium } = require('playwright');
   await put(0, 3); await p.mouse.move(200, 600); await p.mouse.down(); await p.mouse.move(200, 540); await p.waitForTimeout(900); const walk = (await st()).speed; await p.mouse.move(200, 440); await p.waitForTimeout(900); const fast = (await st()).speed; await p.mouse.up();
   say('drag walks, a longer drag runs', walk < 3.3 && fast > 5, `${walk.toFixed(1)} -> ${fast.toFixed(1)} m/s`);
   // start over needs two taps
-  const btn = p.locator('#marks button').last(); await btn.tap(); await p.waitForTimeout(100); s = await st(); await btn.tap(); await p.waitForTimeout(150); r = await st();
+  await p.locator('#menu-btn').tap(); const btn = p.locator('#marks button').last(); await btn.tap(); await p.waitForTimeout(100); s = await st(); await btn.tap(); await p.waitForTimeout(150); r = await st();
   say('Start over needs two taps and clears the save', s.saved === 0 && r.saved === -1 && r.used.length === 0 && await p.evaluate((l) => !localStorage.getItem('dog-save-' + l), level));
   say('no page errors', !errors.length, errors.join(' | ')); await b.close(); process.exit(bad ? 1 : 0);
 })().catch((e) => { console.log('FAIL', e.message); process.exit(1); });

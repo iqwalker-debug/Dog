@@ -1,6 +1,6 @@
 // A phone has no keys: one round button per action, at the right edge. It sends the key the level already listens for.
 // The picture comes first: only the first two actions show; "More" opens the others with Speed, 4K and sound.
-const phone = matchMedia('(hover: none) and (pointer: coarse)').matches || new URLSearchParams(location.search).has('touch');
+import { phone } from './guide.js';
 
 // actions: [label, key code, hold?]; hold = a switch that keeps the key down. A list of codes takes the next one on each tap.
 export function touchButtons(actions) {

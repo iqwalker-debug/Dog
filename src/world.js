@@ -17,6 +17,8 @@ import { createSound, createSpecks } from './feel.js';
 import { touchButtons, BREED_KEYS } from './touch.js';
 import { createMarks } from './marks.js';
 import { inSight } from './flora.js';
+import { createGuide, phone } from './guide.js';
+import { createScent, SCENT } from './scent.js';
 export { addDetail, matte, TEX, placeTree };
 
 export const LEVEL_ORDER = ['swimhole', 'trail', 'bluff', 'creek', 'river', 'station', 'swimstation'];
@@ -189,7 +191,7 @@ export function makeWater(scene, { w, d, cx = 0, cz = 0, y = 0, color = '#138a80
 }
 
 let bone = null;
-function makeBone() { // one shared mesh: a shaft and four knobs
+export function makeBone() { // one shared mesh: a shaft and four knobs
   if (!bone) {
     const parts = [new THREE.CylinderGeometry(0.035, 0.035, 0.22, 10).rotateZ(Math.PI / 2)];
     for (const x of [-0.11, 0.11]) for (const z of [-0.035, 0.035]) parts.push(new THREE.SphereGeometry(0.045, 10, 8).translate(x, 0, z));
@@ -205,6 +207,7 @@ function makeBone() { // one shared mesh: a shaft and four knobs
  *  lift (metres the upright-phone camera stands higher, to look down on the water),
  *  feel (true = sounds, specks, hit pause and run zoom from feel.js),
  *  marks, poops (optional: pee checkpoints and power-ups, see marks.js),
+ *  breeze (true = wind instead of a stream under the sounds; needs feel),
  *  petals(x, z) (true where a running paw kicks up petals instead of dust; needs feel),
  *  build(ctx) -> builds scenery (ctx: scene, rnd, groundH, ...), treatSpot(rnd) -> {x,z}
  */
@@ -341,18 +344,20 @@ export function runLevel(cfg) {
   }
 
   // ---- treats ----
+  const inBounds = (x, z) => x > cfg.bounds.x0 && x < cfg.bounds.x1 && z > cfg.bounds.z0 && z < cfg.bounds.z1 && (!cfg.blocked || !cfg.blocked(x, z));
   const TREATS = cfg.treats ?? 12;
   const treats = [];
   for (let i = 0; i < TREATS; i++) {
-    const { x, z } = cfg.treatSpot(rnd);
+    let { x, z } = cfg.treatSpot(rnd); while (!inBounds(x, z)) ({ x, z } = cfg.treatSpot(rnd)); // only where a dog can go
     const b = makeBone();
     const gy = groundH(x, z), y = waterY !== null && gy < waterY ? waterY + 0.05 : gy + 0.25;
     b.position.set(x, y, z); b.userData.y = y; scene.add(b); treats.push(b);
   }
   let got = 0, fetchScore = 0;
+  const scent = createScent(scene, (x, z) => Math.max(groundH(x, z), waterY ?? -1e9)); let noseT = 0, sniffs = 0; // noseT: seconds the nose stays down
 
   // ---- feel (opt-in per level) ----
-  const sound = cfg.feel ? createSound() : null, specks = cfg.feel ? createSpecks(scene) : null;
+  const sound = cfg.feel ? createSound(cfg.breeze) : null, specks = cfg.feel ? createSpecks(scene) : null;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const baseFov = camera.fov;
   let hold = 0, wasShaking = false, paddleT = 0; // hold: seconds of hit pause left
@@ -378,7 +383,7 @@ export function runLevel(cfg) {
 
   // ---- input ----
   const keys = {};
-  help.textContent = `${cfg.name} · WASD/drag · Shift run · F throw ball · E shake · C sit${cfg.marks ? ' · stop at a hydrant or cone to save · R go back' : ''} · L next level · 1-0 breeds${cfg.feel ? ' · M sound' : ''}${cfg.helpExtra ? ' · ' + cfg.helpExtra : ''}`;
+  help.textContent = `${cfg.name} · WASD/drag · Shift run · Q sniff · F throw ball · E shake · C sit${cfg.marks ? ' · stop at a hydrant or cone to save · R go back' : ''} · L next level · 1-0 breeds${cfg.feel ? ' · M sound' : ''}${cfg.helpExtra ? ' · ' + cfg.helpExtra : ''}`;
   addEventListener('keydown', (e) => {
     keys[e.code] = true;
     if (e.code === 'F3') { e.preventDefault(); hud.style.display = hud.style.display === 'block' ? 'none' : 'block'; }
@@ -386,6 +391,7 @@ export function runLevel(cfg) {
     if (e.code === 'KeyC') dog.setPose(dog.pose === 'sit' ? 'lie' : dog.pose === 'lie' ? 'auto' : 'sit');
     if (e.code === 'KeyL') location.search = '?level=' + nextLevel(cfg.id);
     if (e.code === 'KeyF') throwBall();
+    if (e.code === 'KeyQ' && !e.repeat) sniffOut();
     const dn = e.code.match(/^Digit(\d+)$/);
     if (dn) {
       const old = dog; dog = createDog(BREED_ORDER[(+dn[1] || 10) - 1]); dog.setGround(groundH);
@@ -395,7 +401,7 @@ export function runLevel(cfg) {
       toast(dog.name);
     }
   });
-  touchButtons([['Throw', 'KeyF'], ['Run', 'ShiftLeft', true], ['Sit', 'KeyC'], ['Shake', 'KeyE'], ['Dog', BREED_KEYS]]);
+  touchButtons([['Sniff', 'KeyQ'], ['Throw', 'KeyF'], ['Run', 'ShiftLeft', true], ['Sit', 'KeyC'], ['Shake', 'KeyE'], ['Dog', BREED_KEYS]]);
   addEventListener('keyup', (e) => (keys[e.code] = false));
   let drag = null;
   canvas.addEventListener('pointerdown', (e) => (drag = { x: e.clientX, y: e.clientY, dx: 0, dy: 0 }));
@@ -403,9 +409,16 @@ export function runLevel(cfg) {
   for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => (drag = null)); // iOS cancels a drag it takes over
   canvas.addEventListener('dblclick', () => throwBall());
 
+  function sniffOut() { // costs a moment of speed, shows the way to the nearest treat
+    if (noseT > 0) return;
+    const p = dog.group.position, left = treats.filter((b) => b.visible).sort((a, b) => a.position.distanceToSquared(p) - b.position.distanceToSquared(p));
+    if (!left.length) return toast('No treats left to smell');
+    noseT = SCENT.nose; sniffs++; cue('sniff');
+    toast(`${scent.start(p, left[0].position, heading)} Treat ${Math.round(Math.hypot(left[0].position.x - p.x, left[0].position.z - p.z))} m away`);
+  }
+
   function throwBall() {
     if (ballState === 'flying') return;
-    if (carrier === dog) fetchScore++;
     carrier = null; ballState = 'flying'; ball.visible = true;
     const p = dog.group.position;
     ball.position.set(p.x, p.y + 1.2, p.z);
@@ -422,7 +435,6 @@ export function runLevel(cfg) {
   let odd = false, heading = cfg.start.heading, speed = 0, t = 0, rippleT = 0, settled = false; // settled: the camera has its place behind the dog
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), tmp = new THREE.Vector3(), mouth = new THREE.Vector3();
   const sunX = new THREE.Vector3(toSun[2], 0, -toSun[0]).normalize(), sunY = new THREE.Vector3(...toSun).normalize().cross(sunX); // the shadow map's own axes
-  const inBounds = (x, z) => x > cfg.bounds.x0 && x < cfg.bounds.x1 && z > cfg.bounds.z0 && z < cfg.bounds.z1 && (!cfg.blocked || !cfg.blocked(x, z));
 
   // a dog that stops does not stay with half its paws on a step: it goes on, or back, to where the ground is more level
   function offStep({ position: p, rotation }, dt) {
@@ -433,6 +445,7 @@ export function runLevel(cfg) {
     return 0;
   }
 
+  let guide = null; // made below, once the goals are known
   // ---- pee checkpoints and poop (opt-in per level) ----
   const marks = cfg.marks ? createMarks(scene, {
     id: cfg.id, marks: cfg.marks, poops: cfg.poops, groundH, cue, toast,
@@ -442,7 +455,7 @@ export function runLevel(cfg) {
       dog.group.position.set(x, groundH(x, z), z);
       buddies.forEach((b, i) => { const bx = x + (i + 1) * 1.6 * (inBounds(x + (i + 1) * 1.6, z + 1) ? 1 : -1); b.dog.group.position.set(bx, groundH(bx, z + 1), z + 1); b.vel.set(0, 0, 0); b.heading = h; });
       treats.forEach((b, i) => (b.visible = !s || !s.treats[i])); got = treats.filter((b) => !b.visible).length; fetchScore = s ? s.fetchScore : 0;
-      ballState = 'idle'; carrier = null; ball.visible = false;
+      ballState = 'idle'; carrier = null; ball.visible = false; if (guide) guide.again();
     },
   }) : null;
 
@@ -461,8 +474,29 @@ export function runLevel(cfg) {
     return swim;
   }
 
+  // ---- goals, hints, menu ----
+  const nearMark = () => marks && marks.spots.some((q, i) => !marks.state.used.includes(i) && Math.hypot(q.x - dog.group.position.x, q.z - dog.group.position.z) < 9);
+  guide = createGuide({
+    id: cfg.id, extra: marks ? [marks.box] : [],
+    goals: [
+      { icon: '🦴', text: 'Find every treat', done: () => got === TREATS, count: () => `${got}/${TREATS}` },
+      ...(marks ? [{ icon: '💧', text: 'Mark every hydrant and cone', done: () => marks.state.used.length === marks.spots.length, count: () => `${marks.state.used.length}/${marks.spots.length}` }] : []),
+      { icon: '🎾', text: 'Beat the pack to the ball', done: () => fetchScore >= 3, count: () => `${Math.min(3, fetchScore)}/3` },
+    ],
+    hints: [
+      { id: 'walk', text: phone ? 'Drag up to walk, sideways to turn' : 'W to walk, A and D to turn', done: () => walked > 4 },
+      { id: 'sniff', text: `Find all ${TREATS} treats. ${phone ? 'Tap Sniff' : 'Press Q'} to smell the nearest`, done: () => sniffs > 0 },
+      { id: 'pee', text: 'Stop beside the hydrant or cone to save', when: nearMark, done: () => marks && marks.state.saved >= 0 },
+      { id: 'run', text: phone ? 'Drag further up to run' : 'Hold Shift to run', when: () => got > 0, done: () => ran > 1 },
+      { id: 'throw', text: `${phone ? 'Tap Throw' : 'Press F'}, then beat the pack to the ball`, when: () => got > 1, done: () => fetchScore > 0 },
+    ],
+  });
+  let walked = 0, ran = 0;
+
   function tick() {
-    const real = Math.min(clock.getDelta(), 0.05), dt = hold > 0 ? real * 0.1 : real; // a catch slows the world for a moment
+    const real = Math.min(clock.getDelta(), 0.05);
+    if (guide.open) { R.render(real); requestAnimationFrame(tick); return; } // the menu holds the level still
+    const dt = hold > 0 ? real * 0.1 : real; // a catch slows the world for a moment
     hold -= real; t += dt;
     if (water) { water.uniforms.uTime.value = t; water.follow([dog, ...buddies.map((b) => b.dog)], dt); }
     updateTrees(t); if (SUMMER) updateBrush([dog, ...buddies.map((b) => b.dog)], dt);
@@ -474,7 +508,7 @@ export function runLevel(cfg) {
     if (drag) { turn = THREE.MathUtils.clamp(-drag.dx / 120, -1, 1); thrust = THREE.MathUtils.clamp(-drag.dy / 120 + 0.6, -0.5, 1); }
     const swimming = dog.mode === 'swim';
     const power = marks ? marks.power : 1, running = !swimming && thrust > 0 && (!marks || marks.canRun) && (keys.ShiftLeft || keys.ShiftRight || (!!drag && drag.dy < -110)); // on touch: a long drag up runs
-    const top = (swimming ? 2.6 : running ? 7 : 3.2) * power;
+    const top = (swimming ? 2.6 : running ? 7 : 3.2) * power * (noseT > 0 ? 0.4 : 1);
     heading += turn * dt * 2;
     speed = THREE.MathUtils.lerp(speed, thrust * top, 1 - Math.exp(-dt * (swimming ? 2 : 4) * power));
     const p = dog.group.position;
@@ -491,6 +525,8 @@ export function runLevel(cfg) {
     if (marks) { marks.keepOut(p); marks.update(dt, t, { dog, speed, heading, running, steering: thrust !== 0 || turn !== 0 }); }
     dog.group.rotation.y = heading + (marks ? marks.yaw : 0);
     stepDog(dog, dt, speed);
+    walked += Math.abs(speed) * dt; if (running) ran += dt; guide.update(dt);
+    scent.update(dt); if (noseT > 0) { noseT -= dt; dog.sniff(noseT > 0); }
     rippleT += dt;
     if (cfg.feel) {
       if (dog.shaking && !wasShaking) cue('shake');
@@ -554,7 +590,7 @@ export function runLevel(cfg) {
       if (waterY !== null && groundH(ball.position.x, ball.position.z) < waterY) ball.position.y = waterY + 0.04 + Math.sin(t * 3) * 0.01;
       for (const d of [dog, ...buddies.map((b) => b.dog)]) {
         if (ballState === 'atFeet' && d !== dog) continue;
-        if (d.group.position.distanceTo(ball.position) < 0.9) { carrier = d; ballState = 'carried'; if (d === dog) { toast('Got it! Press F to throw again'); cue('catch'); burst(ball.position, { n: 14, color: '#fff3a8', speed: 1.4, up: 2 }); if (cfg.feel && !calm.matches) hold = 0.07; } break; }
+        if (d.group.position.distanceTo(ball.position) < 0.9) { carrier = d; ballState = 'carried'; if (d === dog) { fetchScore++; toast('Got it! Press F to throw again'); cue('catch'); burst(ball.position, { n: 14, color: '#fff3a8', speed: 1.4, up: 2 }); if (cfg.feel && !calm.matches) hold = 0.07; } break; }
       }
     }
     if (ballState === 'carried' && carrier) ball.position.copy(carrier.mouthWorld(mouth));
@@ -563,7 +599,7 @@ export function runLevel(cfg) {
     treats.forEach((b) => {
       if (!b.visible) return;
       b.rotation.y += dt * 1.5; b.position.y = b.userData.y + Math.sin(t * 2 + b.position.x) * 0.05;
-      if (b.position.distanceTo(p) < 1.0) { b.visible = false; got++; if (got === TREATS) marks?.finish(); cue(got === TREATS ? 'win' : 'treat'); burst(b.position, { n: 12, color: '#ffe9a0', speed: 1, up: 2 }); toast(got === TREATS ? 'All treats found! 🏆 Press L for the next level' : `Treat! ${got}/${TREATS}`); }
+      if (b.position.distanceTo(p) < 1.0) { b.visible = false; got++; if (got === TREATS) marks?.finish(); cue(got === TREATS ? 'win' : 'treat'); burst(b.position, { n: 12, color: '#ffe9a0', speed: 1, up: 2 }); toast(got === TREATS ? 'All treats found! 🏆 ' : `Treat! ${got}/${TREATS}`); }
     });
 
     // ripples
@@ -609,5 +645,5 @@ export function runLevel(cfg) {
     requestAnimationFrame(tick);
   }
   tick();
-  window.__game = { scene, camera, R, water, sound, specks, ball, treats, marks, get speed() { return speed; }, get hold() { return hold; }, get ballState() { return ballState; }, get dog() { return dog; }, buddies, keys, throwBall, setHeading: (h) => (heading = h) };
+  window.__game = { scene, camera, R, water, sound, specks, ball, treats, marks, guide, scent, sniffOut, inBounds, groundH, get speed() { return speed; }, get hold() { return hold; }, get ballState() { return ballState; }, get dog() { return dog; }, buddies, keys, throwBall, setHeading: (h) => (heading = h) };
 }

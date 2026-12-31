@@ -93,7 +93,7 @@ export function createMarks(scene, { id, marks, poops = [], groundH, snapshot, r
     #stamina>div{width:104px;height:16px;border:2px solid #fff;border-radius:10px;background:#0005;overflow:hidden;position:relative}
     #stamina i{position:absolute;inset:0;transform-origin:left;background:#3fd05f} #stamina b{position:absolute;inset:0 0 0 50%;background:repeating-linear-gradient(45deg,#4a2a14 0 5px,#7a4a22 5px 10px);display:none}
     #stamina.strong i{background:#a6e02c} #stamina.strong b{display:block} #stamina.tired i{background:#ff5a3c}
-    #marks{position:fixed;left:14px;bottom:64px;display:flex;flex-direction:column;align-items:flex-start;gap:8px} #marks button{height:44px;padding:0 14px;border:0;border-radius:22px;background:#0006;color:#fff;font:600 13px system-ui;cursor:pointer} #marks button[hidden]{display:none}
+    #marks{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 100%}
     #hud{top:44px!important}`;
   const bar = Object.assign(document.createElement('div'), { id: 'stamina', innerHTML: '<span>⚡</span><div role="meter" aria-label="Stamina" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div><span></span>' });
   const [, meter, power] = bar.children, fill = meter.firstChild;
@@ -105,7 +105,7 @@ export function createMarks(scene, { id, marks, poops = [], groundH, snapshot, r
     if (sure) { clearTimeout(sure); sure = 0; b.textContent = '⏮ Start over'; write(null); load(); }
     else { b.textContent = 'Tap again to start over'; sure = setTimeout(() => { sure = 0; b.textContent = '⏮ Start over'; }, 3000); }
   });
-  document.body.append(bar, box);
+  document.body.append(bar);
   addEventListener('keydown', (e) => { if (e.code === 'KeyR' && !e.repeat && !e.metaKey && !e.ctrlKey) back(); });
 
   const api = {
@@ -114,7 +114,7 @@ export function createMarks(scene, { id, marks, poops = [], groundH, snapshot, r
     get yaw() { return yaw; }, // turn of the dog's body toward the checkpoint; the camera stays with the player's heading
     get count() { return `💧 ${used.size}/${spots.length}`; },
     get state() { return { used: [...used], saved, stamina, tired, strongT, peeing: peeT > 0 }; }, // read by tests
-    spots, piles,
+    spots, piles, box, // box: the two buttons, for the menu
     /** Push a dog out of the props, so it slides around them. */
     keepOut(p) { for (const s of spots) { const x = p.x - s.x, z = p.z - s.z, d = Math.hypot(x, z); if (d < BODY && d > 1e-4) { p.x = s.x + x / d * BODY; p.z = s.z + z / d * BODY; } } },
     finish() { write(null); }, // the level is won: the next visit starts fresh

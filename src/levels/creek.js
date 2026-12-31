@@ -194,7 +194,7 @@ const WOODS = ['#ffffff', '#b4c4a0', '#8ea58c', '#a4b890', '#ffe08a', '#c2d2b0']
 
 const S0 = { x: pathX(28) + 3, z: 28, heading: Math.PI * (SUMMER ? 0.99 : 0.93) };
 runLevel({
-  id: 'creek', name: 'Hill-Country Creek', seed: 72, clearAir: true,
+  id: 'creek', name: 'Hill-Country Creek', seed: 72, clearAir: true, feel: true,
   fog: ['#a4c6dc', 50, 420],
   groundH, waterY: 0,
   waterOpts: { w: 70, ...(SUMMER ? { d: 108, cz: 2.5 } : { d: 150, cz: -5 }), ground: base, maxDepth: 1.3, clear: 0.42, color: '#2a8f86', deep: '#0e5560', trees: '#7f9a35' },
