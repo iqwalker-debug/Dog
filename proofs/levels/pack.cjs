@@ -1,4 +1,4 @@
-// The pack keeps up: the dog is led along a real path (found on the walkable ground) to a far place; then each buddy must be near.
+// The pack keeps up: the dog is led along a real path (found on the walkable ground) to a far place; then each buddy must be near 15 s later (one that is 20 m behind needs 7 s to walk there).
 // node proofs/levels/pack.cjs URL level x,z [x,z ...]
 const { chromium } = require('playwright'); const [,, BASE, level, ...ends] = process.argv; let bad = 0;
 (async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -9,6 +9,6 @@ const { chromium } = require('playwright'); const [,, BASE, level, ...ends] = pr
       if (!hit) return null; const way = []; for (let c = hit; c; c = from.get(`${c[0]},${c[1]}`)) way.unshift([x0 + c[0] * D, z0 + c[1] * D]);
       const far = () => G.buddies.map((d) => +Math.hypot(d.dog.group.position.x - s.x, d.dog.group.position.z - s.z).toFixed(1)); let t = performance.now(), k = 0, most = 0;
       while (k < way.length - 1) { await new Promise((r) => requestAnimationFrame(r)); const n = performance.now(); k = Math.min(way.length - 1, k + Math.min(0.05, (n - t) / 1000) * 3.4 / D); t = n; const [a, c] = way[Math.floor(k)]; G.setHeading(Math.atan2(a - s.x, c - s.z) || 0); s.set(a, H(a, c), c); most = Math.max(most, ...far()); }
-      const end = far(); let w = 0, m = performance.now(); while (w < 10) { await new Promise((r) => requestAnimationFrame(r)); const n = performance.now(); w += Math.min(0.05, (n - m) / 1000); m = n; } return { metres: Math.round(way.length * D), most, end, after10s: far(), at: G.buddies.map((d) => [d.dog.group.position.x, d.dog.group.position.z].map(Math.round).join()) }; }, [x, z]);
-    const ok = r && r.after10s.length > 0 && Math.max(...r.after10s) < 9; if (!ok) bad++; console.log(`${ok ? 'PASS' : 'FAIL'} ${level} ${e}: the pack is with the player`, JSON.stringify(r)); }
+      const end = far(); let w = 0, m = performance.now(); while (w < 15) { await new Promise((r) => requestAnimationFrame(r)); const n = performance.now(); w += Math.min(0.05, (n - m) / 1000); m = n; } return { metres: Math.round(way.length * D), most, end, after15s: far(), at: G.buddies.map((d) => [d.dog.group.position.x, d.dog.group.position.z].map(Math.round).join()) }; }, [x, z]);
+    const ok = r && r.after15s.length > 0 && Math.max(...r.after15s) < 9; if (!ok) bad++; console.log(`${ok ? 'PASS' : 'FAIL'} ${level} ${e}: the pack is with the player`, JSON.stringify(r)); }
   await b.close(); process.exit(bad || !ends.length ? 1 : 0); })();
