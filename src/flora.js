@@ -132,20 +132,20 @@ const short = (x, z) => (inSight.some((o) => Math.hypot(x - o.x, z - o.z - o.r *
 
 /**
  * Plant a bank. where(kind, z, r) -> { x, z, s, cell } or null, called counts[kind] times per chunk ('clump' = a meadow
- * card, cell 0..7 of meadow.webp); tone(x, z) = the color of the ground; nothing grows below floor; extra = [{ kind, x, z, s, turn }] placed by hand; middle = blooms show by the distance to the middle of the strip, for a path between two banks; rootShade = cheaper shadows for thick turf; full = metres up to which every card is drawn; own = each card thins by its own distance, not its chunk's: a wide bank stays thick round the dog; wild = cell 0..11 of wild.webp instead (see beds); a spot's lit = sun patch it stands in, hue = 0..1 picks the colour of its spikes (0.2 blue, 0.5 violet, 0.7 rose, 0.9 pale blue).
+ * card, cell 0..7 of meadow.webp); tone(x, z) = the color of the ground; nothing grows below floor; extra = [{ kind, x, z, s, turn }] placed by hand; middle = blooms show by the distance to the middle of the strip, for a path between two banks; rootShade = cheaper shadows for thick turf; full = metres up to which every card is drawn; long = metres of bank in one draw call; own = each card thins by its own distance, not its chunk's: a wide bank stays thick round the dog; wild = cell 0..11 of wild.webp instead (see beds); a spot's lit = sun patch it stands in, hue = 0..1 picks the colour of its spikes (0.2 blue, 0.5 violet, 0.7 rose, 0.9 pale blue).
  */
 /** Places where the plants are trodden down, so that who stands there can be seen: { x, z }. A level fills it before it plants. */
 export const trodden = [];
 const tread = (x, z) => trodden.reduce((k, c) => Math.min(k, 0.3 + 0.7 * THREE.MathUtils.smoothstep(Math.hypot(x - c.x, z - c.z), 4.5, 7)), 1);
-export function plantMeadow(scene, { z0, z1, ground, tone, floor = -0.1, counts, where, extra = [], middle = false, rootShade = false, full = 26, own = false, wild = false, r }) {
+export function plantMeadow(scene, { z0, z1, ground, tone, floor = -0.1, counts, where, extra = [], middle = false, rootShade = false, full = 26, own = false, wild = false, long = CHUNK, r }) {
   const lie = (w) => { const { x, z, s, cell } = w; // grass lies across its neighbours, 1.75 times as wide as it was drawn near the lens, and follows the slope; one card in three makes room (width 0 draws nothing); at the edge of the green and beside a step it keeps to itself
     if (!wild || (cell !== 6 && cell !== 7)) return [0, 0, 1]; const e = 0.9 * s, h = ground(x, z), at = [[e, 0], [-e, 0], [0, e], [0, -e]].map(([i, j]) => [ground(x + i, z + j), tone(x + i, z + j)]), k = (a, b) => THREE.MathUtils.clamp((a[0] - b[0]) / (2 * e), -0.4, 0.4);
     return at.every(([y, c]) => y > floor && Math.abs(y - h) < 0.7 * e && c.g > c.r * 1.08) ? [k(at[0], at[1]), k(at[2], at[3]), luck(w, 9) < 0.36 ? 0 : 1.75] : [0, 0, 1.05]; };
-  for (let z = z0; z < z1; z += CHUNK) {
-    const near = new THREE.Group(), lod = new THREE.LOD(), mid = z + CHUNK / 2, all = []; let cx = -1e4;
+  for (let z = z0; z < z1; z += long) {
+    const near = new THREE.Group(), lod = new THREE.LOD(), mid = z + long / 2, all = []; let cx = -1e4;
     for (const kind in counts) {
-      const spots = extra.filter((e) => e.kind === kind && e.z >= z && e.z < z + CHUNK && ground(e.x, e.z) > floor);
-      for (let i = 0; i < counts[kind]; i++) { const w = where(kind, z + r() * CHUNK, r); if (w && ground(w.x, w.z) > floor) { w.s *= short(w.x, w.z); spots.push(w); cx = Math.max(cx, w.x); } } // cx: the waterside edge, where the distance is measured
+      const spots = extra.filter((e) => e.kind === kind && e.z >= z && e.z < z + long && ground(e.x, e.z) > floor);
+      for (let i = 0; i < counts[kind]; i++) { const w = where(kind, z + r() * long, r); if (w && ground(w.x, w.z) > floor) { w.s *= short(w.x, w.z); spots.push(w); cx = Math.max(cx, w.x); } } // cx: the waterside edge, where the distance is measured
       if (spots.length) all.push([kind, spots]);
     }
     if (middle && all.length) { const xs = all.flatMap(([, q]) => q.map((w) => w.x)); cx = xs.reduce((p, q) => p + q) / xs.length; }
@@ -162,7 +162,7 @@ export function plantMeadow(scene, { z0, z1, ground, tone, floor = -0.1, counts,
       if (clump) im.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.5, 0), 0.75); // the card's true reach; also keeps it out of the water mirror
       im.computeBoundingSphere(); im.receiveShadow = true; im.castShadow = tall; // small plants stay out of the shadow pass
       if (clump) { // the meadow thins with distance, where the cards overlap most, and sinks into its ground
-        const n = spots.length; im.onBeforeRender = (_, __, cam) => { const d = Math.hypot(cam.position.x - cx, cam.position.z - mid); im.count = d > GONE + CHUNK ? 0 : Math.ceil(n * THREE.MathUtils.clamp(full / (own ? Math.max(d - 14, 1) : d), full / 65, 1)); }; im.position.copy(lod.position); scene.add(im); // its own place, so near chunks are drawn first and hide the rest
+        const n = spots.length; im.onBeforeRender = (_, __, cam) => { const d = Math.hypot(cam.position.x - cx, cam.position.z - mid); im.count = d > GONE + long ? 0 : Math.ceil(n * THREE.MathUtils.clamp(full / (own ? Math.max(d - 9.5 - long / 2, 1) : d), full / 65, 1)); }; im.position.copy(lod.position); scene.add(im); // its own place, so near chunks are drawn first and hide the rest
       } else near.add(im);
     }
     lod.addLevel(near, 0); lod.addLevel(new THREE.Object3D(), BLOOM_FAR, 0.05); scene.add(lod);
