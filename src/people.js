@@ -31,7 +31,7 @@ const LIGHT = /* glsl */`
     col = mix(col, D*mix(vec3(0.76,0.56,0.44), vec3(0.47,0.50,0.58), white), cloth*pale*smoothstep(-0.10, 0.06, -drawn)); // pale cloth: its few large folds stay one clear shade
     float edge = smoothstep(-0.13 - 0.14*cloth, 0., nl - 0.34)*(1. - sun)*shade; col = mix(col, D*vec3(1.02,0.72,0.60), edge*mix(0.5 - 0.3*pale*white, 0.2, hair)); // the shade begins warm
     col += D*vec3(0.20,0.11,0.05)*vCol.b*smoothstep(0.40, 1.05, nl)*(0.35 + 0.65*shade); // skin: light gathers softly on brow, cheek and arm
-    float side = smoothstep(-0.2, 0.5, dot(normal, normalize(L - V*dot(L, V)))); col += (D*0.45 + 0.05 + 0.02*hair + 0.10*saturate(u)*(1. - vCol.b))*vec3(1.15,1.02,0.82)*smoothstep(0.58, 0.70, 1. - abs(dot(normal, V)) + drawn*0.1)*side*mix(0.35, 1., shade);
+    float side = smoothstep(-0.2, 0.5, dot(normal, normalize(L - V*dot(L, V)))); col += (D*0.45 + 0.05 + 0.12*hair + 0.10*saturate(u)*(1. - vCol.b))*vec3(1.15,1.02,0.82)*smoothstep(0.58 - 0.12*hair, 0.70, 1. - abs(dot(normal, V)) + drawn*0.1)*side*mix(0.35, 1., shade);
     reflectedLight.directDiffuse = col*mix(sunC, vec3(dot(sunC, vec3(0.33))), 0.5); reflectedLight.indirectDiffuse = vec3(0.); }`;
 // The picture is read a little sharper than usual, so faces hold at a distance. uEye: how far the lids are shut, size of the eyes, length of the face.
 const LIDS = /* glsl */`diffuseColor *= texture2D(map, vMapUv, -0.9);

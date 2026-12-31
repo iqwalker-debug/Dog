@@ -1,0 +1,25 @@
+console errors and warnings by level, new build (GPU stall notes left out)
+960x540 (every limit, 4 headings)
+creek ok
+swimhole ok
+bluff ok
+river ok
+trail ok
+390x844 and 1280x720
+trail ok
+bluff ok
+creek ok
+river ok
+swimhole ok
+bluff ok
+creek ok
+swimhole ok
+bluff ok
+river ok
+trail ok
+(the old-looks run was stopped here by hand and repeated in full below)
+last pass, bluff wide and phone, then golden and paint page errors
+bluff ok
+bluff ok
+errors []
+done
