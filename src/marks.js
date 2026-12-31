@@ -149,7 +149,8 @@ export function createMarks(scene, { id, marks, poops = [], groundH, snapshot, r
           }
           if (peeT > RULES.peeFor) {
             peeT = 0; armed = false; used.add(near); saved = near; stamina = strongT > 0 ? RULES.strongStamina : 1; tired = false;
-            if (!won) write({ saved, used: [...used], level: snapshot() }); // a finished level is not saved: it would open finished showSigns(); cue('treat'); toast(won ? 'Marked!' : 'Checkpoint saved');
+            if (!won) write({ saved, used: [...used], level: snapshot() }); // a finished level is not saved: it would open finished
+            showSigns(); cue('treat'); toast(won ? 'Marked!' : 'Checkpoint saved');
             for (let n = 0; n < 16; n++) { const a = n / 16 * 6.283; puffs.shoot(s.x, s.y + 0.8, s.z, Math.cos(a) * 1.6, 1.8, Math.sin(a) * 1.6, { color: n % 2 ? '#ffe14a' : '#5be37f', life: 0.7 }); }
           }
         }

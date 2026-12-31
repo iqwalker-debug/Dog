@@ -1,7 +1,7 @@
 // What the player should do and how it went: goals (paws), first-time hints, the menu that also pauses, and the card at the end.
 // One panel for every level, so a phone reaches each level, restart and setting without a key.
 export const LEVELS = { swimhole: 'Swimming Hole', trail: 'Railway Trail', bluff: 'Limestone Bluff', creek: 'Hill-Country Creek', river: 'Golden River' };
-const ORDER = Object.keys(LEVELS);
+const ORDER = Object.keys(LEVELS), GOALS = { bluff: 4, creek: 4, river: 4 }; // paws a level can give, 3 where nothing is named
 /** Open a level. */
 export const goLevel = (id) => { location.search = '?level=' + id; };
 export const phone = matchMedia('(hover: none) and (pointer: coarse)').matches || new URLSearchParams(location.search).has('touch');
@@ -45,7 +45,7 @@ export function createGuide({ id, goals, hints = [], extra = [], busy = () => ''
     keep();
     const list = el('ul'); for (const g of goals) { const li = el('li'); li.append(el('span', { textContent: g.done() ? '✅' : g.icon }), el('span', { textContent: g.text }), el('b', { textContent: g.count ? g.count() : '' })); list.append(li); }
     const levels = el('div', { className: 'row levels' });
-    for (const k of ORDER) { const b = button('', () => goLevel(k)); b.append(LEVELS[k], el('small', { innerHTML: paws(Math.min(3, best[k] || 0), 3) })); if (k === id) b.setAttribute('aria-current', 'true'); levels.append(b); }
+    for (const k of ORDER) { const b = button('', () => goLevel(k)); b.append(LEVELS[k], el('small', { innerHTML: paws(Math.min(GOALS[k] || 3, best[k] || 0), GOALS[k] || 3) })); if (k === id) b.setAttribute('aria-current', 'true'); levels.append(b); }
     const title = el('h2', { id: 'panel-title', textContent: win ? 'Good dog!' : LEVELS[id] || 'Paused' }), nextBtn = button(`Next: ${LEVELS[next]}`, () => goLevel(next), win ? 'main' : ''), stay = button(win ? 'Keep exploring' : 'Continue', close, win ? '' : 'main');
     const box = el('div', {}, title, el('p', { innerHTML: `${paws(n, goals.length)} ${win ? (n < goals.length ? 'Every goal is one more paw.' : 'Every paw is yours.') : ''}` }), list, ...(win ? [nextBtn, el('div', { className: 'row' }, stay, ...extra)] : [stay, el('div', { className: 'row' }, ...extra), levels]));
     if (!win && !phone && keyList) box.append(el('details', {}, el('summary', { textContent: 'All keys' }), keyList));
@@ -75,7 +75,7 @@ export function createGuide({ id, goals, hints = [], extra = [], busy = () => ''
       if (!ended && goals[0].done()) { ended = true; endT = 1.4; } // first the sparkle and the sound, then the card
       if (endT > 0 && (endT -= dt) <= 0) show(true);
       keep();
-      const now = goals.map((g) => g.done()), fresh = had && now.findIndex((d, i) => i > 0 && d && !had[i]); had = now;
+      const now = goals.map((g) => g.done()), fresh = had && had.length === now.length && now.findIndex((d, i) => i > 0 && d && !had[i]); had = now;
       if (fresh > 0) { shown = null; okT = 2; hintEl.textContent = `🐾 ${goals[fresh].text}`; } // a new paw is named at once
       const w = okT > 0 ? '' : busy(); if (w !== wait) { wait = w; shown = null; if (okT <= 0) hintEl.textContent = w; } if (w) return;
       if (okT > 0) { if ((okT -= dt) <= 0) hintEl.textContent = ''; return; }

@@ -54,7 +54,7 @@ function whiskerMaterial(map, thin) {
   return mat;
 }
 // Seen from the lens behind it a dog is a barrel on legs that stand apart, not a post: trunk, hips and legs grow wider, the head keeps its size.
-const WIDE = { golden: 1.16, lab: 1.18, doodle: 1.14, husky: 1.14, collie: 1.14, bernese: 1.12, frenchie: 1.16 };
+const WIDE = { golden: 1.16, lab: 1.18, doodle: 1.14, husky: 1.14, collie: 1.14, bernese: 1.12, frenchie: 1.16, raccoon: 1.1 };
 function broad(geo, bones, wide) {
   const { smoothstep } = THREE.MathUtils, { position: P, normal: N } = geo.attributes, head = bones.find((b) => b.name === 'head').at, up = head.y - NECK_BASE[1], on = head.z - NECK_BASE[2], long = up * up + on * on, v = new THREE.Vector3();
   const by = (y, z) => 1 + (wide - 1) * (1 - smoothstep(((y - NECK_BASE[1]) * up + (z - NECK_BASE[2]) * on) / long, -0.2, 0.7));
@@ -80,7 +80,7 @@ const texture = (p, srgb) => new THREE.TextureLoader().loadAsync(url(p)).then((t
 /** Calls ready(skin) at once when the files are there already, else when they arrive; fail() when they cannot be loaded. */
 export function loadBaked(key, ready, fail) {
   if (skins[key]?.model) return ready(skins[key]);
-  (skins[key + '…'] ??= Promise.all([model(BREEDS[key].model), texture(`bake/dog-${key}.webp`, true), texture(`bake/dog-${BREEDS[key].model}-n.webp`)])
+  (skins[key + '…'] ??= Promise.all([model(BREEDS[key].model), texture(`bake/dog-${BREEDS[key].paintOf || key}.webp`, true), texture(`bake/dog-${BREEDS[key].model}-n.webp`)])
     .then(async ([m, map, hair]) => (skins[key] = { model: m, map, hair, warm: BREEDS[key].honey, cream: key === 'creamGolden' || key === 'whiteDoodle', tufts: m.geo.attributes.uv1 && await (tuftPicture ??= texture('bake/dog-tufts.webp')) }))).then(ready, (e) => { console.warn('dog model not loaded, using the built one', e); fail(); });
 }
 

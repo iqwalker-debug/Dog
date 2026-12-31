@@ -133,6 +133,7 @@ runLevel({
   treatSpot: (r) => { const z = -60 + r() * 90, x = bankL(z) - 3 + r() * 22; return SUMMER && !HOUSE.treat ? (HOUSE.treat = { x: HOUSE.x - 1.7, z: HOUSE.z + 1.4 }) : { x, z }; }, // the first one waits on the boathouse deck
   // in view one after the other on the way down the beach; the poop lies between them, a little off the straight line
   marks: [['hydrant', 17.4, -0.35], ['cone', -3, -0.1], ['hydrant', -26, -0.1], ['cone', -50, -0.1]].map(([kind, z, d]) => ({ kind, x: bankL(z) - d, z })),
+  camps: [{ x: -17.5, z: 3.5, foes: ['raccoon', 'raccoon'] }, { x: -19, z: -19, foes: ['raccoon', 'skunk'] }, { x: -20.5, z: -41.5, foes: ['king', 'raccoon'] }], // bandits, on open dry ground (combat.js)
   poops: [[5, 0.1], [-14, 0.1], [-38, 0.1]].map(([z, d]) => ({ x: bankL(z) - d, z })),
   build({ scene, terrain, scatter, forest, grass: grassTufts, rnd: R }) {
     const V = (x, y, z) => new THREE.Vector3(x, y, z), C = (...c) => new THREE.Color(c[(R() * c.length) | 0]), at = (x, z, dy = 0) => V(x, groundH(x, z) + dy, z);

@@ -134,6 +134,9 @@ const short = (x, z) => (inSight.some((o) => Math.hypot(x - o.x, z - o.z - o.r *
  * Plant a bank. where(kind, z, r) -> { x, z, s, cell } or null, called counts[kind] times per chunk ('clump' = a meadow
  * card, cell 0..7 of meadow.webp); tone(x, z) = the color of the ground; nothing grows below floor; extra = [{ kind, x, z, s, turn }] placed by hand; middle = blooms show by the distance to the middle of the strip, for a path between two banks; rootShade = cheaper shadows for thick turf; full = metres up to which every card is drawn; own = each card thins by its own distance, not its chunk's: a wide bank stays thick round the dog; wild = cell 0..11 of wild.webp instead (see beds); a spot's lit = sun patch it stands in, hue = 0..1 picks the colour of its spikes (0.2 blue, 0.5 violet, 0.7 rose, 0.9 pale blue).
  */
+/** Places where the plants are trodden down, so that who stands there can be seen: { x, z }. A level fills it before it plants. */
+export const trodden = [];
+const tread = (x, z) => trodden.reduce((k, c) => Math.min(k, 0.3 + 0.7 * THREE.MathUtils.smoothstep(Math.hypot(x - c.x, z - c.z), 4.5, 7)), 1);
 export function plantMeadow(scene, { z0, z1, ground, tone, floor = -0.1, counts, where, extra = [], middle = false, rootShade = false, full = 26, own = false, wild = false, r }) {
   const lie = (w) => { const { x, z, s, cell } = w; // grass lies across its neighbours, 1.75 times as wide as it was drawn near the lens, and follows the slope; one card in three makes room (width 0 draws nothing); at the edge of the green and beside a step it keeps to itself
     if (!wild || (cell !== 6 && cell !== 7)) return [0, 0, 1]; const e = 0.9 * s, h = ground(x, z), at = [[e, 0], [-e, 0], [0, e], [0, -e]].map(([i, j]) => [ground(x + i, z + j), tone(x + i, z + j)]), k = (a, b) => THREE.MathUtils.clamp((a[0] - b[0]) / (2 * e), -0.4, 0.4);
@@ -151,7 +154,7 @@ export function plantMeadow(scene, { z0, z1, ground, tone, floor = -0.1, counts,
       const clump = kind === 'clump', tall = kind === 'sunflower' || kind === 'hibiscus', im = new THREE.InstancedMesh(clump ? quad(spots.map((w) => { const q = cell(w.cell, 0.485, 0.015, wild ? TOPS[w.cell] : 0.98, wild ? 4 : 2); return wild && luck(w, 6) < 0.5 ? [q[1], q[0], q[2], q[3]] : q; })) : model(kind, tall ? 1.3 : 0.7), clump ? clumpMat(rootShade, wild) : bloomMat(), spots.length);
       spots.forEach((w, i) => {
         const o = P.set(w.x - cx, ground(w.x, w.z) - y0 - (clump ? 0.04 : 0.02), w.z - mid);
-        im.setMatrixAt(i, M.compose(o, Q.setFromEuler(clump ? E.set(0, 0, 0) : E.set((r() - 0.5) * 0.2, w.turn ?? r() * 6.28, (r() - 0.5) * 0.2)), S.setScalar(w.s))); im.setColorAt(i, col(clump ? TINT[(r() * 4) | 0] : '#ffffff').multiplyScalar(1 + (w.lit || 0)));
+        im.setMatrixAt(i, M.compose(o, Q.setFromEuler(clump ? E.set(0, 0, 0) : E.set((r() - 0.5) * 0.2, w.turn ?? r() * 6.28, (r() - 0.5) * 0.2)), S.setScalar(w.s * tread(w.x, w.z)))); im.setColorAt(i, col(clump ? TINT[(r() * 4) | 0] : '#ffffff').multiplyScalar(1 + (w.lit || 0)));
       });
       if (clump) im.geometry.setAttribute('aGround', new THREE.InstancedBufferAttribute(new Float32Array(spots.flatMap((w) => tone(w.x, w.z).toArray())), 3));
       if (clump) im.geometry.setAttribute('aKeep', new THREE.InstancedBufferAttribute(new Float32Array(spots.flatMap((w, i) => [i / spots.length, full, own ? 1 : 0, wild && (w.cell === 6 || w.cell === 7) ? -2 : w.hue ?? -1])), 4)); // place in the thinning order

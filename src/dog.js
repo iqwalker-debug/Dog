@@ -199,6 +199,7 @@ export function createDog(opts = {}) {
     plume: { n: 5, len: 0.1, r0: 0.05, r1: 0.035, root: 0.9, bend: 0.5, fur: 1.8 },
     otter: { n: 4, len: 0.11, r0: 0.06, r1: 0.022, root: -0.35, bend: -0.06, fur: 1 },
     pom: { n: 4, len: 0.1, r0: 0.045, r1: 0.04, root: 0.6, bend: 0.22, fur: 1.1 },
+    brush: { n: 5, len: 0.1, r0: 0.05, r1: 0.045, root: 0.62, bend: 0.13, fur: 2.0 }, // the bandits: held up
     stub: { n: 1, len: 0.05, r0: 0.04, r1: 0.03, root: 0.3, bend: 0, fur: 1 },
   }[B.tail];
   const tailRoot = new THREE.Group(); tailRoot.position.set(0, 0.14, Z(-0.6)); tailRoot.rotation.x = T.root; rig.add(tailRoot);
@@ -307,7 +308,7 @@ export function createDog(opts = {}) {
     }
   }
 
-  let t = Math.random() * 10, gait = 0, splashT = 0, shakeT = 0, wet = 0, landTime = 0;
+  let barkT = 0, t = Math.random() * 10, gait = 0, splashT = 0, shakeT = 0, wet = 0, landTime = 0;
   let prevY = 0, prevVy = 0, mode = 'swim', mouthOpen = 0, idle = 0, blinkT = 2;
   let poseMode = 'auto', pose = 'stand', sitB = 0, lieB = 0, sniffing = false, sniffB = 0, swimB = 0, wag = 0, peeSide = 0, peeB = 0, peeing = false;
   const wagBase = tailRoot.rotation.x;
@@ -317,6 +318,10 @@ export function createDog(opts = {}) {
     get wet() { return wet; },
     get mode() { return mode; },
     splash() { splashT = 0.6; },
+    /** one bark: the jaw snaps open and the head goes up */
+    bark() { barkT = 0.28; },
+    /** something to wear on the head */
+    hat(mesh) { mesh.position.set(0, 0.125, -0.02); mesh.rotation.x = -0.12; head.add(mesh); },
     shake() { if (shakeT <= 0) shakeT = 1.1; },
     /** 'auto' (sits after 4s idle, lies down after 12s), 'stand', 'sit', 'lie' */
     setPose(p) { poseMode = p; },
@@ -440,6 +445,7 @@ export function createDog(opts = {}) {
         rig.rotation.z = inWater ? Math.sin(t * 1.7) * 0.04 : planted.bank - 0.14 * peeSide * peeB;
         neck.rotation.z = neckBase.rotation.z = 0; tailRoot.rotation.z = 0;
       }
+      if (barkT > 0) { barkT -= dt; mouthOpen = 0.62; }
       // jaw, tongue, blink, happy squint
       jaw.rotation.x = THREE.MathUtils.lerp(jaw.rotation.x, mouthOpen, 1 - Math.exp(-dt * 10));
       tongue.rotation.x = skin ? jaw.rotation.x * 0.25 : 0.35 + jaw.rotation.x * 0.8; // the modelled tongue lies flat in the jaw
@@ -449,7 +455,7 @@ export function createDog(opts = {}) {
       const shut = Math.max(blinkT < 0 ? 1 : 0, baked ? 0 : bliss, baked || inWater ? 0 : SUMMER ? 0.08 : 0.12, shakeT > 0 ? 0.9 : 0);
       if (baked) eyes.forEach((e) => e.lid.scale.setScalar(THREE.MathUtils.lerp(e.lid.scale.x, shut > 0.5 ? 1 : 0.01, 1 - Math.exp(-dt * 40)))); // modelled lids are shut or inside the head
       else eyes.forEach((e) => (e.lid.rotation.x = THREE.MathUtils.lerp(e.lid.rotation.x, -1.2 + shut * 2.15, 1 - Math.exp(-dt * 25))));
-      head.rotation.x = inWater ? 0.15 + Math.sin(t * 2.6 + 0.5) * 0.04 : 0.05 + (baked ? 0.2 * sitB : Math.sin(gait * 2) * 0.04 * run); // the skinned dogs nod with their steps, in dogmesh.js
+      head.rotation.x = inWater ? 0.15 + Math.sin(t * 2.6 + 0.5) * 0.04 : 0.05 + (baked ? 0.2 * sitB : Math.sin(gait * 2) * 0.04 * run) - (barkT > 0 ? 0.3 : 0); // the skinned dogs nod with their steps, in dogmesh.js
       splashT = Math.max(0, splashT - dt);
 
       // ear springs

@@ -328,6 +328,7 @@ runLevel({
   treatSpot: (r) => { const b = boulders[(r() * boulders.length) | 0]; if (SUMMER && !LOOK.won) { LOOK.won = true; r(); r(); return { x: LOOK.x - 1.0, z: LOOK.z - 0.1 }; } // the first one waits on top of the rock
     return { x: b.x + (r() - 0.5) * b.r, z: b.z + (r() - 0.5) * b.r }; },
   marks: [['cone', -1.1, -6.2], ['hydrant', -17.2, -12.4], ['cone', -30, 2.2], ['hydrant', 26, 9.4]].map(([kind, x, z]) => ({ kind, x, z })),
+  camps: [{ x: 14, z: 0.5, foes: ['raccoon', 'raccoon'] }, { x: -17.5, z: 12.5, foes: ['raccoon', 'skunk'] }, { x: -32.5, z: -4, foes: ['king', 'raccoon'] }], // bandits, on open dry ground (combat.js)
   poops: [[-5.6, -14], [-24, -4.6], [7.8, 7.6]].map(([x, z]) => ({ x, z })),
   build({ scene, terrain, scatter, grass, forest, rnd }) {
     const C = (h) => new THREE.Color(h), V = (x, z) => new THREE.Vector3(x, base(x, z), z), pick = (a) => a[(rnd() * a.length) | 0];

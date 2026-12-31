@@ -28,6 +28,15 @@ export const CUES = {
   pee: (c, o, n, t) => { hiss(c, o, n, t + 0.5, { f0: 3400, f1: 2600, q: 1.5, dur: 1.1, gain: 0.12, attack: 0.15 }); },
   munch: (c, o, n, t) => { for (let i = 0; i < 3; i++) hiss(c, o, n, t + i * 0.16, { f0: 900, f1: 350, q: 1.5, dur: 0.1, gain: 0.4 }); },
   sniff: (c, o, n, t) => { for (const d of [0, 0.17, 0.34, 0.6]) hiss(c, o, n, t + d, { f0: 1300, f1: 2600, q: 1.5, dur: 0.11, gain: 0.45, attack: 0.05 }); },
+  bark: (c, o, n, t, k) => { for (const d of k > 0.8 ? [0, 0.2] : [0]) { tone(c, o, t + d, { f0: 520, f1: 190, dur: 0.13, gain: 0.45 * k, type: 'sawtooth' }); hiss(c, o, n, t + d, { f0: 1100, f1: 500, q: 0.8, dur: 0.12, gain: 0.7 * k }); } },
+  leap: (c, o, n, t) => { hiss(c, o, n, t, { f0: 500, f1: 1700, q: 1.5, dur: 0.2, gain: 0.45, attack: 0.06 }); },
+  hit: (c, o, n, t, k) => { tone(c, o, t, { f0: 210, f1: 60, dur: 0.16, gain: 0.35 + 0.3 * k, type: 'triangle' }); hiss(c, o, n, t, { f0: 2400, f1: 700, q: 0.7, dur: 0.09, gain: 0.3 + 0.35 * k }); if (k > 0.8) tone(c, o, t + 0.03, { f0: 1320, f1: 1980, dur: 0.22, gain: 0.16 }); },
+  hurt: (c, o, n, t) => { tone(c, o, t, { f0: 330, f1: 130, dur: 0.24, gain: 0.35, type: 'triangle' }); hiss(c, o, n, t, { f0: 700, f1: 200, dur: 0.12, gain: 0.35 }); },
+  chitter: (c, o, n, t, k) => { for (let i = 0; i < 5; i++) tone(c, o, t + i * 0.06, { f0: 900 + (i % 2) * 380, f1: 640, dur: 0.05, gain: 0.07 + 0.08 * k, type: 'square' }); },
+  roar: (c, o, n, t) => { tone(c, o, t, { f0: 150, f1: 70, dur: 0.6, gain: 0.4, type: 'sawtooth' }); hiss(c, o, n, t, { f0: 500, f1: 180, q: 0.6, dur: 0.6, gain: 0.5, attack: 0.08 }); },
+  spray: (c, o, n, t) => { hiss(c, o, n, t, { f0: 4200, f1: 1800, q: 0.6, dur: 0.6, gain: 0.35, attack: 0.05 }); },
+  slam: (c, o, n, t) => { tone(c, o, t, { f0: 110, f1: 36, dur: 0.4, gain: 0.7 }); hiss(c, o, n, t, { f0: 500, f1: 120, q: 0.5, dur: 0.35, gain: 0.6 }); },
+  pack: (c, o, n, t) => { for (let i = 0; i < 6; i++) CUES.bark(c, o, n, t + i * 0.13 + Math.random() * 0.05, 0.55); },
   shake: (c, o, n, t) => { for (let i = 0; i < 9; i++) hiss(c, o, n, t + i * 0.1, { f0: 1800, f1: 900, dur: 0.09, gain: 0.4 * Math.sin((i + 1) / 10 * Math.PI) }); },
 };
 export function makeNoise(c) {

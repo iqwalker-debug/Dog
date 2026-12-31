@@ -24,6 +24,7 @@ watercolor after the paintings in `reference/` stay behind flags. Picture qualit
 - `src/world.js` - shared engine for dog-controlled levels: sky, water, terrain, forest, player,
   buddy AI, treats, fetch
 - `src/marks.js` - pee checkpoints, poop and stamina for `runLevel` levels; the rules are the `RULES` numbers at its top
+- `src/combat.js` - bandits and the fight (Pounce, Bark, hearts, Bandit King) for levels with `camps`; its numbers are `FIGHT` and `FOES`
 - `src/guide.js` - goals, hints, Menu and end card for all five levels; `src/scent.js` - Sniff: paw prints to the nearest treat
 - `src/feel.js` - code-made sounds, splash/dust specks; a level opts in with `feel: true` (river)
 - `src/levels/pool.js` - the summer swimming hole (scenery, reef water, toys); `swimhole.js` runs it and holds the older looks

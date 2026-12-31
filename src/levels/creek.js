@@ -205,6 +205,7 @@ runLevel({
   player: 'golden', buddies: ['doodle', 'frenchie'],
   treatSpot: (r) => { const z = -45 + r() * 80; return { x: cx(z) + (r() - 0.5) * 22, z }; },
   marks: [['hydrant', 18], ['cone', 0], ['hydrant', -20], ['cone', -40]].map(([kind, z]) => ({ kind, x: pathX(z) + 0.9, z })), // beside the path
+  camps: [{ x: -5.5, z: 6.5, foes: ['raccoon', 'raccoon'] }, { x: -14.5, z: -28, foes: ['raccoon', 'skunk'] }, { x: 3.5, z: -43, foes: ['king', 'raccoon'] }], // bandits, on open dry ground (combat.js)
   poops: [9, -10, -30].map((z) => ({ x: pathX(z), z })),
   build({ scene, terrain, scatter, grass, forest, rnd: R }) {
     const C = (s) => new THREE.Color(s), pick = (a) => C(a[(R() * a.length) | 0]);
