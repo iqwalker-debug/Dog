@@ -16,7 +16,7 @@ const turf = (d, z) => THREE.MathUtils.smoothstep(d, -1.0, -0.45 + Math.max(0, M
 const STACKS = [[-7.2, 5.4, 1.15], [-3.6, -6.5, 1.5], [3.5, -30, 1.7], [14, -52, 1.9]]; // green-topped rocks that stand in the water: x, z, size
 
 // summer: glades in the woods, metres along the river: middle, half width. The rows part there one behind the other, wider toward the back, so sky and hills stand in the gap
-const GLADES = [[[17, 4.5], [-5, 6], [-28, 7], [-52, 6], [-76, 7]], [[29, 6], [-1, 5], [-29, 7.5], [-63, 7], [-88, 6]]]; // left bank, far bank
+const GLADES = [[[20, 6.5], [-5, 6], [-28, 7], [-52, 6], [-76, 7]], [[29, 6], [-1, 5], [-29, 7.5], [-61, 8], [-88, 6]]]; // left bank, far bank
 const glade = (p) => GLADES[p.x < 0 ? 0 : 1].some(([z, w]) => Math.abs(p.z - z) < w + 0.35 * Math.max(0, Math.abs(p.x) - 29));
 const bar = seeded(85), BAR = Array.from({ length: 9 }, (_, i) => [-4 + i * 2.2 + bar(), -45 - i * 0.9 + bar() * 2, 0.3 + bar() * 0.5]); // the stone bar downstream: x, z, size
 const HOUSE = { z: -13, x: bankR(-13) + 0.4 }; // the boathouse on the far bank, between the points
@@ -179,18 +179,18 @@ runLevel({
     for (let i = 0; i < 15; i++) { const z = 24 - i * 7.5 + R() * 3, x = bankL(z) - 10 - R() * 3; if (SUMMER) tall.push({ p: at(x, z, -0.1), h: 9.5 + R() * 3, turn: (R() - 0.5) * 1.6 }); else forest.tree(at(x, z), 8 + R() * 3).children[1].material = yellow; }
     const line = SUMMER ? (a, b, o) => { let cut = 0; mixedTreeline(scene, a, b, { ...o, r: R, hole: o.bush ? null : (p) => glade(p) && !!++cut }); while (cut--) R(), R(); } : forest.treeline; // a tree that is left out still takes its two rolls, so nothing planted later moves
     // green behind them, and a dense green wall of trees along the far bank with a few tall oaks in it
-    line(V(-34, 1.5, 62), V(-36, 1.5, -105), { n: 46, h: [6, 11], depth: 7, cols: ['#a9bf4e', '#c9c24a', '#7fa63e', '#8fb04a'] });
+    line(V(-34, 1.5, 62), V(-36, 1.5, -105), { n: 46, h: SUMMER ? [4.5, 8] : [6, 11], depth: 7, cols: ['#a9bf4e', '#c9c24a', '#7fa63e', '#8fb04a'] });
     const greens = ['#6f9150', '#4c7a56', '#8aa252', '#44705a', '#a8b257'];
     if (SUMMER) { // the far wood is uneven: tall stands, a dip behind the boathouse, trees out on the points
-      for (const [x, a, b, n, lo, hi, depth, far] of [[33, 48, 24, 13, 8, 13, 5], [31, 24, 0, 14, 6, 11, 5], [36, 0, -27, 14, 4, 7, 4], [33, -27, -60, 18, 6, 11, 6], [33, -60, -106, 21, 6, 12, 5], [40, 48, 6, 13, 12, 17, 6, 1], [41, 6, -28, 9, 7, 11, 6, 1], [40, -28, -106, 25, 11, 16, 7, 1]]) line(V(x, 1.2, a), V(x, 1.2, b), { n, h: [lo, hi], depth, lit: far ? 1.25 : 1 });
-      for (const [x, z, h, kind] of [[23.5, 13, 13, 4], [25, 9.5, 9, 0], [25.5, 16.5, 10.5, 4], [26, -45, 11, 4], [26.5, -49, 9.5, 0]]) tall.push({ p: V(x, 1.4, z), h, kind, turn: h });
+      for (const [x, a, b, n, lo, hi, depth, far] of [[33, 48, 24, 13, 6, 10, 5], [31, 24, 0, 14, 4.5, 8, 5], [36, 0, -27, 14, 4, 7, 4], [33, -27, -60, 18, 5, 9, 6], [33, -60, -106, 21, 5, 10, 5], [40, 48, 6, 13, 8, 12, 6, 1], [41, 6, -28, 9, 7, 11, 6, 1], [40, -28, -106, 25, 6, 9, 7, 1]]) line(V(x, 1.2, a), V(x, 1.2, b), { n, h: [lo, hi], depth, lit: far ? 1.1 : 1 });
+      for (const [x, z, h, kind] of [[23.5, 13, 10, 4], [25.5, 16.5, 7.5, 4], [26, -45, 10, 4], [29.5, -21, 11, 0]]) tall.push({ p: V(x, 1.4, z), h, kind, turn: h });
     } else {
     line(V(33, 1.2, 48), V(33, 1.2, -106), { n: 80, h: [7, 13], depth: 5, cols: greens });
     line(V(39, 1.2, 48), V(39, 1.2, -106), { n: 50, h: [12, 17], depth: 6, cols: greens });
     }
     for (let i = 0; i < 9; i++) { const z = 30 - i * 13 + R() * 6; if (SUMMER && Math.abs(z - HOUSE.z) < 6.5) R(), R(); else if (SUMMER) tall.push({ p: V(bankR(z) + 3.5, 1.4, z), h: 10 + R() * 4, turn: (R() - 0.5) * 1.6 }); else forest.tree(V(bankR(z) + 3.5, 1.5, z), 8 + R() * 4); }
     if (SUMMER) { const open = tall.filter(({ p }) => !glade(p)); nearTrees(scene, open, true);
-      shafts(scene, GLADES.flatMap((side, k) => side.flatMap(([z, w]) => { const x = k ? bankR(z) + 5 : bankL(z) - 11; return [[x, 9, z + w * 0.9, 1.1], [x + 2, 8.4, z + w * 1.3, 0.7]]; }))); // light falls into the glades
+      shafts(scene, GLADES.flatMap((side, k) => side.flatMap(([z, w]) => { const x = k ? bankR(z) + 5 : bankL(z) - 11; return [[x, 6.6, z + w * 1.1, 1.1], [x + 2, 6, z + w * 1.5, 0.7]]; }))); // light falls into the glades
        [[56, 38, 12, 2, 5], [38, 14, 9, 3, 6.5], [14, -6, 9, 1.8, 3.4], [-19, -30, 6, 3, 6], [-30, -70, 14, 2, 4.5], [-70, -106, 10, 3, 6]].forEach(([a, b, n, lo, hi]) => line(V(bankR(a) + 2.6, 1.5, a), V(bankR(b) + 2.6, 1.5, b), { n, h: [lo, hi], depth: 2.4, bush: true })); line(V(-29, 2, 62), V(-31, 2, -105), { n: 54, h: [3, 6], depth: 4, bush: true });
       line(V(-44, 2.4, 63), V(48, 2.2, 62), { n: 22, h: [1.6, 3.4], depth: 4, bush: true }); // hedges and orchard bushes on the fields
       line(V(-40, -0.5, 58), V(45, -0.5, 57), { n: 24, h: [4, 7], depth: 2, bush: true });

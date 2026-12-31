@@ -1,0 +1,14 @@
+swimhole errors and warnings: 0
+creek errors and warnings: 0
+river errors and warnings: 0
+bluff errors and warnings: 0
+trail errors and warnings: 0
+hull [ -9.322181604802001, 12.620000000000001, 0.12, 0.42000000000000004 ]
+dog height in the boat, rim height 0.785 0.4069 0.8 0.4005 0.811 0.4138 0.814 0.4130 0.804 0.4024
+dog height on the dock 1.153
+dog height swimming in the deep 0
+dog height on the near rock 1.626
+walked 4.21 m
+ball idle -> flying
+treats 1/12
+page errors 0
