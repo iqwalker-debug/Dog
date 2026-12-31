@@ -16,6 +16,7 @@ import { GREENS, STONE, storedNoise, sunBox, tiled } from './anime.js';
 import { surfMat, vista } from '../vista.js';
 import { roadside, bed } from '../roadside.js';
 import { placeProps, seedGrass } from '../props.js';
+import { setOff } from '../sight.js';
 import { makeAdult } from '../people.js';
 import { touchButtons } from '../touch.js';
 
@@ -538,6 +539,8 @@ function tick() {
   const yaw = Math.atan2(tan.x, tan.z);
   walker.group.position.copy(wp); walker.group.rotation.y = yaw;
   walker.update(dt, Math.abs(speed), true, SUMMER ? { look: tgt.copy(pack[1].dog.group.position) } : undefined);
+
+  if (SUMMER) setOff(s - 6); // the view it starts with (s = 6) keeps its flowers at the lens
 
   // NPC walkers ahead, looping
   if (SUMMER) npcs.forEach((n) => meet(n, dt));
