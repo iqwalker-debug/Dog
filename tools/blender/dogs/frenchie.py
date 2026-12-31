@@ -1,6 +1,6 @@
 # French bulldog, 29 cm (1 unit = 45 cm here): wide chest on short, bowed forelegs, a back that rises over the loin and falls to a stub tail, a square drawn head with
 # round low-set eyes, a short wide muzzle, folds drawn as a few lines, bat ears
-SPEC = dict(open=False, whisk=0, fuzz=120, coat='short', fur='tufts', cards=(0, 560, 0, 0), sn=.035, bulk=.006, tail=(1, .05, .30, 0), tr=(.034, .020), ear='bat', ear_size=(.140, .046, .12), ear_at=(.074, .088, -.030), gear='harness', tris=(8380, 2600), head=1.34, muscle=.62, stop=False,
+SPEC = dict(open=False, whisk=0, fuzz=120, coat='short', fur='tufts', cards=(0, 560, 0, 0), sn=.035, bulk=.006, tail=(1, .05, .30, 0), tr=(.034, .020), ear='bat', ear_size=(.136, .052, .14), ear_at=(.074, .088, -.030), gear='harness', tris=(8380, 2600), head=1.34, muscle=.62, stop=False,
     eye=(.0720, .0120, .0640), eye_r=.0200, eye_out=-.05, eye_round=.8, eye_yaw=.40, eye_open=(.72, .66, .06), lids=(.0044, .0034), smile=(.80, 1), yoke=(.045, .255, -.58), pad=-.125, corner=.055, jaw_at=(0, -.074, -.010), tongue=(.012, .050, .62), nose=.150, nose_size=.95,
     at=dict(g=-.467, wither=(.140, .150), back=(.148, -.080), croup=(.138, -.200), rump=(.030, -.335), keel=(-.226, .155), stern=(-.060, .345), tuck=(-.095, -.140), chest=.224, loin=.114, hips=.122,
         shoulder=(.158, -.050, .285), elbow=(.180, -.200, .165), wrist=(.166, -.380, .200), paw=(.172, 0, .228), hip=(.086, .010, -.225), knee=(.128, -.190, -.140), hock=(.112, -.305, -.300), hpaw=(.112, 0, -.252),
@@ -24,10 +24,10 @@ def grooves():
             for (x0, y0), (x1, y1) in zip(line, line[1:]): out.append(('c', None, np.array(H(s * x0, y0, front(x0, y0) + .003)), np.array(H(s * x1, y1, front(x1, y1) + .003)), (r, r), .012))
     return out
 
-def extra(): return [C('neck', (0, .060, .200), (0, .190, .340), .156, .130, .08), E('body', (0, -.080, .250), (.198, .152, .128), .1, .07), E('body', (0, -.030, .020), (.146, .152, .180), 0, .08), E('hu', (SM['hip'][0] + .010, -.080, -.220), (.060, .118, .080), 0, .06)]
+def extra(): return [C('neck', (0, .060, .200), (0, .190, .340), .156, .130, .08), E('body', (0, -.080, .250), (.198, .152, .128), .1, .07), E('body', (0, -.030, .020), (.146, .152, .180), 0, .08), E('hu', (SM['hip'][0] + .016, -.075, -.232), (.072, .122, .088), 0, .06)]
 
 PAINTS = {'frenchie': dict(coat='#8a6a4e #ab8a69 #c8aa87 #dec7a6 #f0e2ca', ears=(.66, .58, .55), dark='#251713', lid='#5a463c', gear='#2f63c9', eyes=(('#2a140a', '#5e3820', '#8f5e38'),) * 2)}
-MASK, PINK, ROLL, FOLD = '#1d1615 #2a201e #3a2d2a #4d3d38 #65534b', '#c98f8c #d69f99 #e2aea6 #ebbdb3 #f3cdc2', '#b59370 #cfae8b #e2c8a7 #f0dcc1 #faeedb', '#5f4330 #73543f #886851 #9d7d65 #b1937b'
+MASK, PINK, ROLL, FOLD = '#171213 #221b1c #302828 #443a39 #60534f', '#c98f8c #d69f99 #e2aea6 #ebbdb3 #f3cdc2', '#b59370 #cfae8b #e2c8a7 #f0dcc1 #faeedb', '#5f4330 #73543f #886851 #9d7d65 #b1937b'
 
 def marks(name, c):       # a small mask round the nose that stays under the eyes, a light forehead, rosy ears, white chest, and the folds: a few pen lines
     q, ax = c.q, np.abs(c.q[:, 0]); y, z = q[:, 1], q[:, 2]; j = (c.rn - .5) * .016; on = c.hd * (~c.ear)
