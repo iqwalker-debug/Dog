@@ -32,6 +32,10 @@ const cases = {
     await p.keyboard.press('Escape'); let inside = true; for (let i = 0; i < 16; i++) { await p.keyboard.press('Tab'); inside &&= await p.evaluate(() => document.activeElement === document.body || !!document.activeElement.closest('#panel')); }
     await p.getByRole('button', { name: /Start over/ }).focus(); await p.keyboard.press('Enter'); await p.keyboard.press('Enter'); await p.waitForTimeout(300); say(inside && await p.evaluate(() => window.__game.treats[0].visible && !window.__game.guide.open), `Tab inside: ${inside}`);
   },
+  async 'a hint nobody answers gives way to the one for this place'(p, go, say) {
+    await go('creek'); await p.evaluate(() => localStorage.setItem('dog-learned', '["walk"]')); await go('creek');
+    const read = () => p.locator('#hint').textContent(); await p.evaluate(() => { const G = window.__game, s = G.marks.spots[0]; G.dog.group.position.set(s.x + 4, 0, s.z); }); await p.waitForTimeout(500); const a = await read(); await p.waitForTimeout(11000); const b = await read(); say(/Find all/.test(a) && /hydrant/.test(b), `${a} | ${b}`);
+  },
   // from the first-time player test
   async 'the Sniff arrow turns with the dog'(p, go, say) {
     await go('creek'); const read = (h) => p.evaluate(async (h) => { const G = window.__game; G.setHeading(h); await new Promise((r) => setTimeout(r, 150)); return document.body.innerText.match(/(\S+) Treat \d+ m away/)?.[1]; }, h);

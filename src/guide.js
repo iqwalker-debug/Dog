@@ -35,7 +35,7 @@ export function createGuide({ id, goals, hints = [], extra = [], busy = () => ''
   hintEl.setAttribute('role', 'status'); paused.setAttribute('role', 'dialog'); paused.setAttribute('aria-modal', 'true');
   const line = el('div', { id: 'goal-hud' }); document.body.append(hintEl, line, btn, paused);
   const keyList = document.getElementById('help')?.textContent || '', learned = new Set(read('dog-learned', []));
-  let best = read('dog-paws', {}), ended = false, endT = -1, open = false, shown = null, okT = 0, had = null, wait = '';
+  let best = read('dog-paws', {}), ended = false, endT = -1, open = false, shown = null, okT = 0, had = null, wait = ''; const seen = {};
   const learn = (h) => { learned.add(h.id); write('dog-learned', [...learned]); return true; };
   const got = () => goals.filter((g) => g.done()).length;
   const keep = () => { const n = got(); if (n > (best[id] || 0)) { best = { ...read('dog-paws', {}), [id]: n }; write('dog-paws', best); } };
@@ -80,7 +80,9 @@ export function createGuide({ id, goals, hints = [], extra = [], busy = () => ''
       const w = okT > 0 ? '' : busy(); if (w !== wait) { wait = w; shown = null; if (okT <= 0) hintEl.textContent = w; } if (w) return;
       if (okT > 0) { if ((okT -= dt) <= 0) hintEl.textContent = ''; return; }
       if (shown && shown.done()) { learn(shown); shown = null; hintEl.textContent = '✓'; okT = 0.7; return; }
-      const next = ended ? null : hints.find((h) => !learned.has(h.id) && (!h.when || h.when()) && !(h.done() && learn(h))) || null;
+      const can = ended ? [] : hints.filter((h) => !learned.has(h.id) && (!h.when || h.when()) && !(h.done() && learn(h)));
+      if (shown) seen[shown.id] = (seen[shown.id] || 0) + dt;
+      const next = can.find((h) => !(seen[h.id] > 10)) || can[0] || null; // one that nobody answers gives way to the next after 10 s
       if (next !== shown) { shown = next; hintEl.textContent = next ? next.text : ''; }
     },
   };

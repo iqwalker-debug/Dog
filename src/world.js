@@ -485,8 +485,8 @@ export function runLevel(cfg) {
     ],
     hints: [
       { id: 'walk', text: phone ? 'Drag up to walk, sideways to turn' : 'W to walk, A and D to turn', done: () => walked > 4 },
-      { id: 'pee', text: 'Stop beside the hydrant or cone to mark it and save', when: nearMark, done: () => marks && marks.state.saved >= 0 },
       { id: 'sniff', text: `Find all ${TREATS} treats. ${phone ? 'Tap Sniff' : 'Press Q'} to smell the nearest`, done: () => sniffs > 0 },
+      { id: 'pee', text: 'Stop beside the hydrant or cone to mark it and save', when: nearMark, done: () => marks && marks.state.saved >= 0 },
       { id: 'run', text: phone ? 'Drag further up to run' : 'Hold Shift to run', when: () => got > 0 && dog.mode === 'land', done: () => ran > 1 },
       { id: 'throw', text: `${phone ? 'Tap Throw' : 'Press F'}, then beat the pack to the ball`, when: () => got > 1, done: () => fetchScore > 0 },
     ],
