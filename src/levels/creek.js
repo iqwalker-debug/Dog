@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { runLevel, THREE, seeded, softTexture, makeRiverbedMaterial, addDetail, matte, TEX } from '../world.js';
 import { foliageMaterial, foliageDepth, leafTexture } from '../scenery.js';
 import { SUMMER } from '../cinema.js';
-import { barked, beds, leafMass, mixedTreeline, nearTrees, plantMeadow, shafts, turfed } from '../flora.js';
+import { barked, beds, glade, leafMass, mixedTreeline, nearTrees, plantMeadow, shafts, turfed } from '../flora.js';
 import { storedNoise, summerBed, tiled, PLANES } from './anime.js';
 import { vista } from '../vista.js';
 import { wetShine } from '../textures.js';
@@ -216,7 +216,8 @@ runLevel({
     const bedMat = SUMMER ? pathGround(summerBed(makeRiverbedMaterial(C('#ffffff')))) : makeRiverbedMaterial(C('#ffffff'));
     const bedMesh = terrain({ ...(SUMMER ? { w: 112, d: 130, cz: -7 } : { w: 100, d: 110, cz: -5 }), seg: SUMMER ? 1.5 : 2, height: base, material: bedMat, detail: TEX.forest, color: tone });
     const wood = [], feet = []; // summer: [x, z, reach] of the near trunks and of the spots where a light beam lands
-    const woods = (x, z) => Math.max(smoothstep(Math.abs(x - cx(z)), 12.5, 17), ...wood.map(([X, Z, w]) => 1.1 * Math.exp(-((x - X) ** 2 + (z - Z) ** 2) / (w * w)))), landing = (x, z) => Math.min(1, feet.reduce((s, [X, Z, w]) => s + Math.exp(-(((x - X) / w) ** 2 + ((z - Z) / w / 1.7) ** 2)), 0));
+    const lawn = (x, z) => [-0.1, -0.05, 0, 0.05, 0.1].reduce((s, a) => s + glade({ x: x * Math.cos(a) + z * Math.sin(a), z: z * Math.cos(a) - x * Math.sin(a) }) / 5, 0); // 0..1: grass, where the wood stands open
+    const woods = (x, z) => Math.max(smoothstep(Math.abs(x - cx(z)), 12.5, 17) * (1 - 0.85 * lawn(x, z)), ...wood.map(([X, Z, w]) => 1.1 * Math.exp(-((x - X) ** 2 + (z - Z) ** 2) / (w * w)))), landing = (x, z) => Math.min(1, feet.reduce((s, [X, Z, w]) => s + Math.exp(-(((x - X) / w) ** 2 + ((z - Z) / w / 1.7) ** 2)), 0));
     // valley floor and hills beyond the playable ground (sunk under it so they never show through)
     if (!SUMMER) terrain({ w: 330, d: 330, cz: -5, seg: 0.25, height: (x, z) => base(x, z) + hill(x, z) - (Math.abs(x) < 46 && Math.abs(z + 5) < 51 ? 5 : 0.05),
       color: (x, z) => green.clone().lerp(C('#4c7488'), smoothstep(Math.hypot(x, z), 60, 110)) });
@@ -264,10 +265,11 @@ runLevel({
     const tall = [];
     for (let i = 0; i < 30; i++) {
       const z = -52 + (i / 30) * 94, side = i % 2 ? -1 : 1, x = cx(z) + side * (SUMMER ? 17.5 + R() * 5 : 10 + R() * 12); // summer crowns hang lower: further from the banks
-      if (clear(x, z)) { if (SUMMER) tall.push({ p: V(x, base(x, z) - 0.1, z), h: 6 + R() * 3, turn: (R() - 0.5) * 1.6, k: 0.35 + R() ** 2 * 0.65 }); else forest.tree(V(x, base(x, z), z), 5 + R() * 3); }
+      if (clear(x, z)) { if (SUMMER) tall.push({ p: V(x, base(x, z) - 0.1, z), h: 6 + R() * 3, turn: (R() - 0.5) * 1.6, k: 0.72 + R() ** 2 * 0.40 }); else forest.tree(V(x, base(x, z), z), 5 + R() * 3); }
     }
     if (SUMMER) {
       for (const [x, z, h] of [[-15, -24, 6.5], [24, 6, 7]]) tall.push({ p: V(x, base(x, z) - 0.1, z), h, turn: 0, k: 1.3, tint: '#ff9a28' }); // two trees already gold
+      for (let i = tall.length; i--;) if (glade(tall[i].p)) tall.splice(i, 1); // the wood opens there
       nearTrees(scene, tall, true);
       const foot = new THREE.InstancedMesh(mergeGeometries(spread(6, 0.13, 0.95, K7, V(0, 0, 0), () => 0)), bark.material, tall.length), M4 = new THREE.Matrix4(); tall.forEach(({ p, h }, i) => foot.setMatrixAt(i, M4.makeRotationY(i * 1.7).scale(V(h / 7, h / 7, h / 7)).setPosition(p.x, p.y + 0.06, p.z))); foot.computeBoundingSphere(); foot.receiveShadow = true; foot.name = 'tree feet'; scene.add(foot);
       const from = [[-7, 7, 20, 0.7], [-4.6, 7.6, 19, 0.5], [-2.6, 6.6, 21, 0.8], [0.4, 6.6, 20, 0.6], [-10, 9, 21, 0.9], ...tall.filter((_, i) => i % 2).map(({ p, h }) => [p.x - Math.sign(p.x - cx(p.z)) * 2.4, p.y + h * 0.75, p.z + 1, 0.9])]; shafts(scene, from);
@@ -282,13 +284,13 @@ runLevel({
     const step = SUMMER ? 18 : 12;
     for (let z = SUMMER ? -50 : -58; z < 48; z += step) for (const s of [-1, 1]) {
       const x0 = cx(z) + s * 26, x1 = cx(z + step) + s * 26;
-      if (SUMMER) { mixedTreeline(scene, V(x0, base(x0, z), z), V(x1, base(x1, z + step), z + step), { n: 14, h: [6, 10], depth: 9, cols: WOODS, bark: true, r: R }); continue; }
+      if (SUMMER) { mixedTreeline(scene, V(x0, base(x0, z), z), V(x1, base(x1, z + step), z + step), { n: 14, h: [6, 10], depth: 9, cols: WOODS, bark: true, open: true, lit: 1.12, r: R }); continue; }
       forest.treeline(V(x0, base(x0, z), z), V(x1, base(x1, z + 12), z + 12), { n: 6, h: [4, 8], depth: 7, cols: ['#b5c046', '#8fa93f', '#cbc84e', '#6d9445'] });
     }
-    if (SUMMER) for (const [x0, x1, z, y] of [[cx(48) - 17, cx(48) + 17, 48, 0.5], [-46, -22, -57, -4], [9, 46, -57, -4]]) mixedTreeline(scene, V(x0, y, z), V(x1, y, z), { n: 16, h: [6, 9], depth: 5, cols: WOODS, bark: true, r: R });
-    if (SUMMER) mixedTreeline(scene, V(cx(44) - 19, 0.4, 44.5), V(cx(44) + 19, 0.4, 44.5), { n: 22, h: [3, 5.6], depth: 2, bush: true, bark: true, r: R }); // hides the feet of the trees behind you
-    if (SUMMER) for (const s of [-1, 1]) for (const z of [-52, -20, 12]) mixedTreeline(scene, V(cx(z) + s * 20, base(cx(z) + s * 20, z), z), V(cx(z + 32) + s * 20, base(cx(z + 32) + s * 20, z + 32), z + 32), { n: 16, h: [1.8, 3.8], depth: 6, cols: WOODS, bush: true, bark: true, r: R });
-    if (SUMMER) for (const s of [-1, 1]) for (const [a, b] of [[-54, -4], [-4, 46]]) mixedTreeline(scene, V(cx(a) + s * 25, base(cx(a) + s * 25, a) - 0.3, a), V(cx(b) + s * 25, base(cx(b) + s * 25, b) - 0.3, b), { n: 34, h: [4, 6.5], depth: 3, bush: true, bark: true, r: R }); // a tall hedge behind the trunks: no sea between them
+    if (SUMMER) for (const [x0, x1, z, y] of [[cx(48) - 17, cx(48) + 17, 48, 0.5], [-46, -22, -57, -4], [9, 46, -57, -4]]) mixedTreeline(scene, V(x0, y, z), V(x1, y, z), { n: 16, h: [6, 9], depth: 5, cols: WOODS, bark: true, open: true, lit: 1.12, r: R });
+    if (SUMMER) mixedTreeline(scene, V(cx(44) - 19, 0.4, 44.5), V(cx(44) + 19, 0.4, 44.5), { n: 22, h: [3, 5.6], depth: 2, bush: true, bark: true, open: true, lit: 1.12, r: R }); // hides the feet of the trees behind you
+    if (SUMMER) for (const s of [-1, 1]) for (const z of [-52, -20, 12]) mixedTreeline(scene, V(cx(z) + s * 20, base(cx(z) + s * 20, z), z), V(cx(z + 32) + s * 20, base(cx(z + 32) + s * 20, z + 32), z + 32), { n: 16, h: [1.8, 3.8], depth: 6, cols: WOODS, bush: true, bark: true, open: true, lit: 1.12, r: R });
+    if (SUMMER) for (const s of [-1, 1]) for (const [a, b] of [[-54, -4], [-4, 46]]) mixedTreeline(scene, V(cx(a) + s * 25, base(cx(a) + s * 25, a) - 0.3, a), V(cx(b) + s * 25, base(cx(b) + s * 25, b) - 0.3, b), { n: 34, h: [4, 6.5], depth: 3, bush: true, bark: true, open: true, lit: 1.12, r: R }); // a tall hedge behind the trunks: no sea between them
     if (!SUMMER) for (const z of [48, -60]) forest.treeline(V(cx(z) - 13, 0, z), V(cx(z) + 13, 0, z), { n: 12, h: [5, 8], depth: 5, cols: z > 0 ? ['#a9b844', '#7f9c40'] : ['#8fae58', '#6f9a68'] });
     if (SUMMER) vista(scene, { coast: true, turn: 0.45, lift: 6, glint: 0.4, bow: [0.085, 0] });
     if (SUMMER) bellTower(scene, -9, 1.5, -128);

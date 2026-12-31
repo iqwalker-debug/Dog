@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bankMesh, placeProps } from '../props.js';
 import { seeded } from '../world.js';
-import { beds, drifts, mixedTreeline, nearTrees, plantMeadow, turfed } from '../flora.js';
+import { beds, drifts, glade, mixedTreeline, nearTrees, plantMeadow, turfed } from '../flora.js';
 import { vista } from '../vista.js';
 import { SUN } from '../cinema.js';
 import { REEF_SKIN, stoneYard } from './stones.js';
@@ -224,8 +224,8 @@ export function buildPool(scene, rnd) {
   // woods: dark crowns that frame the pool, bushes under them, tree lines closing every horizon but the valley
   TALL.push([-13.5, -3.6, 7.5], [-19, -10.5, 10.5], [-21, -5, 9], [-20, -17, 8], [-17, 6, 8.5], [-22, 13, 9], [-14.5, -29, 10], [-23, -27, 11], [-8.5, -35, 8], [12, -25.5, 9], [16.5, -21.5, 9.5], [22, -19, 9], [27.5, -15, 9.5], [30, 1.5, 9], [25, 28, 9], [12.5, 28, 8.5], [-7, 28.5, 9], [-18, 25, 8]);
   const crowns = TALL.map(([x, z, h]) => ({ p: at(x, z, -0.1), h, turn: (R() - 0.5) * 1.6, k: 1.1 + R() * 0.3, kind: x > -21 && x < 30 && z > -20 ? [0, 1, 2, 0, 3][(R() * 5) | 0] : undefined })); // k: in full sun; no spruce where the dogs walk, its skirt fills the lens
-  for (let k = 0; k < 6; k++) nearTrees(scene, crowns.filter(({ p }) => Math.floor((Math.atan2(p.x - 2, -p.z) / Math.PI + 1) * 3) % 6 === k)); // in wedges round the pool, so those out of view and out of the sun's box are skipped
-  const line = (ax, az, bx, bz, runs, o) => { for (let k = 0; k < runs; k++) { const p = (q) => at(lerp(ax, bx, q / runs), lerp(az, bz, q / runs), -0.3); mixedTreeline(scene, p(k), p(k + 1), { r: R, ...o }); } };
+  for (let k = 0; k < 6; k++) nearTrees(scene, crowns.filter(({ p }) => !(p.z > 20 && glade(p)) && Math.floor((Math.atan2(p.x - 2, -p.z) / Math.PI + 1) * 3) % 6 === k)); // in wedges round the pool, so those out of view and out of the sun's box are skipped
+  const line = (ax, az, bx, bz, runs, o) => { for (let k = 0; k < runs; k++) { const p = (q) => at(lerp(ax, bx, q / runs), lerp(az, bz, q / runs), -0.3); mixedTreeline(scene, p(k), p(k + 1), { r: R, open: true, ...o }); } };
   line(-56, -42, -16, -42, 2, { n: 14, h: [5, 8], depth: 5 }); line(-46, -39, -16, -40, 2, { n: 14, h: [1.8, 3], depth: 2, bush: true });
   line(18, -34, 50, -30, 2, { n: 12, h: [6, 9], depth: 5 }); line(15, -28, 40, -24, 2, { n: 12, h: [2, 3.8], depth: 3, bush: true });
   line(39, -34, 39, -14, 1, { n: 14, h: [11, 16], depth: 5 }); line(36, -13, 36, 3, 1, { n: 9, h: [4, 7], depth: 4 }); line(43, -14, 43, 16, 2, { n: 9, h: [9, 13], depth: 5 }); line(37, 4, 38, 22, 1, { n: 12, h: [8, 14], depth: 5 }); line(38, 22, 38, 40, 1, { n: 11, h: [6, 9], depth: 5 }); line(33, -24, 33, 28, 3, { n: 12, h: [2, 4], depth: 3, bush: true });

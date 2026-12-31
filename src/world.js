@@ -337,10 +337,11 @@ export function runLevel(cfg) {
   }
 
   // ---- treats ----
+  const inBounds = (x, z) => x > cfg.bounds.x0 && x < cfg.bounds.x1 && z > cfg.bounds.z0 && z < cfg.bounds.z1 && (!cfg.blocked || !cfg.blocked(x, z));
   const TREATS = cfg.treats ?? 12;
   const treats = [];
   for (let i = 0; i < TREATS; i++) {
-    const { x, z } = cfg.treatSpot(rnd);
+    let { x, z } = cfg.treatSpot(rnd); while (!inBounds(x, z)) ({ x, z } = cfg.treatSpot(rnd)); // only where a dog can go
     const b = makeBone();
     const gy = groundH(x, z), y = waterY !== null && gy < waterY ? waterY + 0.05 : gy + 0.25;
     b.position.set(x, y, z); b.userData.y = y; scene.add(b); treats.push(b);
@@ -418,7 +419,6 @@ export function runLevel(cfg) {
   let odd = false, heading = cfg.start.heading, speed = 0, t = 0, rippleT = 0;
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), tmp = new THREE.Vector3(), mouth = new THREE.Vector3();
   const sunX = new THREE.Vector3(toSun[2], 0, -toSun[0]).normalize(), sunY = new THREE.Vector3(...toSun).normalize().cross(sunX); // the shadow map's own axes
-  const inBounds = (x, z) => x > cfg.bounds.x0 && x < cfg.bounds.x1 && z > cfg.bounds.z0 && z < cfg.bounds.z1 && (!cfg.blocked || !cfg.blocked(x, z));
 
   // a dog that stops does not stay with half its paws on a step: it goes on, or back, to where the ground is more level
   function offStep({ position: p, rotation }, dt) {
@@ -589,5 +589,5 @@ export function runLevel(cfg) {
     requestAnimationFrame(tick);
   }
   tick();
-  window.__game = { scene, camera, R, water, sound, specks, ball, treats, get speed() { return speed; }, get hold() { return hold; }, get ballState() { return ballState; }, get dog() { return dog; }, buddies, keys, throwBall, setHeading: (h) => (heading = h) };
+  window.__game = { scene, camera, R, water, groundH, sound, specks, ball, treats, get speed() { return speed; }, get hold() { return hold; }, get ballState() { return ballState; }, get dog() { return dog; }, buddies, keys, throwBall, setHeading: (h) => (heading = h) };
 }

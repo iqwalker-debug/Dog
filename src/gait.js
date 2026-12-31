@@ -37,13 +37,15 @@ function spring(st, target, dt, w = 12) {
 export function createGait({ legs, rig, group, B, S, segLen, pawR }) {
   const L1 = segLen, L2 = segLen + pawR;               // rig units (hip->knee, knee->sole)
   const reach = (L1 + L2) * 0.97;                       // keep a little bend in the leg
-  const CROUCH = SUMMER && B.model ? 0.05 : 0.13;       // body sits this fraction of leg length lower so planted paws stay in reach
+  const whole = SUMMER && B.model;                      // one skin over all bones: it tears when a leg folds up over the back
+  const CROUCH = whole ? 0.05 : 0.13;                   // body sits this fraction of leg length lower so planted paws stay in reach
   const state = legs.map(() => ({ planted: null, swing: null }));
   const lastPos = new THREE.Vector3(), tmp = new THREE.Vector3(), home = new THREE.Vector3(), to = new THREE.Vector3(), inv = new THREE.Matrix4();
   const cur = { ...GAITS[0], off: [...GAITS[0].off] };
-  let phase = 0, init = false, lastYaw = 0, weight = 0, which = 0, go = 0, clock = Math.random() * 9;
-  const pitch = { x: 0, v: 0 }, lift = { x: 0, v: 0 }, bank = { x: 0, v: 0 }, turn = { x: 0, v: 0 };
-  legs.forEach((l) => { l.foot = new THREE.Vector3(); l.fk = new THREE.Vector3(); }); // where the paw belongs (world), and where the two-bone leg got it (rig)
+  let phase = 0, init = false, lastYaw = 0, weight = 0, which = 0, go = 0, crab = 0, clock = Math.random() * 9;
+  const pitch = { x: 0, v: 0 }, lift = { x: 0, v: 0, at: null }, bank = { x: 0, v: 0 }, turn = { x: 0, v: 0 };
+  const ROOM = 0.42 * (L1 + L2), need = [0, 0];         // a paw stays at least this far below its hip; need: what is missing at the shoulders and at the hips
+  legs.forEach((l) => { l.foot = new THREE.Vector3(); l.aim = new THREE.Vector3(); l.goal = new THREE.Vector3(); l.fk = new THREE.Vector3(); }); // where the paw belongs (world), and where the two-bone leg got it (rig)
 
   // point under a hip when the dog stands at (x, z) facing yaw; at speed the paws land closer to the midline
   function under(out, l, x, z, yaw) {
@@ -54,6 +56,10 @@ export function createGait({ legs, rig, group, B, S, segLen, pawR }) {
   function solve(l, foot, w) {
     // foot (world) -> rig local -> relative to hip, sagittal plane only
     tmp.copy(l.foot.copy(foot)).applyMatrix4(inv);
+    if (whole) { // what the body could not make up for: too high under the hip, or too far out to the side
+      const x = l.hip.position.x, most = 0.45 * (L1 + L2), y = l.hip.position.y - ROOM;
+      if (tmp.y > y || Math.abs(tmp.x - x) > most) l.foot.copy(tmp.set(THREE.MathUtils.clamp(tmp.x, x - most, x + most), Math.min(tmp.y, y), tmp.z)).applyMatrix4(rig.matrixWorld);
+    }
     const dz = tmp.z - l.hip.position.z, dy = tmp.y - l.hip.position.y, far = Math.hypot(dy, dz);
     const d = THREE.MathUtils.clamp(far, Math.abs(L1 - L2) + 1e-3, reach); // keep the solve inside reach
     l.fk.copy(l.hip.position); l.fk.y += dy * d / far; l.fk.z += dz * d / far;
@@ -67,7 +73,7 @@ export function createGait({ legs, rig, group, B, S, segLen, pawR }) {
   }
 
   const api = {
-    bank: 0, weight: 0, state,
+    bank: 0, weight: 0, state, legs,
     /** what the trunk does this frame, for the bones of the skinned dogs (dogmesh.js) */
     spine: { flex: 0, yaw: 0, roll: 0, nod: 0, turn: 0, go: 0, run: 0 },
     /** call after dog.js has set the old sine pose; blends IK over it by `want` (0..1) */
@@ -78,12 +84,13 @@ export function createGait({ legs, rig, group, B, S, segLen, pawR }) {
       if (!init) { lastPos.copy(pos); lastYaw = yaw; init = true; }
       const moved = Math.hypot(pos.x - lastPos.x, pos.z - lastPos.z);
       const yawRate = clamp((THREE.MathUtils.euclideanModulo(yaw - lastYaw + Math.PI, TAU) - Math.PI) / Math.max(dt, 1e-4), -4, 4);
+      if (whole && moved > 1e-4) { const a = Math.atan2(pos.x - lastPos.x, pos.z - lastPos.z) - yaw - (speed < 0 ? Math.PI : 0); crab += (Math.atan2(Math.sin(a), Math.cos(a)) - crab) * (1 - Math.exp(-dt * 12)); } // a dog that slides along a wall does not go where it looks
       lastPos.copy(pos); lastYaw = yaw; clock += dt;
       const v = Math.abs(speed), sp = api.spine, moving = v > 0.15 && moved > 1e-4;
       go = lerp(go, moving ? 1 : 0, 1 - Math.exp(-dt * 6)); sp.go = go * weight;
       sp.run = lerp(sp.run, clamp(v / 5, 0, 1), 1 - Math.exp(-dt * 6));
 
-      if (weight < 0.01) { state.forEach((s) => { s.planted = null; s.swing = null; }); api.bank = rig.position.x = sp.flex = sp.yaw = sp.roll = sp.nod = 0; sp.turn *= Math.exp(-dt * 6); record(t0); return; }
+      if (weight < 0.01) { state.forEach((s) => { s.planted = null; s.swing = null; }); lift.at = null; legs.forEach((l) => { l.near = false; }); api.bank = rig.position.x = sp.flex = sp.yaw = sp.roll = sp.nod = 0; sp.turn *= Math.exp(-dt * 6); record(t0); return; }
 
       // choose the gait, then ease toward it; stride length follows leg length and speed (Alexander: 2.3 Fr^0.3 legs)
       const Fr = v * v / (9.8 * B.legH);
@@ -97,7 +104,8 @@ export function createGait({ legs, rig, group, B, S, segLen, pawR }) {
 
       // body: pitch + height from fore/hind ground, and the rise and fall of the gait
       const span = Math.abs(legs[0].hip.position.z - legs[2].hip.position.z) * S, sy = Math.sin(yaw), cy = Math.cos(yaw), hs = span * 0.5; // span: from fore to hind paws; a model that has just loaded may move them
-      const gF = ground(pos.x + sy * hs, pos.z + cy * hs), gH = ground(pos.x - sy * hs, pos.z - cy * hs), gC = ground(pos.x, pos.z);
+      const soon = whole ? clamp(speed * 0.14, -0.9, 0.9) : 0; // the springs below are this far behind, so they look ahead: a dog is up when its paws reach the step
+      const gF = ground(pos.x + sy * (hs + soon), pos.z + cy * (hs + soon)), gH = ground(pos.x - sy * (hs - soon), pos.z - cy * (hs - soon)), gC = ground(pos.x, pos.z);
       const wave = (n, at) => Math.cos(TAU * n * (phase - at)) * go, gallop = cur.flex / GAITS[2].flex, mid = duty / 2; // mid: the first hind paw is halfway through its stance
       const rise = -cur.heave * lerp(wave(2, mid), wave(2, 0.17), gallop), tip = lerp(cur.pitch * wave(2, mid + 0.15), cur.pitch * wave(1, 0.62), gallop);
       sp.flex = -cur.flex * wave(1, 0.92) * weight;     // rounded in the gathered float, stretched in the other
@@ -105,9 +113,11 @@ export function createGait({ legs, rig, group, B, S, segLen, pawR }) {
       sp.nod = (cur.nod * lerp(wave(2, 0.33), wave(1, 0.55), gallop) - tip * 0.7) * weight;
       sp.turn = spring(turn, clamp(0.6 * yawRate / Math.max(v, 1), -0.45, 0.45), dt, 7);
       const shift = Math.sin(clock * 0.55) * Math.sin(clock * 0.23) * 0.022 * (1 - go); // standing: weight goes from side to side
-      const step = gF - gH, fold = SUMMER && B.model ? Math.sign(step) * clamp(Math.abs(step) - span * 0.12, 0, 0.4 * B.legH) : 0; // on a step the legs above it fold, and the back stays nearly level
+      const step = gF - gH, fold = whole ? Math.sign(step) * clamp(Math.abs(step) - span * 0.12, 0, 0.4 * B.legH) : 0; // on a step the legs above it fold, and the back stays nearly level
       rig.rotation.x = lerp(rig.rotation.x, spring(pitch, clamp(-Math.atan2(step - fold, span), -0.5, 0.5), dt, 10) + tip, weight);
-      rig.position.y = lerp(rig.position.y, spring(lift, (gF + gH - Math.abs(fold)) / 2 - gC, dt, 14) - (L1 + L2) * S * CROUCH + rise * B.legH, weight);
+      const high = (gF + gH - Math.abs(fold)) / 2; // skinned dogs: a height in the world, as dog.js eases pos.y on its own
+      if (whole && (lift.at === null || Math.abs(pos.y - lift.at) > 1)) { lift.x = high; lift.v = 0; } lift.at = pos.y; // set down somewhere else
+      rig.position.y = lerp(rig.position.y, spring(lift, whole ? high : high - gC, dt, 14) - (whole ? pos.y - B.legH : 0) - (L1 + L2) * S * CROUCH + rise * B.legH, weight);
       rig.rotation.z = api.bank = (spring(bank, clamp(-yawRate * v * 0.022, -0.2, 0.2), dt, 8) - shift) * weight;
       rig.position.x = (-bank.x * 0.6 * B.legH + shift * S) * weight; // the lean pivots on the paws
       rig.updateWorldMatrix(true, false); inv.copy(rig.matrixWorld).invert();
@@ -129,15 +139,26 @@ export function createGait({ legs, rig, group, B, S, segLen, pawR }) {
           sw.t = Math.min(1, sw.t + (due ? (1 - sw.t) * dPhase / (1 - p + dPhase) : dt / (moving ? 0.08 : 0.22)));
           // land where the hip will be, ahead by half a stance, so the paw passes under the hip mid-stance
           const y1 = yaw + yawRate * left, y2 = yaw + yawRate * left * 0.5, go1 = v * left * dir, lead = moving ? stride * duty * 0.5 * dir : 0;
-          under(to, l, pos.x + Math.sin(y2) * go1 + Math.sin(y1) * lead, pos.z + Math.cos(y2) * go1 + Math.cos(y1) * lead, y1);
+          under(to, l, pos.x + Math.sin(y2 + crab) * go1 + Math.sin(y1 + crab) * lead, pos.z + Math.cos(y2 + crab) * go1 + Math.cos(y1 + crab) * lead, y1);
           to.y = ground(to.x, to.z);
           foot = home.lerpVectors(sw.from, to, ease(sw.t)); foot.y += Math.sin(sw.t * Math.PI) * stepH;
           if (sw.t >= 1) { s.planted.copy(to); s.swing = null; swinging--; if (moving) api.onStep?.(s.planted); }
         }
         const far = Math.hypot(foot.x - hx, foot.z - hz) / (B.legH * 1.4); // a dog pulled away fast drags its paw: a leg never stretches
         if (far > 1) { foot.x = hx + (foot.x - hx) / far; foot.z = hz + (foot.z - hz) / far; }
-        solve(l, foot, weight);
+        if (whole) { // when the dog runs into something, or the ground breaks off, the landing place jumps; the paw moves there
+          const most = 12 * dt, was = l.aim, x = foot.x - hx, z = foot.z - hz, near = l.near && Math.hypot(x - was.x, foot.y - was.y, z - was.z) < B.legH * 3, to = (a, b) => (near ? a + clamp(b - a, -most, most) : b);
+          was.set(to(was.x, x), to(was.y, foot.y), to(was.z, z)); l.near = true; foot = tmp.set(hx + was.x, was.y, hz + was.z);
+          if (!s.swing && Math.hypot(foot.x - s.planted.x, foot.z - s.planted.z) > 0.02) s.planted.set(foot.x, ground(foot.x, foot.z), foot.z); // it lands where it got to
+        }
+        l.goal.copy(foot);
       });
+      if (whole) { // paws higher than the legs can fold: the shoulders or the hips go up with them
+        need[0] = need[1] = 0; legs.forEach((l, i) => { const k = i >> 1; need[k] = Math.max(need[k], tmp.copy(l.goal).applyMatrix4(inv).y - l.hip.position.y + ROOM); });
+        rig.rotation.x = clamp(rig.rotation.x - Math.atan2((need[0] - need[1]) * S, span) * weight, -0.6, 0.6); rig.position.y += (need[0] + need[1]) / 2 * S * weight;
+        rig.updateWorldMatrix(true, false); inv.copy(rig.matrixWorld).invert();
+      }
+      legs.forEach((l) => solve(l, l.goal, weight));
       record(t0);
     },
     reset() { state.forEach((s) => { s.planted = null; s.swing = null; }); init = false; },
