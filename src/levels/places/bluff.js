@@ -38,7 +38,7 @@ export const shape = (x, z, h) => {
 };
 
 /** Trodden ways through the new land. */
-const WAYS = [[[2, 14.2], [1.2, 19], [0, 25], [1.6, 31.5], [2, 36]], [[0, 25.5], [-7, 31.5], [-14, 32.6], [-19.6, 31], [-24, 28.4], [-31, 28.6], [-38, 27], [-43, 20], [-46.6, 14.2], [-48, 6], [-48, -1], [-43.4, -8.4], [-39, -14], [-34, -17.6], [-30.5, -19.4], [-30.4, -25.4]],
+const WAYS = [[[-0.7, 11.8], [-1.0, 15.6], [-0.2, 20], [0, 25], [1.6, 31.5], [2, 36]], [[0, 25.5], [-7, 31.5], [-14, 32.6], [-19.6, 31], [-24, 28.4], [-31, 28.6], [-38, 27], [-43, 20], [-46.6, 14.2], [-48, 6], [-48, -1], [-43.4, -8.4], [-39, -14], [-34, -17.6], [-30.5, -19.4], [-30.4, -25.4]],
   [[5, 38], [10, 35], [18, 35.4], [26, 37], [33, 34.5], [40, 31], [44, 25.5], [47.4, 17], [48, 8], [49, -4], [49, -12], [45, -18.4], [38, -21.4], [30, -18]], [[21, 13.4], [28, 17], [36, 18.6], [43, 22.6]], [[-24, 28.4], [-23, 20], [-24, 11]]];
 const SEG = WAYS.flatMap((w) => { const p = curve(w).getPoints(w.length * 4); return p.slice(1).map((q, i) => [p[i].x, p[i].z, q.x, q.z]); });
 const segD = ([a, b, c, d], x, z) => { const t = THREE.MathUtils.clamp(((x - a) * (c - a) + (z - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2), 0, 1); return Math.hypot(x - a - (c - a) * t, z - b - (d - b) * t); };
@@ -53,13 +53,13 @@ const GATE = [-1.25, 1.25].map((o) => ({ x: RING.x + o, z: RING.z + 5.5, h: 3.4,
 const FEET2 = [-3.1, 3.1].map((o) => ({ x: ARCH.x + o, z: ARCH.z, r: 1.35 })), JAWS = [[-27.7, -21.5, 1.15, 2.5], [-33.1, -21.4, 1.2, 2.9]]; // the arch, and the two rocks that make the way to the ledge tight
 /** Trees inside the walk: [x, z, height, kind (4 = spruce)]. */
 const TREES = [[-17.5, 24.5, 9], [-9.5, 23.6, 11, 4], [11.5, 24.8, 11, 4], [19.5, 23.6, 9], [-34, 21.5, 12, 4], [41.6, 8.5, 9], [41.8, 2, 11, 4], [-43.6, 3.6, 10, 4], [35.5, 27, 10, 4], [-12, 39.8, 10, 4], [15.6, 41, 9], [40, -17, 10, 4], [7.6, 28.6, 9], [-41.5, 30, 9], [22, 30, 8], [-19, 38.6, 10, 4], [53, 13.5, 10, 4], [-52, 2, 9], [-38.4, -9.5, 9, 4], [33.5, 41.8, 10, 4]];
-const POSTS = [[-1.9, 27.4], [40.9, 24.4], [-25.4, 26.4]], LOGS = [[-5.5, 28, 0.5], [37.6, 20.9, 1.2], [-46, -5, 0.9], [10.6, 31.6, 0.2], [52, -13, 1.9]], STUMPS = [[-39.6, 23.6], [22.8, 33], [44.6, 13], [-35.4, -14.2], [-9.4, 34.4], [31, 14.6]], CAIRNS = [[33, -21.4], [-51.5, -1], [52.6, 3.6], [-22.4, 17.4], [13.4, 37.6]], NESTS = [[-37.4, 31.2], [30.6, 31.6], [45, -14]]; // signposts, fallen logs, stumps with mushrooms, piled stones, birdhouses
+const POSTS = [[-1.9, 27.4], [40.9, 24.4], [-25.4, 26.4]], LOGS = [[-5.5, 28, 0.5], [36.4, 23, 1.2], [-46, -5, 0.9], [10.6, 31.6, 0.2], [52, -13, 1.9], [18.4, -7.4, 0.7]], STUMPS = [[-39.6, 23.6], [22.8, 33], [44.6, 13], [-35.4, -14.2], [-9.4, 34.4], [31, 14.6], [-13.4, -8.6]], CAIRNS = [[33, -21.4], [-51.5, -1], [52.6, 3.6], [-22.4, 17.4], [13.4, 37.6], [-23.4, -16.4]], NESTS = [[-37.4, 31.2], [30.6, 31.6], [45, -14], [29.5, -9.5]]; // signposts, fallen logs, stumps with mushrooms, piled stones, birdhouses
 const TENT = { x: CAMP.x + 3.6, z: CAMP.z + 1.2, turn: -1.9 }, FIRE = { x: CAMP.x - 0.4, z: CAMP.z + 0.2 };
 const SOLID = [[OAK.x, OAK.z, 2], [VANE.x, VANE.z, 0.4], [KITE.x, KITE.z, 0.35], [FIRE.x, FIRE.z, 0.8], [TENT.x, TENT.z, 1.5], [POND.x - 5.7, POND.z + 1.6, 0.8], ...STONES.map((q) => [q.x, q.z, 0.72]), ...GATE.map((q) => [q.x, q.z, 0.72]), ...FEET2.map((q) => [q.x, q.z, q.r]), ...JAWS.map((q) => [q[0], q[1], q[2]]), ...TREES.map((q) => [q[0], q[1], 0.45]), ...POSTS.map((q) => [...q, 0.3]), ...STUMPS.map((q) => [...q, 0.5]), ...CAIRNS.map((q) => [...q, 0.6]), ...NESTS.map((q) => [...q, 0.3]), [-31.9, -27.2, 0.5], [-29.3, -26.2, 0.5]];
 const shut = (x, z) => LOGS.some(([a, b, q]) => { const dx = x - a, dz = z - b, c = Math.cos(q), s = Math.sin(q); return Math.abs(dx * c - dz * s) < 1.5 && Math.abs(dx * s + dz * c) < 0.42; });
 export const blocked = (x, z) => !inside(x, z) || inThicket(x, z) || SOLID.some(([a, b, r]) => (x - a) ** 2 + (z - b) ** 2 < r * r) || shut(x, z);
 /** Thick things the lens goes round. */
-export const posts = [[OAK.x, OAK.z, 2.1], ...FEET2.map((q) => [q.x, q.z, 1.5]), ...JAWS.map((q) => [q[0], q[1], q[2] + 0.1]), ...STONES.map((q) => [q.x, q.z, 0.8]), ...GATE.map((q) => [q.x, q.z, 0.8]), [TENT.x, TENT.z, 1.3]];
+export const posts = [[OAK.x, OAK.z, 2.1], ...FEET2.map((q) => [q.x, q.z, 1.5]), ...JAWS.map((q) => [q[0], q[1], q[2] + 0.1]), ...STONES.map((q) => [q.x, q.z, 1.05]), ...GATE.map((q) => [q.x, q.z, 0.9]), [TENT.x, TENT.z, 1.3]];
 /** Bare of tall plants: the ways, the water, and where a thing stands. */
 export const bare = (x, z) => wayD(x, z) < 0.75 || pondD(x, z) < 1.02 || Math.hypot(x - FIRE.x, z - FIRE.z) < 2.2 || Math.hypot(x - OAK.x, z - OAK.z) < 2.3 || SOLID.some(([a, b, r]) => Math.hypot(x - a, z - b) < r * 0.8);
 
@@ -181,7 +181,7 @@ export function build(scene, ground) {
   sign(K6, ...POSTS[1], [[CAMP.x, CAMP.z, '#ffa23c'], [KITE.x, KITE.z, GOLD]]); log(K6, ...LOGS[1]); add(K6.mesh(mat, 'camp things'));
 
   // round the arch, and on the way back to the meadow
-  const K7 = kit(); log(K7, ...LOGS[4]); stump(K7, ...STUMPS[2]); stump(K7, ...STUMPS[5]); nest(K7, ...NESTS[2]); add(K7.mesh(mat, 'arch things')); touch.push({ x: ARCH.x, z: ARCH.z, r: 1.6, cue: 'win', y: G(ARCH.x, ARCH.z) + 1, color: '#fff3a8', n: 26 });
+  const K7 = kit(); for (const k of [4, 5]) log(K7, ...LOGS[k]); stump(K7, ...STUMPS[6]); nest(K7, ...NESTS[3]); stump(K7, ...STUMPS[2]); stump(K7, ...STUMPS[5]); nest(K7, ...NESTS[2]); add(K7.mesh(mat, 'arch things')); touch.push({ x: ARCH.x, z: ARCH.z, r: 1.6, cue: 'win', y: G(ARCH.x, ARCH.z) + 1, color: '#fff3a8', n: 26 });
   CAIRNS.forEach(([x, z]) => touch.push({ x, z, r: 1.1, cue: 'thud', y: G(x, z) + 1, color: '#cdbfa8' })); TREES.forEach(([x, z, h, kind]) => touch.push({ x, z, r: 0.95, cue: 'step', y: G(x, z) + 2, color: kind ? '#7fae5a' : '#dfe65a', n: 10 }));
 
   let wade = 0;
@@ -193,7 +193,7 @@ export function build(scene, ground) {
     for (const q of touch) { const near = Math.hypot(p.x - q.x, p.z - q.z) < q.r; if (near && !q.on && run) { q.on = true; tick.touched++; g.sound?.play(q.cue, 0.4); g.specks?.burst(q.x, q.y, q.z, { n: q.n || 8, color: q.color, speed: 1.1, up: 1.8, life: 0.9 }); q.act?.(); } else if (!near) q.on = false; }
     wade -= dt; if (wade < 0) for (const d of [g.dog, ...g.buddies.map((b) => b.dog)]) { const o = d.group.position; if (Math.abs(o.x - POND.x) < 6 && pondD(o.x, o.z) < 0.93 && (d === g.dog ? run : true)) { wade = 0.22; g.specks?.burst(o.x, POND.y, o.z, { n: 7, speed: 0.8, up: 1.6 }); if (d === g.dog) g.sound?.play('wade', 0.5); } }
   };
-  tick.touch = touch; tick.touched = 0; return tick;
+  window.__bluffTouch = touch; tick.touched = 0; return tick;
 }
 
 /** For the level's config: names, and spots for things.js. */
@@ -201,10 +201,10 @@ export const places = [{ name: 'Windy Ledge', x: -30.4, z: -26, r: 4 }, { name: 
 const at = (list) => list.map(([x, z]) => ({ x, z }));
 export const things = {
   digs: at([[-53, 7], [21.4, 41], [53, -17], [-40.4, 36.6], [-9, 11.4], [30, -3]]),
-  piles: at([[-1.6, 21.4], [-20.6, 20.6], [-44, 23], [-52, 16], [12, 33.6], [38, 37.6], [52.6, 28], [52, 9], [-46.8, -7.6]]),
+  piles: at([[-2.6, 21.6], [-20.6, 20.6], [-44, 23], [-52, 16], [12, 33.6], [38, 37.6], [52.6, 28], [52, 9], [-46.8, -7.6]]),
   race: { gates: at([[9, 34.2], [17, 34], [25, 35.4], [32.4, 38], [39.4, 33.6], [44.6, 28], [46, 18.6], [47.6, 10.4], [49, 2]]), time: 30 },
   flock: { home: { x: POND.x + 1.4, z: POND.z - 4.6 }, at: at([[-15.4, 29.2], [-20, 41], [-38.4, 32.6], [-30.4, 25], [-6.4, 36]]) },
 };
-export const treatSpots = at([[RING.x, RING.z + 0.6], [-30.4, -28], [-46.4, 12.6], [24.6, 45], [51, 19.4], [ARCH.x, ARCH.z]]);
+export const treatSpots = at([[RING.x, RING.z + 0.6], [-30.4, -28], [-46.4, 12.6], [24.6, 45], [51, 19.4], [ARCH.x, ARCH.z], [-11, -16.5], [11.5, -16.4], [20.6, 3], [-19, 5], [31, -10]]); // with the one on the rock: all twelve
 /** Farther woods, card rows outside the hedge: sections of the outline as [points, metres outside]. */
 export const sections = (n = 7) => { const E = edge.filter((e) => e.z > -14); return Array.from({ length: n }, (_, k) => E.slice(Math.floor(E.length * k / n), Math.floor(E.length * (k + 1) / n) + 6)); };

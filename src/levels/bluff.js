@@ -375,7 +375,7 @@ runLevel({
         }
       });
     }
-    if (SUMMER) { surf(scene, fallen(pos, col, idx, [lime, grey, warm])); wide.rocks(pos, col, idx, ROCK, base); }
+    if (SUMMER) { surf(scene, fallen(pos, col, idx, [lime, grey, warm])); wide.rocks(pos, col, idx, ROCK, groundH); }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); if (SUMMER) g.setAttribute('aMoss', new THREE.Float32BufferAttribute(Array.from({ length: pos.length / 3 }, (_, i) => [moss[i] ? 1 : 0, 1.4 * spill(pos[i * 3], pos[i * 3 + 2]) - 0.3]).flat(), 2)); // an edge; how much meadow runs over it
     const rocks = new THREE.Mesh(g, addDetail(limestone(), TEX.boulder, { scale: 0.4, strength: 0.8 })); rocks.castShadow = rocks.receiveShadow = true; scene.add(rocks); rocks.name = 'ground'; /* dogs walk on it: it never melts */ if (SUMMER) tiled(rocks, 15);
@@ -414,7 +414,7 @@ runLevel({
     if (!SUMMER) scatter(block, addDetail(matte({ vertexColors: true, flatShading: true, emissive: '#8a7448', emissiveIntensity: 0.5 }), TEX.boulder, { scale: 0.22, strength: 0.6 }), list.length, (i) => list[i]);
 
     // trees on top, a dark-to-light band below, and woods closing both ends and the near bank
-    if (SUMMER) { summerWoods({ scene, terrain, rnd, tone, V, C, onBed }); return [swing(scene, V(SW.x, SW.z), 0.62), rest(scene), wide.build(scene, base)]; }
+    if (SUMMER) { summerWoods({ scene, terrain, rnd, tone, V, C, onBed }); return [swing(scene, V(SW.x, SW.z), 0.62), rest(scene), wide.build(scene, groundH)]; }
     const dark = ['#4d7a3c', '#3f6b3a', '#5d8a3e'], mid = ['#6f9a3c', '#8fb04a', '#57853a'], light = ['#a9bf4e', '#c2c552', '#d3b548', '#8fb04a'];
     const row = (x0, z0, x1, z1, runs, o, at = V) => { // short runs, so the feet follow the ground
       const p = (k) => at(x0 + (x1 - x0) * k / runs, z0 + (z1 - z0) * k / runs);
