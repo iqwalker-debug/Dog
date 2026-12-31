@@ -52,7 +52,7 @@ const LOCKS = /* glsl */`
 const FOLDS = /* glsl */`
   if (vCol.a < 0.05 && vCol.b < 0.5) {
     float s = step(0., vRest.x); vec2 d = vec2(abs(vRest.x) - 0.125, vRest.y - 1.285); float l = length(d), a = atan(d.y, -d.x), pull = mix(uBend.x, uBend.y, s);
-    if (vRest.y > 1.0 && vRest.y < 1.42) drawn -= 0.45*pull*smoothstep(0.02, 0.07, l)*(1. - smoothstep(0.08, 0.26, l))*smoothstep(-0.1, 1., sin(a*3.6 + l*9. + s*1.3 + step(0., vRest.z)));
+    if (vRest.y > 1.0 && vRest.y < 1.42) drawn -= 0.22*pull*smoothstep(0., 0.09, l)*(1. - smoothstep(0.08, 0.30, l))*smoothstep(-0.8, 1., sin(a*3.6 + l*9. + s*1.3 + step(0., vRest.z)));
     float knee = mix(uBend.z, uBend.w, s), y = vRest.y - 0.50; drawn -= knee*exp(-y*y*130.)*smoothstep(0.2, 0.95, sin(y*62. + (abs(vRest.x) - 0.09)*sign(vRest.z)*34. + s));
   }`;
 // The picture is read a little sharper than usual, so faces hold at a distance. uEye: how far the lids are shut, size of the eyes, length of the face.
