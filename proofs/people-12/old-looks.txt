@@ -1,0 +1,12 @@
+Golden and paint, 640x400, held clock, seeded random numbers, 19 frames; differing pixels and largest channel difference.
+base = a050a2d, base2 = the same again (control), new = this work. Bluff and trail: committed build. Creek, river, swimhole: a build that differs only in src/people.js (people stand only on the trail).
+bluff_golden (400, 640, 3) spread 63.1 base/base2 px,max (0, 0) base/new px,max (0, 0)
+bluff_paint (400, 640, 3) spread 60.8 base/base2 px,max (0, 0) base/new px,max (0, 0)
+creek_golden (400, 640, 3) spread 69.5 base/base2 px,max (0, 0) base/new px,max (0, 0)
+creek_paint (400, 640, 3) spread 61.1 base/base2 px,max (0, 0) base/new px,max (0, 0)
+river_golden (400, 640, 3) spread 68.1 base/base2 px,max (0, 0) base/new px,max (0, 0)
+river_paint (400, 640, 3) spread 60.0 base/base2 px,max (0, 0) base/new px,max (0, 0)
+swimhole_golden (400, 640, 3) spread 58.8 base/base2 px,max (0, 0) base/new px,max (0, 0)
+swimhole_paint (400, 640, 3) spread 58.0 base/base2 px,max (0, 0) base/new px,max (0, 0)
+trail_golden (400, 640, 3) spread 60.7 base/base2 px,max (0, 0) base/new px,max (0, 0)
+trail_paint (400, 640, 3) spread 55.0 base/base2 px,max (0, 0) base/new px,max (0, 0)

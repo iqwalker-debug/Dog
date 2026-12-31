@@ -1,0 +1,11 @@
+tail, root to tip, degrees below level; each breed in its own run; 4984 = base 85016fe, 4982 = now
+4984 golden idle mean 36 below level, 34 to 39
+4984 golden walk mean 47 below level, 41 to 52
+4984 golden run mean 45 below level, 17 to 76
+4982 golden idle mean 37 below level, 34 to 40
+4982 golden walk mean 39 below level, 36 to 43
+4982 golden run mean 35 below level, 20 to 52
+4984 collie walk mean 43 (39 to 48), run mean 47 (23 to 66)
+4982 collie walk mean 36 (33 to 38), run mean 34 (22 to 45)
+4984 bernese walk mean 47 (41 to 52), run mean 45 (15 to 77)
+4982 bernese walk mean 39 (36 to 43), run mean 35 (19 to 52)

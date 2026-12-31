@@ -68,7 +68,7 @@ def drawn(P, L):         # folds as an artist sets them: a dark wedge that thins
     h = np.zeros(len(P))
     for x0, y0, x1, y1, bend, wd in L:
         a, d = A3(x0, y0), A3(x1 - x0, y1 - y0); ln = math.hypot(*d); d = d / ln; Q = P[:, :2] - a; t = Q @ d / ln; o = Q[:, 0] * d[1] - Q[:, 1] * d[0] + bend * 4 * t * (1 - t); k = 1.55 * wd * np.clip(1.08 - t, 0, 1) ** .7 * sm(t, -.06, .10) * (t < 1.08) + 1e-5; u = o / k
-        h += -1.35 * sm(u, -.25, .45) * (1 - sm(u, .45, 1.9)) * sm(k, .001, .006) + .60 * np.exp(-((u + .60) / .50) ** 2) * (k > .001)
+        h += -1.45 * sm(u, -.60, .60) * (1 - sm(u, .45, 1.9)) * sm(k, .001, .006) + .60 * np.exp(-((u + .60) / .50) ** 2) * (k > .001)
     return np.clip(h, -1.5, 1)
 # ---------------------------------------------------------------- weights
 def W(P, **k):
@@ -138,23 +138,28 @@ def flat(P, c): return np.broadcast_to(hexc(c), (len(P), 3)).copy()
 def over(c, d, m): return c + (hexc(d) - c) * np.clip(m, 0, 1)[:, None]
 def line(d, w): return 1 - sm(np.abs(d), w * .5, w * 1.2)
 def skin_paint(tone, blush):
-    def f(P, N): c = flat(P, tone); t, _ = arm_at(P); c = over(c, blush, .5 * np.exp(-((t - UP) / .03) ** 2) * (P[:, 1] > 1) + .55 * np.exp(-((P[:, 1] - .49) / .035) ** 2) * sm(N[:, 2], 0, .8) + .30 * sm(t, UP + LOW + .11, UP + LOW + .16)); return c, 0 * t
+    def f(P, N):
+        c = flat(P, tone); t, _ = arm_at(P); c = over(c, blush, .5 * np.exp(-((t - UP) / .03) ** 2) * (P[:, 1] > 1) + .55 * np.exp(-((P[:, 1] - .49) / .035) ** 2) * sm(N[:, 2], 0, .8) + .30 * sm(t, UP + LOW + .11, UP + LOW + .16))
+        _, q = arm_at(P); a = np.arctan2(q[:, 2], q[:, 0]); m = mir(P); y = P[:, 1]; b = np.arctan2(P[:, 2], m[:, 0] - .086)          # one large soft plane of shade: inside and behind the arm and the leg, and right under a sleeve or a hem
+        arm = sm(-np.cos(a - .5) + .16 * np.sin(t * 17), -.10, .55); leg = np.maximum(sm(-np.cos(b - .7) + .20 * np.sin(y * 19), -.05, .55), sm(y, .50, .60))
+        return c, np.where(y > .70, np.where(np.abs(P[:, 0]) > .13, -1.1 * arm, 0), -1.1 * leg)
     return f
 def face_paint(tone, blush, iris, brow, lash, eye_=1., long=1., grown=0, brim=0):     # drawn, not modelled: large calm eyes, a tick for the nose, a small mouth; each line tapers
     def f(P, N):
         c = flat(P, tone); x, y, z = np.abs(P[:, 0]), unstretch(P, long)[:, 1], P[:, 2]; s = np.sign(P[:, 0]); front = (N[:, 2] > .05) & (z > .03); deep = hexc(tone) * (.80, .60, .58); dark = '#%02x%02x%02x' % tuple(int(v * 255) for v in deep)
-        edge = 1.5225 + .80 * np.maximum(0, x - .020) + .0004 * np.sin(x * 900); beard = (sm(edge + .004 - y, -.004, .030) * (z > -.03) * (1 - (np.hypot(x / .0125, (y - 1.5262) / .0042) < 1)) * (1 - sm(x, .060, .078)) + .8 * sm(y, 1.5298, 1.5322) * (1 - sm(y, 1.5352 - x * .12, 1.5384 - x * .12)) * (x > .0012) * (x < .021) * (z > .05)) * sm(y, 1.478, 1.506) * (.72 + .56 * noise(np.stack([P[:, 0] * 900, y * 260, P[:, 2] * 900], 1))) if grown == 1 else 0 * x; c = over(c, blush, (.34 if grown == 1 else .56) * np.exp(-(((x - .043) / .019) ** 2 + ((y - 1.5480) / .0095) ** 2)) * front); c = over(c, '#fff1dc', .34 * np.exp(-(((x - .046) / .012) ** 2 + ((y - 1.5590) / .0050) ** 2)) * front)
+        edge = 1.5225 + .80 * np.maximum(0, x - .020) + .0004 * np.sin(x * 900); beard = (sm(edge + .004 - y, -.004, .030) * (z > -.03) * (1 - (np.hypot(x / .0125, (y - 1.5262) / .0042) < 1)) * (1 - sm(x, .060, .078)) + .8 * sm(y, 1.5298, 1.5322) * (1 - sm(y, 1.5352 - x * .12, 1.5384 - x * .12)) * (x > .0012) * (x < .021) * (z > .05)) * sm(y, 1.478, 1.506) if grown == 1 else 0 * x; c = over(c, blush, (.34 if grown == 1 else .56) * np.exp(-(((x - .043) / .019) ** 2 + ((y - 1.5480) / .0095) ** 2)) * front); c = over(c, '#fff1dc', .34 * np.exp(-(((x - .046) / .012) ** 2 + ((y - 1.5590) / .0050) ** 2)) * front)
         side_ = P[:, 0]; c = over(c, dark, .38 * front * np.exp(-(((side_ + .0030) / .0050) ** 2 + ((y - 1.5478) / .0026) ** 2))); c = over(c, dark, .50 * front * (1 - sm(np.abs(side_ + .0018 - (y - 1.5490) * .5) / .0030 + np.abs(y - 1.5480) / .0020, .5, 1.3)))      # the nose: a soft shade under the tip, light down the bridge
         c = over(c, blush, .22 * front * np.exp(-((x / .0070) ** 2 + ((y - 1.5530) / .0060) ** 2))); c = over(c, '#fff6ea', front * (.30 * np.exp(-(((side_ - .0010) / .0024) ** 2 + ((y - 1.5680) / .0100) ** 2)) + .55 * np.exp(-(((side_ - .0012) / .0018) ** 2 + ((y - 1.5560) / .0024) ** 2))))
         ex, y0 = (x - .0335) / (.0192 * eye_), (y - 1.5770) / eye_; arch = lambda e: np.sqrt(np.clip(1 - np.abs(e * .97 + .06) ** 2.6, 0, 1)); top = .0142 * arch(ex) + .0012 * ex; low = -.0112 * np.sqrt(np.clip(1 - np.abs(ex * .98 - .04) ** 2.3, 0, 1)) + .0008 * ex; eye = sm(y0 - low, -.0004, .0004) * (1 - sm(y0 - top, -.0004, .0004)) * (np.abs(ex) < 1) * front
         c = over(c, '#fbf9f8', eye); c = over(c, '#b7b4cf', .9 * eye * sm(y0 - top + .0058, 0, .0024)); ix, iy = (x - .0325) / (.0122 * eye_), (y0 - .0012) / .0148; r = np.hypot(ix, iy); I = eye * (1 - sm(r, .93, 1.02))
-        c = over(c, iris[0], I); c = over(c, iris[1], I * sm(-iy, -.10, .60) * (1 - sm(r, .78, .90))); c = over(c, '#ffe9c8', .42 * I * np.exp(-((r - .66) / .16) ** 2) * sm(-iy, .15, .55)); c = over(c, '#1a1016', I * (1 - sm(np.hypot(ix, iy), .36, .44))); c = over(c, '#1a1016', .75 * I * sm(iy, .20, .55)); glint = np.hypot((ix * s + .36) / .30, (iy - .40) / .26); c = over(c, '#ffffff', eye * (1 - sm(glint, .80, 1.05))); c = over(c, '#fff0dc', .85 * eye * (1 - sm(np.hypot((ix * s - .38) / .17, (iy + .50) / .14), .75, 1.1)))
-        lid = y0 - top; e1 = np.clip(ex, 0, 1.2); reach_ = sm(ex, -1.02, -.6) * (1 - sm(ex, 1.10, 1.20)); lift = .0085 * np.clip(ex - .8, 0, 1); c = over(c, lash, front * reach_ * sm(lid - lift, -.0014, -.0006) * (1 - sm(lid - lift, .0024 + .0022 * e1, .0033 + .0024 * e1)))
-        c = over(c, lash, .7 * front * (ex > -.1) * (ex < .95) * line(y0 - low, .0013)); c = over(c, dark, .6 * front * (np.abs(ex + .05) < .75) * line(y0 - top - .0066, .0008))      # lower lid, crease
+        c = over(c, iris[0], I); c = over(c, iris[1], I * sm(-iy, -.10, .60) * (1 - sm(r, .78, .90))); c = over(c, '#ffe9c8', .66 * I * np.exp(-((r - .60) / .15) ** 2) * sm(-iy, .15, .55)); c = over(c, '#1a1016', .70 * I * sm(r, .74, .93)); c = over(c, '#1a1016', I * (1 - sm(np.hypot(ix, iy), .36, .44))); c = over(c, '#1a1016', .75 * I * sm(iy, .20, .55)); glint = np.hypot((ix * s + .36) / .30, (iy - .40) / .26); c = over(c, '#ffffff', eye * (1 - sm(glint, .80, 1.05))); c = over(c, '#fff0dc', .85 * eye * (1 - sm(np.hypot((ix * s - .38) / .17, (iy + .50) / .14), .75, 1.1)))
+        lid = y0 - top; e1 = np.clip(ex, 0, 1.2); reach_ = sm(ex, -1.02, -.6) * (1 - sm(ex, 1.10, 1.20)); lift = .0085 * np.clip(ex - .8, 0, 1); c = over(c, lash, front * reach_ * sm(lid - lift, -.0014, -.0006) * (1 - sm(lid - lift, .0029 + .0024 * e1, .0038 + .0026 * e1)))
+        c = over(c, lash, .7 * front * (ex > -.1) * (ex < .95) * line(y0 - low, .0013)); c = over(c, dark, .75 * front * (np.abs(ex + .05) < .80) * line(y0 - top - .0066, .0008))      # lower lid, crease
         if grown: c = over(c, dark, .45 * front * line(P[:, 0] + .0075 - (1.578 - y) * .06, .0016) * sm(y, 1.553, 1.557) * (1 - sm(y, 1.572, 1.584))); c = over(c, dark, .30 * front * line(x - .0225 - (1.549 - y) * .35, .0012) * sm(y, 1.530, 1.536) * (1 - sm(y, 1.545, 1.551)) * (grown > 1))      # bridge of the nose; a line beside the mouth
         c = over(c, brow, .95 * line(y - 1.6120 + .004 * (grown > 0) + (x - .030) ** 2 * 10, .0030 * (1 + .5 * (grown == 1)) * (1 - sm(x, .030, .050) * .7)) * (x > .0170) * (x < .0480) * front)
+        c = over(c, dark, .42 * front * np.exp(-((x / .0085) ** 2 + ((y - 1.5165) / .0022) ** 2))); throat = np.hypot(x, z + .020); c = over(c, dark, .45 * (throat < .064) * sm(1.516 - y, 0, .006) * sm(y - 1.464 - .35 * x, 0, .005) * sm(z, -.05, -.01))      # shade under the lip; the head's shade on the neck, one plane with a clear lower edge
         mw = .0118 * (1 + .15 * (grown > 0)); mt = y - 1.5262 - x ** 2 * 26; mb = .0050 * np.clip(1 - (x / (mw * .86)) ** 2, 0, 1); c = over(c, '#c4605a', front * (x < mw) * (mt < 0) * sm(mt + mb, 0, .0005)); c = over(c, '#e0807a', .40 * front * np.exp(-((x / (mw * .62)) ** 2 + ((mt + .0062) / .0028) ** 2))); c = over(c, '#8a3a38', .80 * line(mt, .0019 * (1 - .5 * x / mw)) * (1 - sm(x, mw * .85, mw * 1.05)) * front); c = over(c, dark, .30 * front * (x < .004) * line(y - 1.5165, .0010))      # a small open smile
-        c = over(c, '#9c7a72', .30 * np.clip(beard, 0, 1)); hairs = sm(noise(np.stack([P[:, 0] * 1500, y * 420, P[:, 2] * 1500], 1)), .60, .72); c = over(c, '#4a3a3c', .34 * np.clip(beard, 0, 1) * hairs); c = over(c, blush, .35 * (x > .073)); hl = 1.671 - .088 * np.clip((x - .028) / .047, 0, 1) ** 1.6 + .005 * noise(np.stack([P[:, 0] * 260 + 40, 0 * x, 0 * x], 1)); c = over(c, '#c0b5a9', (grown == 2) * sm(y - hl, -.010, .008) * (z > -.03)); zig = np.abs(np.mod(P[:, 0] / .017 + .3, 1) - .5) * .014; veil = (grown != 2) * sm(y - (1.604 - zig if not brim else 1.599 - .16 * P[:, 0]), 0, .0006) * (z > .02); return c, .30 * front * (1 - veil) - 1.7 * veil - 1.0 * np.exp(-((y - 1.480) / .024) ** 2) * sm(z, -.06, 0) * (1 - sm(z, .045, .075))
+        c = over(c, '#a98078', .34 * np.clip(beard, 0, 1)); c = over(c, blush, .35 * (x > .073)); hl = 1.671 - .088 * np.clip((x - .028) / .047, 0, 1) ** 1.6 + .005 * noise(np.stack([P[:, 0] * 260 + 40, 0 * x, 0 * x], 1)); c = over(c, '#c0b5a9', (grown == 2) * sm(y - hl, -.010, .008) * (z > -.03)); zig = np.abs(np.mod(P[:, 0] / .017 + .3, 1) - .5) * .014; veil = (grown != 2) * sm(y - (1.604 - zig if not brim else 1.599 - .16 * P[:, 0]), 0, .0006) * (z > .02); return c, .30 * front * (1 - veil) - 1.7 * veil - 1.0 * np.exp(-((y - 1.480) / .024) ** 2) * sm(z, -.06, 0) * (1 - sm(z, .045, .075))
     return f
 
 # ---------------------------------------------------------------- pieces the three have in common
@@ -165,7 +170,7 @@ def hand_f(r=1.):
     O = SH + D * (UP + LOW); X, Z = A3(-D[1], D[0], 0), A3(0, 0, 1)          # the back of the hand looks out (X), the thumb lies in front (Z), fingers curl in
     at = lambda a, x, z: O + (D * a - X * x + Z * z) * r
     def f(P):
-        q = mir(P); L = q - O; loc = np.stack([L @ X, L @ D, L @ Z], 1); w = .0285 + .0095 * sm(loc[:, 1], 0, .075 * r); palm = (np.abs(loc[:, 0] / (.0140 * r)) ** 2.4 + np.abs((loc[:, 1] - .048 * r) / (.048 * r)) ** 2.8 + np.abs((loc[:, 2] - .001) / (w * r)) ** 2.8) ** (1 / 2.5); d = melt(.012, cap(q, at(-.02, 0, 0), at(.024, 0, 0), .0225 * r, .0215 * r), (palm - 1) * .0140 * r)
+        q = mir(P); L = q - O; loc = np.stack([L @ X, L @ D, L @ Z], 1); w = .0215 + .0165 * sm(loc[:, 1], -.004, .060 * r); palm = (np.abs(loc[:, 0] / (.0140 * r)) ** 2.4 + np.abs((loc[:, 1] - .048 * r) / (.048 * r)) ** 2.8 + np.abs((loc[:, 2] - .001) / (w * r)) ** 2.8) ** (1 / 2.5); d = melt(.012, cap(q, at(-.035, 0, 0), at(.030, 0, 0), .0246 * r, .0200 * r), (palm - 1) * .0140 * r)
         for z, l, c in ((.0270, .066, .004), (.0092, .076, .001), (-.0088, .070, .003), (-.0258, .054, .008)): k = at(.080, .002, z); m = at(.090 + l * .45, .007 + c, z * 1.22); d = smin(smin(d, cap(q, k, m, .0100 * r, .0088 * r), .005), cap(q, m, at(.090 + l * .97, .022 + c * 1.6, z * 1.42), .0088 * r, .0068 * r), .003)      # they lie close together, a little bent, the middle one longest
         return smin(d, smin(cap(q, at(.016, .004, .020), at(.054, .012, .049), .0145 * r, .0118 * r), cap(q, at(.054, .012, .049), at(.090, .018, .057), .0108 * r, .0080 * r), .005), .014)
     return f
@@ -229,11 +234,12 @@ def fringe(rng, xs, y, sweep, wd=.0175, z=.094):          # pointed locks over t
     return out
 
 OPEN = lambda a, vee: vee * np.exp(-(a / .42) ** 2)          # an open collar: the ring widens in front, so it runs down on the chest
+lining = lambda P, N, c: over(c, '#ffdcc2', .8 * (P[:, 1] > 1.28) * (np.hypot(P[:, 0], P[:, 2] + .01) < .090) * (N[:, 0] * P[:, 0] + N[:, 2] * (P[:, 2] + .01) < 0))      # inside the neck of a shirt: light that comes through the cloth and off the skin, not grey
 def collar(who, body, r, z, up, flare, thick, color, at=.012, vee=0.):          # a clean band round the neck; it covers the cut edge of the cloth, so neck, collar and shoulder make one line
     a = np.linspace(0, 2 * math.pi, 32, endpoint=False); d = np.stack([np.sin(a), 0 * a, np.cos(a)], 1); y = np.full(32, 1.47); ring = r; r = np.full(32, r) + OPEN(np.arctan2(np.sin(a), np.cos(a)), vee); radial = lambda e: d * (r + e)[..., None]
     for _ in range(140): y = np.where(body(radial(at) + np.stack([0 * a, y, 0 * a + z], 1)) > 0, y - .001, y)
     F = np.fft.rfft(y); F[4 + 4 * (vee > 0):] = 0; y = np.fft.irfft(F, 32); row = lambda e, h: radial(e) + np.stack([0 * a, y + h, 0 * a + z], 1)
-    loft(who, np.array([row(at + thick, -.010), row(at + thick, .001), row(at + thick * .7 + flare, up * .8), row(at + flare, up), row(at - thick * .6 + flare, up * .85), row(at - thick, -.020)]), trunk_w, lambda P, N: (flat(P, color), .15 - .9 * (np.hypot(P[:, 0], P[:, 2] - z) < ring + OPEN(np.arctan2(P[:, 0], P[:, 2] - z), vee) + .002)), tint=who in ('hat', 'pack', 'bob'))
+    loft(who, np.array([row(at + thick, -.010), row(at + thick, .001), row(at + thick * .7 + flare, up * .8), row(at + flare, up), row(at - thick * .6 + flare, up * .85), row(at - thick, -.020)]), trunk_w, lambda P, N: (over(flat(P, color), '#ffd9ba', .7 * (np.hypot(P[:, 0], P[:, 2] - z) < ring + OPEN(np.arctan2(P[:, 0], P[:, 2] - z), vee) + .002)), np.full(len(P), .15)), tint=who in ('hat', 'pack', 'bob'))
 
 # ================================================================ 1. 'hat': straw hat, white blouse, long sky-blue skirt, shoulder bag, sandals
 SK1, BL1 = '#fbdac2', '#f09a90'
@@ -248,16 +254,16 @@ def placed(front, back, rings=((.060, 1.3), (.130, 1.0))):          # a few larg
     return f
 def planes(P):          # one large calm shade with a drawn edge: under the arms and along the inside of the sleeve
     s = sleeve(P); t, q = arm_at(P); a = np.arctan2(q[:, 2], q[:, 0]); x, y = np.abs(P[:, 0]), P[:, 1]
-    return -.62 * (1 - s) * sm(x - .098 - .016 * np.sin(y * 31 + 4 * np.sign(P[:, 0])) + .10 * np.maximum(0, y - 1.18), 0, .008) * sm(1.285 - y, 0, .03) - .60 * s * sm(-np.cos(a) + .25 * np.sin(t * 34 + a), .30, .42)
+    return -.62 * (1 - s) * sm(x - .098 - .016 * np.sin(y * 31 + 4 * np.sign(P[:, 0])) + .10 * np.maximum(0, y - 1.18), -.016, .024) * sm(1.285 - y, 0, .03) - .60 * s * sm(-np.cos(a) + .18 * np.sin(t * 22 + a), .10, .60)
 def wash(c, P, cool, warm): return over(over(c, cool, .42 * sm(1.27 - P[:, 1], 0, .26)), warm, .45 * sm(P[:, 1], 1.30, 1.42))      # a cloth is never one flat color: warmer at the shoulders, cooler below
-fold1 = placed(((-.110, 1.300, -.020, 1.130, .012, .030), (.120, 1.290, .035, 1.080, -.012, .032), (-.090, 1.022, -.040, 1.140, .010, .026), (.085, 1.020, .055, 1.120, -.008, .018), (.030, 1.020, .012, 1.090, .006, .013), (-.060, 1.370, -.030, 1.270, .010, .015), (.125, 1.215, .060, 1.120, -.014, .017)),
-               ((-.115, 1.310, -.030, 1.150, -.012, .030), (.115, 1.290, .040, 1.110, .012, .032), (-.062, 1.020, -.046, 1.150, .010, .026)))
+fold1 = placed(((-.115, 1.310, -.010, 1.110, .014, .046), (.120, 1.280, .050, 1.050, -.012, .042), (-.085, 1.020, -.040, 1.120, .010, .032)),
+               ((-.115, 1.320, -.020, 1.110, -.014, .046), (.115, 1.280, .045, 1.060, .012, .042)))
 def blouse(P, folds=.0050):
     q = mir(P); t, a = arm_at(P); arm = np.maximum(melt(.03, cap(q, SH + ROUND, SH + D * .10, .042, .057), cap(q, SH + D * .10, SH + D * .20, .058, .052)), t - .205); cuff = np.maximum(np.linalg.norm(a, axis=1) - .0495, np.abs(t - .205) - .016)
     puff = ell(q, (0, 1.075, 0), (.138, .045, .104)); d = melt(.03, np.minimum(melt(.050, TORSO(q, 1, .012), arm), smin(arm, cuff, .006)), puff); d = np.maximum(d, 1.0 - q[:, 1])
     neck = np.sqrt(q[:, 0] ** 2 + (P[:, 2] + .008) ** 2) - .062 - OPEN(np.arctan2(P[:, 0], P[:, 2] + .008), .024); return np.maximum(d, -np.maximum(neck, 1.300 - P[:, 1])) - folds * fold1(P) * sm(P[:, 1], 1.00, 1.04)
 def blouse_paint(P, N):
-    h = fold1(P) + planes(P); c = wash(flat(P, '#fbf8f0'), P, '#e4e9f7', '#fffaf0'); t, _ = arm_at(P); s = sleeve(P) > .5; c = over(c, '#dfe3ee', .8 * line(t - .188, .003) * s); h = h - 1.2 * line(t - .187, .005) * s; front = N[:, 2] > .3; x = P[:, 0]; h = h - .8 * line(x - .013, .003) * front * (P[:, 1] > 1.05); c = over(c, '#c9b48e', front * (np.hypot(x, np.mod(P[:, 1], .062) - .031) < .0055)); return c, h
+    h = fold1(P) + planes(P); c = wash(flat(P, '#fbf8f0'), P, '#e4e9f7', '#fffaf0'); t, _ = arm_at(P); s = sleeve(P) > .5; c = over(c, '#dfe3ee', .8 * line(t - .188, .003) * s); h = h - 1.2 * line(t - .187, .005) * s; front = N[:, 2] > .3; x = P[:, 0]; h = h - .8 * line(x - .013, .003) * front * (P[:, 1] > 1.05); c = over(c, '#c9b48e', front * (np.hypot(x, np.mod(P[:, 1], .062) - .031) < .0055)); return lining(P, N, c), h
 soft('hat', blouse, (-.36, .98, -.16), (.36, 1.48, .16), .0055, 1900, lambda P: split(P), blouse_paint, calm=lambda P: blouse(P, 0), tint=1, flap=lambda P: .55 * sm(1.34 - P[:, 1], 0, .14) * sm(P[:, 1], 1.01, 1.10) * (1 - .5 * sleeve(P)))
 collar('hat', lambda P: blouse(P, 0), .062, -.008, .024, -.004, .005, '#fffaf0', .006, .024); chest_skin('hat', SK1, BL1)
 def skirt_pt(t, a):                 # t: 0 waist, 1 hem
@@ -275,7 +281,7 @@ loft('hat', np.array(rows), skirt_w, skirt_paint, flap=lambda P: sm(1.0 - P[:, 1
 limbs('hat', SK1, BL1, .82, from_=.15, upto=.66); head('hat', SK1, BL1, ('#4a2a1c', '#a8683a'), '#5a3626', brim=1)
 rng = np.random.default_rng(3); HAIR1 = ('#3a2019', '#5f3626', '#d09a6c')     # long hair: down the back and over one shoulder, the ends carried off to the left
 L1 = flow(rng, 9, (56, 294), (62, -4), .43, .12, .14, .058, 1.00, .10, .25) + flow(rng, 8, (62, 280), (50, -2), .47, .34, .26, .056, 1.045, .22, .3) + flow(rng, 7, (62, 250), (42, 4), .51, .78, .40, .046, 1.085, .32, .4) + flow(rng, 4, (74, 215), (32, 0), .54, 1.05, .46, .032, 1.10, .3, .5)
-L1 += flow(rng, 2, (54, 74), (50, -8), .20, .10, -.02, .020, 1.03, .15) + flow(rng, 2, (-74, -54), (50, -8), .22, .04, -.02, .021, 1.03, .15) + loose(rng, 4, (60, 230), (40, 0), .44) + fringe(rng, (-.058, -.036, -.013, .012, .036, .060), 1.597, .010, .0195) + fringe(rng, (-.024, .024), 1.588, .018, .0085)
+L1 += flow(rng, 2, (54, 74), (50, -8), .20, .10, -.02, .020, 1.03, .15) + flow(rng, 2, (-74, -54), (50, -8), .22, .04, -.02, .021, 1.03, .15) + loose(rng, 2, (60, 230), (40, 0), .44, .0150) + fringe(rng, (-.058, -.036, -.013, .012, .036, .060), 1.597, .010, .0195) + fringe(rng, (-.024, .024), 1.588, .018, .0085)
 hair_w = lambda P: ramp(P, -P[:, 1], ['head', 'hair0', 'hair1'], [-1.53, -1.36], .05)
 scalp('hat', HAIR1[0], 1.53); hair('hat', L1, hair_w, lock_paint(*HAIR1, 1.602))
 prof = [(.086, 1.655, 0), (.120, 1.650, .3), (.215, 1.628, 1), (.2215, 1.6305, 1), (.215, 1.636, 1), (.150, 1.654, .5), (.103, 1.668, 0), (.098, 1.692, 0), (.0935, 1.722, 0), (.080, 1.748, 0), (.048, 1.760, 0), (.004, 1.757, 0)]
@@ -301,8 +307,8 @@ for z in (1, -1): strap('hat', [(-.150, .985, BAG[2] + z * .055), (-.100, 1.09, 
 
 # ================================================================ 2. 'pack': blue T-shirt, khaki shorts, backpack, short black hair, trainers
 SK2, BL2 = '#f0c3a4', '#df9080'
-fold2 = placed(((-.135, 1.275, -.035, 1.130, .012, .030), (.135, 1.265, .040, 1.090, -.012, .032), (-.100, 1.090, -.050, .915, .012, .028), (-.090, 1.385, -.028, 1.255, .014, .024), (.092, 1.380, .050, 1.215, -.010, .026), (.112, 1.080, .070, .905, -.012, .030), (.010, 1.150, -.012, .935, .008, .020)),
-               ((-.130, 1.280, -.030, 1.130, -.012, .030), (.130, 1.275, .040, 1.090, .012, .032), (.090, 1.080, .050, .915, -.012, .028)))
+fold2 = placed(((-.140, 1.290, -.020, 1.060, .014, .048), (.138, 1.260, .050, 1.010, -.014, .046), (-.095, 1.060, -.050, .905, .012, .036)),
+               ((-.135, 1.300, -.020, 1.060, -.014, .048), (.135, 1.260, .045, 1.000, .014, .046)))
 def tee(P, folds=.0055):          # cut straight: it hangs from chest and shoulder blades, wider at the hem, with short wide sleeves
     q = mir(P); t, a = arm_at(P); y = P[:, 1]; k = [.88, 1.06, 1.20, 1.32]; rx, rz = np.interp(y, k, [.166, .152, .150, .146]), np.interp(y, k, [.125, .110, .109, .100]); tube = (((q[:, 0] / rx) ** 2.4 + np.abs((P[:, 2] + .004) / rz) ** 2.4) ** (1 / 2.4) - 1) * rz
     low = melt(.035, np.maximum(tube, y - 1.30), TORSO(q, 1.06, .012)); arm = np.maximum(cap(q, SH + (-.036, -.030, 0), SH + D * .21 + (.012, .009, 0), .042, .064), t - .185); d = np.maximum(melt(.045, low, arm), .895 + .006 * np.sin(np.arctan2(P[:, 0], P[:, 2]) * 3) - y); neck = np.hypot(q[:, 0], P[:, 2] + .014) - .066
@@ -323,7 +329,7 @@ def shorts_paint(P, N):
 soft('pack', shorts, (-.23, .51, -.17), (.23, 1.02, .17), .0055, 600, leg_split, shorts_paint)
 limbs('pack', SK2, BL2, 1.02, from_=.13, upto=.66); head('pack', SK2, BL2, ('#2f1d18', '#7a4a30'), '#1d1a22', w=1.10, eye_=.84, long=1.28, grown=1, jaw=1)
 HAIR2 = ('#1b1822', '#39323a', '#b4b0c0'); rng = np.random.default_rng(8)          # short hair, ruffled by the wind
-L2 = flow(rng, 11, (112, 248), (-10, -32), .042, .5, .2, .016, 1.0, .4, .7) + flow(rng, 10, (62, 298), (60, -14), .050, .25, .10, .042, 1.00, .22, .6) + flow(rng, 9, (52, 308), (68, 18), .088, .9, .35, .042, 1.05, .32, .6) + flow(rng, 7, (30, 325), (84, 42), .115, 1.4, .5, .038, 1.10, .45, .7) + flow(rng, 4, (30, 215), (72, 34), .130, 1.8, .6, .026, 1.13, .5, .8) + loose(rng, 3, (40, 220), (60, 30), .14) + loose(rng, 7, (30, 330), (86, 58), .10, .0090, 1.3, .6) + loose(rng, 5, (95, 265), (20, -20), .075, .0085) + fringe(rng, (-.054, -.028, .002, .030, .052), 1.616, .036, .0230) + fringe(rng, (-.016, .030), 1.604, .046, .0095)
+L2 = flow(rng, 11, (112, 248), (-10, -32), .042, .5, .2, .016, 1.0, .4, .7) + flow(rng, 10, (62, 298), (60, -14), .050, .25, .10, .042, 1.00, .22, .6) + flow(rng, 9, (52, 308), (68, 18), .088, .9, .35, .042, 1.05, .32, .6) + flow(rng, 7, (30, 325), (84, 42), .115, 1.4, .5, .038, 1.10, .45, .7) + flow(rng, 4, (30, 215), (72, 34), .130, 1.8, .6, .026, 1.13, .5, .8) + loose(rng, 2, (40, 220), (60, 30), .14, .0140) + loose(rng, 4, (30, 330), (86, 58), .10, .0120, 1.3, .6) + loose(rng, 3, (95, 265), (20, -20), .075, .0120) + fringe(rng, (-.054, -.028, .002, .030, .052), 1.616, .036, .0230) + fringe(rng, (-.016, .030), 1.604, .046, .0095)
 scalp('pack', HAIR2[0], 1.575); hair('pack', L2, lambda P: W(P, head=1), lock_paint(*HAIR2, 1.672))
 feet('pack', sneaker('#e4553f'), fat=1.10)
 def pack(P): q = mir(P); return melt(.012, box(P, (0, 1.215, -.190), (.140, .200, .072), .060), box(P, (0, 1.12, -.262), (.105, .085, .034), .028), cap(q, (0, 1.405, -.20), (.085, 1.385, -.195), .046, .040), cap(q, (.138, 1.06, -.19), (.138, 1.14, -.19), .030, .030)) - .003 * ridge(P * (9, 5, 9))
@@ -335,20 +341,20 @@ for s in (-1, 1): strap('pack', [(s * .100, 1.36, -.13), (s * .102, 1.42, -.04),
 
 # ================================================================ 3. 'bob': loose yellow shirt with rolled sleeves, rolled blue jeans, short black hair, trainers
 SK3, BL3 = '#f9d3b9', '#ec9488'
-FOLD3 = placed(((.165, 1.265, .040, 1.060, .02, .034), (-.160, 1.215, -.050, .985, -.02, .036), (.150, 1.020, .030, .900, .02, .030), (-.100, 1.390, -.045, 1.250, .014, .024), (.095, 1.385, .060, 1.270, -.010, .024), (-.010, 1.130, -.030, .930, .010, .022), (.150, 1.200, .085, 1.040, .016, .020), (-.140, 1.120, -.090, .900, -.012, .022), (.105, .870, .085, 1.010, -.010, .020), (-.130, 1.300, -.060, 1.190, -.012, .016)),
-               ((-.165, 1.265, -.040, 1.060, .02, .034), (.160, 1.215, .050, .985, -.02, .036), (-.150, 1.020, -.030, .900, -.02, .030), (.010, 1.310, -.020, 1.080, .014, .020), (.110, 1.315, .075, 1.190, -.010, .018), (.060, .860, .035, 1.020, .010, .022), (-.110, 1.130, -.085, .920, .010, .020)), ((.060, 1.3), (.150, .9), (.225, 1.2)))       # x, y from, x, y to, bend, width
-blown = lambda P: P - (.018, 0, -.012) * sm(1.12 - P[:, 1], 0, .27)[:, None]       # the wind takes the loose hem
+FOLD3 = placed(((.165, 1.280, .020, 1.000, .024, .052), (-.160, 1.215, -.055, .930, -.022, .050), (-.105, 1.395, -.040, 1.230, .014, .032)),
+               ((-.165, 1.280, -.020, 1.000, .024, .052), (.160, 1.215, .055, .930, -.022, .050), (.010, 1.310, -.015, 1.100, .014, .030)), ((.060, 1.3), (.150, .9), (.225, 1.2)))       # x, y from, x, y to, bend, width
+blown = lambda P: P - (.012, 0, -.008) * sm(1.12 - P[:, 1], 0, .27)[:, None]       # the wind takes the loose hem
 shirt_folds = lambda P: FOLD3(np.where((arm_at(P)[0] < .10)[:, None], blown(P), P))
 def shirt(P, folds=.0030):
     q = mir(P); t, a = arm_at(P); rr = np.linalg.norm(a, axis=1); arm = np.maximum(melt(.03, cap(q, SH + ROUND, SH + D * .20, .044, .061), cap(q, SH + D * .20, SH + D * .30, .061, .055)), t - .312); roll = np.minimum(np.hypot(np.maximum(rr - .050, 0), np.maximum(np.abs(t - .298) - .010, 0)) - .0105, np.hypot(np.maximum(rr - .047, 0), np.maximum(np.abs(t - .330) - .010, 0)) - .0105)
-    B_ = blown(P); b = mir(B_); low = melt(.08, ell(b, (0, .96, -.012), (.198, .26, .152)), TORSO(q, .98, .018)); an = np.arctan2(B_[:, 0], B_[:, 2]); hem = .838 + .016 * np.cos(an * 2) + .008 * np.sin(an - .3); wave = np.sin(an * 4 + 1) * sm(1.08 - P[:, 1], 0, .22)
+    B_ = blown(P); b = mir(B_); low = melt(.08, np.maximum((np.hypot(b[:, 0] / (.160 + .008 * sm(1.2 - b[:, 1], 0, .3)), (b[:, 2] + .010) / .126) - 1) * .13, b[:, 1] - 1.23), TORSO(q, .98, .018)); an = np.arctan2(B_[:, 0], B_[:, 2]); hem = .838 + .016 * np.cos(an * 2) + .008 * np.sin(an - .3); wave = np.sin(an * 4 + 1) * sm(1.08 - P[:, 1], 0, .22)
     d = melt(.050, low - .012 * wave, arm); d = np.maximum(np.minimum(d, roll), hem - P[:, 1]); neck = np.hypot(q[:, 0], P[:, 2] + .010) - .060 - OPEN(np.arctan2(P[:, 0], P[:, 2] + .010), .034); d = np.maximum(d, -np.maximum(neck, 1.290 - P[:, 1]))
     return np.maximum(d - folds * shirt_folds(P) * (.25 + .75 * sm(P[:, 1], .84, .96)), -np.maximum(low + .024, P[:, 1] - .860))
 def shirt_paint(P, N):
     h = shirt_folds(P) + planes(P); c = wash(flat(P, '#f8df94'), P, '#f0c673', '#fdebb0'); t, q = arm_at(P); s = (sleeve(P) > .5) | (t > .2) * (np.abs(P[:, 0]) > .2) * (np.linalg.norm(q, axis=1) < .09); roll = s & (t > .284); h = np.where(roll, .5 - 2. * line(t - .285, .006) - 2. * line(t - .3145, .005) + .5 * np.sin(t * 60 + np.arctan2(q[:, 2], q[:, 0]) * 3) * .6, h); c = over(c, '#fdeebb', .8 * roll)
     front, back = N[:, 2] > .3, (N[:, 2] < .1) & (P[:, 2] < .01) & ~s; yoke = P[:, 1] - 1.325; back = (P[:, 2] < -.005) & (np.abs(P[:, 0]) < .160); c = over(c, '#c99f4c', .9 * back * line(yoke, .0040)); h = h - .7 * back * line(yoke + .004, .0055); h = np.where(back & (yoke > .003), h * .5 + .25, h)
-    h -= .9 * line(P[:, 0] - .015, .003) * front; c = over(c, '#ffffff', front * (np.hypot(P[:, 0], np.mod(P[:, 1], .075) - .037) < .006)); hem = P[:, 1] - (.853 + .008 * np.sin(np.arctan2(P[:, 0], P[:, 2]) - .3)); c = over(c, '#dcb35e', .6 * line(hem, .003) * ~s); return c, h
-soft('bob', shirt, (-.42, .77, -.22), (.42, 1.48, .20), .0055, 2300, lambda P: split(P), shirt_paint, calm=lambda P: shirt(P, 0), tint=1, flap=lambda P: .6 * sm(1.16 - P[:, 1], 0, .30))
+    h -= .9 * line(P[:, 0] - .015, .003) * front; c = over(c, '#ffffff', front * (np.hypot(P[:, 0], np.mod(P[:, 1], .075) - .037) < .006)); hem = P[:, 1] - (.853 + .008 * np.sin(np.arctan2(P[:, 0], P[:, 2]) - .3)); c = over(c, '#dcb35e', .6 * line(hem, .003) * ~s); return lining(P, N, c), h
+soft('bob', shirt, (-.42, .77, -.22), (.42, 1.48, .20), .0055, 2300, lambda P: split(P), shirt_paint, calm=lambda P: shirt(P, 0), tint=1, flap=lambda P: .35 * sm(1.16 - P[:, 1], 0, .30))
 collar('bob', lambda P: shirt(P, 0), .060, -.010, .020, .010, .006, '#fbe6a4', .008, .034); chest_skin('bob', SK3, BL3)
 def jeans(P):
     q = mir(P); d = melt(.04, ell(q, (0, .91, -.012), (.146, .11, .112)), cap(q, (.076, .85, -.004), (.088, .52, .010), .094, .063), cap(q, (.088, .52, .010), (.086, .17, -.012), .063, .062)); d = np.maximum(d, .165 - q[:, 1]); cuff = np.maximum(np.hypot(q[:, 0] - .086, P[:, 2] + .013) - .071, np.abs(q[:, 1] - .185) - .027); d = np.minimum(d - .0060 * legcloth(P) + .042 * sm(q[:, 1], .825, .885), cuff); leg = np.hypot(q[:, 0] - .086, P[:, 2] + .013) - .059; return np.maximum(np.maximum(np.maximum(d, parted(q)), q[:, 1] - 1.0), -np.maximum(leg, q[:, 1] - .20))
@@ -360,14 +366,14 @@ limbs('bob', SK3, BL3, .90, from_=.28, legs=False)
 soft('bob', lambda P: np.maximum(cap(mir(P), (.085, .26, -.012), (.084, .09, -.02), .043, .033), np.maximum(P[:, 1] - .24, .08 - P[:, 1])), (-.15, .06, -.08), (.15, .26, .05), .005, 130, leg_w, skin_paint(SK3, BL3), skin=1)
 head('bob', SK3, BL3, ('#2c1a18', '#8a5236'), '#2a2028')
 HAIR3 = ('#2a1d24', '#493639', '#c9a79a'); rng = np.random.default_rng(12)          # hair to the jaw: hangs on the lee side, flies on the other
-L3 = flow(rng, 9, (108, 252), (-4, -26), .100, .10, .06, .030, 1.00, .10, .4) + flow(rng, 10, (50, 310), (62, -10), .135, .10, .08, .040, 1.02, .08, .3) + flow(rng, 10, (58, 298), (56, -2), .138, .50, .25, .038, 1.06, .20, .4) + flow(rng, 7, (56, 235), (50, 4), .168, 1.35, .5, .035, 1.09, .28, .4) + flow(rng, 4, (64, 200), (38, 6), .19, 1.7, .6, .026, 1.10, .28, .5) + loose(rng, 3, (60, 220), (40, 10), .19) + fringe(rng, (-.058, -.036, -.012, .013, .038, .058), 1.598, .014, .0195) + fringe(rng, (-.026, .026), 1.589, .024, .0085)
+L3 = flow(rng, 9, (108, 252), (-4, -26), .100, .10, .06, .030, 1.00, .10, .4) + flow(rng, 10, (50, 310), (62, -10), .135, .10, .08, .040, 1.02, .08, .3) + flow(rng, 10, (58, 298), (56, -2), .138, .50, .25, .038, 1.06, .20, .4) + flow(rng, 7, (56, 235), (50, 4), .168, 1.35, .5, .035, 1.09, .28, .4) + flow(rng, 4, (64, 200), (38, 6), .19, 1.7, .6, .026, 1.10, .28, .5) + loose(rng, 1, (60, 220), (40, 10), .19, .0140) + fringe(rng, (-.058, -.036, -.012, .013, .038, .058), 1.598, .014, .0195) + fringe(rng, (-.026, .026), 1.589, .024, .0085)
 scalp('bob', HAIR3[0], 1.548); hair('bob', L3, lambda P: ramp(P, -P[:, 1], ['head', 'hair0'], [-1.535], .045), lock_paint(*HAIR3, 1.655))
 feet('bob', sneaker('#e3cf9f', lace='#fffaf0', sock='#f9d3b9'), fat=1.0)
 
 # ================================================================ 4. 'bun': an older adult, silver hair in a bun, striped top, wide sand trousers, navy canvas shoes
 SK4, BL4 = '#f4cdb3', '#e09a8c'
 def stripes(P, N):
-    h = fold2(P) + planes(P); t, _ = arm_at(P); s = sleeve(P) > .5; u = np.where(s, t * 1.0 + .006, P[:, 1]); c = wash(flat(P, '#fbf8ef'), P, '#e2e7f6', '#fffaf0'); c = over(c, '#35548f', sm(line(np.mod(u, .040) - .020, .0075), .3, .7) * np.where(s, t > .03, P[:, 1] < 1.33) * (1 - sm(-((mir(P) - SH) @ A3(-D[1], D[0], 0)), .020, .045) * (1 - sm(np.abs(sleeve(P) - .5), .30, .46)))); return sewn(P, N, h, c)      # under the arm the stripes of sleeve and body end in a seam, they do not run into each other
+    h = fold2(P) + planes(P); t, _ = arm_at(P); s = sleeve(P) > .5; u = np.where(s, t * 1.0 + .006, P[:, 1]); c = wash(flat(P, '#fbf8ef'), P, '#e2e7f6', '#fffaf0'); c = over(c, '#35548f', sm(line(np.mod(u, .040) - .020, .0075), .3, .7) * np.where(s, t > .03, P[:, 1] < 1.33) * (1 - sm(-((mir(P) - SH) @ A3(-D[1], D[0], 0)), .020, .045) * (1 - sm(np.abs(sleeve(P) - .5), .30, .46)))); c, h = sewn(P, N, h, c); return lining(P, N, c), h      # under the arm the stripes of sleeve and body end in a seam, they do not run into each other
 soft('bun', tee, (-.38, .86, -.18), (.38, 1.46, .18), .0055, 1900, lambda P: split(P), stripes, calm=lambda P: tee(P, 0), flap=lambda P: sm(1.14 - P[:, 1], 0, .24) * .8)
 collar('bun', lambda P: tee(P, 0), .064, -.014, .011, -.004, .008, '#fffaf0')
 def slacks(P):

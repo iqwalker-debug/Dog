@@ -1,15 +1,16 @@
 # Border collie and blue merle aussie, 52 cm: one lean, feathered body with a drawn head (see golden.py), two paints
-SPEC = dict(ruff=True, coat='long', fur='tufts', back=40, cards=(200, 140, 80, 50), sn=.130, tail=(5, .10, -.55, -.12), tr=(.034, .034), ear='tipped', blade=.046, ear_size=(.196, .060, .24), ear_at=(.060, .076, -.036), wisps=0, lift=.008, gap=.012, clean=True, gear='', tris=(9000, 2600), stop=False,
-    head=1.22, nose=.186, nose_size=.83, corner=.060, eye=(.0405, .0330, .0590), eye_r=.0198, eye_out=-.03, eye_round=.45, eye_yaw=.40, eye_open=(.68, .55, .02), glint=1.3, whisk=0, fuzz=420, lids=(.0042, .0032), tongue=(.024, .046, .62),
+SPEC = dict(ruff=True, flank=.6, coat='long', fur='tufts', back=40, cards=(200, 140, 80, 50), sn=.130, tail=(5, .10, -.55, -.12), tr=(.034, .034), ear='tipped', blade=.046, ear_size=(.196, .060, .24), ear_at=(.060, .076, -.036), wisps=0, lift=.008, gap=.012, clean=True, gear='', tris=(9000, 2600), stop=False,
+    head=1.22, nose=.186, nose_size=.88, corner=.060, eye=(.0385, .0260, .0590), planes=1, lip=.0026, smile=(.85, 1.2), cheek=.066, eye_r=.0168, eye_out=-.03, eye_round=.20, eye_yaw=.40, eye_open=(.68, .55, .02), glint=1.3, whisk=0, fuzz=420, lids=(.0042, .0032), tongue=(.024, .046, .62),
     at=dict(g=-.681, bone=1.20, paw_r=1.22, tuck=(-.090, -.175), loin=.078, hips=.156, chest=.144, neck_r=(.114, .088)))
 
 HEAD = [(-.150, .050, -.058, .060, .000, 2, 2), (-.115, .073, -.084, .092, -.006, 2.3, 2.2), (-.075, .083, -.096, .110, -.016, 2.6, 2.2), (-.035, .085, -.097, .115, -.026, 2.7, 2.3), (.005, .082, -.092, .108, -.031, 2.6, 2.4),
-    (.030, .074, -.084, .093, -.031, 2.4, 2.5), (.048, .062, -.076, .077, -.029, 2.2, 2.6), (.064, .045, -.069, .062, -.026, 2.1, 2.8), (.084, .032, -.064, .051, -.025, 2, 3), (.110, .025, -.061, .043, -.025, 2, 2.5),
-    (.142, .018, -.058, .039, -.025, 2, 2.4), (.168, .010, -.055, .036, -.025, 2.1, 2.4), (.184, -.001, -.049, .028, -.026, 2.1, 2.6), (.191, -.012, -.040, .016, -.027, 2, 2)]
+    (.030, .069, -.084, .093, -.031, 2.4, 2.5), (.048, .054, -.076, .077, -.029, 2.2, 2.6), (.064, .034, -.069, .062, -.026, 2.1, 2.8), (.084, .022, -.064, .051, -.025, 2, 3), (.110, .017, -.061, .043, -.025, 2, 2.5),
+    (.142, .013, -.058, .039, -.025, 2, 2.4), (.168, .007, -.055, .036, -.025, 2.1, 2.4), (.184, -.001, -.049, .028, -.026, 2.1, 2.6), (.191, -.012, -.040, .016, -.027, 2, 2)]
 JAW_ = [(-.030, -.046, -.073, .030, -.059, 2.2, 2), (.040, -.044, -.077, .034, -.057, 2.5, 2.2), (.090, -.044, -.072, .026, -.056, 2.6, 2.3), (.130, -.044, -.067, .021, -.055, 2.6, 2.3), (.151, -.045, -.062, .015, -.054, 2.3, 2.2), (.158, -.050, -.057, .008, -.054, 2, 2)]
 HEAD = [(z, t, b, w * float(np.interp(z, (-.12, -.04, .05, .10), (1, .87, .88, 1))), *n) for z, t, b, w, *n in HEAD]      # a narrow skull, hardly wider than its muzzle is long
 LIP = ((.185, -.0440), (.172, -.0500), (.146, -.0540), (.120, -.0525), (.100, -.0465), (.085, -.0370), (.075, -.0290))
-def head(): return [loft('head', HEAD), E('head', H(.038, .066, .038), (.024, .009, .014), .35, .040), E('head', H(.066, -.038, -.016), (.034, .042, .052), 0, .045), E('head', H(.040, .064, -.036), (.044, .030, .034), 0, .04)]      # brow, cheek, and the skull rising into the ears
+def head(): return [loft('head', HEAD), E('head', H(.036, .053, .038), (.024, .010, .014), .30, .030), E('head', H(.0245, -.030, .152), (.0145, .0145, .0220), .1, .010), E('head', H(.066, -.038, -.016), (.034, .042, .052), 0, .045), E('head', H(.040, .064, -.036), (.044, .030, .034), 0, .04)]      # brow, lips, cheek, and the skull rising into the ears
+def grooves(): return [('c', None, np.array(H(0, .0850, -.020)), np.array(H(0, .048, .062)), (.0030, .0050), .020), *hollows(1.0, .004, .75)]
 
 def extra():
     ex, _, ez = SM['elbow']; hx = SM['hip'][0]; s = [
@@ -22,7 +23,7 @@ def extra():
 
 INK = '#131214 #1a191a #242324 #343234 #555254'
 RUST = '#8a4219 #a95722 #c4702f #d98c47 #ecac6c'
-AMBER = ('#2a130a', '#5c341b', '#925f38')
+AMBER = ('#2e150a', '#74401f', '#b67a40')
 PAINTS = {
     'collie': dict(coat=INK, shine=('#2a292b', '#66646a'), dark='#100d12', lid='#3a383b', eyes=(AMBER,) * 2),
     'aussie': dict(coat='#5f6570 #777e8b #9197a4 #abb0bb #c7cad2', dark='#14121a', lid='#3a383b', eyes=(AMBER, ('#17406a', '#3a86ba', '#9fd6ec'))),
@@ -42,6 +43,6 @@ def marks(name, c):       # white blaze, muzzle, collar, shirt front, forelegs, 
     Q = P + np.stack([noise(P * 8 + k) - .5 for k in (3, 17, 41)], 1) * .15 + c.jig[:, None] * .4   # bend space, so no patch is round
     near = np.max([r - np.linalg.norm(Q - (x_, y_, z_), axis=1) for x_, y_, z_, r in PATCHES], 0); turn_ = np.array([(.64, .48, -.60), (-.77, .40, -.50), (0, .78, .62)]); drops = .5 * noise(Q @ turn_ * 17 + 9) + .5 * noise(Q @ turn_.T * 23 + 4) - .64 + c.jig * .4
     dark = np.maximum(soft(near, .005), soft(drops, .02) * soft(near + .09, .02)) * c.body; side = on * soft(-x - .012 + j) * soft(y - .022 + j, .006)      # one dark side of the face
-    u, v = (ax - .040) * .87 - (y - .070) * .50, (ax - .040) * .50 + (y - .070) * .87; brow = on * soft(1 - np.hypot(u / .0120, (v + 9 * u * u) / .0072) + j * 80, .35) * soft(z)
+    u, v = (ax - .040) * .87 - (y - .060) * .50, (ax - .040) * .50 + (y - .060) * .87; brow = on * soft(1 - np.hypot(u / .0120, (v + 9 * u * u) / .0072) + j * 80, .35) * soft(z)
     cheek = on * soft(.004 - y + j * 2.6 + .10 * np.minimum(0, .035 - ax) * (z > .05), .016) * soft(z + .060 + j * 2, .014)      # it fades into the grey hair by hair
     return [('#4a4e58 #5e636e #757b87 #8d929e #a6aab5', soft(near + .035 + c.jig, .006) * c.body), (INK, np.maximum.reduce([dark, side, 1. * c.ear])), (RUST, np.maximum.reduce([brow, cheek, c.legs(.34)])), inner, white]

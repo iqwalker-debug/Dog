@@ -17,6 +17,7 @@ import { sward, underPaws } from './sward.js';
 import { surfMat, vista } from '../vista.js';
 import { roadside, bed } from '../roadside.js';
 import { placeProps, seedGrass } from '../props.js';
+import { setOff } from '../sight.js';
 import { makeAdult } from '../people.js';
 import { touchButtons } from '../touch.js';
 
@@ -562,6 +563,8 @@ function tick() {
   walker.group.position.copy(wp); walker.group.rotation.y = yaw;
   walker.update(dt, Math.abs(speed), true, SUMMER ? { look: tgt.copy(pack[1].dog.group.position) } : undefined);
 
+  if (SUMMER) setOff(s - 6); // the view it starts with (s = 6) keeps its flowers at the lens
+
   // NPC walkers ahead, looping
   if (SUMMER) npcs.forEach((n) => meet(n, dt));
   else npcs.forEach((n) => {
@@ -583,6 +586,7 @@ function tick() {
       .add(tmpT.set(-tan.z, 0, tan.x).multiplyScalar(Math.sin(bob * 0.5) * 0.02 * bobK));
     look.copy(wp).addScaledVector(tan, 7); const up = upright();
     look.setY(SUMMER ? wp.y - 0.65 + 1.22 * up : groundH(wp.x + tan.x * 7, wp.z + tan.z * 7) + 0.25);
+    if (SUMMER) look.addScaledVector(tmpT.set(-tan.z, 0, tan.x), 0.6 * up); // and a little to the right: the pack walks left of the buttons
     // a phone held upright: step back and up, so the dogs do not hide the path
     camera.position.addScaledVector(tan, (SUMMER ? -1.7 : -1.3) * up); camera.position.y += (SUMMER ? 1.15 : 0.8) * up;
     camera.fov = (CINEMA ? 58 : 70) + (CINEMA ? 16 : 6) * up; camera.updateProjectionMatrix();
@@ -611,11 +615,12 @@ function tick() {
 
     // target slot ahead on the path, with a little weave
     let lat = d.slot + Math.sin(t * 0.4 + d.wander) * 0.35 + (d.sniffing > 0 ? Math.sign(d.slot) * 0.6 : 0);
+    if (SUMMER) { const up = upright(), w = 2.2 - 1.4 * up; lat = THREE.MathUtils.clamp(lat, -w, w) + lateral * up; } // on a phone the four stay close and in front of you, clear of the buttons at the right edge; one that sniffs does so on the move (maxV)
     if (SUMMER) for (const n of npcs) if (!n.seat && n.off * lat > 0 && Math.abs(n.s - s - d.ahead) < 6) lat = Math.sign(lat) * Math.min(Math.abs(lat), Math.max(0, Math.abs(n.off) - 1.3)); // pass on the near side of a person
     onPath(s + d.ahead + Math.sin(t * 0.3 + i) * 0.4, lat, tgt);
     const want = tgt.sub(p).setY(0);
     const dist = want.length();
-    if (sit) d.sniffing = 0; const maxV = d.sniffing > 0 || sit ? 0 : Math.max(0.2, Math.abs(speed) * 1.15 + dist * 0.8);
+    if (sit) d.sniffing = 0; const maxV = sit ? 0 : d.sniffing > 0 ? (SUMMER ? Math.abs(speed) * upright() : 0) : Math.max(0.2, Math.abs(speed) * 1.15 + dist * 0.8);
     d.vel.lerp(want.normalize().multiplyScalar(Math.min(maxV, dist * 2.2)), 1 - Math.exp(-dt * 3));
     // personal space
     pack.forEach((o) => { if (o !== d) { const away = p.clone().sub(o.dog.group.position).setY(0); const l = away.length(); if (l < 0.7) d.vel.addScaledVector(away.normalize(), (0.7 - l) * 3 * dt * 20); } });

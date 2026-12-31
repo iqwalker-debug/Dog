@@ -1,0 +1,15 @@
+bluff spots -5.0,0.0 14.6,-19.8 -21.5,8.7 -0.1,2.9 -18.8,2.0 -7.8,-13.9
+ok   bluff redGolden 64 runs target 0.7 [up 60fps leg3 -0.16,0.00]  paw 0.61 [up run 20fps leg0 -24.13,8.76]  long 1.15 [side 60fps leg3.0 15.96,-20.98]  flip 1.45 [down run 60fps leg3.1 -18.86,1.86]  tilt 0.6 [up 60fps 14.23,-20.00]  slip 0.12 [side run 20fps leg2 16.06,-20.76]
+ok   bluff husky 64 runs target 0.69 [side run 20fps leg2 -7.12,-14.72]  paw 0.65 [up run 20fps leg0 -18.18,4.55]  long 1.15 [down 20fps leg3.0 15.90,-19.56]  flip 1.43 [up run 60fps leg0.0 14.80,-19.71]  tilt 0.6 [up 60fps 14.33,-19.94]  slip 0.11 [up run 20fps leg1 -21.21,8.69]
+ok   bluff frenchie 64 runs target 0.71 [side run 20fps leg3 -4.64,-17.60]  paw 0.68 [up run 20fps leg0 -24.47,8.77]  long 1.2 [down 20fps leg3.0 15.90,-19.50]  flip 1.72 [side run 60fps leg2.0 -16.88,1.47]  tilt 0.6 [up 20fps -0.67,0.00]  slip 0.09 [up run 20fps leg0 -18.94,1.51]
+all legs hold together
+creek spots 13.2,17.3 8.5,2.4 -10.7,-13.0 13.2,11.0 -1.7,-17.0
+ok   creek redGolden 48 runs target 0.7 [up 60fps leg2 12.10,20.00]  paw 0.62 [up run 20fps leg1 6.24,4.56]  long 1.15 [up 20fps leg3.0 12.50,17.35]  flip 1.6 [down run 60fps leg3.1 13.22,10.91]  tilt 0.6 [up 60fps 6.11,4.53]  slip 0.08 [up 20fps leg1 8.67,2.17]
+ok   creek husky 48 runs target 0.69 [side 20fps leg3 -2.56,-17.68]  paw 0.64 [up run 20fps leg0 5.99,4.79]  long 1.15 [side run 20fps leg2.0 -3.93,-17.70]  flip 1.69 [up 60fps leg3.0 -1.23,-17.46]  tilt 0.6 [up 60fps 6.03,4.60]  slip 0.08 [side run 20fps leg3 8.78,2.19]
+ok   creek frenchie 48 runs target 0.72 [side 20fps leg2 -1.05,-16.53]  paw 0.67 [down run 60fps leg0 13.11,11.07]  long 1.19 [up 20fps leg3.0 8.35,2.17]  flip 2.19 [up run 60fps leg2.0 8.72,2.23]  tilt 0.6 [side 60fps 13.13,17.27]  slip 0.14 [side 20fps leg1 -2.33,-17.49]
+all legs hold together
+river spots -10.8,9.9 -11.7,11.9 -11.8,22.3 -7.4,10.6 -14.0,3.9
+ok   river redGolden 56 runs target 0.7 [up 60fps leg2 -10.64,9.64]  paw 0.59 [side run 20fps leg1 -11.81,12.01]  long 1.14 [down run 20fps leg2.0 -8.65,6.77]  flip 1.28 [down run 60fps leg3.0 -10.46,12.59]  tilt 0.55 [up 60fps -7.24,10.65]  slip 0.1 [side 20fps leg0 -10.69,9.96]
+ok   river husky 56 runs target 0.69 [down 20fps leg3 -13.27,3.90]  paw 0.58 [side run 60fps leg2 -7.67,11.99]  long 1.14 [down run 20fps leg2.0 -8.65,6.77]  flip 1.27 [down 60fps leg2.0 -10.72,9.76]  tilt 0.52 [side run 60fps -11.18,9.65]  slip 0.1 [up run 20fps leg0 -10.79,9.87]
+ok   river frenchie 56 runs target 0.72 [down 20fps leg2 -11.26,12.13]  paw 0.69 [side run 60fps leg0 -7.92,13.15]  long 1.18 [down run 20fps leg2.0 -8.65,6.77]  flip 1.62 [down run 60fps leg3.1 -8.70,6.55]  tilt 0.6 [up run 60fps -10.51,9.42]  slip 0.05 [up 20fps leg1 -11.16,12.19]
+all legs hold together

@@ -1,0 +1,10 @@
+creek, start view, CPU ms of the software GPU a frame, base then new
+http://localhost:5423 median 1102 0.0%  runs 1103 1090 1100 1125 1140 1110 1078 1128 1043 1070
+http://localhost:5422 median 1072 -2.7%  runs 1078 1065 1110 1193 1050 1058 1313 1053 1015 1215
+paired median diff -25 -2.3%
+n 10; means 1099 and 1115 ms: +1.5% +- 3.0%; medians -2.7%; paired median -2.3%
+swimhole, start view, CPU ms of the software GPU a frame, base then new
+http://localhost:5423 median 1037 0.0%  runs 1038 1105 1035 995 1218 1008 1185 973 920 1068
+http://localhost:5422 median 1018 -1.8%  runs 1043 1110 990 1115 1003 940 1033 1003 1068 975
+paired median diff 5 0.5%
+n 10; means 1054 and 1028 ms: -2.5% +- 3.4%; medians -1.8%; paired median -1.9%
