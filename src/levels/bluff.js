@@ -89,8 +89,8 @@ const limestone = (joints = 1) => { // joints 0..1: how dark the cracks are
         float l_h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float l_n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(l_h(i), l_h(i+vec2(1,0)), f.x), mix(l_h(i+vec2(0,1)), l_h(i+vec2(1,1)), f.x), f.y); }
 ${SUMMER ? `// short grass as one soft mass: painted blades without the holes between them, a lit side and a shade side
-        vec3 softGrass(vec2 p, float lod, float n2, float n3){ vec2 cm = vec2(p.x*0.8 + p.y*0.6, p.y*0.8 - p.x*0.6) + 0.12*vec2(n2, n3); float blade = 0.55*smoothstep(0.02, 0.42, textureLod(uTurf, p/2.4, lod).g) + 0.45*l_n(cm*vec2(70., 11.)), sunny = smoothstep(0.30, 0.70, 0.5 + 1.1*(l_n(p*0.75 + vec2(0.35, 0.2)) - l_n(p*0.75 - vec2(0.35, 0.2))) + 0.30*(n2 - 0.5));
-          return mix(vec3(0.050,0.135,0.048), vec3(0.215,0.370,0.060), sunny)*(0.50 + 1.0*blade); }` : ''}
+        vec3 softGrass(vec2 p, float lod, float n1, float n2){ vec2 cm = vec2(p.x*0.8 + p.y*0.6, p.y*0.8 - p.x*0.6) + 0.12*vec2(n2, n1); float blade = 0.55*smoothstep(0.02, 0.42, textureLod(uTurf, p/2.4, lod).g) + 0.45*l_n(cm*vec2(70., 11.)), sunny = smoothstep(0.30, 0.66, n1 + 0.30*(n2 - 0.5));
+          return mix(vec3(0.050,0.135,0.048), vec3(0.215,0.370,0.060), sunny)*(0.38 + 1.25*blade); }` : ''}
 ${SUMMER && hard ? PLANES + 'varying vec2 vMoss;' : ''}`)
       .replace('#include <color_fragment>', SUMMER ? `#include <color_fragment>
         vec2 feet = textureLod(uFeet, (vDW.xz - vec2(${FEET.x}., ${FEET.z}.))/vec2(${FEET.w}., ${FEET.d}.), 0.).rg;
@@ -111,10 +111,10 @@ ${SUMMER && hard ? PLANES + 'varying vec2 vMoss;' : ''}`)
           st = plane(normalize(mix(fn, normalize(vDN), 0.35)), n3)*mix(vec3(0.76,0.80,0.95), vec3(1.04,1.02,0.98), top)*(0.93 + 0.10*n3 + 0.07*n4)*(1. - (1. - top)*0.22*smoothstep(0.45, 0.7, chip_))*(1. - 0.55*smoothstep(0.016, 0.004, wa)*smoothstep(0.42, 0.58, n1));
           st = mix(st, mix(vec3(0.10,0.20,0.03), vec3(0.34,0.46,0.08), n3*0.6 + n4*0.4), 0.9*smoothstep(0.84, 0.92, vMoss.x + 0.42*(n2 - 0.5) + 0.30*(n3 - 0.5) + 0.16*(n4 - 0.5))*smoothstep(0.42, 0.60, n1*0.6 + n2*0.4)); }` : ''}
         }
-        float lawn = smoothstep(0.20, 0.34, trf)*bare; vec3 sward = vec3(0.); if (bare < 1. || lawn > 0.) sward = turf(vDW.xz, l_n(vDW.xz*0.13 + 9.), distance(vDW, cameraPosition), tl);${hard ? '' : ' if (dot(sward, sward) > 0. && length(vViewPosition) < 22.) sward = mix(sward, softGrass(vDW.xz, tl, n2, l_n(lp*11.)), 0.65*smoothstep(22., 14., length(vViewPosition)));'} // the painted meadow shared with the river
+        float lawn = smoothstep(0.20, 0.34, trf)*bare; vec3 sward = vec3(0.); if (bare < 1. || lawn > 0.) { float soft_ = ${hard ? 'step(-23., vDW.z)' : 'smoothstep(20., 13., length(vViewPosition))'}; if (soft_ < 1.) sward = turf(vDW.xz, l_n(vDW.xz*0.13 + 9.), distance(vDW, cameraPosition), tl); if (soft_ > 0.) sward = mix(sward, softGrass(vDW.xz, tl, n1, n2), soft_); } // the painted meadow shared with the river
         diffuseColor.rgb *= st; if (bare < 1.) diffuseColor.rgb = mix(sward*mix(vec3(0.62,0.74,0.80), vec3(1.), smoothstep(0.3, 0.7, n1*0.5 + n2*0.3 + l_n(lp*0.17)*0.3))*(vDW.z < 12. ? vec3(1.) : mix(vec3(1.), vec3(0.42,0.50,0.62), smoothstep(12., 16., vDW.z)*smoothstep(0.56, 0.46, l_n(lp*0.55 + 3.)*0.55 + l_n(lp*1.9)*0.45))), diffuseColor.rgb, bare); // leaf shade on the meadow under the trees
-        ${hard ? `if (vDW.z > -23.) { if (trf > -0.6) { // the meadow runs over the rock as one soft mass: a lit side, a shade side, fine blades combed one way; its edge melts into the stone as moss
-          sward = softGrass(vDW.xz, tl, n2, n3); lawn = smoothstep(0.02, 0.40, trf + 1.2*(sward.g - 0.2))*bare;
+        ${hard ? `if (vDW.z > -23.) { if (trf > -0.8) { // the meadow runs over the rock as one soft mass: a lit side, a shade side, fine blades combed one way; its edge melts into the stone as moss
+          if (lawn <= 0.) sward = softGrass(vDW.xz, tl, n1, n2); lawn = smoothstep(0.02, 0.40, trf + 1.2*(sward.g - 0.2))*bare;
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.20,0.235,0.085)*(0.6 + 0.8*n4), 0.75*top*smoothstep(-0.55, 0.12, trf + 0.5*(n3 - 0.5))); }
         diffuseColor.rgb = mix(diffuseColor.rgb, sward, lawn*top); }` : ''}
         if (bare > 0.${hard ? ' && vDW.z <= -23.' : ''}) { vec3 grass = mix(vec3(0.055,0.13,0.02), vec3(0.23,0.36,0.06), n3*0.6 + n4*0.4); diffuseColor.rgb = mix(diffuseColor.rgb, grass, bare*${(0.85 * joints).toFixed(2)}*top*smoothstep(0.13, 0.0, jd - 0.10*n3)*smoothstep(0.56, 0.70, n2*0.6 + n1*0.4)); // moss here and there in the joints
@@ -170,13 +170,13 @@ function rockFace(scene, rnd) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aFace; varying vec4 vFace;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFace = vec4(aFace, normal.y);');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vFace;\nfloat rk(vec2 p){ return 0.; }').replace('#include <color_fragment>', `#include <color_fragment>
       bool turf = vColor.g > vColor.r*1.15 && vColor.g > vColor.b; diffuseColor.rgb = turf ? diffuseColor.rgb*(0.6 + 0.8*rk(vFace.xy*vec2(7., 9.))) : diffuseColor.rgb; if (!turf) { // one stone in painted light: large soft planes, shade under every ledge, a few water stains, the shadow of the trees on top, moss on the ledges
-        vec2 fp = vFace.xy; float a1 = rk(fp*vec2(0.35, 0.55)), a2 = rk(vec2(fp.x*1.7 + fp.y*0.5, fp.y*2.6) + 9.), a3 = rk(fp*vec2(7., 9.) + a2*2.), w1 = abs(rk(fp*vec2(0.62, 0.11) + (vec2(a2, a3) - 0.5)*vec2(0.24, 0.10) + 40.) - 0.5), w3 = abs(rk(fp*vec2(0.16, 0.95) + a2*0.5 + 12.) - 0.5);
-        float slow = rk(fp*vec2(0.10, 0.16) + 71.), under = smoothstep(0.10, 0.0, vFace.z - 0.30 - 0.75*rk(vec2(fp.x*0.45, 5.)) - 0.12*a2)*(1. - smoothstep(0.30, 0.6, vFace.w)); // how far the ledge above throws its shade
-        float crown = smoothstep(-0.25, 0.25, fp.y - TOP + 0.4 + 5.5*rk(vec2(fp.x*0.16, 3.)) + 1.3*(rk(fp*vec2(0.9, 0.7) + 23.) - 0.5) + 0.5*(a2 - 0.5)); // the trees on the edge
-        float run = smoothstep(0.60, 0.78, rk(vec2(fp.x*0.24 + 0.25*a1, fp.y*0.025 + 33.)))*(0.55 + 0.45*rk(vec2(fp.x*2.2, fp.y*0.12))); // where water comes down
-        diffuseColor.rgb *= (0.86 + 0.10*a2 + 0.10*a3 + 0.06*rk(fp*vec2(23., 27.)))*mix(vec3(0.90,0.92,1.0), vec3(1.10,1.05,0.95), smoothstep(0.3, 0.7, slow))*(1. - 0.40*smoothstep(0.44, 0.62, a1)*smoothstep(0.014, 0.004, w1))*(1. - 0.25*smoothstep(0.46, 0.64, a2)*smoothstep(0.020, 0.006, w3));
+        vec2 fp = vFace.xy; float a1 = rk(fp*vec2(0.35, 0.55)), a2 = rk(vec2(fp.x*1.7 + fp.y*0.5, fp.y*2.6) + 9.), a3 = rk(fp*vec2(7., 9.) + a2*2.), w1 = abs(rk(fp*vec2(0.62, 0.11) + (vec2(a2, a3) - 0.5)*vec2(0.24, 0.10) + 40.) - 0.5);
+        float under = smoothstep(0.10, 0.0, vFace.z - 0.30 - 0.75*rk(vec2(fp.x*0.45, 5.)) - 0.12*a2)*(1. - smoothstep(0.30, 0.6, vFace.w)); // how far the ledge above throws its shade
+        float crown = fp.y < TOP - 7. ? 0. : smoothstep(-0.25, 0.25, fp.y - TOP + 0.4 + 5.5*rk(vec2(fp.x*0.16, 3.)) + 1.3*(a1 - 0.5) + 0.5*(a2 - 0.5)); // the trees on the edge
+        float run = smoothstep(0.60, 0.78, rk(vec2(fp.x*0.24 + 0.25*a1, fp.y*0.025 + 33.))); // where water comes down
+        diffuseColor.rgb *= (0.86 + 0.10*a2 + 0.10*a3 + 0.06*rk(fp*vec2(23., 27.)))*mix(vec3(0.95,0.96,1.0), vec3(1.06,1.03,0.98), smoothstep(0.3, 0.7, a1))*(1. - 0.40*smoothstep(0.44, 0.62, a1)*smoothstep(0.014, 0.004, w1));
         diffuseColor.rgb *= mix(vec3(1.), vec3(0.62,0.62,0.70), run)*mix(vec3(1.), mix(vec3(0.80,0.80,0.90), vec3(0.50,0.49,0.66), smoothstep(0., 0.25, vColor.r - vColor.b)), max(under, crown));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.10,0.20,0.035)*(0.6 + a3), smoothstep(0.35, 0.8, vFace.w)*smoothstep(0.42, 0.58, a1*0.5 + a2*0.5)); }`.replace('TOP', top.toFixed(1)))
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.10,0.20,0.035)*(0.6 + a3), smoothstep(0.35, 0.8, vFace.w)*smoothstep(0.42, 0.58, a1*0.5 + a2*0.5)); }`.replaceAll('TOP', top.toFixed(1)))
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb*vec3(0.52, 0.48, 0.44);');
     storedNoise(sh, 'rk'); };
   const face = new THREE.Mesh(g, m); face.name = 'bluff'; scene.add(face); return { top: top + 0.4, ledges };
@@ -276,7 +276,7 @@ function summerWoods({ scene, terrain, rnd, tone, V, C, onBed }) {
     ...Array.from({ length: 40 }, (_, i) => cam(2.6 + rnd() * 3.6, (i % 3 ? -1 : 1) * (1.9 + rnd() * 2.4), 'clump', 0.45 + rnd() * 0.4)).map((q) => ({ ...drifts(q.x + 28.5, q.z + 143.1, rnd, true), ...q })).map(low).filter((q) => cover(q.x, q.z) > 0.3)], true);
   plant(-1, 5, { clump: 170 }, (z, r) => { const e = cam(2.4 + r() * 3, (r() < 0.5 ? 1 : -1) * (2 + r() * 1.8)); return gap(e.x, Math.min(e.z, 8.9)); });
   const big = seeded(71); for (let x0 = -45; x0 < 45; x0 += 9) plant(-22, 27, { daisy: 56, cosmos: 56 }, (z, r, kind) => { const x = x0 + r() * 9, b = beds(kind, x + 28.5, z + 143.1, r, 0, true); return b && Math.hypot(x + 1, z - 1) > 9 && dusk(x, z) < 0.4 && gap(x, z) ? { x, z, s: b.s } : null; }, [], true, big); // big open blooms near the lens, in the heart of a drift
-  const K = seeded(37), mass = Array.from({ length: 420 }, () => ({ kind: 'clump', x: -0.6 + 6 * K(), z: -0.6 + 5.4 * K(), s: 0.13 + 0.12 * K(), cell: 6, turn: K() * 6 })).filter((q) => spill(q.x, q.z) > 0.25 && turf(q.x, q.z) > 0.3 && walkD(q.x, q.z) > 0.15); plant(-1, 5, { clump: 0 }, () => null, mass, true); // short grass, close together, over the corner of the big slab
+  const K = seeded(37);
   plant(12, 16, { clump: 0 }, () => null, Array.from({ length: 96 }, (_, i) => ({ kind: 'clump', x: 1.1 - 2.2 * K(), z: 14.0 + 1.7 * K(), s: 0.5 + 0.26 * K(), cell: i % 7 ? 2 : i % 2 ? 1 : 5, hue: 0.9, turn: K() * 6 })).filter((q) => walkD(q.x, q.z) > 0.35 && Math.hypot(q.x - BOWL.x, q.z - BOWL.z) > 0.7), true); // the pink bank where the way comes out of the wood
   plant(1, 5, { clump: 0 }, () => null, Array.from({ length: 50 }, (_, i) => ({ ...(i % 2 ? cam(1.0 + 1.9 * K(), 0.42 + 1.4 * K() ** 1.5, 'clump', 0.28 + 0.2 * K()) : cam(1.9 + 1.5 * K(), -0.55 - 0.9 * K(), 'clump', 0.32 + 0.18 * K())), cell: [1, 0, 5, 3, 2, 0, 1, 7, 3][i % 9], hue: [0.2, 0.5, 0.9, 0.2, 0.7, 0.9, 0.2][i % 7] })).filter((q) => cover(q.x, q.z) > 0.3), true); // small mixed flowers and grass in the lower corners of a phone, whose lens stands 1.4 m further back
   const L = seeded(95), green = (x, z) => turf(x, z) > 0.5 || base(x, z) > SEA + 3 && z < -18;
