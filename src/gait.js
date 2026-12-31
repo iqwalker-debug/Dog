@@ -18,8 +18,8 @@ export function gaitFrameMs() { gaitStats.ms += (gaitStats.acc - gaitStats.ms) *
 // heave, pitch: rise and fall of the trunk; flex: the loin rounds and stretches; sway: hips swing; nod: neck
 // narrow, hind: how far fore and hind paws land inwards of the hips; hips: the rump goes over the hind paw that carries it, the shoulders the other way
 const GAITS = [
-  { off: [0.75, 0.25, 0.0, 0.5], duty: 0.64, step: 0.15, heave: 0.012, pitch: 0.012, flex: 0, sway: 0.085, nod: SUMMER ? 0.075 : 0.045, narrow: SUMMER ? 0.08 : 0.25, hind: SUMMER ? 0.34 : 0.25, hips: 0.075 },   // walk: lateral sequence, 4 beats
-  { off: [0.5, 0.0, 0.0, 0.5], duty: 0.42, step: 0.2, heave: 0.032, pitch: 0, flex: 0, sway: 0.06, nod: 0.02, narrow: SUMMER ? 0.15 : 0.4, hind: 0.4, hips: 0.045 },           // trot: diagonal pairs, a short float
+  { off: [0.75, 0.25, 0.0, 0.5], duty: 0.64, step: 0.15, heave: 0.012, pitch: 0.012, flex: 0, sway: 0.085, nod: SUMMER ? 0.075 : 0.045, narrow: SUMMER ? 0.08 : 0.25, hind: SUMMER ? 0.34 : 0.25, hips: 0.10 },   // walk: lateral sequence, 4 beats
+  { off: [0.5, 0.0, 0.0, 0.5], duty: 0.42, step: 0.2, heave: 0.032, pitch: 0, flex: 0, sway: 0.06, nod: 0.02, narrow: SUMMER ? 0.15 : 0.4, hind: 0.4, hips: 0.06 },           // trot: diagonal pairs, a short float
   { off: [0.55, 0.45, 0.0, 0.9], duty: 0.27, step: 0.26, heave: 0.05, pitch: SUMMER ? 0.10 : 0.085, flex: SUMMER ? 0.4 : 0.3, sway: 0, nod: SUMMER ? 0.12 : 0.08, narrow: SUMMER ? 0.15 : 0.35, hind: SUMMER ? 0.2 : 0.35, hips: 0 },      // gallop: hinds, stretched float, fores, gathered float
 ];
 const UP = [0.55, 2.6], DOWN = [0.4, 2.0];  // Froude number v²/(g·leg) where a dog changes gait, so short legs change sooner

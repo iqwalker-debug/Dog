@@ -27,13 +27,13 @@ export function makeAlive({ gait, group, legH, neck, head, jaw, ears, tail }) {
     /** once a frame before the gait: how the body leans, and how long the dog has been still (the seconds that dog.js counts) */
     before(dt, speed, swim, pose, wading) {
       const yaw = group.rotation.y, h = Math.min(dt, 0.033), rate = clamp(wrap(yaw - (yaw0 ?? yaw)) / Math.max(dt, 1e-3), -4, 4), v = Math.abs(speed); yaw0 = yaw;
-      const a = clamp((v - was) / Math.max(dt, 1e-3) / 14, -1, 1); was = v; // + it sets off, - it brakes
+      const a = clamp((v - was) / Math.max(dt, 1e-3) / 9, -1, 1); was = v; // + it sets off, - it brakes
       const turning = want === null ? rate / 2 : want; want = null;
       if (v > 0.2 || Math.abs(turning) > 0.15 || swim) { if (still > 0) { sitAt = rnd(5, 11); lieAt = sitAt + rnd(7, 16); act = null; nextT = rnd(0.8, 3); } still = 0; } else still = wading ? Math.min(still + dt, sitAt - 0.1) : still + dt; // nobody lies down in the water
       soon += (a - soon) * (1 - Math.exp(-dt * 16)); spring(push, soon, h, 10, 1.4); spring(lead, clamp(turning, -1, 1), h, 15, 1.7);
       bowB += ((bowing && v < 0.6 && !swim ? 1 : 0) - bowB) * (1 - Math.exp(-dt * (bowing ? 9 : 7)));
-      const go = Math.max(0, push.x), stop = Math.max(0, -push.x), shift = act === 'shift' ? way * hump(actT / actLen) : 0;
-      body.y = -0.07 * go - 0.06 * stop - 0.17 * bowB; body.pitch = 0.07 * go - 0.17 * stop + 0.42 * bowB; body.z = 0.06 * go - 0.16 * stop - 0.20 * bowB; // legs' lengths
+      const go = Math.max(0, push.x), stop = Math.max(0, -push.x) * (1 - 0.6 * sp.run), shift = act === 'shift' ? way * hump(actT / actLen) : 0;
+      body.y = -0.07 * go - 0.03 * stop - 0.17 * bowB; body.pitch = 0.08 * go - 0.21 * stop + 0.42 * bowB; body.z = 0.06 * go - 0.16 * stop - 0.20 * bowB; // legs' lengths
       body.reach = 0.42 * bowB; body.bow = bowB; body.x = 0.07 * spring(rump, shift, h, 7); body.flex = -0.12 * go - 0.24 * stop; body.roll = -0.05 * rump.x;
       heat = clamp(heat + dt * (v > 4 ? 0.07 : v > 2 ? 0.012 : -0.022), 0.15, 1); mood = lerp(mood, 0.35, 1 - Math.exp(-dt * 0.25));
       if ((pantT -= dt) < 0) { pant = pant > 0.5 && heat < 0.75 && still > 0 ? 0 : 1; pantT = pant ? rnd(5, 13) : rnd(3, 8); } if (still === 0) pant = 1;
