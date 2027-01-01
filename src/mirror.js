@@ -79,6 +79,9 @@ const FRAG = /* glsl */`
     float dep = bed.r, reef = dep + (n1 - 0.5)*0.6*smoothstep(0.15, 0.5, dep);
     // mirror: a tilted facet moves the picture along the view, much less across it
     vec2 vd = -V.xz/length(V.xz), rel, soft = s/(1. + 14.*length(s)), sway = vec2(dot(soft, vec2(-vd.y, vd.x))*mix(0.6, 0.12, low), dot(soft, vd)*1.3); // soft: the steep rings round a dog bend a mirrored cloud, they do not tear it into zigzags
+    #ifdef ROCKS
+    if (dist < 11.) sway += vec2(0.007, 0.011)*smoothstep(11., 5., dist)*(w_n(p*vec2(5.3, 4.1) + 0.3*uTime, 5.).yz + vec2(n4 - 0.5, n1 - 0.5)); // the mirror is small: its large pixels show wherever a hard edge is cut from it, so near the lens the picture is dabbed, not copied
+    #endif
     float near = 0., sum = 0., reach = 0.;
     // the picture may be a frame old: look it up where the mirrored ray lands (the far bank, blending into a dog in its way), so it does not swim as the camera moves
     for (int i = 0; i < 4; i++) { rel = uDogs[i].xz - p; float along = dot(rel, vd), t = max(along, 0.); if (along < -1.1 || abs(rel.x*vd.y - rel.y*vd.x) > 1.3) continue;
@@ -124,7 +127,7 @@ const FRAG = /* glsl */`
         net = max(smoothstep(wd, 0.2*wd, abs(e - 0.66)), max(0.55*smoothstep(wd, 0., abs(e - 0.46)), 0.4*smoothstep(wd, 0., abs(e - 0.86))))*gaps*mix(0.60, 0.85, far)*(1. - low)*mix(0.10, 1., smoothstep(5., 14., dist)); } // at the lens these lines are pulled into long white ribbons: they fade there
       net = max(net, 0.80*smoothstep(2.3*u, 0.5*u, abs(edge - 0.465))*smoothstep(0.50, 0.60, 0.55*n1 + 0.45*n4)*open*(1. - low)*smoothstep(40., 20., dist)); // the water breaks along the rims in short torn lines
       fres *= mix(0.40, mix(CLOUD, 1., max(smoothstep(9., 40., dist), 0.75*calm*smoothstep(0.25, 0.55, dep)*smoothstep(5., 13., dist))), bright); fres = max(fres, 0.24*calm*smoothstep(0.25, 0.55, dep));
-      float solid = SOLID_K*(1. - smoothstep(0.03, 0.17, refl.b - max(refl.r, refl.g)))*(1. - bright); fres = max(fres, solid*(0.34 + 0.40*smoothstep(SOLID, n4*0.60 + d.r*0.50))*smoothstep(0.02, 0.10, dep)); } // boat, trees, flowers and dogs show their own color, cut by ripples; clouds and towers stand on the water; the reef shows through the dark of the picture
+      float solid = SOLID_K*(1. - smoothstep(MASK, refl.b - max(refl.r, refl.g)))*(1. - bright); fres = max(fres, solid*(0.34 + 0.40*smoothstep(SOLID, n4*0.60 + d.r*0.50))*smoothstep(0.02, 0.10, dep)); } // boat, trees, flowers and dogs show their own color, cut by ripples; clouds and towers stand on the water; the reef shows through the dark of the picture
     { float az = atan(V.x, V.z) - atan(-uToSun.x, -uToSun.z); az -= 6.2832*floor(az/6.2832 + 0.5); // sun glitter: a grid in angle and distance, so a glint is as wide near as far; a few cells in the column under the sun are lit, each on its own beat
       float col_ = smoothstep(0.34, 0.04, abs(az))*smoothstep(9., 26., dist);
       if (col_ > 0.) { vec2 g2 = vec2(az*120., 130.*V.y - 13.*log2(dist)), c2 = floor(g2), f2 = abs(fract(g2) - 0.5); float h2 = w_h(c2);
@@ -163,13 +166,15 @@ const FRAG = /* glsl */`
     gl_FragColor = vec4(col, a*smoothstep(0., 0.015, shore));
   }`;
 
-/** A small noise picture that repeats: red the shader's value noise (16 x 16 cells), green and blue the slope of 20 crossing waves, which has no grid to show in the mirror. Far off its mipmaps calm the ripples. */
-function waves() {
+/** A small noise picture that repeats: red the shader's value noise (16 x 16 cells; round = as many crossing waves instead: the cells of the first show as rectangles where a hard edge is cut from it), green and blue the slope of 20 crossing waves, which has no grid to show in the mirror. Far off its mipmaps calm the ripples. */
+function waves(round) {
   const N = 256, C = 16, d = new Uint8Array(N * N * 4), rolls = Array.from({ length: 20 }, (_, i) => { const a = i * 2.4, k = 4 + (i * 0.618 % 1) * 5; return [Math.round(Math.cos(a) * k), Math.round(Math.sin(a) * k), i * i * 1.7]; }), h = (i, j) => { const v = Math.sin((i % C) * 127.1 + (j % C) * 311.7) * 43758.5453; return v - Math.floor(v); };
+  const many = Array.from({ length: 36 }, (_, i) => { const a = i * 2.4, k = 3 + (i * 0.618 % 1) * 8; return [Math.round(Math.cos(a) * k), Math.round(Math.sin(a) * k), i * i * 2.3]; });
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const X = (x + 0.5) / N * C, Y = (y + 0.5) / N * C, i = Math.floor(X), j = Math.floor(Y), f = X - i, g = Y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g), a = h(i, j), b = h(i + 1, j), c = h(i, j + 1), k = a - b - c + h(i + 1, j + 1); let sx = 0, sy = 0;
     for (const [kx, ky, o] of rolls) { const q = Math.cos((kx * x + ky * y) / N * 2 * Math.PI + o) * 0.028; sx += kx * q; sy += ky * q; }
-    d.set([a + (b - a) * u + (c - a) * v + k * u * v, sx / 4 + 0.5, sy / 4 + 0.5, 1].map((q) => q * 255), (y * N + x) * 4);
+    let n = a + (b - a) * u + (c - a) * v + k * u * v; if (round) { n = 0; for (const [kx, ky, o] of many) n += Math.sin((kx * x + ky * y) / N * 2 * Math.PI + o); n = Math.min(1, Math.max(0, 0.5 + n * 0.055)); }
+    d.set([n, sx / 4 + 0.5, sy / 4 + 0.5, 1].map((q) => q * 255), (y * N + x) * 4);
   }
   return Object.assign(new THREE.DataTexture(d, N, N, THREE.RGBAFormat, THREE.UnsignedByteType, THREE.UVMapping, THREE.RepeatWrapping, THREE.RepeatWrapping, THREE.LinearFilter, THREE.LinearMipmapLinearFilter), { generateMipmaps: true, needsUpdate: true });
 }
@@ -222,11 +227,11 @@ export function mirrorWater(scene, { w, d, cx, cz, y, ground, uniforms, follow, 
   const mirror = new Reflector(new THREE.PlaneGeometry(1, 1), { textureWidth: 960, textureHeight: 540, clipBias: 0.001, multisample: 0 });
   mirror.rotation.x = -Math.PI / 2; mirror.position.y = y; mirror.updateMatrixWorld(); // never added to the scene: rendered by hand
   if (reef) { const t = mirror.getRenderTarget().texture; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapNearestFilter; }
-  if (reef) Object.assign(uniforms, reef, { uWaves: { value: waves() } });
+  if (reef) Object.assign(uniforms, reef, { uWaves: { value: waves(!!reef.uRocks) } });
   const rings = Array.from({ length: RINGS }, () => new THREE.Vector4());
   Object.assign(uniforms, { tMirror: { value: mirror.getRenderTarget().texture }, uMirrorM: mirror.material.uniforms.textureMatrix, uRings: { value: rings } });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
-    uniforms, transparent: true, depthWrite: false, fragmentShader: FRAG, defines: reef ? { REEF: '', SOLID_K: reef.uRocks ? '1.25' : '1.', ...(reef.uRocks && { ROCKS: '' }),  TONE_LO: wake ? '0.76' : '0.48', TONE_HI: wake ? '1.14' : '1.40', SOLID: wake ? '0.24, 0.86' : '0.40, 0.62', CLOUD: reef.uRocks ? '0.62*smoothstep(0.40, 0.62, n4*0.45 + n1*0.25 + d.r*0.35) + 0.16' : wake ? '0.24*smoothstep(0.38, 0.84, n4*0.60 + d.r*0.50) + 0.12' : '0.50*smoothstep(0.50, 0.66, n4*0.60 + d.r*0.50) + 0.12' } : {}, // CLOUD: how a mirrored cloud lies on the water at your feet; soft where a wake is drawn
+    uniforms, transparent: true, depthWrite: false, fragmentShader: FRAG, defines: reef ? { REEF: '', SOLID_K: reef.uRocks ? '1.25' : '1.', MASK: reef.uRocks ? '-0.06, 0.26' : '0.03, 0.17', ...(reef.uRocks && { ROCKS: '' }),  TONE_LO: wake ? '0.76' : '0.48', TONE_HI: wake ? '1.14' : '1.40', SOLID: wake ? '0.24, 0.86' : '0.40, 0.62', CLOUD: reef.uRocks ? '0.62*smoothstep(0.40, 0.62, n4*0.45 + n1*0.25 + d.r*0.35) + 0.16' : wake ? '0.24*smoothstep(0.38, 0.84, n4*0.60 + d.r*0.50) + 0.12' : '0.50*smoothstep(0.50, 0.66, n4*0.60 + d.r*0.50) + 0.12' } : {}, // CLOUD: how a mirrored cloud lies on the water at your feet; soft where a wake is drawn
     vertexShader: 'varying vec3 vW; void main(){ vec4 q = modelMatrix*vec4(position, 1.); vW = q.xyz; gl_Position = projectionMatrix*viewMatrix*q; }',
   }));
   m.position.set(cx, y, cz); m.renderOrder = 2; m.layers.set(UNSEEN); scene.add(m);
@@ -251,7 +256,7 @@ export function mirrorWater(scene, { w, d, cx, cz, y, ground, uniforms, follow, 
       for (let i = 0; i < n; i++) { o.getMatrixAt(Math.floor(i * o.count / n), M); size += M.getMaxScaleOnAxis() / n; }
       keep = size * g.boundingSphere.radius > 1;
       if (reef && g.attributes.aGround) keep = true; // the flowers of the bank: two triangles each
-    } else keep = !o.userData.fur && (o.parent.children.some((c) => c.userData.fur) || (o.parent === scene && g.boundingSphere.radius > 3 && (g.index || g.attributes.position).count < 2e4));
+    } else keep = o.userData.mirrored || !o.userData.fur && (o.parent.children.some((c) => c.userData.fur) || (o.parent === scene && g.boundingSphere.radius > 3 && (g.index || g.attributes.position).count < 2e4));
     if (!keep) o.layers.set(UNSEEN);
   };
   const size = new THREE.Vector2(), look = new THREE.Vector3();
