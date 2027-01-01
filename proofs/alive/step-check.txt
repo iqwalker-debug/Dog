@@ -1,0 +1,62 @@
+trail spots 
+ok   trail creamGolden 4 runs tilt 0.46  target 0.65  paw 0.57  long 1.1  flip 0.93  slip 0.01
+ok   trail bernedoodle 4 runs tilt 0.48  target 0.64  paw 0.55  long 1.14  flip 0.75  slip 0.01
+ok   trail husky 4 runs tilt 0.5  target 0.65  paw 0.56  long 1.14  flip 0.84  slip 0.03
+ok   trail redGolden 4 runs tilt 0.51  target 0.65  paw 0.57  long 1.12  flip 0.89  slip 0
+all legs hold together
+creek spots 13.2,17.3 8.5,2.4 -10.7,-13.0 13.2,11.0 -1.7,-17.0 0.0,-12.8
+ok   creek golden 53 runs target 0.64  paw 0.56  long 1.15  flip 1.77  tilt 0.6  slip 0.02
+ok   creek doodle 53 runs target 0.64  paw 0.57  long 1.15  flip 1.71  tilt 0.6  slip 0.03
+ok   creek husky 53 runs target 0.65  paw 0.57  long 1.15  flip 1.92  tilt 0.6  slip 0.02
+ok   creek lab 53 runs target 0.65  paw 0.57  long 1.15  flip 1.83  tilt 0.6  slip 0.02
+ok   creek frenchie 53 runs target 0.67  paw 0.66  long 1.2  flip 1.98  tilt 0.6  slip 0.02
+ok   creek redGolden 53 runs target 0.65  paw 0.57  long 1.15  flip 1.71  tilt 0.6  slip 0.02
+ok   creek bernedoodle 53 runs target 0.64  paw 0.57  long 1.15  flip 1.77  tilt 0.6  slip 0.02
+ok   creek creamGolden 53 runs target 0.65  paw 0.57  long 1.15  flip 1.99  tilt 0.6  slip 0.02
+ok   creek whiteDoodle 53 runs target 0.65  paw 0.57  long 1.15  flip 1.69  tilt 0.6  slip 0.03
+ok   creek collie 53 runs target 0.64  paw 0.56  long 1.15  flip 1.71  tilt 0.6  slip 0.03
+ok   creek aussie 53 runs target 0.64  paw 0.56  long 1.15  flip 1.78  tilt 0.6  slip 0.03
+ok   creek bernese 53 runs target 0.67  paw 0.59  long 1.14  flip 1.92  tilt 0.6  slip 0.02
+all legs hold together
+river spots -10.8,9.9 -11.7,11.9 -11.8,22.3 -7.4,10.6 -23.0,-29.1 -17.0,-28.5
+ok   river golden 68 runs target 0.64  paw 0.57  long 1.15  flip 1.2  tilt 0.6  slip 0.01
+ok   river doodle 68 runs target 0.64  paw 0.56  long 1.15  flip 1.25  tilt 0.6  slip 0.01
+ok   river husky 68 runs target 0.65  paw 0.58  long 1.15  flip 1.51  tilt 0.6  slip 0.01
+ok   river lab 68 runs target 0.65  paw 0.57  long 1.15  flip 1.43  tilt 0.6  slip 0.01
+ok   river frenchie 68 runs target 0.67  paw 0.65  long 1.2  flip 1.51  tilt 0.6  slip 0.01
+ok   river redGolden 68 runs target 0.65  paw 0.58  long 1.15  flip 1.5  tilt 0.6  slip 0.01
+ok   river bernedoodle 68 runs target 0.64  paw 0.58  long 1.15  flip 1.33  tilt 0.6  slip 0.01
+ok   river creamGolden 68 runs target 0.65  paw 0.58  long 1.15  flip 1.45  tilt 0.6  slip 0.01
+ok   river whiteDoodle 68 runs target 0.65  paw 0.58  long 1.15  flip 1.57  tilt 0.6  slip 0.01
+ok   river collie 68 runs target 0.64  paw 0.57  long 1.15  flip 1.54  tilt 0.6  slip 0.01
+ok   river aussie 68 runs target 0.64  paw 0.57  long 1.15  flip 1.57  tilt 0.6  slip 0.01
+ok   river bernese 68 runs target 0.67  paw 0.6  long 1.14  flip 1.59  tilt 0.6  slip 0.01
+all legs hold together
+bluff spots -5.0,0.0 2.0,-14.6 14.6,-19.8 -21.5,8.7 -9.6,-13.7 6.0,-18.9 7.3,-21.8
+ok   bluff golden 76 runs target 0.64  paw 0.57  long 1.15  flip 1.76  tilt 0.6  slip 0.01
+ok   bluff doodle 76 runs target 0.64  paw 0.56  long 1.15  flip 1.64  tilt 0.6  slip 0.02
+ok   bluff husky 76 runs target 0.65  paw 0.58  long 1.15  flip 1.6  tilt 0.6  slip 0.01
+ok   bluff lab 76 runs target 0.65  paw 0.58  long 1.15  flip 1.63  tilt 0.6  slip 0.03
+ok   bluff frenchie 76 runs target 0.67  paw 0.66  long 1.2  flip 1.71  tilt 0.6  slip 0.01
+ok   bluff redGolden 76 runs target 0.65  paw 0.58  long 1.15  flip 1.64  tilt 0.6  slip 0.03
+ok   bluff bernedoodle 76 runs target 0.64  paw 0.57  long 1.15  flip 1.85  tilt 0.6  slip 0.01
+ok   bluff creamGolden 76 runs target 0.65  paw 0.58  long 1.15  flip 1.36  tilt 0.6  slip 0.03
+ok   bluff whiteDoodle 76 runs target 0.65  paw 0.58  long 1.15  flip 1.49  tilt 0.6  slip 0.02
+ok   bluff collie 76 runs target 0.64  paw 0.57  long 1.15  flip 1.7  tilt 0.6  slip 0.03
+ok   bluff aussie 76 runs target 0.64  paw 0.56  long 1.15  flip 1.63  tilt 0.6  slip 0.02
+ok   bluff bernese 76 runs target 0.67  paw 0.59  long 1.14  flip 1.64  tilt 0.6  slip 0.01
+all legs hold together
+swimhole spots -8.7,-0.4 -10.1,14.5 -0.0,16.3 -10.1,11.2 -9.2,16.7 15.4,16.6
+ok   swimhole golden 38 runs target 0.64  paw 0.56  long 1.14  flip 1.68  tilt 0.6  slip 0.01
+ok   swimhole doodle 38 runs target 0.64  paw 0.56  long 1.15  flip 1.77  tilt 0.6  slip 0.01
+ok   swimhole husky 38 runs target 0.65  paw 0.56  long 1.15  flip 1.76  tilt 0.6  slip 0.01
+ok   swimhole lab 38 runs target 0.65  paw 0.56  long 1.15  flip 1.4  tilt 0.6  slip 0.01
+ok   swimhole frenchie 38 runs target 0.67  paw 0.65  long 1.18  flip 1.55  tilt 0.6  slip 0.01
+ok   swimhole redGolden 38 runs target 0.65  paw 0.55  long 1.14  flip 1.76  tilt 0.6  slip 0.01
+ok   swimhole bernedoodle 38 runs target 0.64  paw 0.55  long 1.14  flip 1.74  tilt 0.6  slip 0.01
+ok   swimhole creamGolden 38 runs target 0.65  paw 0.56  long 1.15  flip 1.77  tilt 0.6  slip 0.01
+ok   swimhole whiteDoodle 38 runs target 0.65  paw 0.55  long 1.15  flip 1.84  tilt 0.6  slip 0.01
+ok   swimhole collie 38 runs target 0.64  paw 0.55  long 1.15  flip 1.71  tilt 0.6  slip 0.01
+ok   swimhole aussie 38 runs target 0.64  paw 0.54  long 1.15  flip 1.71  tilt 0.6  slip 0.01
+ok   swimhole bernese 38 runs target 0.67  paw 0.56  long 1.13  flip 1.8  tilt 0.6  slip 0.01
+all legs hold together

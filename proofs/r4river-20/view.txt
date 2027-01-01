@@ -1,0 +1,50 @@
+Before = 1427a0b, after = 3823a0e. hidden = under 60 % of the dog seen, or over 35 % of the picture filled by something near. w = 1280x720, p = phone.
+near rocks, docks, bridge w 
+  before {'n': 656, 'over25': 16, 'over12': 219, 'sky15': 258, 'sky5': 96, 'cut': 0, 'hidden': 44, 'maxdown': 28.1, 'minD': 4.8} 
+  after  {'n': 656, 'over25': 18, 'over12': 222, 'sky15': 249, 'sky5': 97, 'cut': 0, 'hidden': 35, 'maxdown': 29, 'minD': 4.8}
+   newly hidden 2.0 [-5.8, 6.8, 0.8] 0.79 0.57 0.009 0.004
+   newly hidden 4.3 [-7.2, 7.3, 6.3] 0.78 0.29 0.006 0.002
+   newly hidden 30.1 [-4.5, 3.9, 7.3] 1 0.4 0 0
+   newly hidden 33.1 [-1.2, -6.5, 2.4] 0.92 0.59 0.14 0.119
+   newly hidden 53.2 [-4.5, -3.1, 5.8] 0.9 0.48 0.092 0.132
+   newly hidden 59.3 [-5.4, -9.6, 9.7] 0.62 0.44 0.098 0.09
+near rocks, docks, bridge p 
+  before {'n': 656, 'over25': 28, 'over12': 224, 'sky15': 251, 'sky5': 32, 'cut': 0, 'hidden': 79, 'maxdown': 29.7, 'minD': 6.5} 
+  after  {'n': 656, 'over25': 28, 'over12': 224, 'sky15': 250, 'sky5': 31, 'cut': 0, 'hidden': 74, 'maxdown': 29.9, 'minD': 6.5}
+   newly hidden 33.1 [-1.2, -6.5, 2.4] 0.91 0.58 0.044 0.052
+   newly hidden 41.1 [-6, -6.5, 5.5] 0.69 0.59 0.096 0.061
+   newly hidden 53.2 [-4.5, -3.1, 5.8] 0.82 0.51 0.199 0.19
+   newly hidden 53.3 [-4.5, -3.1, 7.3] 1 0 0.001 0
+   newly hidden 59.3 [-5.4, -9.6, 9.7] 0.63 0.46 0.061 0.017
+   newly hidden 76.3 [3.5, -32.7, 9.4] 0.99 0.32 0.204 0.206
+   newly hidden 78.2 [5.4, -31.9, 8.6] 0.92 0.37 0.264 0.203
+   newly hidden 89.0 [-0.2, -31, 4.2] 0.97 0.46 0.048 0.179
+   newly hidden 91.3 [1.6, -33.3, 9.7] 0.63 0.48 0.039 0.191
+   newly hidden 102.2 [11.9, -49.9, 5.5] 0.67 0.32 0.208 0.325
+   newly hidden 103.2 [11.9, -49.9, 6.3] 0.68 0.58 0.101 0.065
+   newly hidden 104.1 [11.1, -52, 4.7] 0.62 0.33 0.333 0.417
+   newly hidden 106.0 [11.9, -54.1, 3.9] 0.61 0.42 0.314 0.413
+   newly hidden 110.2 [16.1, -54.1, 8.6] 0.6 0.5 0.199 0.213
+   newly hidden 119.1 [10.5, -50, 5] 0.78 0.46 0.088 0.116
+   newly hidden 121.0 [10.1, -53, 4.2] 0.94 0.57 0.084 0.137
+walk grid w 
+  before {'n': 240, 'over25': 1, 'over12': 23, 'sky15': 43, 'sky5': 6, 'cut': 0, 'hidden': 9, 'maxdown': 25.9, 'minD': 4.8} 
+  after  {'n': 240, 'over25': 1, 'over12': 24, 'sky15': 39, 'sky5': 3, 'cut': 0, 'hidden': 7, 'maxdown': 25.9, 'minD': 4.8}
+   newly hidden 48.2 [-23.9, -46.4, 7.1] 0.88 0.32 0.074 0.068
+walk grid p 
+  before {'n': 240, 'over25': 1, 'over12': 23, 'sky15': 27, 'sky5': 4, 'cut': 0, 'hidden': 17, 'maxdown': 27.8, 'minD': 6.5} 
+  after  {'n': 240, 'over25': 1, 'over12': 23, 'sky15': 27, 'sky5': 4, 'cut': 0, 'hidden': 15, 'maxdown': 27.8, 'minD': 6.5}
+
+Three open places, after:
+   down max 26.5,21.5,19.5,16.9,16.3 over 25: 1 | sky over horizon min -1.5
+pO river w views 6 bad 0 near 0.027 lens 0.000 seen 1.000 min seen 1
+{"id":"0.0","at":[-17.5,3.5,3.1],"down":16.3,"sky":8.7,"skyf":0.049,"cut":0,"dogpx":0.76,"seen":1,"near":0.076,"lens":0,"D":6.4,"cam":[-23.1,4.6,2.9]}
+{"id":"1.0","at":[-19,-19,3.1],"down":26.5,"sky":-1.5,"skyf":0.008,"cut":0,"dogpx":0.72,"seen":1,"near":0,"lens":0,"D":6.4,"cam":[-19,4.5,-13.3]}
+{"id":"2.0","at":[-20.5,-41.5,3.1],"down":19.5,"sky":5.5,"skyf":0.068,"cut":0,"dogpx":0.92,"seen":1,"near":0,"lens":0,"D":6,"cam":[-16,4.6,-39]}
+{"id":"3.0","at":[-17.5,3.5,1.6],"down":16.9,"sky":8.1,"skyf":0.038,"cut":0,"dogpx":0.8,"seen":1,"near":0.078,"lens":0,"D":6.4,"cam":[-22.7,4.6,1.3]}
+{"id":"4.0","at":[-19,-19,1.6],"down":15,"sky":10,"skyf":0.113,"cut":0,"dogpx":0.95,"seen":1,"near":0,"lens":0,"D":6.4,"cam":[-24.7,4.5,-19]}
+{"id":"5.0","at":[-20.5,-41.5,0],"down":21.5,"sky":3.5,"skyf":0.04,"cut":0,"dogpx":1.03,"seen":1,"near":0.006,"lens":0,"D":5.7,"cam":[-24.7,4.6,-43.7]}
+
+Pool, 1427a0b and 596e67b:
+swimhole w 220 bad 12 -> 11 | over 25 down 0 -> 0 max 17.1 -> 17.1 | no sky 0 -> 0 min sky 7.9 min seen 0.32 -> 0.32
+swimhole p 220 bad 13 -> 13 | over 25 down 0 -> 0 max 22.4 -> 22.4 | no sky 0 -> 0 min sky 9.6 min seen 0.32 -> 0.32

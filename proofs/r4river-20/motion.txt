@@ -1,0 +1,2 @@
+j16a river frames 1792 camera step against the dog, m: p50 0.275 p99 0.473 max 0.475 | turn, deg: p50 3.061 p99 4.417 max 7.817 | down, deg: p99 27.317 max 27.731
+j16p river frames 1792 camera step against the dog, m: p50 0.275 p99 0.473 max 0.475 | turn, deg: p50 3.038 p99 4.457 max 7.981 | down, deg: p99 27.394 max 28.266

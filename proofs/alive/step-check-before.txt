@@ -1,0 +1,5 @@
+base 71b8368
+bluff spots -5.0,0.0 2.0,-14.6 14.6,-19.8 -21.5,8.7 -9.6,-13.7 6.0,-18.9 7.3,-21.8
+ok   bluff collie 76 runs target 0.64  paw 0.75  long 1.15  flip 1.82  tilt 0.6  slip 0.02
+FAIL bluff frenchie 76 runs target 0.67  paw 0.76 [down 20fps leg1 15.34,-19.43]  long 1.2  flip 1.41  tilt 0.6  slip 0.02
+1 FAILED
