@@ -27,7 +27,7 @@ const hill = (x, z) => S(-x - 0.22 * (z + 22) + 2.6 * Math.sin(z * 0.21 + 1) + 1
 const land = (x, z) => 0.25 * Math.sin(x * 0.15) * Math.cos(z * 0.2) + 0.12 * Math.sin(x * 0.6 + z * 0.4)
   + S(-z, 20, 34) * 5 * rise(x) + (SUMMER ? 0 : S(cliffZ(x) - z, 0.6, 2.6) * 14)
   + S(z, 14, 26) * 2.5 + S(SUMMER ? x : Math.abs(x), 40, 56) * 3
-  - (SUMMER ? (1 - rise(x)) * (S(-z, 2, 24) * 3.5 + S(-z, 5, 21) * 3.2 * (1 - S(x, 3, 11)) + S(-z, 23, 46) * 22 * (1 - hill(x, z))) + S(-x, 43, 66) * 20 * (1 - S(-z, 16, 30)) - hill(x, z) * S(-z, 20, 56) * 9 : 0); // the meadow rolls over the edge; on the left it runs on along the hillside
+  - (SUMMER ? (1 - rise(x)) * (S(-z, 2, 24) * 3.5 + S(-z, 5, 21) * 3.2 * (1 - S(x, 3, 11)) * (1 - S(-x, 14, 23)) + S(-z, 23, 46) * 22 * (1 - hill(x, z))) + S(-x, 43, 66) * 20 * (1 - S(-z, 16, 30)) - hill(x, z) * S(-z, 20, 56) * 9 : 0); // the meadow rolls over the edge; on the left it runs on along the hillside
 
 // summer: under the end of the cliff the slope is broken rock, stepping down to the sea in blocks
 const SEA = -19, hash2 = (a, b) => { const f = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return f - Math.floor(f); };
@@ -262,7 +262,7 @@ function summerWoods({ scene, terrain, rnd, tone, V, C, onBed }) {
       join(scene.children.length - was); } }
   row(-50, -22, -71, -56, 3, { n: 14, h: [9, 14], depth: 8 }); join(3); row(-46, -25, -58, -57, 2, { n: 17, h: [3, 6], depth: 7, bush: true }); row(-41, -30, -45, -57, 2, { n: 20, h: [3, 6], depth: 7, bush: true }); row(-39, -36, -42, -55, 2, { n: 24, h: [3, 6], depth: 9, bush: true }); join(6); // the far picture is coarse from here on round
   row(-66, -56, -41, -56.5, 2, { n: 26, h: [4, 8], depth: 5 }); row(-62, -50, -44, -52, 2, { n: 22, h: [3, 5], depth: 8, bush: true }); // the far edge of the shoulder on the left
-  { const r = seeded(29); row(-15, -33, -27, -57, 2, { n: 12, h: [4, 7.5], depth: 7, r, lit: 1.15 }); row(-13, -29, -25, -55, 1, { n: 16, h: [3, 5], depth: 5, bush: true, r, lit: 1.2 }); row(-24, -31, -46, -44, 1, { n: 9, h: [2.4, 4.4], depth: 10, bush: true, r, lit: 1.15 }); row(-10, -29, -20, -60, 1, { n: 30, h: [1.2, 3.4], depth: 15, bush: true, r, lit: 1.3 }); row(-20, -36, -12, -50, 1, { n: 7, h: [2.6, 4.6], depth: 9, r, lit: 1.25 }); } // shrubs down its side
+  { const r = seeded(29); row(-15, -33, -27, -57, 2, { n: 12, h: [4, 7.5], depth: 7, r, lit: 1.15 }); row(-13, -29, -25, -55, 1, { n: 16, h: [3, 5], depth: 5, bush: true, r, lit: 1.2 }); row(-24, -31, -46, -44, 1, { n: 9, h: [2.4, 4.4], depth: 10, bush: true, r, lit: 1.15 }); } // shrubs down its side
   row(-42, -24, 20, -24, 3, { n: 13, h: [0.9, 2.2], depth: 2.5, bush: true }); // the near edge of the far picture stays behind these
   vista(scene, { coast: true, turn: 0.3, glint: 0.32, far: [7000, 1000, 260], near: 4.5 });
   const tall = [], heap = [], twigs = []; // no tree at the drop or anywhere the lens can reach, but two high crowns: the valley stays open
@@ -303,7 +303,7 @@ function summerWoods({ scene, terrain, rnd, tone, V, C, onBed }) {
   const T = seeded(53), skirts = boulders.filter((b) => b.r > 0.6 && b.z < 30).flatMap((b) => Array.from({ length: Math.round(b.r * 1.6) }, () => { const q = T() * 6.283, d = rim(b, q) * (1 + 0.1 * T()), k = T(); return low({ kind: 'clump', x: b.x + Math.cos(q) * d, z: b.z + Math.sin(q) * d, s: 0.24 + 0.32 * T(), cell: k < 0.5 ? 7 : k < 0.78 ? 6 : k < 0.9 ? 2 : 5, hue: k < 0.78 ? undefined : k < 0.9 ? 0.7 : 0.9 }); })).filter((p) => free(p) && groundH(p.x, p.z) < base(p.x, p.z) + 0.05); // tufts at the foot of every rock
   for (const x of [-30, 0, 30]) plant(-22, 14, { clump: 400 }, (z, r) => gap(x - 15 + r() * 30, z), skirts.filter((p) => Math.abs(p.x - x) <= 15), true); // tufts and flowers between the stones
   for (const x of [-32, 0, 32]) { field(x - 16, x > 9 ? 60 : x + 16, x > 9 ? -37 : -31, -18, x > 9 ? 1050 : 420, x > 9 ? 0.80 : 0.5); field(x - 16, x + 16, 12.5, 24, 950, 0.7), field(x - 16, x + 16, 24, 30, 340); }
-  { const r = seeded(57); plant(-58, -22, { clump: 900 }, (z, q) => { const x = -50 + q() * 46; return base(x, z) < -24 || hill(x, z) < 0.03 || Math.hypot(x + 30.4, z + 28) < 9 || Math.sin(x * 0.42 + 1.7 * Math.sin(z * 0.23)) * Math.sin(z * 0.37 + 1.3 * Math.sin(x * 0.19)) < 0.7 * q() - 0.55 ? null : { x, z, s: 1.1 + 1.1 * q() ** 2 }; }, [], true, r); } // the hillside on the left stands in flower all the way down
+  { const r = seeded(57); plant(-58, -22, { clump: 640 }, (z, q) => { const x = -50 + q() * 46; return base(x, z) < -24 || hill(x, z) < 0.03 || Math.hypot(x + 30.4, z + 28) < 9 || Math.sin(x * 0.42 + 1.7 * Math.sin(z * 0.23)) * Math.sin(z * 0.37 + 1.3 * Math.sin(x * 0.19)) < 0.7 * q() - 0.55 ? null : { x, z, s: 1.1 + 1.1 * q() ** 2 }; }, [], true, r); } // the hillside on the left stands in flower all the way down
   for (const x of [-42, 42]) field(x - 8, x + 8, -22, 14, 860);
   { const r = seeded(83), sow = (x0, x1, z0, z1, n) => plant(z0, z1, { clump: n }, (z, r) => { const x = x0 + r() * (x1 - x0); return wide.inside(x, z) && !wide.bare(x, z) && groundH(x, z) < base(x, z) + 0.04 ? { x, z, s: 0.55 * (0.6 + r() + 0.5 * r() ** 4) } : null; }, [], true, r);
     for (const x of [-32, 0, 32]) sow(x - 16, x + 16, 30.5, 48.5, 950); sow(48, 59, -26, 28, 330); sow(-58, -49, -4, 23, 290);
