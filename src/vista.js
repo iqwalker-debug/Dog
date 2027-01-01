@@ -35,7 +35,7 @@ function sea(radius, glint, bow) {
         s += 1.3*step(1. - .30*way - scatter*.3, h2(i + 17.))*tw*smoothstep(.34, .06, length((f + .3*(k - .5))*vec2(1., 2.)));
         i = cellOf(vec2(az*15. + .5, T*30.), f); k = h2(i + 3.); f += .5*(vec2(k, h2(i + 5.)) - .5); f = abs(f)*vec2(1., .5); tw = max(sin(uSkyT*.7 + k*40.), 0.);
         s += step(.80 - .45*way, k)*tw*(1. + 1.5*way)*max(exp(-length(f)*90.)*2., .012/(f.x*f.y*900. + .012)*smoothstep(.12, .0, max(f.x, f.y))); // now and then a star
-        c = mix(c, vec3(1.,.99,.94), clamp(s, 0., 1.)); if (way > .01) { float rip = sn(vec2(az*150., T*1000./(1. + 6.*T)) + uSkyT*vec2(.3, .6)); c += vec3(.62,.80,.74)*way*(.22 + 2.2*rip*rip*rip); } // one broad patch of sun
+        c = mix(c, vec3(1.,.99,.94), clamp(s, 0., 1.)); if (way > .01) { vec2 q = vec2(az*150., T*1000./(1. + 6.*T)); float rip = sn(vec2(q.x*.8 + q.y*.6, q.y*.8 - q.x*.6) + vec2(3., 5.)*chop + uSkyT*vec2(.3, .6)); /* aslant and bent by the chop: the noise has square cells, and its peaks showed as blocks */ c += vec3(.62,.80,.74)*way*(.22 + 2.2*rip*rip*rip); } // one broad patch of sun
         gl_FragColor = vec4(sceneSky(c), 1.); }` });
   storedNoise(mat, 'sn');
   return new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, Math.tan(0.75) * radius, 96, 1, true).translate(0, -Math.tan(0.75) * radius / 2, 0), mat);
@@ -89,4 +89,23 @@ export function vista(scene, { far = [9000, 1400, 420], turn = 0, radius = 250, 
     const g = new THREE.BufferGeometry().setIndex(I); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
     const m = hang(new THREE.Mesh(g, mat), r, 1 - r / far[k], k - 9); m.rotation.y = -turn; m.visible = false; return m;
   });
+}
+
+/**
+ * Land that goes on where the ground of a level ends: fields, a lane, a village, a low coast (tools/blender/farmland.py), on an arc 125 m round (x, z), seen from the height y. face = the heading of its middle, degrees (0 = +z, 90 = +x);
+ * it reaches 105 to each side: clockwise it ends in a shore, the other way it melts into the hills. lift and bow as in vista(), so that both horizons agree. One draw call.
+ */
+export function farmland(scene, { x, y, z, face, lift = 0, bow = [0.012, 0] }) {
+  const map = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}bake/farmland.webp`, () => { m.visible = true; }, undefined, () => console.warn('farmland.webp')); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+  const N = 60, P = [], U = [], I = [], rad = THREE.MathUtils.degToRad;
+  for (let i = 0; i <= N; i++) for (let j = 0; j < 4; j++) { // from 16 degrees down to 8.5 up
+    const a = rad(face + 105 - 210 * i / N); const s = j ? j / 3 : -0.35; P.push(x + Math.sin(a) * 125, y + Math.tan(rad(-16 + 24.5 * s + lift)) * 125, z + Math.cos(a) * 125); U.push(i / N, s); // the lowest field runs on below the picture
+    if (i && j) { const q = i * 4 + j; I.push(q - 5, q - 1, q, q - 5, q, q - 4); }
+  }
+  const g = new THREE.BufferGeometry().setIndex(I); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+  const mat = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false, color: new THREE.Color().setScalar(0.8) }); // 0.8 = 1 / exposure: shown as painted
+  mat.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>\n${BOW(bow)}`); sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    float end_ = vMapUv.x, far_ = max(0.70 - vMapUv.y, 0.04), shore_ = end_ - 0.045 - 0.10*vMapUv.y - 1.1*max(vMapUv.y - 0.60, 0.) + far_*(0.030*sin(4./far_ + 1.) + 0.016*sin(9.7/far_) + 0.007*sin(23./far_)) + 0.0012*sin(vMapUv.x*1100.); // a coast that runs away from you: its bays crowd toward the horizon, its last hills sink into the sea
+    diffuseColor.rgb = mix(vec3(0.80,0.90,0.95), mix(mix(vec3(0.62,0.50,0.36), vec3(0.20,0.24,0.14), smoothstep(0.001, 0.004, shore_)), diffuseColor.rgb, smoothstep(0.003, 0.006, shore_)), smoothstep(0.0006, 0.0012, shore_)); diffuseColor.a *= smoothstep(0., 0.0008, shore_)*smoothstep(0.97, 0.89, end_ + 0.012*sin(vMapUv.y*17.) + 0.006*sin(vMapUv.y*43.));`); };
+  const m = new THREE.Mesh(g, mat); m.name = 'vista'; m.userData.treatAsOpaque = true; m.renderOrder = -6; m.visible = false; scene.add(m);
 }
