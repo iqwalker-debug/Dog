@@ -15,6 +15,7 @@ Checked by: agent, https://claude.ai/code/session_01RTjLHbdGR3RnNSZ5vLHTaV
 | 6 | The edge of the map is a hedge, wall, cliff or water | PASS | proofs/levels/edges.jpg | 42 points, looked at by the agent; one of them (creek -31,24) stops in flowers beside the bench; taken before the last fixes |
 | 7 | The places look like places on a phone | PASS | proofs/levels/places.jpg | looked at by the agent |
 | 8 | Drawing cost against the last playable copy | PASS | proofs/levels/cost.txt | start views: 6 fewer to 16 more draw calls and 16 to 23% more triangles; other views up to 64% more triangles; accepted, no limit was set |
+| 11 | The top row keeps clear of the energy bar at 320 to 1280 px | PASS | proofs/levels/row.txt | added 1 Jan 2027, checked on the commit after 9c54eca; the old code fails at 320 and 390 px |
 | 9 | 60 fps on Ian's iPhone | NOT_RUN | | no Apple GPU in the cloud container |
 | 10 | A real person finds enough to do | NOT_RUN | | only agents played it |
 

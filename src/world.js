@@ -392,7 +392,8 @@ export function runLevel(cfg) {
   const ballV = new THREE.Vector3();
   let ballState = 'idle', carrier = null; // idle | flying | down | carried
 
-  const toastEl = Object.assign(document.createElement('div'), { style: 'position:fixed;top:10px;right:10px;padding:5px 12px;border-radius:15px;background:#0b2e3a80;font:600 15px system-ui;color:#fff;text-shadow:0 1px 3px #0009;text-align:right' });
+  const narrow = matchMedia('(max-width: 600px)'); // a slim window has room for as much as a phone
+  const toastEl = Object.assign(document.createElement('div'), { style: 'position:fixed;top:10px;right:10px;max-width:calc(100vw - 166px);box-sizing:border-box;padding:5px 12px;border-radius:15px;background:#0b2e3a80;font:600 15px system-ui;color:#fff;text-shadow:0 1px 3px #0009;text-align:right' });
   document.body.appendChild(toastEl);
   let toastMsg = '', toastT = 0;
   const toast = (m) => { toastMsg = m; toastT = 2.5; };
@@ -698,10 +699,10 @@ export function runLevel(cfg) {
     R.render(dt);
 
     toastT -= dt;
-    const gap = phone ? '  ' : '  ·  ', foes = combat?.on ? `🦝 ${combat.done}/${combat.camps.length}` : '';
+    const slim = phone || narrow.matches, gap = slim ? '  ' : '  ·  ', foes = combat?.on ? `🦝 ${combat.done}/${combat.camps.length}` : '';
     const treatsNow = `🦴 ${got}/${TREATS}`, doing = things ? things.now() : '', playing = ballState !== 'idle' && `🎾 ${fetchScore}`; // a phone shows the treats and what the player does now; the menu has the rest
-    toastEl.textContent = [combat?.fighting ? foes : (phone ? [treatsNow, doing || (nearMark() && marks.count) || playing] : [treatsNow, `🎾 ${fetchScore}`, marks?.count, foes, doing]).filter(Boolean).join(gap), toastT > 0 && toastMsg, scent.say(dog.group.position, heading)].filter(Boolean).join('\n');
-    toastEl.style.whiteSpace = 'pre';
+    toastEl.textContent = [combat?.fighting ? foes : (slim ? [treatsNow, doing || (nearMark() && marks.count) || playing] : [treatsNow, `🎾 ${fetchScore}`, marks?.count, foes, doing]).filter(Boolean).join(gap), toastT > 0 && toastMsg, scent.say(dog.group.position, heading)].filter(Boolean).join('\n');
+    toastEl.style.whiteSpace = 'pre-wrap';
     if (hud.style.display === 'block') hud.textContent = `${(1 / dt).toFixed(0)} fps · drawn at ${R.size().join('×')} of ${canvas.width}×${canvas.height} · ${dog.mode} · wet ${dog.wet.toFixed(2)} · gait ${OLD_GAIT ? 'old' : gaitFrameMs().toFixed(2) + 'ms'}`;
     requestAnimationFrame(tick);
   }
