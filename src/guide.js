@@ -1,7 +1,7 @@
 // What the player should do and how it went: goals (paws), first-time hints, the menu that also pauses, and the card at the end.
 // One panel for every level, so a phone reaches each level, restart and setting without a key.
 export const LEVELS = { swimhole: 'Swimming Hole', trail: 'Railway Trail', bluff: 'Limestone Bluff', creek: 'Hill-Country Creek', river: 'Golden River' };
-const ORDER = Object.keys(LEVELS), GOALS = { bluff: 8, creek: 8, river: 8 }; // paws of a level that was never opened, 3 where nothing is named; an opened one writes down its own number
+const ORDER = Object.keys(LEVELS), GOALS = { trail: 4, bluff: 8, creek: 8, river: 8 }; // paws of a level that was never opened, 3 where nothing is named; an opened one writes down its own number
 /** Open a level. */
 export const goLevel = (id) => { location.search = '?level=' + id; };
 export const phone = matchMedia('(hover: none) and (pointer: coarse)').matches || new URLSearchParams(location.search).has('touch');
