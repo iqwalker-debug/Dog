@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bankMesh, placeProps } from '../props.js';
 import { seeded } from '../world.js';
-import { beds, drifts, glade, mixedTreeline, nearTrees, plantMeadow, turfed } from '../flora.js';
+import { beds, drifts, glade, mixedTreeline, leaningTree, nearTrees, plantMeadow, turfed } from '../flora.js';
 import { farmland, vista } from '../vista.js';
 import { SUN } from '../cinema.js';
 import { REEF_SKIN, stoneYard } from './stones.js';
@@ -42,7 +42,7 @@ const JUMP = { x: -10.2, z: 16.2, dx: 0.8, dz: -0.6, top: 1.2, end: 4.7, wide: 0
 const SLIDE = { x: 11.5, z: 18.4, y: 0.08 }, slideTop = (u) => SLIDE.y + (u < 1.7 ? 0.95 + sm(u, 0, 1.3) : 1.95 - 2.45 * sm(u, 1.7, 6) ** 0.92);
 /** On the run of the slide, where wet stone carries a dog down whether it wants or not. */
 export const sliding = (x, z) => Math.abs(x - SLIDE.x) < 0.62 && SLIDE.z - z > 1.7 && SLIDE.z - z < 5.6;
-const BEDS = [[23.6, 20.4, 1.15], [18.9, 23.4, 1.25], [9.0, 21.6, 1.3], [27.4, 15.0, 1.1], [-1.2, 20.6, 1.2]], TOWELS = [[23.4, 0.4, 0.25], [23.2, 2.4, -0.15]], PARASOL = [22.9, -2.5], COOLER = [24.7, 2.9, -0.5], MAST = [-10.9, -3.2]; // x, z, turn
+const BEDS = [[23.6, 20.4, 1.15], [18.9, 23.4, 1.25], [9.0, 21.6, 1.3], [27.4, 15.0, 1.1], [-1.2, 20.6, 1.2]], TOWELS = [[23.4, 0.4, 0.25], [23.2, 2.4, -0.15]], PARASOL = [22.9, -2.5], COOLER = [24.7, 2.9, -0.5], LEANER = [22.5, 10.6]; // x, z, turn
 const taken = (x, z) => (Math.abs(x - SLIDE.x) < 1.5 && z > 12.4 && z < 19.4) || TOWELS.some(([a, b]) => Math.hypot(x - a, z - b) < 1.1) || Math.hypot(x - COOLER[0], z - COOLER[1]) < 0.7; // no plants there
 /** Where a dog stands: the ground, the jumping stone, the slide, or the steps and the deck of the boathouse. */
 export function footing(x, z) {
@@ -297,14 +297,14 @@ function wetStone(mat) {
 
 /** Things to use: a towel dries the dog that stands on it, the cool box opens to a guest, the rope over the water swings when a dog swims into it; the slide is in footing(), the gate stands where the lane leaves the lawn. */
 function beach(scene) {
-  const M = new THREE.Matrix4(), T = new THREE.Matrix4(), E = new THREE.Euler(), E1 = new THREE.Vector3(), H = new THREE.Vector3(MAST[0], groundHeight(...MAST) - 0.1, MAST[1]), tip = H.clone().add(new THREE.Vector3(2.94, 3.66, 0)), long = (tip.y - 0.22) / 3.28, c = new THREE.Color(1.5, 1.42, 1.3);
+  const M = new THREE.Matrix4(), T = new THREE.Matrix4(), E = new THREE.Euler(), E1 = new THREE.Vector3(), tip = leaningTree(scene, new THREE.Vector3(LEANER[0], groundHeight(...LEANER) - 0.15, LEANER[1]), Math.PI - 0.35, 0.9), long = (tip.y - 0.22) / 3.28, c = new THREE.Color(1.5, 1.42, 1.3);
   let lid = null, rope = null, shade = null, open = 0, shown = true; const a = [0.10, 0.04], v = [0, 0], g = groundHeight(COOLER[0], COOLER[1]) - 0.02;
   const hang = () => { M.makeRotationFromEuler(E.set(a[1], 0, a[0])).setPosition(tip).scale(new THREE.Vector3(1, long, 1)); rope(M); };
   const shut = () => { M.makeRotationY(COOLER[2]).setPosition(COOLER[0], g, COOLER[1]).multiply(T.makeRotationX(-1.9 * open).setPosition(0, 0.40, -0.20)); lid(M); };
   placeProps(scene, (add) => {
     TOWELS.forEach(([x, z, turn], i) => add(`towel${i}`, x, groundHeight(x, z) + 0.045, z, { turn: Math.PI / 2 + turn, tilt: -Math.atan((groundHeight(x + 0.8, z) - groundHeight(x - 0.8, z)) / 1.6), roll: 0, big: true, c }));
     add('parasol', PARASOL[0], groundHeight(...PARASOL), PARASOL[1], { turn: 2.4, big: true, c, live: (set) => { shade = set; } }); add('cooler', COOLER[0], g, COOLER[1], { turn: COOLER[2], big: true, c });
-    add('mast', H.x, H.y, H.z, { big: true, c }); add('slide', SLIDE.x, SLIDE.y, SLIDE.z, { big: true, c: new THREE.Color(1.22, 1.15, 1.04) }); add('gate', lane(27.5), groundHeight(lane(27.5), 27.5), 27.5, { turn: -0.28, big: true, c });
+    add('slide', SLIDE.x, SLIDE.y, SLIDE.z, { big: true, c: new THREE.Color(1.22, 1.15, 1.04) }); add('gate', lane(27.5), groundHeight(lane(27.5), 27.5), 27.5, { turn: -0.28, big: true, c });
     add('lid', 0, 0, 0, { big: true, c, live: (set) => { lid = set; shut(); } }); add('rope', 0, 0, 0, { big: true, c, live: (set) => { rope = set; hang(); } });
   }, 'beach');
   return (t, dt, dogs, camera) => {
@@ -372,7 +372,7 @@ function floats(scene) {
   });
 }
 const TALL = []; // trees with a crown: x, z, height
-const SOLID = [[...PARASOL, 0.35], [COOLER[0], COOLER[1], 0.6], [...MAST, 0.6]]; // x, z, reach
+const SOLID = [[...PARASOL, 0.35], [COOLER[0], COOLER[1], 0.6], [...LEANER, 0.7]]; // x, z, reach
 /** True under a low crown or in the house, where leaves or boards would fill the lens. */
 export const crowded = (x, z, k = 0.52) => TALL.some(([a, b, h]) => Math.hypot(x - a, z - b) < h * k) || (x > HOUSE.x - 1.5 && x < HOUSE.x + 6.9 && Math.abs(z - HOUSE.z) < 3.9);
 export const LOW = BOATS.map(([x, z, q]) => [x, z, q, 2.4, 0.9, Math.max(groundHeight(x, z), -0.12) + 1.1]).concat([[...PARASOL, 0, 1.6, 1.6, groundHeight(...PARASOL) + 2.4]]); // what the lens looks past
