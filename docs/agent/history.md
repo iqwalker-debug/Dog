@@ -789,3 +789,10 @@ Lessons: a bigger map breaks followers that walk in a straight line: test the pa
 Open: a swimmer cannot pass under the creek footbridge (stakes show it); things are saved by their place in the list, so add new ones at the end.
 Check: `node proofs/levels/things.cjs URL OUT levels [cases]`, `node proofs/levels/pack.cjs URL level x,z ...`, `node proofs/levels/edges.cjs URL OUT level count`, `node proofs/levels/player.cjs URL OUT [level]`
 proof: proofs/levels.md
+
+## The swimming hole's land goes on: valley, gate, rock slide, towels; sun on three creek spots • 2027-01-01
+What: `farmland()` in `vista.js` hangs a painted valley (fields, hedges, lane, farm, village, low coast; `tools/blender/farmland.py`) on an arc round the pool's lawn; `vale()` in `pool.js` lets the lawn fall toward it. Three single trees took the place of the leaf wall, a gate and a lane lead out, and the dog may now walk to x 31, z 25.5. `beach()` adds towels that dry the dog, a cooler with a lid, a rope swing, a rock slide (`SLIDE`, `sliding`) and five flower beds. Creek: `SPOTS` takes shade off the ground at three plain places and plants clumps, daisies and cosmos there. Sunny crowns use `trees-open.webp` with real gaps. The walker has separate fingers, the lady in the hut silver strands with a knot. The sea's glitter in `vista.js` is bent by `chop`, so its noise cells no longer show as squares.
+Lessons: bands on a trunk were a mapping fault: on trunks with an odd number of sides one face had the same u on both edges (`proofs/pool-edges-14/bark.py` counts such faces). The pool's mirror plane must end with the lawn, or it shows as a strip under land that falls away. A coast with even bays looks like a map; let the bays crowd toward the horizon. A thing the dog should use must lie inside `canGo`: test by walking there, not by placing the dog.
+The lens sees a parasol cut in half when it is under it: hide it whole.
+Open: the valley is a quick bake and a little soft; far tree cards look ragged close to the lens; plain green behind the flowers past x 33.
+proof: proofs/pool-edges-14.md
