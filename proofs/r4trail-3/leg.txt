@@ -1,0 +1,3 @@
+Walkers' loop reset, longest bone offset in metres (4969 = old people.js, 4966 = new)
+4969 {"steadyWalk":0.91,"loopResets":450,"groupsStretched":40,"worst":32.98}
+4966 {"steadyWalk":0.91,"loopResets":450,"groupsStretched":0,"worst":0.91}

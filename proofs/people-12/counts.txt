@@ -1,0 +1,10 @@
+trail http://127.0.0.1:4973   "calls": 194.5,  "tris": 453011, 
+trail http://127.0.0.1:4963   "calls": 194.5,  "tris": 452087, 
+creek http://127.0.0.1:4973   "calls": 225.5,  "tris": 537466, 
+creek http://127.0.0.1:4963   "calls": 227.5,  "tris": 449336, 
+swimhole http://127.0.0.1:4973   "calls": 140.25,  "tris": 219222.25, 
+swimhole http://127.0.0.1:4963   "calls": 139,  "tris": 217632.25, 
+river http://127.0.0.1:4973   "calls": 137.5,  "tris": 382375.5, 
+river http://127.0.0.1:4963   "calls": 137.5,  "tris": 382375.5, 
+bluff http://127.0.0.1:4973   "calls": 149.5,  "tris": 378950, 
+bluff http://127.0.0.1:4963   "calls": 149.5,  "tris": 378950, errors [] all done

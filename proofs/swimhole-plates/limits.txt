@@ -1,0 +1,18 @@
+commit 6be69c2:
+wide wallend -11.8 -12.8 3.59 there
+wide wall2 -8.5 -15.6 8.45 there
+wide boathouse 19.5 -4.7 13.58 there
+wide s 12.1 17.6 18.35 there
+wide s2 1.1 17.6 23.39 there
+wide s3 -5.2 17.6 29.87 there
+wide beach 25.4 2.5 33.11 stopped
+phone wallend -11.8 -12.8 3.59 there
+phone wall2 -8.5 -15.6 8.45 there
+phone boathouse 19.5 -4.7 13.58 there
+phone s 12.1 17.6 18.35 there
+phone s2 1.1 17.6 23.39 there
+phone s3 -5.2 17.6 29.87 there
+phone beach 25.4 2.5 33.11 stopped
+commit 47b0792:
+wide boathouse 19.6 -5.2 1.70 there
+phone boathouse 19.6 -5.2 1.70 there

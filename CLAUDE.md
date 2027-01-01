@@ -3,18 +3,34 @@
 
 # Dog
 
-A 3D dog-adventure game in Three.js where every frame must look like a hand-painted watercolor
-of Austin in summer (Ian's paintings in `reference/`). Matching the paintings beats adding features.
+A 3D dog-adventure game in Three.js set in Austin in summer. The look is a bright anime summer, set by Ian on
+2026-12-27; the bar is Ian's 10 screenshots, described in `docs/agent/brief.md`. The golden cinematic look and the
+watercolor after the paintings in `reference/` stay behind flags. Picture quality beats adding features.
 
 ## Architecture
 
 - `src/painterly.js` - the rendering foundation: paint filter, paper grain, glints, riverbed
   caustics, water, dynamic resolution, N8AO. Extend it; never replace it.
+- `src/cinema.js` - the final picture: sun, lens, glow, grade. `SUMMER` (anime summer) is the default; `?look=golden` and
+  `?look=paint` are the older looks
+- `src/upscale.js` - draws small and sharpens up to the canvas; `painterly.js` changes the drawn size to hold 60 fps
+- `src/flora.js`, `src/air.js`, `src/mirror.js` - summer flowers and grass, petals and butterflies, water mirror
+- `src/vista.js` - the painted valley round the trail and the bluff: 3 rings from `tools/blender/vista.py`
+- `src/scenery.js` - sky, leaf-card foliage, grass and wind shared by every level
 - `src/dog.js` - a dog: body, face, poses, swim/shake; built from `sculpt.js` (SDF shapes ->
-  MarchingCubes), `fur.js` (shell fur), `gait.js` (planted paws, 2-bone IK), `breeds.js` (10 breeds)
+  MarchingCubes), `fur.js` (shell fur), `gait.js` (planted paws, 2-bone IK), `breeds.js` (11 breeds)
+- `src/dogmesh.js` - summer look: lab and doodles as one skinned mesh from `tools/blender/dogs.py`
+- `src/alive.js` - summer look: what a dog does on its own (starts, stops, rest, panting) and how buddies play
+- `src/people.js` - summer look: the adults on the trail (`makeAdult`), from `tools/blender/people.py`
 - `src/world.js` - shared engine for dog-controlled levels: sky, water, terrain, forest, player,
   buddy AI, treats, fetch
+- `src/marks.js` - pee checkpoints, poop and stamina for `runLevel` levels; the rules are the `RULES` numbers at its top
+- `src/combat.js` - bandits and the fight (Pounce, Bark, hearts, Bandit King) for levels with `camps`; its numbers are `FIGHT` and `FOES`
+- `src/things.js` - named places, digs, leaf piles, a flag race and ducklings for levels with `places` and `things`; numbers in `THINGS`; `src/critters.js` - birds and rabbits that come back (`WILD`)
+- `src/levels/places/*.js` - the outer ground, limits and named places of river, creek and bluff (summer look)
+- `src/guide.js` - goals, hints, Menu and end card for all five levels; `src/scent.js` - Sniff: paw prints to the nearest treat
 - `src/feel.js` - code-made sounds, splash/dust specks; a level opts in with `feel: true` (river)
+- `src/levels/pool.js` - the summer swimming hole (scenery, reef water, toys); `swimhole.js` runs it and holds the older looks
 - `src/levels/*.js` - one file per level; `station.js` + `swimstation.js` are painted stations
   (the painting is the scene, only the dogs are 3D: the route to reference quality on weak GPUs)
 - `src/trees.js` (EZ-Tree oaks), `src/textures.js` (Poly Haven CC0 detail), `public/stations/`
@@ -53,8 +69,10 @@ Never call work done without a proof report. Proxies like "it compiles" or a sel
 ## Debug flags and keys
 
 - `?level=swimhole|trail|bluff|creek|river|station|swimstation`; L cycles levels, T/1 swap
-- `?scale=0.5` render scale; `?capture` screenshots; `?ao=0`; `?hour=12..17.5` (stations);
-  `?gait=old`; F3 FPS, render scale and gait cost
+- K, the on-screen button or `?res=4k`: a 3840x2160 canvas (remembered; the drawn size still follows the frame rate)
+- `?look=golden`, `?look=paint` older looks; `?scale=0.5` render scale; `?capture` screenshots; `?ao=0`; `?hour=12..17.5` (stations);
+  `?gait=old`; F3 FPS, render scale and gait cost;
+  the Speed button times the whole picture and each part of it (`src/measure.js`)
 - `?showroom[=breed][&face][&pose=lie]` dog line-up and close-ups; keys 1-0 swap breed,
   C cycles poses, V switches POV on the trail, F starts fetch
 

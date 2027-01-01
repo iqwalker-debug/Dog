@@ -1,0 +1,13 @@
+PASS  swimhole: the first hint says how to move  Drag up to go, sideways to turn
+PASS  swimhole: walking answers it with a tick  
+PASS  swimhole: the menu holds the level still  
+PASS  swimhole: it shows every goal and five levels  3 goals
+PASS  swimhole: it fits the phone  
+PASS  swimhole: Continue goes on  
+PASS  swimhole: the next hint names the goal and the sniff  Find all 8 treats. Tap Sniff to smell the nearest
+PASS  swimhole: paw prints lead to the nearest treat  6 prints, treat 6.0 m away
+PASS  swimhole: the main goal opens the end card  Next: Railway Trail
+PASS  swimhole: the paws are saved  {"swimhole":1}
+PASS  swimhole: Next opens another level by tap  level=trail
+PASS  swimhole: a learned hint does not come back  (none)
+PASS  swimhole: no page errors  

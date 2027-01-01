@@ -1,0 +1,43 @@
+river errors []
+trail errors []
+bluff errors []
+creek errors []
+swimhole errors []
+
+1280x720 swimhole []
+1280x720 bluff []
+1280x720 creek []
+1280x720 river []
+1280x720 trail []
+390x844 swimhole []
+390x844 bluff []
+390x844 creek []
+390x844 river []
+390x844 trail []
+bluff sun errors []
+bluff cloud errors []
+scene camera dog R go __r
+ok
+golden []
+ok
+redGolden []
+ok
+creamGolden []
+ok
+doodle []
+ok
+whiteDoodle []
+ok
+bernedoodle []
+ok
+bernese []
+ok
+collie []
+ok
+aussie []
+ok
+husky []
+ok
+lab []
+ok
+frenchie []

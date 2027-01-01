@@ -7,6 +7,9 @@ import { N8AOPass } from 'n8ao'; // ambient occlusion (github.com/N8python/n8ao)
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
+import { CINEMA, SUMMER, CinemaPass } from './cinema.js';
+import { UpscalePass } from './upscale.js';
+import { addMeasure } from './measure.js';
 const NOISE = /* glsl */`
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -30,13 +33,16 @@ export const PainterlyShader = {
     uniform sampler2D tDiffuse; uniform vec2 resolution; uniform float time, saturation, glint, bleed;
     varying vec2 vUv;
     ${NOISE}
-    const int R = 4; // brush size; 3 = sharper/faster, 5-6 = more painted/slower
+    const int R = 4; // brush size in taps; 3 = faster
 
-    vec3 kuwahara(vec2 uv, vec2 px){
+    // Oriented Kuwahara: the brush turns to follow the edge under it, and the four quadrants blend by how
+    // calm they are, so strokes have soft hand-laid ends instead of square blocks.
+    vec3 kuwahara(vec2 uv, vec2 px, vec2 dir){
       vec3 m0=vec3(0),m1=vec3(0),m2=vec3(0),m3=vec3(0);
       vec3 s0=vec3(0),s1=vec3(0),s2=vec3(0),s3=vec3(0);
+      vec2 ax = dir*px*1.25, ay = vec2(-dir.y,dir.x)*px*0.75; // long along the stroke, thin across it
       for(int j=-R;j<=R;j++) for(int i=-R;i<=R;i++){
-        vec3 c = texture2D(tDiffuse, uv + vec2(float(i),float(j))*px).rgb;
+        vec3 c = texture2D(tDiffuse, uv + float(i)*ax + float(j)*ay).rgb;
         vec3 c2 = c*c;
         if(i<=0 && j<=0){m0+=c;s0+=c2;}
         if(i>=0 && j<=0){m1+=c;s1+=c2;}
@@ -46,19 +52,30 @@ export const PainterlyShader = {
       float n = float((R+1)*(R+1));
       m0/=n; m1/=n; m2/=n; m3/=n;
       vec3 v0=abs(s0/n-m0*m0), v1=abs(s1/n-m1*m1), v2=abs(s2/n-m2*m2), v3=abs(s3/n-m3*m3);
-      float a=v0.r+v0.g+v0.b, b=v1.r+v1.g+v1.b, c=v2.r+v2.g+v2.b, d=v3.r+v3.g+v3.b;
-      vec3 col = m0; float best = a;
-      if(b<best){best=b;col=m1;} if(c<best){best=c;col=m2;} if(d<best){col=m3;}
-      return col;
+      vec4 v = vec4(v0.r+v0.g+v0.b, v1.r+v1.g+v1.b, v2.r+v2.g+v2.b, v3.r+v3.g+v3.b);
+      vec4 w = 1.0/(1.0e-5 + v*v); 
+      return (m0*w.x + m1*w.y + m2*w.z + m3*w.w)/(w.x+w.y+w.z+w.w);
     }
 
     float luma(vec3 c){ return dot(c, vec3(0.299,0.587,0.114)); }
 
+    // a sun glint starts only in about 1 cell of 5, or the crosses on bright ripples pile up into a grid
+    float spark(vec2 uv){ return step(0.93, luma(texture2D(tDiffuse, uv).rgb)) * step(0.8, hash(floor(uv*resolution/resolution.y*270.0))); }
+
     void main(){
-      vec2 px = 1.0/resolution;
-      // wobble UVs slightly so strokes feel hand-made
-      vec2 wob = (vec2(noise(vUv*resolution*0.02), noise(vUv*resolution*0.02+7.0))-0.5)*px*2.0;
-      vec3 col = kuwahara(vUv + wob, px);
+      // sizes are set on a 1080-line page, so strokes, grain and glints look the same at any resolution;
+      // strokes grow a little slower than the page, so 4K shows finer brushwork instead of an enlarged 1080p
+      float page = resolution.y/1080.0;
+      vec2 px = pow(page, 0.6)/resolution;
+      vec2 pos = vUv*resolution/page;
+      vec2 wob = (vec2(noise(pos*0.02), noise(pos*0.02+7.0))-0.5)*px*2.0;
+      // stroke direction: along the edge where there is one, a slow drifting angle on flat washes
+      float lx = luma(texture2D(tDiffuse, vUv+vec2(2.*px.x,0.)).rgb) - luma(texture2D(tDiffuse, vUv-vec2(2.*px.x,0.)).rgb);
+      float ly = luma(texture2D(tDiffuse, vUv+vec2(0.,2.*px.y)).rgb) - luma(texture2D(tDiffuse, vUv-vec2(0.,2.*px.y)).rgb);
+      float ang = noise(pos*0.012)*6.28;
+      vec2 along = vec2(-ly, lx); float e2 = length(along);
+      vec2 dir = normalize(mix(vec2(cos(ang), sin(ang)), along/max(e2,1e-4)*(dot(along,vec2(cos(ang),sin(ang)))<0.?-1.:1.), smoothstep(0.01,0.08,e2)) + 1e-5);
+      vec3 col = kuwahara(vUv + wob, px, dir);
 
       // pigment pooling at edges (watercolor darkening)
       vec3 gx = texture2D(tDiffuse, vUv+vec2(px.x,0.)).rgb - texture2D(tDiffuse, vUv-vec2(px.x,0.)).rgb;
@@ -77,12 +94,12 @@ export const PainterlyShader = {
       // 4-point star glints on very bright pixels (sun on water)
       float g = 0.0;
       for(int k=1;k<=10;k++){
-        float f = float(k)*3.0;
+        float f = float(k)*2.4;
         float fall = 1.0 - float(k)/11.0;
-        g += (step(0.93, luma(texture2D(tDiffuse, vUv+vec2(f*px.x,0.)).rgb))
-            + step(0.93, luma(texture2D(tDiffuse, vUv-vec2(f*px.x,0.)).rgb))
-            + step(0.93, luma(texture2D(tDiffuse, vUv+vec2(0.,f*px.y)).rgb))
-            + step(0.93, luma(texture2D(tDiffuse, vUv-vec2(0.,f*px.y)).rgb))) * fall*fall;
+        g += (spark(vUv+vec2(f*px.x,0.))
+            + spark(vUv-vec2(f*px.x,0.))
+            + spark(vUv+vec2(0.,f*px.y))
+            + spark(vUv-vec2(0.,f*px.y))) * fall*fall;
       }
       col += vec3(1.0,0.97,0.88) * g * 0.06 * glint;
 
@@ -92,8 +109,8 @@ export const PainterlyShader = {
       col *= vec3(1.03, 1.0, 0.95);
 
       // cold-press paper grain (multiply)
-      float paper = noise(vUv*resolution*0.45)*0.5 + noise(vUv*resolution*0.09)*0.5;
-      col *= mix(0.92, 1.04, paper);
+      float paper = noise(pos*0.6)*0.5 + noise(pos*0.09)*0.5;
+      col *= mix(0.95, 1.04, paper);
 
       // soft vignette
       vec2 q = vUv-0.5; col *= 1.0 - dot(q,q)*0.35;
@@ -113,19 +130,16 @@ export function makeRiverbedMaterial(baseColor = new THREE.Color('#b9a55a')) {
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWPos = (modelMatrix*vec4(transformed,1.0)).xyz;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\nuniform float uTime; varying vec3 vWPos;
-        float caustic(vec2 p, float t){
-          // bounded interference net: bright thin lines where waves cancel
-          vec2 q = p; float c = 0.0;
-          for(int n=0;n<3;n++){
-            q += vec2(sin(q.y*1.3 + t), cos(q.x*1.1 - t*0.8)) * 0.6;
-            c += abs(sin(q.x*2.0) * sin(q.y*2.0));
-          }
-          c = clamp(c / 3.0, 0.0, 1.0);
-          return pow(1.0 - c, 6.0);
-        }`)
+        float nh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5453); }
+        float nn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(nh(i), nh(i+vec2(1,0)), f.x), mix(nh(i+vec2(0,1)), nh(i+vec2(1,1)), f.x), f.y); }
+        float net(vec2 p, float t){ // thin bright threads where two drifting ripple fields fold
+          p = p*2.1 + 0.5*vec2(nn(p*2.1 + t*0.3), nn(p*2.1 - t*0.25 + 9.));
+          float a = 1.-abs(2.*nn(p*vec2(1.5,2.3) + t*0.22)-1.), b = 1.-abs(2.*nn(p.yx*vec2(3.1,2.1) - t*0.28 + 5.)-1.);
+          return ${SUMMER ? '(pow(a, 24.)*0.40 + pow(b, 24.)*0.34)' : '(pow(a, 14.)*0.42 + pow(b, 14.)*0.36)'} * (0.35 + 0.9*nn(p*0.35 + 3.)) // brighter in some patches,
+            * smoothstep(-2.2, -0.3, vWPos.y) * smoothstep(32., 8., distance(vWPos, cameraPosition)); } // gone in deep water and far off`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        float cs = caustic(vWPos.xz*0.6, uTime*0.6);
-        totalEmissiveRadiance += vec3(1.0,0.9,0.55) * cs * 0.9;`);
+        float cs = net(vWPos.xz, uTime) * smoothstep(0.02, -0.18, vWPos.y); // under water only (surface at y = 0)
+        totalEmissiveRadiance += vec3(1.0,0.86,0.45) * cs * 0.9;`);
   };
   return mat;
 }
@@ -144,55 +158,80 @@ export function createPainterlyRenderer(canvas) {
   const capture = new URLSearchParams(location.search).has('capture'); // for screenshots
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: capture });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.1;
+  renderer.toneMapping = THREE.NeutralToneMapping; // keeps the paintings' saturated greens and blues (ACES greyed them)
+  renderer.toneMappingExposure = 1.25;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const forced = parseFloat(new URLSearchParams(location.search).get('scale'));
-  let scale = forced > 0 ? forced : 0.75; // internal render scale; paint filter hides upscaling
+  // 4K setting: the canvas is 3840x2160 (or the largest 4K-bounded size for the window's shape); the scene is drawn smaller and upscaled into it
+  let uhd = new URLSearchParams(location.search).get('res') === '4k';
+  try { uhd ||= localStorage.getItem('dog-4k') === '1'; } catch { /* storage blocked: start in auto */ }
+  let scale = 1, inner = [1, 1], outer = [1, 1]; // inner = pixels the scene is drawn at, outer = the canvas
   const composer = new EffectComposer(renderer);
-  const painterly = new ShaderPass(PainterlyShader);
+  const painterly = CINEMA ? new CinemaPass() : new ShaderPass(PainterlyShader);
+  const upscale = new UpscalePass();
 
   function setup(scene, camera) {
     composer.passes.length = 0;
     const useAO = new URLSearchParams(location.search).get('ao') !== '0'; // ?ao=0 turns it off
     if (useAO) {
       const ao = new N8AOPass(scene, camera, Math.max(1, innerWidth), Math.max(1, innerHeight));
-      Object.assign(ao.configuration, { aoRadius: 1.6, distanceFalloff: 1.0, intensity: 2.6, gammaCorrection: false, halfRes: true });
+      Object.assign(ao.configuration, { aoRadius: 1.6, distanceFalloff: 1.0, intensity: SUMMER ? 1.0 : 1.5, gammaCorrection: false, halfRes: true });
       ao.configuration.color = new THREE.Color('#2b2416'); // warm umber shadows, like pigment
       ao.setQualityMode('Medium');
       composer.addPass(ao);
-    } else composer.addPass(new RenderPass(scene, camera));
+      painterly.ao = ao;
+    } else {
+      composer.addPass(new RenderPass(scene, camera));
+      if (CINEMA) for (const rt of [composer.renderTarget1, composer.renderTarget2]) rt.depthTexture ||= new THREE.DepthTexture(1, 1);
+    }
+    painterly.camera = camera;
     composer.addPass(new OutputPass()); // tone map + sRGB first, so we paint in display colors
     composer.addPass(painterly);
-    resize();
+    composer.addPass(upscale);
+    resize(); restart();
+    if (!capture) addMeasure({ renderer, scene, camera, draw: () => composer.render(0), passes: [['Light and grade', painterly]], hold: (on) => { held = on; if (!on) acc = -1; }, info: () => `${new URLSearchParams(location.search).get('level') || 'level'} · ${inner.join('×')} · ${uhd ? '4K on' : '4K off'}` });
   }
 
   function resize() {
-    const w = window.innerWidth, h = window.innerHeight;
-    const dpr = Math.min(window.devicePixelRatio, 2) * scale;
-    renderer.setPixelRatio(dpr);
-    renderer.setSize(w, h, false);
-    composer.setPixelRatio(dpr);
-    composer.setSize(w, h);
-    painterly.uniforms.resolution.value.set(w * dpr, h * dpr);
+    const w = window.innerWidth, h = window.innerHeight, dpr = uhd ? Math.min(3840 / w, 2160 / h) : Math.min(window.devicePixelRatio, 2);
+    renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
+    outer = [canvas.width, canvas.height]; inner = outer.map((n) => Math.max(1, Math.round(n * scale)));
+    composer.setPixelRatio(1); composer.setSize(...inner); upscale.setOuter(...outer);
+    painterly.uniforms.resolution.value.set(...inner);
   }
   window.addEventListener('resize', resize);
 
-  // dynamic resolution: holds 60fps by trading internal pixels
-  let acc = 0, frames = 0;
+  const btn = Object.assign(document.createElement('button'), { type: 'button', id: 'res4k', title: 'Draw at 4K (K)', style: 'position:fixed;right:66px;bottom:12px;height:44px;min-width:44px;padding:0 14px;border:0;border-radius:22px;background:#0006;color:#fff;font:600 13px system-ui;cursor:pointer' });
+  const label = (fps) => { btn.textContent = uhd ? '4K on' + (fps ? ` · ${Math.round(fps)} fps · drawn at ${inner[0]}×${inner[1]}` : '') : '4K off'; btn.setAttribute('aria-pressed', uhd); };
+  const toggle = () => { uhd = !uhd; try { localStorage.setItem('dog-4k', uhd ? '1' : '0'); } catch { /* not saved */ } label(); restart(); };
+  btn.addEventListener('click', () => { toggle(); btn.blur(); });
+  addEventListener('keydown', (e) => { if (e.code === 'KeyK' && !e.repeat) toggle(); });
+  label(); document.body.appendChild(btn);
+
+  // dynamic resolution: holds 60 fps by trading inner pixels (timed on the real clock; the game's dt is capped)
+  const fit = (mp) => Math.min(1, Math.sqrt(mp * 1e6 / (outer[0] * outer[1]))); // scale that draws mp megapixels
+  const phone = matchMedia('(hover: none) and (pointer: coarse)').matches, start = phone ? 1.3 : 1.8, floor = phone ? 0.6 : 0.8; // megapixels: a phone starts where it can hold 60, not above it
+  let acc = 0, frames = 0, last = performance.now(), wait = 0, rest = 6, raised = false, held = false; // wait = half seconds until the next try upward
+  function restart() { resize(); scale = forced > 0 ? forced : capture ? 1 : fit(start); resize(); wait = rest = 6; raised = false; acc = -1; frames = 0; }
   function render(dt) {
+    if (held) return; // measure.js is drawing
     painterly.uniforms.time.value += dt;
     composer.render(dt);
-    acc += dt; frames++;
-    if (acc > 1.0 && !(forced > 0)) {
-      const fps = frames / acc;
-      if (fps < 57 && scale > 0.5) { scale -= 0.05; resize(); }
-      else if (fps > 59.5 && scale < 1.0) { scale += 0.05; resize(); }
+    const now = performance.now(); acc += Math.min((now - last) / 1000, 0.25); last = now;
+    if (acc <= 0) return; // settling after a restart
+    frames++;
+    if (acc > 0.5) {
+      const fps = frames / acc, was = scale; label(fps);
+      if (!(forced > 0) && !capture) {
+        if (fps < 55) { scale = Math.max(fit(floor), scale * Math.max(0.8, Math.sqrt(fps / 60))); rest = raised ? Math.min(rest * 2, 120) : rest; wait = rest; raised = false; }
+        else if (--wait <= 0 && fps > 58) { scale = Math.min(1, scale * 1.06); wait = 6; raised = true; }
+        if (scale !== was) { resize(); acc = -0.25; frames = 0; return; } // new buffers cost a hitch: do not time it
+      }
       acc = 0; frames = 0;
     }
   }
 
-  return { renderer, composer, painterly, setup, render, resize };
+  return { renderer, composer, painterly, setup, render, resize, size: () => inner };
 }

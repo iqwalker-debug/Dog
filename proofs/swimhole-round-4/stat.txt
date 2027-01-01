@@ -1,0 +1,50 @@
+{
+ "calls": 136.5,
+ "tris": 141454,
+ "top": [
+  [ "main /Mesh/MeshLambertMaterial", 18, 26625
+  ],
+  [ "main props/Mesh/MeshLambertMaterial", 1, 15301
+  ],
+  [ "main dog/SkinnedMesh/MeshLambertMaterial", 1, 12043.5
+  ],
+  [ "main /Mesh/MeshLambertMaterialx7", 1.5, 10164
+  ],
+  [ "shadow props/Mesh/MeshDepthMaterial", 0.5, 10140.5
+  ],
+  [ "main /Mesh/MeshLambertMaterialx57", 1, 9804
+  ],
+  [ "main /Mesh/MeshLambertMaterialx55", 1, 9460
+  ],
+  [ "main /Mesh/ShaderMaterial", 7.5, 5044
+  ],
+  [ "main pebbles/Mesh/MeshLambertMaterial", 1, 4840
+  ],
+  [ "main /Mesh/MeshBasicMaterialx6", 7.5, 4302
+  ],
+  [ "shadow /Mesh/MeshDepthMaterialx7", 1, 4193
+  ],
+  [ "main vista/Mesh/MeshBasicMaterial", 9, 3888
+  ],
+  [ "main /Mesh/MeshLambertMaterialx9", 1.5, 2862
+  ],
+  [ "main /Mesh/MeshBasicMaterialx7", 1.5, 2415
+  ],
+  [ "main /Mesh/MeshLambertMaterialx520", 2, 2080
+  ],
+  [ "shadow /Mesh/MeshDepthMaterialx6", 1.5, 2052
+  ],
+  [ "shadow /Mesh/MeshDepthMaterialx4", 0.5, 1936
+  ],
+  [ "main /Mesh/MeshLambertMaterialx4", 0.5, 1936
+  ],
+  [ "main float/Mesh/MeshPhongMaterial", 2, 1872
+  ],
+  [ "shadow float/Mesh/MeshDepthMaterial", 1.5, 1512
+  ],
+  [ "main /Mesh/MeshLambertMaterialx340", 2, 1360
+  ],
+  [ "main /Mesh/MeshLambertMaterialx12", 1, 1344
+  ]
+ ]
+}

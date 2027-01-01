@@ -1,0 +1,18 @@
+Before = 0da9952, after = f19f014. Start view: draw calls, triangles
+trail  191 -> 206 calls, 404k to 411k -> 427k triangles
+bluff  169 -> 166 calls, 439k -> 420k triangles (counts vary a little with the dogs)
+Software-GPU CPU ms per frame, 402x760 at 2x, three readings per run (4968 = before, 4966 = after)
+trail s0 4968 none 1001 945 929 
+trail s0 4966 none 981 944 986 
+trail s45 4968 none 1023 1046 1050 
+trail s45 4966 none 1080 1113 1044 
+trail s0 4968 none 973 928 991 
+trail s0 4966 none 925 978 1053 
+trail s45 4968 none 1014 1098 1059 
+trail s45 4966 none 1051 1058 1096 
+bluff 4968 none 1006 928 1003 
+bluff 4966 none 971 934 934 
+bluff 4968 none 1021 1025 988 
+bluff 4966 none 1148 1145 988 
+Means: trail start 961 -> 978, trail wood (s 45) 1048 -> 1074, bluff 995 -> 1020
+coast.webp 984,628 -> 843,930 bytes

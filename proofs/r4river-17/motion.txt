@@ -1,0 +1,3 @@
+# running and turning beside the rocks, 1,792 frames; jA = a52a6b7, jB = 2070708 (the camera code did not change after it)
+jA river frames 1792 camera step against the dog, m: p50 0.240 p99 0.362 max 0.380 | turn, deg: p50 3.479 p99 4.925 max 5.595 | down, deg: p99 13.093 max 17.114
+jB river frames 1792 camera step against the dog, m: p50 0.219 p99 0.384 max 0.448 | turn, deg: p50 2.842 p99 5.181 max 5.706 | down, deg: p99 6.294 max 9.278

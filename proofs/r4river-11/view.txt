@@ -1,0 +1,32 @@
+final commit: the reviewer's measure at every limit, 4 directions, both shapes (w 1280x720, p 590x988). bad = dog under 60 % seen or over 35 % of the frame near
+before (end of the last round, 3eeaded):
+fin2 bluff p views 124 bad 33 near 0.004 lens 0.004 seen 0.719 min seen 0.2
+fin2 bluff w views 124 bad 29 near 0.004 lens 0.002 seen 0.767 min seen 0.21
+fin2 creek p views 140 bad 52 near 0.006 lens 0.002 seen 0.685 min seen 0.14
+fin2 creek w views 140 bad 43 near 0.009 lens 0.002 seen 0.738 min seen 0.16
+fin2 river p views 108 bad 21 near 0.062 lens 0.026 seen 0.825 min seen 0.2
+fin2 river w views 108 bad 18 near 0.067 lens 0.029 seen 0.852 min seen 0.24
+fin2 swimhole p views 104 bad 19 near 0.024 lens 0.008 seen 0.824 min seen 0.08
+fin2 swimhole w views 104 bad 17 near 0.036 lens 0.011 seen 0.860 min seen 0.05
+after:
+f7 river w views 108 bad 16 near 0.068 lens 0.029 seen 0.866 min seen 0.28
+f7 river p views 108 bad 17 near 0.058 lens 0.017 seen 0.856 min seen 0.3
+f7 creek w views 140 bad 29 near 0.009 lens 0.001 seen 0.806 min seen 0.26
+f7 creek p views 140 bad 37 near 0.007 lens 0.001 seen 0.748 min seen 0.24
+f7 bluff w views 124 bad 12 near 0.003 lens 0.002 seen 0.868 min seen 0.13
+f7 bluff p views 124 bad 16 near 0.005 lens 0.004 seen 0.796 min seen 0.17
+f7 swimhole w views 104 bad 19 near 0.035 lens 0.011 seen 0.846 min seen 0.08
+f7 swimhole p views 104 bad 22 near 0.025 lens 0.010 seen 0.814 min seen 0.09
+952 views; dog under half seen: 104  near over 0.35: 10
+0.96 swimhole p 20.1 [20.9, -3.8, 4.3] seen 0.09 near 0.054 lens 0.062 dog 1.01 D 6.5 | before seen 0.08 near 0.034
+0.94 swimhole w 20.1 [20.9, -3.8, 4.3] seen 0.08 near 0.024 lens 0.025 dog 0.87 D 5.2 | before seen 0.05 near 0.007
+0.88 bluff p 23.2 [38, -21, 5.1] seen 0.17 near 0.053 lens 0.056 dog 1.54 D 6.1 | before seen 0.2 near 0.066
+0.87 creek p 23.2 [-12.9, 0.1, 8.6] seen 0.24 near 0.106 lens 0.011 dog 1.51 D 6.1 | before seen 0.31 near 0.106
+0.87 bluff w 23.2 [38, -21, 5.1] seen 0.13 near 0.002 lens 0.008 dog 1.23 D 4.8 | before seen 0.24 near 0.025
+0.81 river w 5.1 [24.4, 6, 3.5] seen 0.54 near 0.349 lens 0.3 dog 2.02 D 4.3 | before seen 0.24 near 0.305
+0.79 river p 5.2 [24.4, 6, 5.1] seen 0.45 near 0.241 lens 0.028 dog 2.09 D 6.4 | before seen 0.33 near 0.343
+0.79 swimhole w 12.3 [-9.9, -2, 9.4] seen 0.29 near 0.076 lens 0.008 dog 1.03 D 5.2 | before seen 0.39 near 0.085
+0.78 river w 5.2 [24.4, 6, 5.1] seen 0.53 near 0.309 lens 0.098 dog 1.19 D 5.6 | before seen 0.61 near 0.298
+0.78 river w 20.2 [20, -43.7, 5.9] seen 0.6 near 0.381 lens 0.051 dog 1.2 D 5.7 | before seen 0.68 near 0.359
+0.77 river p 6.1 [25, -7.8, 3.9] seen 0.48 near 0.248 lens 0.028 dog 1.95 D 6.8 | before seen 0.43 near 0.253
+0.77 swimhole w 3.2 [21.6, 5.3, 4.3] seen 0.23 near 0.001 lens 0.004 dog 0.86 D 5.2 | before seen 0.22 near 0.003

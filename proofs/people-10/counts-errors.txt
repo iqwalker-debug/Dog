@@ -1,0 +1,22 @@
+Draw calls and triangles averaged over four frames (4973 = base 2f97a79, 4963 = new; trail at deaeb48, swimhole at 8283d32)
+trail http://127.0.0.1:4973 "calls": 195.5 "tris": 456927.5
+trail http://127.0.0.1:4963 "calls": 195.5 "tris": 456927.5
+swimhole http://127.0.0.1:4973 "calls": 147.5 "tris": 214037.75
+swimhole http://127.0.0.1:4963 "calls": 141 "tris": 219184.75
+
+Console at deaeb48, trail and swimhole at 1920x1080, 1280x720, 390x844; then golden and paint on both
+trail ok
+swimhole ok
+trail ok
+swimhole ok
+trail ok
+swimhole ok
+errors []
+
+Console at 8283d32: trail, swimhole at 1920x1080; bluff, creek, river, trail at 1280x720
+trail ok
+swimhole ok
+bluff ok
+creek ok
+river ok
+trail ok

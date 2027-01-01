@@ -1,0 +1,553 @@
+On the branch before the last join (rabbit speed 5.5, later 5.2):
+PASS bluff: three camps, each with a treat 
+PASS bluff: starts with 5 hearts, no fight 
+PASS bluff: camp 1 wakes near the player 
+PASS bluff: an untouched player gets hit 
+PASS bluff: camp 1 can be cleared with the two buttons {"on":true,"hearts":5,"meter":1,"barkT":2.130000000000015,"hits":6,"barks":1,"counters":0,"combo":6,"down":0,"
+PASS bluff: camp 2 can be cleared tries 1
+PASS bluff: camp 3 can be cleared tries 1
+PASS bluff: all camps are done hits 18 counters 2
+PASS bluff: treats of the camps are still in the level or eaten 
+PASS bluff: no page errors 
+ALL PASS
+PASS creek: three camps, each with a treat 
+PASS creek: starts with 5 hearts, no fight 
+PASS creek: camp 1 wakes near the player 
+PASS creek: an untouched player gets hit 
+PASS creek: camp 1 can be cleared with the two buttons {"on":true,"hearts":5,"meter":2.5,"barkT":4.100000000000008,"hits":7,"barks":2,"counters":0,"combo":3,"down":0
+PASS creek: camp 2 can be cleared tries 1
+PASS creek: camp 3 can be cleared tries 1
+PASS creek: all camps are done hits 23 counters 1
+PASS creek: treats of the camps are still in the level or eaten 
+PASS creek: no page errors 
+ALL PASS
+PASS river: three camps, each with a treat 
+PASS river: starts with 5 hearts, no fight 
+PASS river: camp 1 wakes near the player 
+PASS river: an untouched player gets hit 
+PASS river: camp 1 can be cleared with the two buttons {"on":true,"hearts":5,"meter":6,"barkT":3.1750000000000105,"hits":5,"barks":2,"counters":1,"combo":1,"down":0,
+PASS river: camp 2 can be cleared tries 1
+PASS river: camp 3 can be cleared tries 1
+PASS river: all camps are done hits 18 counters 2
+PASS river: treats of the camps are still in the level or eaten 
+PASS river: no page errors 
+ALL PASS
+PASS checkpoint beside a camp: no fight at once 
+PASS checkpoint beside a camp: a step nearer starts it 
+PASS calm: no page errors 
+ALL PASS
+PASS counter: a wind-up is seen 
+PASS counter: counted, takes 2 or more {"c":1,"lost":3,"hearts":5}
+PASS counter: no page errors 
+ALL PASS
+PASS king: a light hit does not hide his warning {"hit":true,"seen":true,"n":17}
+PASS king: no page errors 
+ALL PASS
+PASS knock-out: an idle dog loses all hearts 
+PASS knock-out: wakes up with 5 hearts, no fight 
+PASS knock-out: treats kept, camp not cleared 
+PASS knockout: no page errors 
+ALL PASS
+PASS off: no camp wakes, hearts hidden 
+PASS off: remembered after a reload 
+PASS on again: the camp wakes 
+PASS off: no page errors 
+ALL PASS
+PASS pack: a full meter gives a pack attack or the camp is cleared [0,6,-1]
+PASS pack: runs in the second camp 
+PASS pack: no page errors 
+ALL PASS
+PASS phone: both buttons are there 
+PASS phone: Bark works by tap 
+PASS phone: buttons do not cover each other 
+PASS phone: no page errors 
+ALL PASS
+PASS reset right after a win: the camp wakes again 
+PASS off and on: the bandits can be seen when they fight 
+PASS resets: no page errors 
+ALL PASS
+PASS sign: the spot is marked 
+PASS sign: "Checkpoint saved" shows 
+PASS save: a cleared camp stays cleared after a reload 1,1
+PASS save: no page errors 
+ALL PASS
+PASS thief: a raccoon takes the treat 
+PASS thief: drops it by itself, treat stays on ground dogs reach 
+PASS thief: treat still there and in bounds 
+PASS thief: no page errors 
+ALL PASS
+PASS  bluff: the first hint says how to move  Drag up to walk, sideways to turn
+PASS  bluff: walking answers it with a tick  
+PASS  bluff: the menu holds the level still  
+PASS  bluff: it shows every goal and five levels  8 goals
+PASS  bluff: it fits the phone  
+PASS  bluff: Continue goes on  
+PASS  bluff: the next hint names the goal and the sniff  Find all 12 treats. Tap Sniff to smell the nearest
+PASS  bluff: paw prints lead to the nearest treat  17 prints, treat 13.5 m away
+PASS  bluff: the main goal opens the end card  Next: Hill-Country Creek
+PASS  bluff: the paws are saved  {"bluff":1}
+PASS  bluff: Next opens another level by tap  level=creek
+PASS  bluff: a learned hint does not come back  Run at the birds
+PASS  bluff: no page errors  
+PASS  creek: the first hint says how to move  Drag up to walk, sideways to turn
+PASS  creek: walking answers it with a tick  
+PASS  creek: the menu holds the level still  
+PASS  creek: it shows every goal and five levels  8 goals
+PASS  creek: it fits the phone  
+PASS  creek: Continue goes on  
+PASS  creek: the next hint names the goal and the sniff  Find all 16 treats. Tap Sniff to smell the nearest
+PASS  creek: paw prints lead to the nearest treat  8 prints, treat 5.9 m away
+PASS  creek: the main goal opens the end card  Next: Golden River
+PASS  creek: the paws are saved  {"creek":1}
+PASS  creek: Next opens another level by tap  level=river
+PASS  creek: a learned hint does not come back  Run at the birds
+PASS  creek: no page errors  
+PASS  swimhole: the first hint says how to move  Drag up to go, sideways to turn
+PASS  swimhole: walking answers it with a tick  
+PASS  swimhole: the menu holds the level still  
+PASS  swimhole: it shows every goal and five levels  3 goals
+PASS  swimhole: it fits the phone  
+PASS  swimhole: Continue goes on  
+PASS  swimhole: the next hint names the goal and the sniff  Find all 8 treats. Tap Sniff to smell the nearest
+PASS  swimhole: paw prints lead to the nearest treat  6 prints, treat 6.1 m away
+PASS  swimhole: the main goal opens the end card  Next: Railway Trail
+PASS  swimhole: the paws are saved  {"swimhole":1}
+PASS  swimhole: Next opens another level by tap  level=trail
+PASS  swimhole: a learned hint does not come back  (none)
+PASS  swimhole: no page errors  
+PASS  river: the first hint says how to move  Drag up to walk, sideways to turn
+PASS  river: walking answers it with a tick  
+PASS  river: the menu holds the level still  
+PASS  river: it shows every goal and five levels  8 goals
+PASS  river: it fits the phone  
+PASS  river: Continue goes on  
+PASS  river: the next hint names the goal and the sniff  Find all 12 treats. Tap Sniff to smell the nearest
+PASS  river: paw prints lead to the nearest treat  18 prints, treat 17.1 m away
+PASS  river: the main goal opens the end card  Next: Swimming Hole
+PASS  river: the paws are saved  {"river":1}
+PASS  river: Next opens another level by tap  level=swimhole
+PASS  river: a learned hint does not come back  Run at the birds
+PASS  river: no page errors  
+PASS  trail: the first hint says how to move  Drag up to walk the pack down the line
+PASS  trail: walking answers it with a tick  
+PASS  trail: the menu holds the level still  
+PASS  trail: it shows every goal and five levels  3 goals
+PASS  trail: it fits the phone  
+PASS  trail: Continue goes on  
+PASS  trail: the main goal opens the end card  Next: Limestone Bluff
+PASS  trail: the paws are saved  {"trail":1}
+PASS  trail: Next opens another level by tap  level=bluff
+PASS  trail: a learned hint does not come back  (none)
+PASS  trail: no page errors  
+PASS  creek: a long drag up is faster than a short one  3.17 and 6.85 m/s
+PASS  creek: 8 px sideways does not turn the dog  0.000 rad
+PASS  creek: 70 px sideways does  0.77 rad
+PASS  creek: 4 throws go where the dog looks  worst 0.000 rad off
+PASS  creek: no page errors  
+PASS  a dog that climbs out and shakes by itself earns the paw  
+PASS  Space at the end does not press Next  
+PASS  a key let go in another window does not keep the dog running  
+PASS  a win stays won, but is not saved as a finished level  
+PASS  a ball that a buddy brought back does not count  ok
+PASS  Start over works with two presses of Enter, and Tab stays in the panel  Tab inside: true
+PASS  the Sniff arrow turns with the dog  ⬅ then ➡
+PASS  the hint for the signal comes before the one for walking faster  Stop at the signal and press Space: the pack sits
+PASS  a hint nobody answers gives way to the one for this place  Find all 16 treats. Press Q to smell the nearest | Stop beside the hydrant or cone to mark it and save
+PASS  marking says stay still, and the last mark names the new paw  Stay still to mark it 💧 | W to walk, A and D to turn | Press Space to jump at a bandit. Jump at ❗ for a counter | Red ground is about to hurt. Run 
+PASS  bluff: starts with nothing used  
+PASS  bluff: moving away stops the pee and saves nothing  
+PASS  bluff: stopping at a checkpoint saves  
+PASS  bluff: the save is stored  
+PASS  bluff: R goes back to the checkpoint with the treats of that moment  14.7 m away -> 0.00 m, treats 1 -> 0
+PASS  bluff: reload starts at the checkpoint  
+PASS  bluff: the dog cannot walk through it  closest 0.75 m
+PASS  bluff: running empties the bar  12.0 s at 7.0 m/s, then 3.2 m/s
+PASS  bluff: poop: stronger, but out of breath sooner  6.0 s at 9.4 m/s
+PASS  bluff: the strength ends and the bar refills  
+PASS  bluff: drag walks, a longer drag runs  3.1 -> 6.9 m/s
+PASS  bluff: Start over needs two taps and clears the save  
+PASS  bluff: no page errors  
+PASS  creek: starts with nothing used  
+PASS  creek: moving away stops the pee and saves nothing  
+PASS  creek: stopping at a checkpoint saves  
+PASS  creek: the save is stored  
+PASS  creek: R goes back to the checkpoint with the treats of that moment  47.1 m away -> 0.00 m, treats 1 -> 0
+PASS  creek: reload starts at the checkpoint  
+PASS  creek: the dog cannot walk through it  closest 0.75 m
+PASS  creek: running empties the bar  12.0 s at 7.0 m/s, then 3.2 m/s
+PASS  creek: poop: stronger, but out of breath sooner  6.0 s at 9.4 m/s
+PASS  creek: the strength ends and the bar refills  
+PASS  creek: drag walks, a longer drag runs  3.1 -> 6.9 m/s
+PASS  creek: Start over needs two taps and clears the save  
+PASS  creek: no page errors  
+PASS  river: starts with nothing used  
+PASS  river: moving away stops the pee and saves nothing  
+PASS  river: stopping at a checkpoint saves  
+PASS  river: the save is stored  
+PASS  river: R goes back to the checkpoint with the treats of that moment  46.7 m away -> 0.01 m, treats 1 -> 0
+PASS  river: reload starts at the checkpoint  
+PASS  river: the dog cannot walk through it  closest 0.75 m
+PASS  river: running empties the bar  12.0 s at 7.0 m/s, then 3.2 m/s
+PASS  river: poop: stronger, but out of breath sooner  6.0 s at 9.4 m/s
+PASS  river: the strength ends and the bar refills  
+PASS  river: drag walks, a longer drag runs  3.1 -> 6.9 m/s
+PASS  river: Start over needs two taps and clears the save  
+PASS  river: no page errors  
+PASS  bluff: 12 treats and 6 checkpoints can be reached  165465 cells  
+PASS  creek: 16 treats and 6 checkpoints can be reached  196664 cells  
+PASS  river: 12 treats and 4 checkpoints can be reached  196211 cells  
+PASS bluff data: every spot can be reached on foot  [37 checked] 
+PASS bluff data: digs are dry  [6 checked] 0 wet
+PASS bluff data: the race can be won at 4.5 m/s, gates 5 to 13 m apart  [8 checked] 64 m in 30 s
+PASS bluff data: no race gate or duck home wakes a camp  [27 checked] 
+PASS bluff data: no page errors  [1 checked] 
+PASS bluff places: arriving counts each one  [7 checked] 
+PASS bluff places: its name shows  [7 checked] Rock ArchPlaces 7/7
+PASS bluff places: only once  [7 checked] 
+PASS bluff places: kept after a reload  [7 checked] 
+PASS bluff places: the goal is a paw  [7 checked] 
+PASS bluff places: no page errors  [1 checked] 
+PASS bluff digs: steering cancels it  [1 checked] 
+PASS bluff digs: a pounce cancels it  [1 checked] 
+PASS bluff digs: it takes about 1.2 s  [1 checked] 1.2 s
+PASS bluff digs: each gives a find that is held up  [6 checked] 
+PASS bluff digs: all finds differ  [6 checked] Golden bone! Old boot! Tennis ball! Blue bottle! Toy duck! Shiny coin!
+PASS bluff digs: a dug one gives nothing more  [6 checked] 
+PASS bluff digs: kept after a reload  [6 checked] 
+PASS bluff digs: Start over buries them again  [6 checked] 
+PASS bluff digs: no page errors  [1 checked] 
+ALL PASS (3 cases)
+PASS bluff pee: never pees and digs at the same time  [108 checked] {"both":0,"peed":108,"saved":true}
+PASS bluff pee: R leaves no dig half done  [1 checked] 
+PASS bluff pee: no page errors  [1 checked] 
+PASS bluff piles: a run scatters each one  [9 checked] 
+PASS bluff piles: it is whole again when the dog is far away  [1 checked] 68 m
+PASS bluff piles: standing on it does not scatter it  [1 checked] 
+PASS bluff piles: it gives a heart to a dog that lost some  [1 checked] 3 -> 4
+PASS bluff piles: no page errors  [1 checked] 
+PASS bluff race: gate 2 does not start it  [1 checked] 
+PASS bluff race: gate 1 starts the clock  [1 checked] 
+PASS bluff race: the clock shows at the top  [1 checked] 
+PASS bluff race: only the next gate counts  [1 checked] past gate 2, through gate 3
+PASS bluff race: too slow ends it kindly  [1 checked] 
+PASS bluff race: and does not count as won  [1 checked] 
+PASS bluff race: it starts again at once  [1 checked] 
+PASS bluff race: all gates in time win it  [9 checked] 7.7 s
+PASS bluff race: the best time is stored  [1 checked] 
+PASS bluff race: kept after a reload  [1 checked] 
+PASS bluff race: leaving far stops it  [1 checked] 
+PASS bluff race: Start over stops it  [1 checked] 
+PASS bluff race: no page errors  [1 checked] 
+ALL PASS (3 cases)
+PASS bluff flock: a touch makes each one follow  [5 checked] 
+PASS bluff flock: all stand on allowed ground  [5 checked] 
+PASS bluff flock: the row stays behind the dog and in bounds  [200 checked] farthest 3.0 m
+PASS bluff flock: the row is still there after a reload  [5 checked] 
+PASS bluff flock: it comes along when the dog is carried away  [5 checked] 2.9 m
+PASS bluff flock: near the mother they go to her  [5 checked] 
+PASS bluff flock: the goal is a paw  [1 checked] 
+PASS bluff flock: home after a reload  [5 checked] 
+PASS bluff flock: Start over sends them out again  [5 checked] 
+PASS bluff flock: no page errors  [1 checked] 
+PASS bluff knockout: the dog is knocked out and wakes  [1 checked] 
+PASS bluff knockout: the duckling is still with it  [1 checked] 0.8 m
+PASS bluff knockout: no dig, race or find is left over  [1 checked] 
+PASS bluff knockout: no page errors  [1 checked] 
+PASS bluff menu: the menu fits 390 x 660  [8 checked] {"n":8,"h":560.5,"of":660,"paws":8,"wide":true}
+PASS bluff menu: its paws are as many as its goals  [8 checked] 
+PASS bluff menu: the top line stays clear of the stamina bar  [3 checked] 82 63 29
+PASS bluff menu: no page errors  [1 checked] 
+ALL PASS (3 cases)
+PASS creek data: every spot can be reached on foot  [37 checked] 
+PASS creek data: digs are dry  [6 checked] 0 wet
+PASS creek data: the race can be won at 4.5 m/s, gates 5 to 13 m apart  [7 checked] 60 m in 30 s
+PASS creek data: no race gate or duck home wakes a camp  [24 checked] 
+PASS creek data: no page errors  [1 checked] 
+PASS creek places: arriving counts each one  [7 checked] 
+PASS creek places: its name shows  [7 checked] Lookout RockPlaces 7/7
+PASS creek places: only once  [7 checked] 
+PASS creek places: kept after a reload  [7 checked] 
+PASS creek places: the goal is a paw  [7 checked] 
+PASS creek places: no page errors  [1 checked] 
+PASS creek digs: steering cancels it  [1 checked] 
+PASS creek digs: a pounce cancels it  [1 checked] 
+PASS creek digs: it takes about 1.2 s  [1 checked] 1.2 s
+PASS creek digs: each gives a find that is held up  [6 checked] 
+PASS creek digs: all finds differ  [6 checked] Golden bone! Old boot! Tennis ball! Blue bottle! Toy duck! Shiny coin!
+PASS creek digs: a dug one gives nothing more  [6 checked] 
+PASS creek digs: kept after a reload  [6 checked] 
+PASS creek digs: Start over buries them again  [6 checked] 
+PASS creek digs: no page errors  [1 checked] 
+ALL PASS (3 cases)
+PASS creek pee: never pees and digs at the same time  [108 checked] {"both":0,"peed":108,"saved":true}
+PASS creek pee: R leaves no dig half done  [1 checked] 
+PASS creek pee: no page errors  [1 checked] 
+PASS creek piles: a run scatters each one  [10 checked] 
+PASS creek piles: it is whole again when the dog is far away  [1 checked] 100 m
+PASS creek piles: standing on it does not scatter it  [1 checked] 
+PASS creek piles: it gives a heart to a dog that lost some  [1 checked] 3 -> 4
+PASS creek piles: no page errors  [1 checked] 
+PASS creek race: gate 2 does not start it  [1 checked] 
+PASS creek race: gate 1 starts the clock  [1 checked] 
+PASS creek race: the clock shows at the top  [1 checked] 
+PASS creek race: only the next gate counts  [1 checked] past gate 2, through gate 3
+PASS creek race: too slow ends it kindly  [1 checked] 
+PASS creek race: and does not count as won  [1 checked] 
+PASS creek race: it starts again at once  [1 checked] 
+PASS creek race: all gates in time win it  [8 checked] 7.3 s
+PASS creek race: the best time is stored  [1 checked] 
+PASS creek race: kept after a reload  [1 checked] 
+PASS creek race: leaving far stops it  [1 checked] 
+PASS creek race: Start over stops it  [1 checked] 
+PASS creek race: no page errors  [1 checked] 
+ALL PASS (3 cases)
+PASS creek flock: a touch makes each one follow  [5 checked] 
+PASS creek flock: all stand on allowed ground  [5 checked] 
+PASS creek flock: the row stays behind the dog and in bounds  [200 checked] farthest 3.0 m
+PASS creek flock: the row is still there after a reload  [5 checked] 
+PASS creek flock: it comes along when the dog is carried away  [5 checked] 0.9 m
+PASS creek flock: near the mother they go to her  [5 checked] 
+PASS creek flock: the goal is a paw  [1 checked] 
+PASS creek flock: home after a reload  [5 checked] 
+PASS creek flock: Start over sends them out again  [5 checked] 
+PASS creek flock: no page errors  [1 checked] 
+PASS creek knockout: the dog is knocked out and wakes  [1 checked] 
+PASS creek knockout: the duckling is still with it  [1 checked] 0.4 m
+PASS creek knockout: no dig, race or find is left over  [1 checked] 
+PASS creek knockout: no page errors  [1 checked] 
+PASS creek menu: the menu fits 390 x 660  [8 checked] {"n":8,"h":560.5,"of":660,"paws":8,"wide":true}
+PASS creek menu: its paws are as many as its goals  [8 checked] 
+PASS creek menu: the top line stays clear of the stamina bar  [3 checked] 94 67 29
+PASS creek menu: no page errors  [1 checked] 
+ALL PASS (3 cases)
+PASS river data: every spot can be reached on foot  [39 checked] 
+PASS river data: digs are dry  [6 checked] 0 wet
+PASS river data: the race can be won at 4.5 m/s, gates 5 to 13 m apart  [8 checked] 68 m in 30 s
+PASS river data: no race gate or duck home wakes a camp  [27 checked] 
+PASS river data: no page errors  [1 checked] 
+PASS river places: arriving counts each one  [8 checked] 
+PASS river places: its name shows  [8 checked] Blue PavilionPlaces 8/8
+PASS river places: only once  [8 checked] 
+PASS river places: kept after a reload  [8 checked] 
+PASS river places: the goal is a paw  [8 checked] 
+PASS river places: no page errors  [1 checked] 
+PASS river digs: steering cancels it  [1 checked] 
+PASS river digs: a pounce cancels it  [1 checked] 
+PASS river digs: it takes about 1.2 s  [1 checked] 1.2 s
+PASS river digs: each gives a find that is held up  [6 checked] 
+PASS river digs: all finds differ  [6 checked] Golden bone! Old boot! Tennis ball! Blue bottle! Toy duck! Shiny coin!
+PASS river digs: a dug one gives nothing more  [6 checked] 
+PASS river digs: kept after a reload  [6 checked] 
+PASS river digs: Start over buries them again  [6 checked] 
+PASS river digs: no page errors  [1 checked] 
+ALL PASS (3 cases)
+PASS river pee: never pees and digs at the same time  [108 checked] {"both":0,"peed":108,"saved":true}
+PASS river pee: R leaves no dig half done  [1 checked] 
+PASS river pee: no page errors  [1 checked] 
+PASS river piles: a run scatters each one  [10 checked] 
+PASS river piles: it is whole again when the dog is far away  [1 checked] 97 m
+PASS river piles: standing on it does not scatter it  [1 checked] 
+PASS river piles: it gives a heart to a dog that lost some  [1 checked] 3 -> 4
+PASS river piles: no page errors  [1 checked] 
+PASS river race: gate 2 does not start it  [1 checked] 
+PASS river race: gate 1 starts the clock  [1 checked] 
+PASS river race: the clock shows at the top  [1 checked] 
+PASS river race: only the next gate counts  [1 checked] past gate 2, through gate 3
+PASS river race: too slow ends it kindly  [1 checked] 
+PASS river race: and does not count as won  [1 checked] 
+PASS river race: it starts again at once  [1 checked] 
+PASS river race: all gates in time win it  [9 checked] 8.3 s
+PASS river race: the best time is stored  [1 checked] 
+PASS river race: kept after a reload  [1 checked] 
+PASS river race: leaving far stops it  [1 checked] 
+PASS river race: Start over stops it  [1 checked] 
+PASS river race: no page errors  [1 checked] 
+ALL PASS (3 cases)
+PASS river flock: a touch makes each one follow  [5 checked] 
+PASS river flock: all stand on allowed ground  [5 checked] 
+PASS river flock: the row stays behind the dog and in bounds  [200 checked] farthest 3.0 m
+PASS river flock: the row is still there after a reload  [5 checked] 
+PASS river flock: it comes along when the dog is carried away  [5 checked] 2.9 m
+PASS river flock: near the mother they go to her  [5 checked] 
+PASS river flock: the goal is a paw  [1 checked] 
+PASS river flock: home after a reload  [5 checked] 
+PASS river flock: Start over sends them out again  [5 checked] 
+PASS river flock: no page errors  [1 checked] 
+PASS river knockout: the dog is knocked out and wakes  [1 checked] 
+PASS river knockout: the duckling is still with it  [1 checked] 0.9 m
+PASS river knockout: no dig, race or find is left over  [1 checked] 
+PASS river knockout: no page errors  [1 checked] 
+PASS river menu: the menu fits 390 x 660  [8 checked] {"n":8,"h":560.5,"of":660,"paws":8,"wide":true}
+PASS river menu: its paws are as many as its goals  [8 checked] 
+PASS river menu: the top line stays clear of the stamina bar  [3 checked] 94 66 29
+PASS river menu: no page errors  [1 checked] 
+ALL PASS (3 cases)
+PASS bluff: near the first hoop the hint is about the race Run through the hoop to start the race
+PASS bluff: walking straight on starts the race 
+PASS bluff: no hint during the race 
+PASS bluff: no page error 
+PASS with More open, sound, Speed and 4K can be tapped sound,speed,res4k
+PASS Pounce is back when More closes 
+PASS bandits off: their goal leaves the open menu 
+PASS bandits on: it comes back 
+PASS creek: the dog gets past the slab at the start 6.9 m on in 2.6 s
+PASS creek: the dog gets past the round cactus, eastwards 7.3 m on in 2.6 s
+PASS creek: the dog gets past the round cactus, westwards 7.4 m on in 2.6 s
+PASS creek: no page error 
+PASS river: race time and new place are both shown Apple Orchard | 4.5 s!
+PASS river: no page error 
+PASS creek -33,24: the pack is with the player {"metres":40,"most":22.8,"end":[14.5,10.6],"after15s":[1.5,2],"at":["-31,24","-32,23"]}
+PASS creek 32,-35: the pack is with the player {"metres":63,"most":38.6,"end":[14.3,11.4],"after15s":[2.4,3],"at":["33,-32","34,-33"]}
+PASS river -30,-45: the pack is with the player {"metres":69,"most":12.4,"end":[12.4,9.6],"after15s":[2.6,3],"at":["-31,-43","-29,-47"]}
+PASS river -27,20: the pack is with the player {"metres":18,"most":10.2,"end":[10.2,7.4],"after15s":[2.6,2.4],"at":["-23,20","-26,19"]}
+PASS bluff -46,12: the pack is with the player {"metres":45,"most":11.5,"end":[8.2,11.5,10.1],"after15s":[2.1,2.6,1.2],"at":["-44,13","-45,14","-46,11"]}
+PASS bluff 48,-10: the pack is with the player {"metres":49,"most":9.2,"end":[8.4,9.2,7.5],"after15s":[2.2,2.7,2.8],"at":["47,-11","46,-11","48,-12"]}
+
+Repeated on 7715f36:
+PASS  bluff: 12 treats and 6 checkpoints can be reached  165465 cells  
+PASS  creek: 16 treats and 6 checkpoints can be reached  196664 cells  
+PASS  river: 12 treats and 4 checkpoints can be reached  196211 cells  
+PASS  river: the first hint says how to move  Drag up to walk, sideways to turn
+PASS  river: walking answers it with a tick  
+PASS  river: the menu holds the level still  
+PASS  river: it shows every goal and five levels  8 goals
+PASS  river: it fits the phone  
+PASS  river: Continue goes on  
+PASS  river: the next hint names the goal and the sniff  Find all 12 treats. Tap Sniff to smell the nearest
+PASS  river: paw prints lead to the nearest treat  18 prints, treat 17.1 m away
+PASS  river: the main goal opens the end card  Next: Swimming Hole
+PASS  river: the paws are saved  {"river":1}
+PASS  river: Next opens another level by tap  level=swimhole
+PASS  river: a learned hint does not come back  Run at the birds
+PASS  river: no page errors  
+PASS river: race time and new place are both shown Apple Orchard | 4.5 s!
+PASS river: no page error 
+PASS creek data: every spot can be reached on foot  [37 checked] 
+PASS creek data: digs are dry  [6 checked] 0 wet
+PASS creek data: the race can be won at 4.5 m/s, gates 5 to 13 m apart  [7 checked] 60 m in 30 s
+PASS creek data: no race gate or duck home wakes a camp  [24 checked] 
+PASS creek data: no page errors  [1 checked] 
+PASS creek places: arriving counts each one  [7 checked] 
+PASS creek places: its name shows  [7 checked] Lookout RockPlaces 7/7
+PASS creek places: only once  [7 checked] 
+PASS creek places: kept after a reload  [7 checked] 
+PASS creek places: the goal is a paw  [7 checked] 
+PASS creek places: no page errors  [1 checked] 
+PASS creek digs: steering cancels it  [1 checked] 
+PASS creek digs: a pounce cancels it  [1 checked] 
+PASS creek digs: it takes about 1.2 s  [1 checked] 1.2 s
+PASS creek digs: each gives a find that is held up  [6 checked] 
+PASS creek digs: all finds differ  [6 checked] Golden bone! Old boot! Tennis ball! Blue bottle! Toy duck! Shiny coin!
+PASS creek digs: a dug one gives nothing more  [6 checked] 
+PASS creek digs: kept after a reload  [6 checked] 
+PASS creek digs: Start over buries them again  [6 checked] 
+PASS creek digs: no page errors  [1 checked] 
+PASS creek pee: never pees and digs at the same time  [108 checked] {"both":0,"peed":108,"saved":true}
+PASS creek pee: R leaves no dig half done  [1 checked] 
+PASS creek pee: no page errors  [1 checked] 
+PASS creek piles: a run scatters each one  [10 checked] 
+PASS creek piles: it is whole again when the dog is far away  [1 checked] 100 m
+PASS creek piles: standing on it does not scatter it  [1 checked] 
+PASS creek piles: it gives a heart to a dog that lost some  [1 checked] 3 -> 4
+PASS creek piles: no page errors  [1 checked] 
+PASS creek race: gate 2 does not start it  [1 checked] 
+PASS creek race: gate 1 starts the clock  [1 checked] 
+PASS creek race: the clock shows at the top  [1 checked] 
+PASS creek race: only the next gate counts  [1 checked] past gate 2, through gate 3
+PASS creek race: too slow ends it kindly  [1 checked] 
+PASS creek race: and does not count as won  [1 checked] 
+PASS creek race: it starts again at once  [1 checked] 
+PASS creek race: all gates in time win it  [8 checked] 7.3 s
+PASS creek race: the best time is stored  [1 checked] 
+PASS creek race: kept after a reload  [1 checked] 
+PASS creek race: leaving far stops it  [1 checked] 
+PASS creek race: Start over stops it  [1 checked] 
+PASS creek race: no page errors  [1 checked] 
+PASS creek flock: a touch makes each one follow  [5 checked] 
+PASS creek flock: all stand on allowed ground  [5 checked] 
+PASS creek flock: the row stays behind the dog and in bounds  [200 checked] farthest 3.0 m
+PASS creek flock: the row is still there after a reload  [5 checked] 
+PASS creek flock: it comes along when the dog is carried away  [5 checked] 0.9 m
+PASS creek flock: near the mother they go to her  [5 checked] 
+PASS creek flock: the goal is a paw  [1 checked] 
+PASS creek flock: home after a reload  [5 checked] 
+PASS creek flock: Start over sends them out again  [5 checked] 
+PASS creek flock: no page errors  [1 checked] 
+PASS creek knockout: the dog is knocked out and wakes  [1 checked] 
+PASS creek knockout: the duckling is still with it  [1 checked] 0.3 m
+PASS creek knockout: no dig, race or find is left over  [1 checked] 
+PASS creek knockout: no page errors  [1 checked] 
+PASS creek menu: the menu fits 390 x 660  [8 checked] {"n":8,"h":560.5,"of":660,"paws":8,"wide":true}
+PASS creek menu: its paws are as many as its goals  [8 checked] 
+PASS creek menu: the top line stays clear of the stamina bar  [3 checked] 94 67 29
+PASS creek menu: no page errors  [1 checked] 
+PASS river data: every spot can be reached on foot  [39 checked] 
+PASS river data: digs are dry  [6 checked] 0 wet
+PASS river data: the race can be won at 4.5 m/s, gates 5 to 13 m apart  [8 checked] 68 m in 30 s
+PASS river data: no race gate or duck home wakes a camp  [27 checked] 
+PASS river data: no page errors  [1 checked] 
+PASS river places: arriving counts each one  [8 checked] 
+PASS river places: its name shows  [8 checked] Blue PavilionPlaces 8/8
+PASS river places: only once  [8 checked] 
+PASS river places: kept after a reload  [8 checked] 
+PASS river places: the goal is a paw  [8 checked] 
+PASS river places: no page errors  [1 checked] 
+PASS river digs: steering cancels it  [1 checked] 
+PASS river digs: a pounce cancels it  [1 checked] 
+PASS river digs: it takes about 1.2 s  [1 checked] 1.2 s
+PASS river digs: each gives a find that is held up  [6 checked] 
+PASS river digs: all finds differ  [6 checked] Golden bone! Old boot! Tennis ball! Blue bottle! Toy duck! Shiny coin!
+PASS river digs: a dug one gives nothing more  [6 checked] 
+PASS river digs: kept after a reload  [6 checked] 
+PASS river digs: Start over buries them again  [6 checked] 
+PASS river digs: no page errors  [1 checked] 
+PASS river pee: never pees and digs at the same time  [108 checked] {"both":0,"peed":108,"saved":true}
+PASS river pee: R leaves no dig half done  [1 checked] 
+PASS river pee: no page errors  [1 checked] 
+PASS river piles: a run scatters each one  [10 checked] 
+PASS river piles: it is whole again when the dog is far away  [1 checked] 97 m
+PASS river piles: standing on it does not scatter it  [1 checked] 
+PASS river piles: it gives a heart to a dog that lost some  [1 checked] 3 -> 4
+PASS river piles: no page errors  [1 checked] 
+PASS river race: gate 2 does not start it  [1 checked] 
+PASS river race: gate 1 starts the clock  [1 checked] 
+PASS river race: the clock shows at the top  [1 checked] 
+PASS river race: only the next gate counts  [1 checked] past gate 2, through gate 3
+PASS river race: too slow ends it kindly  [1 checked] 
+PASS river race: and does not count as won  [1 checked] 
+PASS river race: it starts again at once  [1 checked] 
+PASS river race: all gates in time win it  [9 checked] 8.3 s
+PASS river race: the best time is stored  [1 checked] 
+PASS river race: kept after a reload  [1 checked] 
+PASS river race: leaving far stops it  [1 checked] 
+PASS river race: Start over stops it  [1 checked] 
+PASS river race: no page errors  [1 checked] 
+PASS river flock: a touch makes each one follow  [5 checked] 
+PASS river flock: all stand on allowed ground  [5 checked] 
+PASS river flock: the row stays behind the dog and in bounds  [200 checked] farthest 3.0 m
+PASS river flock: the row is still there after a reload  [5 checked] 
+PASS river flock: it comes along when the dog is carried away  [5 checked] 2.9 m
+PASS river flock: near the mother they go to her  [5 checked] 
+PASS river flock: the goal is a paw  [1 checked] 
+PASS river flock: home after a reload  [5 checked] 
+PASS river flock: Start over sends them out again  [5 checked] 
+PASS river flock: no page errors  [1 checked] 
+PASS river knockout: the dog is knocked out and wakes  [1 checked] 
+PASS river knockout: the duckling is still with it  [1 checked] 0.9 m
+PASS river knockout: no dig, race or find is left over  [1 checked] 
+PASS river knockout: no page errors  [1 checked] 
+PASS river menu: the menu fits 390 x 660  [8 checked] {"n":8,"h":560.5,"of":660,"paws":8,"wide":true}
+PASS river menu: its paws are as many as its goals  [8 checked] 
+PASS river menu: the top line stays clear of the stamina bar  [3 checked] 94 66 29
+PASS river menu: no page errors  [1 checked] 
+PASS creek -33,24: the pack is with the player {"metres":40,"most":21.5,"end":[13.6,15.1],"after15s":[2.7,2.6],"at":["-34,23","-33,23"]}
+PASS creek 32,-35: the pack is with the player {"metres":63,"most":19.8,"end":[11.9,19.4],"after15s":[2.4,3.4],"at":["33,-34","34,-34"]}
+PASS river -30,-45: the pack is with the player {"metres":69,"most":12.6,"end":[10.8,12.6],"after15s":[1.9,2.8],"at":["-29,-46","-29,-47"]}
+PASS river -27,20: the pack is with the player {"metres":18,"most":7.5,"end":[6.6,7.5],"after15s":[2.3,2.1],"at":["-28,22","-28,21"]}
+PASS bluff -46,12: the pack is with the player {"metres":45,"most":10.7,"end":[8.6,10.7,9.6],"after15s":[3,2,3.1],"at":["-45,14","-45,13","-44,14"]}
+PASS bluff 48,-10: the pack is with the player {"metres":49,"most":8.9,"end":[6.8,8.9,7.6],"after15s":[3.1,2.1,2.7],"at":["47,-12","46,-11","50,-9"]}
+PASS river 540 px: room between the bar and the row, px [[250,"🦴 0/12  💧 0/4"],[185,"🦴 0/12  🏁 1/9 ⬆ 30 s / Go! Follow the hoops 🏁"]]
+PASS creek 390 px: room between the bar and the row, px [[155,"🦴 0/16"],[35,"🦴 0/16  🏁 1/8 ↖ 30 s / Go! Follow the hoops 🏁"]]
+PASS bluff 1280 px: room between the bar and the row, px [[926,"🦴 0/12  ·  🎾 0  ·  💧 0/6"],[810,"🦴 0/12  ·  🎾 0  ·  💧 0/6  ·  🏁 1/9 ➡ 30 s / Go! Follow the hoops 🏁"]]
+PASS bluff 320 px touch: room between the bar and the row, px [[30,"🦴 0/12  💧 0/6"],[9,"🦴 0/12  🏁 1/9 ➡ 30 s / Go! Follow the hoops 🏁"]]
+PASS creek 390 px touch: room between the bar and the row, px [[155,"🦴 0/16"],[35,"🦴 0/16  🏁 1/8 ↖ 30 s / Go! Follow the hoops 🏁"]]

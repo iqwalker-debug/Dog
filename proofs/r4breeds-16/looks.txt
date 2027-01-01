@@ -1,0 +1,3 @@
+trail, fixed clock, this branch (4a58664) against a build of 2f97a79; no page errors in the four runs
+?look=golden (960, 600) max pixel difference 0 mean brightness 91.1
+?look=paint (960, 600) max pixel difference 0 mean brightness 81.7

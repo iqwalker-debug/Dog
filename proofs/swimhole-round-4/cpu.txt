@@ -1,0 +1,7 @@
+CPU ms per frame of the software GPU process (402x760 at 2x). 4941 = before, 4962 = after; runs alternate; other jobs shared the machine.
+Run 1, one small edit before the commit (the bank beside the wall was already in):
+swimhole http://127.0.0.1:4941 1145 994 1071
+swimhole http://127.0.0.1:4962 1139 1119 1111
+Run 2, at the commit, machine load 20:
+swimhole http://127.0.0.1:4941 1200 1079 1183
+swimhole http://127.0.0.1:4962 1184 1189 1483

@@ -1,0 +1,15 @@
+4K setting (headless Chromium, station level, 480x270 window). Columns: canvas size | button | saved value
+start 360x202 | 4K off | saved null
+after K 3840x2160 | 4K on · 4 fps | saved 1
+after reload 3840x2160 | 4K on | saved 1
+after button 360x202 | 4K off | saved 0
+?res=4k 3840x2160 | 4K on | saved 0
+errors []
+
+Swimming hole keys, and L pressed 7 times
+E,C,digit,space,W,K,drag errors []
+L cycle ?level=trail ?level=bluff ?level=creek ?level=river ?level=station ?level=swimstation ?level=swimhole errors []
+
+Trial merge with PR 24 (conflicts in src/world.js imports and src/levels/river.js header, both sides kept)
+merge with PR 24: river loads, buttons [ '4K off@347-414', '🔇@422-466' ] errors []
+Controls and merge checks ran on bae5fa4, one commit before the sparse-glint shader change.

@@ -1,0 +1,31 @@
+4982 trail, summer look {"calls":170,"tris":420695} []
+4981 trail, summer look {"calls":201,"tris":479180} []
+4982 trail, summer look {"calls":170,"tris":420695} []
+4981 trail, summer look {"calls":170,"tris":420647} []
+163356 public/bake/dog-aussie.webp
+171448 public/bake/dog-bernedoodle.webp
+248668 public/bake/dog-bernese-n.webp
+184978 public/bake/dog-bernese.webp
+219888 public/bake/dog-collie-n.webp
+175122 public/bake/dog-collie.webp
+169302 public/bake/dog-creamGolden.webp
+180024 public/bake/dog-doodle-n.webp
+174192 public/bake/dog-doodle.webp
+146282 public/bake/dog-frenchie-n.webp
+193598 public/bake/dog-frenchie.webp
+251508 public/bake/dog-golden-n.webp
+160298 public/bake/dog-golden.webp
+214450 public/bake/dog-husky-n.webp
+154966 public/bake/dog-husky.webp
+150784 public/bake/dog-lab-n.webp
+156766 public/bake/dog-lab.webp
+159062 public/bake/dog-redGolden.webp
+69520 public/bake/dog-tufts.webp
+120926 public/bake/dog-whiteDoodle.webp
+1218840 public/models/dog-bernese.glb
+1158784 public/models/dog-collie.glb
+1125636 public/models/dog-doodle.glb
+882920 public/models/dog-frenchie.glb
+1399736 public/models/dog-golden.glb
+1181128 public/models/dog-husky.glb
+992196 public/models/dog-lab.glb

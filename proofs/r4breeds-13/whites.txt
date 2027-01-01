@@ -1,0 +1,19 @@
+mean RGB of the same white flank patch, bluff, same spot and camera; o = af5ad96, a = this branch
+whiteDoodle o sun [239.0, 220.0, 196.0] blue minus red -43.0
+whiteDoodle o shade [220.0, 196.0, 184.0] blue minus red -36.0
+whiteDoodle o cloud [115.0, 119.0, 159.0] blue minus red 44.0
+whiteDoodle a sun [243.0, 225.0, 200.0] blue minus red -43.0
+whiteDoodle a shade [220.0, 204.0, 192.0] blue minus red -28.0
+whiteDoodle a cloud [146.0, 142.0, 152.0] blue minus red 6.0
+husky o sun [216.0, 206.0, 199.0] blue minus red -17.0
+husky o shade [176.0, 178.0, 191.0] blue minus red 15.0
+husky o cloud [86.0, 108.0, 171.0] blue minus red 85.0
+husky a sun [217.0, 207.0, 200.0] blue minus red -17.0
+husky a shade [188.0, 180.0, 178.0] blue minus red -10.0
+husky a cloud [123.0, 124.0, 141.0] blue minus red 18.0
+aussie o sun [208.0, 200.0, 197.0] blue minus red -11.0
+aussie o shade [170.0, 170.0, 188.0] blue minus red 18.0
+aussie o cloud [83.0, 102.0, 169.0] blue minus red 86.0
+aussie a sun [216.0, 207.0, 199.0] blue minus red -17.0
+aussie a shade [189.0, 181.0, 179.0] blue minus red -10.0
+aussie a cloud [121.0, 124.0, 142.0] blue minus red 21.0

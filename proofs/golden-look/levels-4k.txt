@@ -1,0 +1,8 @@
+river {"w":3840,"h":2160,"g":true} 146s [no errors; WebGL readback notices from the screenshot removed]
+creek {"w":3840,"h":2160,"g":true} 162s [no errors; WebGL readback notices from the screenshot removed]
+bluff {"w":3840,"h":2160,"g":true} 134s [no errors; WebGL readback notices from the screenshot removed]
+trail {"w":3840,"h":2160,"g":true} 154s [no errors; WebGL readback notices from the screenshot removed]
+station {"w":3840,"h":2160,"g":true} 88s [no errors; WebGL readback notices from the screenshot removed]
+swimhole {"w":3840,"h":2160,"g":true} 139s [no errors; WebGL readback notices from the screenshot removed]
+swimstation {"w":3840,"h":2160,"g":true} 90s [no errors; WebGL readback notices from the screenshot removed]
+finished

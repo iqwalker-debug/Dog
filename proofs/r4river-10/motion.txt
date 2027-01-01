@@ -1,0 +1,10 @@
+Camera against the dog, frame to frame with 33.333 ms of game time per frame; running and turning from every limit. base = cd38175, after = b90e56e, after2 = 3eeaded from the new limits (round the oak too)
+base river frames 6720 camera step against the dog, m: p50 0.262 p99 0.374 max 0.378 | turn, deg: p50 3.562 p99 3.888 max 3.935
+after river frames 6720 camera step against the dog, m: p50 0.245 p99 0.374 max 0.440 | turn, deg: p50 3.498 p99 4.470 max 5.416
+base creek frames 8960 camera step against the dog, m: p50 0.260 p99 0.369 max 0.389 | turn, deg: p50 3.577 p99 3.913 max 3.945
+after creek frames 8960 camera step against the dog, m: p50 0.263 p99 0.374 max 0.444 | turn, deg: p50 3.562 p99 4.010 max 4.181
+base bluff frames 8736 camera step against the dog, m: p50 0.246 p99 0.373 max 0.392 | turn, deg: p50 3.583 p99 3.882 max 3.951
+after bluff frames 8736 camera step against the dog, m: p50 0.246 p99 0.375 max 0.442 | turn, deg: p50 3.582 p99 3.883 max 4.175
+base swimhole frames 5824 camera step against the dog, m: p50 0.218 p99 0.360 max 0.470 | turn, deg: p50 3.164 p99 3.706 max 4.491
+after swimhole frames 5824 camera step against the dog, m: p50 0.220 p99 0.352 max 0.417 | turn, deg: p50 3.173 p99 3.610 max 5.183
+after2 creek frames 7840 camera step against the dog, m: p50 0.260 p99 0.372 max 0.424 | turn, deg: p50 3.562 p99 4.034 max 5.025

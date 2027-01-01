@@ -1,0 +1,6 @@
+Start view, before = project branch 2801875, after = 403230b
+trail  draw calls 184 -> 191, triangles 421,589 -> 410,949
+bluff  draw calls 152 -> 169, triangles 394,235 -> 438,935
+Software-GPU CPU ms per frame, 402x760 at 2x, three runs each, taken in turns
+trail  before 944 1052 1061 (mean 1019)   after 1126 983 982 (mean 1030)
+bluff  before 885  973  962 (mean  940)   after  938 941 963 (mean  947)

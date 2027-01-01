@@ -1,0 +1,7 @@
+4977 = before, 4965 = after
+4977 creek  "calls": 182,  "tris": 368558.5,
+4977 river  "calls": 126.5,  "tris": 408087,
+4977 bluff  "calls": 150.5,  "tris": 381695,
+4965 creek  "calls": 189,  "tris": 418048,
+4965 river  "calls": 128.5,  "tris": 407695,
+4965 bluff  "calls": 152,  "tris": 382098.5,

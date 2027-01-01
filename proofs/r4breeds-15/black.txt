@@ -1,0 +1,11 @@
+mean RGB of the flank patch x 410 to 480, y 410 to 450, bluff, same spot and camera; p = dogs of d0f5c9d, b = this branch; a black or grey coat has blue minus red near 0
+sun   collie       p [35.2, 38.7, 56.7] blue minus red +21.4 | b [36.4, 33.1, 37.1] blue minus red +0.7
+sun   husky        p [51.3, 54.1, 83.0] blue minus red +31.6 | b [53.4, 48.8, 52.7] blue minus red -0.7
+sun   bernese      p [44.0, 47.8, 66.8] blue minus red +22.8 | b [46.4, 42.8, 46.2] blue minus red -0.2
+sun   bernedoodle  p [58.8, 56.1, 72.3] blue minus red +13.5 | b [42.0, 36.5, 41.5] blue minus red -0.6
+sun   lab          p [67.9, 59.3, 54.7] blue minus red -13.2 | b [68.2, 59.7, 55.2] blue minus red -13.0
+cloud collie       p [25.1, 30.6, 54.0] blue minus red +28.9 | b [24.7, 24.9, 34.0] blue minus red +9.3
+cloud husky        p [32.6, 38.1, 70.0] blue minus red +37.4 | b [34.0, 34.2, 45.2] blue minus red +11.2
+cloud bernese      p [29.8, 36.8, 64.5] blue minus red +34.7 | b [30.2, 31.2, 42.7] blue minus red +12.5
+cloud bernedoodle  p [36.2, 39.1, 62.9] blue minus red +26.8 | b [25.8, 24.8, 35.1] blue minus red +9.3
+cloud lab          p [36.6, 35.6, 43.1] blue minus red +6.5 | b [37.1, 35.9, 43.0] blue minus red +6.0

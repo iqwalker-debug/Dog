@@ -1,0 +1,8 @@
+Closest approach in metres while the whole line is walked once (steps without drawing). dog = nose-to-tail line of any dog to the middle of any person; leash = any leash point under head height.
+Contact would be about 0.42 (dog) and 0.24 (leash). 4973 = base b5eb6a8, 4963 = this branch.
+http://127.0.0.1:4973 walk reached 154 {"frames":7105,"dog":0.69,"leash":0.7,"dogHits":0,"leashHits":0,"meets":12,"where":"147.1/150.7/-2.1/3.8"}
+http://127.0.0.1:4973 brisk reached 154 {"frames":4215,"dog":0.76,"leash":0.79,"dogHits":0,"leashHits":0,"meets":11,"where":"147.7/151.4/-1.9/2.4"}
+http://127.0.0.1:4963 walk reached 154 {"frames":7109,"dog":1.17,"leash":1.16,"dogHits":0,"leashHits":0,"meets":11,"where":"15.1/18.1/-2.4/7.7"}
+http://127.0.0.1:4963 brisk reached 154 {"frames":4213,"dog":1.23,"leash":1.23,"dogHits":0,"leashHits":0,"meets":11,"where":"148.7/151.3/-2.4/4.5"}
+http://127.0.0.1:4973 weaving and stopping reached 154 {"frames":9633,"dog":0.54,"leash":0.58,"dogHits":0,"leashHits":0,"meets":14,"where":"109.5/112.3/1.9/8.1"}
+http://127.0.0.1:4963 weaving and stopping reached 154 {"frames":9633,"dog":0.8,"leash":0.88,"dogHits":0,"leashHits":0,"meets":14,"where":"109.4/112.9/1.9/8.9"}

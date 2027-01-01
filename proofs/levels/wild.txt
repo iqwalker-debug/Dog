@@ -1,0 +1,30 @@
+PASS river 13 flocks fly up, all on open ground []
+PASS river rabbits stay on dry open ground and the chase always ends []
+PASS river a player with a 0.25 s reaction tags 7 of 12 "0T6.8s/13.6m 0-8.3s/16.6m 0-8.2s/12.9m 1T6s/6.3m 1-8.2s/9.7m 1-8.2s/7.8m 2T3.7s/8.2m 2-8.3s/11.9m 2T2.6s/5.9m 3T2.1s/4.3m 3T6.9s/9.3m 3T3.3s/6.6m"
+PASS river no rabbit sits in a corner (after 3.5 s each has gone 4 m or more) []
+PASS river the count is saved 7
+PASS river they stay away while the dog is near and come back when it has gone [true,true,true,"sit"]
+PASS river birds stay down for a dog that stands 3 m away 0
+PASS river Start over sets the count back 
+PASS river no page errors []
+exit 0
+PASS creek 19 flocks fly up, all on open ground []
+PASS creek rabbits stay on dry open ground and the chase always ends []
+PASS creek a player with a 0.25 s reaction tags 14 of 21 "0T6s/8.6m 0T8s/17.4m 0-8.3s/8.7m 1-8.3s/13.5m 1-6.7s/17.3m 1-8.5s/8.3m 2T7.6s/20.6m 2T3.1s/8.8m 2T6.9s/12.3m 3T3.8s/8.6m 3T3.1s/9.7m 3-8.3s/13.8m 4T3s/9.1m 4T3.8s/8.4m 4T3.1s/8.6m 5-8.3s/8m 5T3.1s/10.1m 5T2.3s/5.9m 6T3.2s/7.3m 6T2.1s/4.4m 6-8.4s/13.1m"
+PASS creek no rabbit sits in a corner (after 3.5 s each has gone 4 m or more) []
+PASS creek the count is saved 14
+PASS creek they stay away while the dog is near and come back when it has gone [true,true,true,"sit"]
+PASS creek birds stay down for a dog that stands 3 m away 0
+PASS creek Start over sets the count back 
+PASS creek no page errors []
+exit 0
+PASS bluff 19 flocks fly up, all on open ground []
+PASS bluff rabbits stay on dry open ground and the chase always ends []
+PASS bluff a player with a 0.25 s reaction tags 11 of 21 "0T3.3s/9.8m 0T2.2s/5.3m 0-8.3s/8.2m 1-8.3s/12.5m 1T6.2s/14.9m 1T2.9s/7.4m 2-8.4s/11.4m 2-8.3s/17.5m 2-8.3s/19.9m 3-8.3s/19.7m 3-8.3s/10.5m 3-8.3s/11.5m 4T5.5s/10.8m 4-8.5s/11.1m 4-8.6s/14.3m 5T2.2s/5m 5T2.1s/4.8m 5T7.3s/9.6m 6T2.2s/4.9m 6T2.7s/6.7m 6T6.2s/9m"
+PASS bluff no rabbit sits in a corner (after 3.5 s each has gone 4 m or more) []
+PASS bluff the count is saved 11
+PASS bluff they stay away while the dog is near and come back when it has gone [true,true,true,"sit"]
+PASS bluff birds stay down for a dog that stands 3 m away 0
+PASS bluff Start over sets the count back 
+PASS bluff no page errors []
+exit 0

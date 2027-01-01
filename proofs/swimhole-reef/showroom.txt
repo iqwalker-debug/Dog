@@ -1,0 +1,3 @@
+showroom=golden&face 0 
+showroom=husky&face 0 
+showroom=doodle&face 0 

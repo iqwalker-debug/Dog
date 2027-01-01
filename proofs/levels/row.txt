@@ -1,0 +1,12 @@
+Old code:
+PASS river 540 px: room between the bar and the row, px [[185,"🦴 0/12  ·  🎾 0  ·  💧 0/4"],[66,"🦴 0/12  ·  🎾 0  ·  💧 0/4  ·  🏁 1/9 ⬆ 30 s / Go! Follow the hoops 🏁"]]
+FAIL creek 390 px: room between the bar and the row, px [[35,"🦴 0/16  ·  🎾 0  ·  💧 0/6"],[-79,"🦴 0/16  ·  🎾 0  ·  💧 0/6  ·  🏁 1/8 ↖ 30 s / Go! Follow the hoops 🏁"]]
+PASS bluff 1280 px: room between the bar and the row, px [[926,"🦴 0/12  ·  🎾 0  ·  💧 0/6"],[810,"🦴 0/12  ·  🎾 0  ·  💧 0/6  ·  🏁 1/9 ➡ 30 s / Go! Follow the hoops 🏁"]]
+FAIL bluff 320 px touch: room between the bar and the row, px [[30,"🦴 0/12  💧 0/6"],[-35,"🦴 0/12  🏁 1/9 ➡ 30 s / Go! Follow the hoops 🏁"]]
+PASS creek 390 px touch: room between the bar and the row, px [[155,"🦴 0/16"],[35,"🦴 0/16  🏁 1/8 ↖ 30 s / Go! Follow the hoops 🏁"]]
+New code:
+PASS river 540 px: room between the bar and the row, px [[250,"🦴 0/12  💧 0/4"],[185,"🦴 0/12  🏁 1/9 ⬆ 30 s / Go! Follow the hoops 🏁"]]
+PASS creek 390 px: room between the bar and the row, px [[155,"🦴 0/16"],[35,"🦴 0/16  🏁 1/8 ↖ 30 s / Go! Follow the hoops 🏁"]]
+PASS bluff 1280 px: room between the bar and the row, px [[926,"🦴 0/12  ·  🎾 0  ·  💧 0/6"],[810,"🦴 0/12  ·  🎾 0  ·  💧 0/6  ·  🏁 1/9 ➡ 30 s / Go! Follow the hoops 🏁"]]
+PASS bluff 320 px touch: room between the bar and the row, px [[30,"🦴 0/12  💧 0/6"],[9,"🦴 0/12  🏁 1/9 ➡ 30 s / Go! Follow the hoops 🏁"]]
+PASS creek 390 px touch: room between the bar and the row, px [[155,"🦴 0/16"],[35,"🦴 0/16  🏁 1/8 ↖ 30 s / Go! Follow the hoops 🏁"]]

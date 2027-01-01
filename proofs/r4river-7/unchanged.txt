@@ -1,0 +1,9 @@
+against aa90f20, 640x360, fixed random numbers and clock
+bluff mean diff 0.0101 max 97 share of pixels off by over 8: 0.0003
+creek_look_golden mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+creek_look_paint mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+river_look_golden mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+river_look_paint mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+swimhole mean diff 0.3013 max 98 share of pixels off by over 8: 0.02124
+trail mean diff 0.0 max 0 share of pixels off by over 8: 0.0
+repeat, 3 runs of each build: swimhole all 6 pictures identical; bluff 5 of 6 identical, the odd one is a run of the OLD build (0.3 % of pixels). So the differences above come from the order in which files load.

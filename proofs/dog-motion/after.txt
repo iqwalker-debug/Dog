@@ -1,0 +1,19 @@
+lab walk {"T":0.808,"TD_LH_LF_RH_RF":[0,0.25,0.49,0.74],"duty":[0.63,0.66,0.62,0.66],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":1.6}
+lab trot {"T":0.602,"TD_LH_LF_RH_RF":[0,0.5,0.5,0],"duty":[0.42,0.42,0.42,0.42],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":4.2}
+lab run {"T":0.456,"TD_LH_LF_RH_RF":[0,0.48,0.11,0.55],"duty":[0.27,0.28,0.26,0.27],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":6.6}
+lab turn {"T":0.559,"TD_LH_LF_RH_RF":[0,0.51,0.51,0],"duty":[0.41,0.42,0.42,0.41],"slip_cm_per_stride":[0.1,0.1,0.2,0.2],"sink_cm":-0.1,"float_cm":0.1,"heave_cm":4.2}
+lab cost ms/update [ 0.0258, 0.0135 ]
+frenchie walk {"T":0.507,"TD_LH_LF_RH_RF":[0,0.26,0.49,0.76],"duty":[0.58,0.58,0.59,0.58],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":0.8}
+frenchie trot {"T":0.379,"TD_LH_LF_RH_RF":[0,0.48,0.48,0],"duty":[0.36,0.37,0.37,0.36],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":2.2}
+frenchie run {"T":0.287,"TD_LH_LF_RH_RF":[0,0.41,0.06,0.52],"duty":[0.25,0.25,0.25,0.25],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":3.4}
+frenchie turn {"T":0.351,"TD_LH_LF_RH_RF":[0,0.43,0.09,0.52],"duty":[0.27,0.27,0.26,0.28],"slip_cm_per_stride":[0,0,0.1,0.1],"sink_cm":0,"float_cm":0,"heave_cm":3.4}
+frenchie cost ms/update [ 0.021, 0.015 ]
+golden walk {"T":0.823,"TD_LH_LF_RH_RF":[0,0.24,0.51,0.75],"duty":[0.65,0.64,0.62,0.65],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":1.6}
+golden trot {"T":0.615,"TD_LH_LF_RH_RF":[0,0.49,0.49,0],"duty":[0.41,0.43,0.43,0.41],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":4.4}
+golden run {"T":0.465,"TD_LH_LF_RH_RF":[0,0.47,0.11,0.54],"duty":[0.27,0.28,0.27,0.27],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":6.8}
+golden turn {"T":0.57,"TD_LH_LF_RH_RF":[0,0.5,0.5,0],"duty":[0.4,0.44,0.44,0.4],"slip_cm_per_stride":[0.1,0.1,0.2,0.2],"sink_cm":-0.1,"float_cm":0.1,"heave_cm":4.4}
+golden cost ms/update [ 0.0155, 0.0107 ]
+Start, 7 m/s, weaving, stop (6 s): planted paws slid in all: lab 5.1 cm, golden 5.1, frenchie 3.3, husky 5.1, doodle 4.8
+Bumpy ground (golden): slip 0 cm/stride at 1.2 and 5 m/s, paw height error 0.1 cm (before: up to 6.9 and 13.5)
+JS, second warm run on golden, ms at 1.2, 2.5, 5, 0 m/s: before 0.0172 0.0163 0.016 0.007, after 0.0145 0.014 0.0147 0.0103
+Levels run with the forward and run keys held, no page errors: river, trail, swimhole, station, river&look=golden, river&look=paint

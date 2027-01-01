@@ -1,0 +1,8 @@
+trail {"w":1280,"h":720,"g":true} 20s [
+  '[.WebGL-0x227c003c6600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels',
+  '[.WebGL-0x227c003c6600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)'
+]
+creek {"w":1280,"h":720,"g":true} 20s []
+swimhole {"w":1280,"h":720,"g":true} 19s []
+bluff {"w":1280,"h":720,"g":true} 20s []
+swimstation {"w":1280,"h":720,"g":true} 14s []

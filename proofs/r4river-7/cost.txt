@@ -1,0 +1,5 @@
+creek http://localhost:4977 median 1032 min 864 | 1048 1094 984 1106 908 1016 1024 1060 1032 1070 972 1074 1008 1048 1024 864
+creek http://localhost:4965 median 1010 min 904 | 1012 1094 1028 1088 972 986 1010 968 904 930 1058 1006 1040 1042 988 956
+river http://localhost:4977 median 1026 min 940 | 940 1066 1012 1056 1028 1018 994 1026 996 1056
+river http://localhost:4965 median 1018 min 896 | 1018 1104 936 1052 932 1002 1030 1062 966 896
+creek: final build; river: same river files, before the last creek-only change

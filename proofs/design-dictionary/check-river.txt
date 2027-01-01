@@ -1,0 +1,13 @@
+PASS  river: the first hint says how to move  Drag up to walk, sideways to turn
+PASS  river: walking answers it with a tick  
+PASS  river: the menu holds the level still  
+PASS  river: it shows every goal and five levels  3 goals
+PASS  river: it fits the phone  
+PASS  river: Continue goes on  
+PASS  river: the next hint names the goal and the sniff  Find all 12 treats. Tap Sniff to smell the nearest
+PASS  river: paw prints lead to the nearest treat  12 prints, treat 9.5 m away
+PASS  river: the main goal opens the end card  Next: Swimming Hole
+PASS  river: the paws are saved  {"river":1}
+PASS  river: Next opens another level by tap  level=swimhole
+PASS  river: a learned hint does not come back  Stop beside the hydrant or cone to mark it and save
+PASS  river: no page errors  

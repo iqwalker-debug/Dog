@@ -1,0 +1,36 @@
+<!doctype html><!-- gait test bench: strips, paw slip, footfall order, JS cost. Driven by tools/gait_lab.cjs --><body style="margin:0"><canvas id="c"></canvas><script type="module">
+import * as THREE from 'three';
+import { createDog } from '/src/dog.js';
+const q = new URLSearchParams(location.search), breed = q.get('breed') || 'lab';
+const W = 300, H = 230, r = new THREE.WebGLRenderer({ canvas: c, antialias: true, preserveDrawingBuffer: true }); r.setPixelRatio(1); r.setSize(W, H); r.shadowMap.enabled = true;
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#dfe9ef');
+scene.add(new THREE.HemisphereLight('#ffffff', '#887766', 1.6)); const sun = new THREE.DirectionalLight('#fff1d0', 2.6); sun.castShadow = true; scene.add(sun, sun.target);
+const bump = q.has('bumpy'), drop = +q.get('drop') || 0, ground = (x, z) => drop && z < 0 ? drop : bump ? 0.12 * Math.sin(x * 1.3) + .1*Math.sin(z*1.1) : 0;
+const gg = new THREE.PlaneGeometry(120, 120, bump||drop?400:1, bump||drop?400:1).rotateX(-Math.PI / 2); const P = gg.attributes.position;
+for (let i = 0; i < P.count; i++) P.setY(i, ground(P.getX(i), P.getZ(i))); gg.computeVertexNormals();
+const gm = new THREE.Mesh(gg, new THREE.MeshStandardMaterial({ color: '#c9b98a' })); gm.receiveShadow = true; scene.add(gm);
+const grid = new THREE.GridHelper(120, 480, '#8a7a55', '#a89a72'); grid.position.y = 0.004; if (!bump && !drop) scene.add(grid);
+const dog = createDog(breed), g = dog.group; dog.setGround(ground); scene.add(g);
+const cam = new THREE.PerspectiveCamera(24, W / H, 0.1, 100), dt = 1 / 60; let yaw = 0, time = 0;
+const big = breed === 'frenchie' ? 0.62 : 1;
+window.go = (n, speed, turn = 0, each) => { for (let f = 0; f < n; f++) { yaw += turn * dt; time += dt; g.rotation.y = yaw; g.position.x += Math.sin(yaw) * speed * dt; g.position.z += Math.cos(yaw) * speed * dt; dog.update(dt, speed, false, ground(g.position.x, g.position.z)); each?.(f); } };
+window.reset = () => { g.position.set(0, .6, -40); yaw = 0; dog.gait.reset(); };
+window.shot = (view) => { const p = g.position, a = yaw + { side: -Math.PI / 2, back: Math.PI, front: 0.5, q: Math.PI + 0.6 }[view], d = 4.6 * big, y = ground(p.x, p.z);
+  cam.position.set(p.x + Math.sin(a) * d, y + (view === 'back' ? 1.15 : 0.75) * big, p.z + Math.cos(a) * d); cam.lookAt(p.x, y + 0.5 * big, p.z);
+  sun.position.set(p.x + 2, y + 6, p.z + 1); sun.target.position.copy(p); r.render(scene, cam); };
+const D = () => ['fp0', 'fp1', 'hp2', 'hp3'].map((n) => bones[n]); let bones;
+window.ready = () => { const m = g.getObjectByName('dog'); if (!m) return false; bones ??= Object.fromEntries(['fp0','fp1','hp2','hp3'].map((n,i)=>[n, null])); 
+  if (!bones.fp0) { const sk = m.skeleton.bones; const low = sk.filter((b)=>b.parent===m.parent).sort((a,b)=>a.position.y-b.position.y).slice(0,4); const f = low.filter(b=>b.position.z>0).sort((a,b)=>a.position.x-b.position.x), h = low.filter(b=>b.position.z<=0).sort((a,b)=>a.position.x-b.position.x); [bones.fp0,bones.fp1]=f; [bones.hp2,bones.hp3]=h; } return true; };
+window.strip = (view, speed, turn, T, n = 8) => { const o = document.createElement('canvas'); o.width = W * 4; o.height = H * n / 4; const x = o.getContext('2d'); let acc = 0;
+  for (let i = 0; i < n; i++) { shot(view); x.drawImage(r.domElement, (i % 4) * W, Math.floor(i / 4) * H); acc += T / n / dt; const k = Math.floor(acc); acc -= k; go(k, speed, turn); } return o.toDataURL('image/jpeg', 0.85); };
+// how much longer than in the model the longest piece of a leg is now (1 = never stretched)
+const longest = () => { const sk = g.getObjectByName('dog').skeleton, at = (n) => sk.bones.findIndex((b) => b.name === n), rest = (i) => new THREE.Vector3().setFromMatrixPosition(sk.boneInverses[i].clone().invert()); let most = 0;
+  for (let i = 0; i < 4; i++) { const p = (i < 2 ? ['fu', 'fl', 'fm', 'fp'] : ['hu', 'hl', 'hm', 'hp']).map((n) => at(n + i)); for (let k = 0; k < 3; k++) most = Math.max(most, sk.bones[p[k]].position.distanceTo(sk.bones[p[k + 1]].position) / rest(p[k]).distanceTo(rest(p[k + 1]))); } return most; };
+window.measure = (speed, turn = 0, secs = 6) => { const v = new THREE.Vector3(), legs = [0, 1, 2, 3].map(() => ({ slip: 0, plant: 0, td: [], last: null, sink: 0, float: 0, was: false })); let lo = 9, hi = -9, frames = 0, stretch = 0, ylast; const dy = [];
+  go(secs * 60, speed, turn, () => { frames++; g.updateMatrixWorld(true); const rig = bones.fp0.parent; stretch = Math.max(stretch, longest()); lo = Math.min(lo, rig.position.y); hi = Math.max(hi, rig.position.y); D().forEach((b, i) => { b.localToWorld(v.set(0, -0.045, 0)); const L = legs[i], pl = !dog.gait.state[i].swing; const h = v.y - ground(v.x, v.z);
+    if (pl) { L.plant++; if (L.last) L.slip += Math.hypot(v.x - L.last.x, v.z - L.last.z); else L.td.push(time); L.last = v.clone(); L.sink = Math.min(L.sink, h); L.float = Math.max(L.float, h); } else L.last = null; }); });
+  const td = legs[2].td, T = td.length > 2 ? (td.at(-1) - td[1]) / (td.length - 2) : 0; const ph = (i) => { const t0 = td.at(-2), t = legs[i].td.find((t) => t >= t0 - 1e-6); return t === undefined ? null : +(((t - t0) / T) % 1).toFixed(2); };
+  return { stretch: +stretch.toFixed(2), T: +T.toFixed(3), TD_LH_LF_RH_RF: [2, 0, 3, 1].map(ph), duty: legs.map((l) => +(l.plant / frames).toFixed(2)), slip_cm_per_stride: legs.map((l) => +(l.slip * 100 / Math.max(1, l.td.length)).toFixed(1)), sink_cm: +(Math.min(...legs.map((l) => l.sink)) * 100).toFixed(1), float_cm: +(Math.max(...legs.map((l) => l.float)) * 100).toFixed(1), heave_cm: +((hi - lo) * 100).toFixed(1) }; };
+window.cost = (speed) => { go(600, speed); const res = []; for (let k = 0; k < 7; k++) { const a = performance.now(); go(400, speed); res.push((performance.now() - a) / 400); g.position.set(0, g.position.y, -40); } return +res.sort((a, b) => a - b)[3].toFixed(4); };
+window.dog = dog; window.loaded = true;
+</script></body>

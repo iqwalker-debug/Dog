@@ -1,0 +1,9 @@
+Before (299c106), nothing to do within 7.5 m, % of walkable ground: all / treats taken / only what comes back
+river 26 / 40 / 57
+creek 35 / 50 / 63
+bluff 33 / 51 / 67
+
+After (7715f36):
+bluff {"land":6628.75,"counts":{"treats":12,"once":11,"again":43,"marks":6,"camps":3},"nothing within 7.5 m, %":{"all":7,"without camps":7,"treats taken":13,"only what comes back":16},"nothing within 15 m, %":{"all":0,"only what comes back":0}}
+creek {"land":7460,"counts":{"treats":16,"once":11,"again":44,"marks":6,"camps":3},"nothing within 7.5 m, %":{"all":13,"without camps":13,"treats taken":19,"only what comes back":21},"nothing within 15 m, %":{"all":0,"only what comes back":0}}
+river {"land":4048.25,"counts":{"treats":12,"once":11,"again":33,"marks":4,"camps":3},"nothing within 7.5 m, %":{"all":9,"without camps":9,"treats taken":14,"only what comes back":15},"nothing within 15 m, %":{"all":0,"only what comes back":0}}

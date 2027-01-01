@@ -1,0 +1,5 @@
+4977 creek  "calls": 216,  "tris": 538766,
+4965 creek  "calls": 217.5,  "tris": 536672,
+4977 river  "calls": 132.5,  "tris": 398928,
+4965 river  "calls": 139.5,  "tris": 399762,
+final creek  "calls": 214.5,  "tris": 534928,

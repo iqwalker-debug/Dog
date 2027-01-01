@@ -1,0 +1,11 @@
+first version, a second sheen line in the shader: over the limit, replaced
+http://127.0.0.1:4968 person:5667 person:5667 person:5657 person:5657 person:5480 person:5480h person:5667 person:5667h dog:24713 dog:25951 dog:21495 dog:24713 | {"frame":336,"calls":1,"triangles":1,"points":0,"lines":0}
+http://127.0.0.1:4967 person:5667 person:5667 person:5657 person:5657 person:5480 person:5480h person:5667 person:5667h dog:24713 dog:25951 dog:21495 dog:24713 | {"frame":336,"calls":1,"triangles":1,"points":0,"lines":0}
+http://127.0.0.1:4968 median 836 0.0%  runs 773 828 853 833 813 812 855 855 842 810 827 850 828 818 822 932 800 828 803 923 885 855 878 853 815 898 838 808 883 868
+http://127.0.0.1:4967 median 853 2.0%  runs 853 860 795 853 830 847 815 835 830 842 797 853 857 842 860 878 838 833 815 940 905 853 900 870 850 933 855 852 898 942
+
+final version, one sheen line; paired median -2.0 %, 95 % interval -4.3 to +0.9 %
+http://127.0.0.1:4968 person:5667 person:5667 person:5657 person:5657 person:5480 person:5480h person:5667 person:5667h dog:24713 dog:25951 dog:21495 dog:24713 | {"frame":336,"calls":1,"triangles":1,"points":0,"lines":0}
+http://127.0.0.1:4967 person:5667 person:5667 person:5657 person:5657 person:5480 person:5480h person:5667 person:5667h dog:24713 dog:25951 dog:21495 dog:24713 | {"frame":336,"calls":1,"triangles":1,"points":0,"lines":0}
+http://127.0.0.1:4968 median 868 0.0%  runs 985 1077 1077 930 1052 968 945 877 920 883 895 1073 842 962 967 845 945 902 982 853 745 823 763 868 867 855 900 847 840 803 805 832 827 855 895 768 830 775 838 818
+http://127.0.0.1:4967 median 855 -1.5%  runs 918 948 978 898 930 918 927 840 880 980 825 973 903 842 907 965 850 892 847 832 863 835 853 832 832 872 818 832 913 843 832 815 857 865 830 873 835 838 842 808

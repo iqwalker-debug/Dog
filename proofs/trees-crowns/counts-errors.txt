@@ -1,0 +1,54 @@
+Calls and triangles of one frame (4973 = base 5ecf610, 4963 = this branch)
+trail http://127.0.0.1:4973
+"calls": 200.5
+"tris": 464386.5
+trail http://127.0.0.1:4963
+"calls": 200.5
+"tris": 449363.5
+bluff http://127.0.0.1:4973
+"calls": 162.5
+"tris": 459960.5
+bluff http://127.0.0.1:4963
+"calls": 162.5
+"tris": 439980.5
+creek http://127.0.0.1:4973
+"calls": 216.5
+"tris": 538780
+creek http://127.0.0.1:4963
+"calls": 216.5
+"tris": 495264
+river http://127.0.0.1:4973
+"calls": 132.5
+"tris": 398646
+river http://127.0.0.1:4963
+"calls": 132.5
+"tris": 367150
+swimhole http://127.0.0.1:4973
+"calls": 133.5
+"tris": 213247   (taken before every plant had loaded; repeated below)
+swimhole http://127.0.0.1:4963
+"calls": 171.5
+"tris": 223914
+Console errors, portrait 592x988 ("ok" = none)
+trail ok
+bluff ok
+creek ok
+river ok
+swimhole ok
+Page errors, golden and paint
+errors []
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+page.waitForFunction: Target page, context or browser has been closed
+    at /tmp/claude-0/-home-user/4da5163b-4e50-5e0a-9fa6-48920615c0c1/scratchpad/r4d/cpu4.cjs:6:231 {
+  log: []
+}
+
+Node.js v22.24.0
+
+swimhole repeated twice each, equal both times: base 171.5 calls, 243321 triangles; this branch 171.5 calls, 223914 triangles
+Console errors, 1280x720: trail ok, bluff ok, creek ok, river ok, swimhole ok
+Triangles per near tree, base > now: oak 1818 > 1148, wide 2200 > 1220, pecan 1946 > 1146, airy 2446 > 1618, spruce 284 > 284
+Pixel difference golden: base against base again 16.4, base against this branch 14.1; paint: 17.0 and 17.0 (moving scene)

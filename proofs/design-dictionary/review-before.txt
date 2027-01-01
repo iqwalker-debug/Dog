@@ -1,0 +1,7 @@
+FAIL  a dog that climbs out and shakes by itself earns the paw  
+FAIL  Space at the end does not press Next  page.evaluate: TypeError: Cannot read properties of undefined (reading 'guide')
+FAIL  a win stays won, but is not saved as a finished level  
+FAIL  a key let go in another window does not keep the dog running  
+FAIL  Start over works with two presses of Enter, and Tab stays in the panel  Tab inside: false
+FAIL  a ball that a buddy brought back does not count  ok
+FAIL  the hint for the signal comes before the one for walking faster  Hold Shift to walk faster

@@ -1,0 +1,11 @@
+CPU ms per frame of the software GPU on the trail, after all four dogs are in, 25 frames a run. 4941 = baseline, 4963 = this build.
+Before the fine hairs were dropped beyond 4 m (+5.6 percent):
+trail http://127.0.0.1:4941 1027 990 1025 982 981
+trail http://127.0.0.1:4963 1116 1093 1102 931 1079
+trail http://127.0.0.1:4941 1013 1030 958 1034 1121
+trail http://127.0.0.1:4963 1069 1084 1069 1134 1057
+Final build (+2.2 percent):
+trail http://127.0.0.1:4941 1000 1002 929 1076 1147
+trail http://127.0.0.1:4963 956 1104 1031 1112 1117
+trail http://127.0.0.1:4941 1168 1050 1141 1205 1130
+trail http://127.0.0.1:4963 1099 1177 1087 1359 1040

@@ -1,0 +1,12 @@
+base-trees.glb
+  airy  1580 faces, level: 374
+  oak  1374 faces, level: 246
+  pecan  1266 faces, level: 246
+  spruce  156 faces, level: 6
+  wide  1206 faces, level: 270
+public/models/trees.glb
+  airy  1580 faces, level: 0
+  oak  1374 faces, level: 0
+  pecan  1266 faces, level: 0
+  spruce  156 faces, level: 0
+  wide  1206 faces, level: 0

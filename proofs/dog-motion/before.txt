@@ -1,0 +1,9 @@
+Commit 318e145, same bench (tools/gait_lab.*), TD = touchdown as a fraction of the stride
+lab walk TD_LH_LF_RH_RF [0,0.12,0,0.62] slip cm/stride [1.7,1.7,1.8,1.8] float_cm 2.5
+lab trot TD [0,0.51,0.51,0] slip [3.2,3.1,3,3.2] float_cm 4.7
+lab run  TD [0,0.39,0.88,0.29] slip [4.3,4.4,4.3,4.4] float_cm 6.1
+lab turn slip [13.7,13,11.1,8] float_cm 8.1
+frenchie walk slip [1.3,1.4,1.3,1.3], trot [2.1,1.7,1.7,2.1], run [4.6,4.5,4.4,4.6], turn [5.9,4.7,6.2,4.9]
+golden walk slip [1.6,1.4,1.6,1.6], trot [2.8,2.4,2.4,2.6], run [5.4,5.3,5,5], turn [13.8,12.2,10,7.9]
+JS per dog.update, ms, [1.2 m/s, 5 m/s]: lab 0.0245 0.0148, frenchie 0.0293 0.0183, golden 0.0202 0.022
+Start, 7 m/s, weaving, stop (lab, 6 s): planted paws slid 698 cm in all

@@ -1,0 +1,2 @@
+PASS  trail: a long drag up is faster than a short one  1.36 and 2.30 m/s
+PASS  trail: no page errors  

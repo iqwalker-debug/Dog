@@ -1,0 +1,5 @@
+start | mean brightness step max 0.66 of 255 | frame difference median 17.2 max 18.7 (frame 1) | largest one-frame jump of an 8 px block [(23.4, 31, 624, 16), (28.4, 3, 264, 96), (31.8, 13, 288, 96)]
+isle | mean brightness step max 0.36 of 255 | frame difference median 14.5 max 14.7 (frame 27) | largest one-frame jump of an 8 px block [(21.7, 23, 0, 96), (25.5, 38, 232, 8), (32.5, 12, 632, 264)]
+south | mean brightness step max 0.62 of 255 | frame difference median 16.5 max 17.2 (frame 1) | largest one-frame jump of an 8 px block [(22.1, 27, 120, 128), (22.1, 35, 144, 128), (24.1, 30, 632, 24)]
+west | mean brightness step max 0.23 of 255 | frame difference median 16.2 max 16.4 (frame 21) | largest one-frame jump of an 8 px block [(19.5, 10, 24, 136), (20.3, 28, 584, 0), (20.8, 27, 488, 216)]
+swim | mean brightness step max 0.33 of 255 | frame difference median 7.5 max 9.4 (frame 37) | largest one-frame jump of an 8 px block [(16.3, 15, 488, 352), (18.2, 26, 576, 336), (22.7, 34, 528, 232)]

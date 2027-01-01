@@ -1,0 +1,50 @@
+{
+ "calls": 462,
+ "tris": 1038876,
+ "top": [
+  [ "main /Mesh/MeshStandardMaterial", 172.5, 351312
+  ],
+  [ "shadow /Mesh/MeshDepthMaterial", 144, 90488
+  ],
+  [ "shadow /Mesh/MeshDepthMaterialx420", 1, 60480
+  ],
+  [ "main /Mesh/MeshStandardMaterialx420", 1, 60480
+  ],
+  [ "main /Mesh/MeshStandardMaterialx150", 3, 42600
+  ],
+  [ "shadow /Mesh/MeshDepthMaterialx260", 1, 37440
+  ],
+  [ "main /Mesh/MeshStandardMaterialx260", 1, 37440
+  ],
+  [ "main /Mesh/MeshStandardMaterialx475", 1, 33250
+  ],
+  [ "main /Mesh/MeshStandardMaterialx395", 1, 27650
+  ],
+  [ "main /Mesh/MeshStandardMaterialx70", 5, 24500
+  ],
+  [ "main /Mesh/MeshStandardMaterialx85", 4, 23800
+  ],
+  [ "shadow /Mesh/MeshDepthMaterialx150", 1, 21600
+  ],
+  [ "main /Mesh/MeshStandardMaterialx77", 4, 21560
+  ],
+  [ "main /Mesh/MeshStandardMaterialx62", 5.5, 18476
+  ],
+  [ "main /Mesh/MeshStandardMaterialx126", 2, 17640
+  ],
+  [ "main /Mesh/MeshStandardMaterialx231", 1, 16170
+  ],
+  [ "main /Mesh/MeshStandardMaterialx112", 2, 15680
+  ],
+  [ "main /Mesh/MeshStandardMaterialx96", 2, 13440
+  ],
+  [ "main /Mesh/MeshStandardMaterialx190", 1, 13300
+  ],
+  [ "main /Mesh/MeshLambertMaterialx66", 1, 11352
+  ],
+  [ "main /Mesh/MeshLambertMaterialx65", 1, 11180
+  ],
+  [ "main /Mesh/MeshLambertMaterialx6", 3, 10620
+  ]
+ ]
+}

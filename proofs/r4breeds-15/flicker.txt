@@ -1,0 +1,11 @@
+pa = e8ee187, r10 = this branch
+camera drifts under a pixel a frame; what is left after the best sub-pixel shift, in grey levels: flicker (detail in brackets)
+doodle       3 m  pa_ 1.02 (8.56) | r10_ 1.00 (8.51)
+doodle       5 m  pa_ 1.18 (9.47) | r10_ 1.17 (9.19)
+doodle       8 m  pa_ 1.50 (10.48) | r10_ 1.47 (10.03)
+whiteDoodle  3 m  pa_ 0.87 (5.13) | r10_ 0.89 (5.21)
+whiteDoodle  5 m  pa_ 0.85 (5.78) | r10_ 0.83 (5.83)
+whiteDoodle  8 m  pa_ 2.39 (9.28) | r10_ 2.28 (8.95)
+bernedoodle  3 m  pa_ 2.09 (8.55) | r10_ 2.05 (8.34)
+bernedoodle  5 m  pa_ 1.55 (9.40) | r10_ 1.52 (9.02)
+bernedoodle  8 m  pa_ 1.59 (10.68) | r10_ 1.58 (10.56)

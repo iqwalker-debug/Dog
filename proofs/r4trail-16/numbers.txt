@@ -1,0 +1,49 @@
+Old = 4a08f26, new = 7169446 (38d9145 moves only the foam line on the creek).
+
+COST, GPU process CPU ms, 402x760 dpr 2, SwiftShader, builds in turn
+bluff pairs 40 median +0.2 % 95% -1.1 to 1.0
+creek pairs 35 median +0.2 % 95% -1.2 to 0.9
+creek again at 38d9145:
+creek pairs 20 median -0.3 % 95% -1.1 to 0.7
+First version of this work (9255351) against 1d60b0f: bluff +5.3 % (3.8 to 6.9); shader work was then cut.
+
+SHARE OF THE DOG SEEN AT THE LIMITS (w = wide, p = phone): views, mean old new, lowest old new; then every view that lost more than .05
+bluff w 84 mean 0.977 0.978 lowest 0.75 0.73
+bluff p 84 mean 0.917 0.914 lowest 0.64 0.64
+  at [38, 0.5, 1.6] 0.92 -> 0.86
+  at [-18.9, 18, 10.6] 0.99 -> 0.91
+creek w 140 mean 0.966 0.967 lowest 0.60 0.60
+creek p 140 mean 0.902 0.902 lowest 0.51 0.51
+
+PIXELS, CONSOLE, PLAY, DRAW CALLS (5168 = old, 5166 = new)
+bluff_golden pixels that differ 0 mean 94.1
+bluff_paint pixels that differ 0 mean 115.7
+creek_golden pixels that differ 0 mean 106.9
+creek_paint pixels that differ 0 mean 94.5
+river_golden pixels that differ 0 mean 128.1
+river_paint pixels that differ 0 mean 116.4
+river_summer pixels that differ 0 mean 122.9
+swimhole_golden pixels that differ 0 mean 77.0
+swimhole_paint pixels that differ 0 mean 87.6
+swimhole_summer pixels that differ 34 mean 126.8
+trail_golden pixels that differ 0 mean 90.0
+trail_paint pixels that differ 0 mean 81.3
+swimhole errors and warnings: 0
+creek errors and warnings: 0
+river errors and warnings: 0
+bluff errors and warnings: 0
+trail errors and warnings: 0
+foot of the rock {"x":9.5,"y":0.66,"z":8.7,"drinks":0,"treats":12,"hud":"0/12"}
+on the rock {"x":3.02,"y":1.73,"z":8.7,"drinks":0,"treats":12,"hud":"1/12"} highest 1.92
+at the bowl {"x":0.6,"y":0.57,"z":12.62,"drinks":27,"treats":12,"hud":"1/12"}
+against the bench (15.2) {"x":2.56,"y":0.71,"z":14.61,"drinks":39,"treats":12,"hud":"1/12"}
+swing {"seats":2,"windOnly":0.12,"afterDog":0.34}
+trail {"lampColorsNear":2,"lampColorsFar":1,"walked":1.5,"farthestDog":3.49,"pawGap":[-8.68,-9.02,-9.34,-9.25]}
+bluff 5168 "calls": 138.5 "tris": 290949 
+bluff 5166 "calls": 148.5 "tris": 378145 
+creek 5168 "calls": 221 "tris": 501949.5 
+creek 5166 "calls": 225.5 "tris": 537500 
+trail 5168 "calls": 194.5 "tris": 452688.5 
+trail 5166 "calls": 182.5 "tris": 339543 
+swimhole_summer again, same two builds: 34, then 0. Its code is the same in both builds; the difference comes and goes.
+The triangle count changes from frame to frame: trail, same code in both builds, gave 340k to 453k; bluff 288k to 378k.

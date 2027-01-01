@@ -1,0 +1,5 @@
+river {"w":590,"h":988,"g":true} 17s [
+trail {"w":590,"h":988,"g":true} 17s []
+bluff {"w":590,"h":988,"g":true} 16s []
+creek {"w":590,"h":988,"g":true} 16s []
+swimhole {"w":590,"h":988,"g":true} 15s []

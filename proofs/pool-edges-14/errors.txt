@@ -1,0 +1,7 @@
+swimhole ok
+creek ok
+trail ok
+bluff ok
+swimhole ok
+river ok
+858715c: swimhole ok (use.cjs and lid pictures, page errors [])

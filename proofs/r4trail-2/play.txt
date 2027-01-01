@@ -1,0 +1,2 @@
+swing {"seats":2,"windOnly":0.12,"afterDog":0.19}
+trail {"lampColorsNear":2,"lampColorsFar":1,"walked":1.8,"farthestDog":3.55,"pawGap":[-8.54,-8.6,-8.28,-8.62]}

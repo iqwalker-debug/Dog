@@ -1,0 +1,14 @@
+wide start wall share 2.62
+wide stop 1 walk 2.72 3.03 3.56 4.29 5.38 | turn 7.33 5.61 2.12 0 0 0 | at the stop 0 at -4.9,0,-8.4 facing 0.98
+wide   look round from stop 1 : wall in view after 155 deg of turning, largest 8.44% at 196 deg; settled 7.43%
+wide stop 2 walk 0 0 0 0 0 0 0 0 | turn 0 0 0 0 0 0 | at the stop 0 at 8.8,0,2.1 facing -1.18
+wide   look round from stop 2 : wall in view after 31 deg of turning, largest 1.86% at 113 deg; settled 2.01%
+wide stop 3 walk 0 0 0 0 0 0 0 0 | turn 0 0 0.63 2.8 1.92 1.81 | at the stop 1.82 at -7.2,0.8,8.1 facing -3.34
+wide   look round from stop 3 : wall in view after 10 deg of turning, largest 2.81% at 320 deg; settled 2.25%
+phone start wall share 4.38
+phone stop 1 walk 4.53 5.04 5.73 6.49 7.42 | turn 4.66 1 0 0 0 0 | at the stop 0 at -4.9,0,-8.4 facing 0.98
+phone   look round from stop 1 : wall in view after 196 deg of turning, largest 9.37% at 217 deg; settled 9.47%
+phone stop 2 walk 0 0 0 0 0 0 0 0 | turn 0 0 0 0 0 0 | at the stop 0 at 8.8,0,2.1 facing -1.18
+phone   look round from stop 2 : wall in view after 72 deg of turning, largest 2.24% at 93 deg; settled 1.88%
+phone stop 3 walk 0 0 0 0 0 0 0 0 | turn 0 0 0 0.25 3 3.08 | at the stop 2.77 at -7.2,0.8,8.1 facing -3.34
+phone   look round from stop 3 : wall in view after 10 deg of turning, largest 3.12% at 361 deg; settled 2.65%

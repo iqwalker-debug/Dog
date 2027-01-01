@@ -1,0 +1,1 @@
+FAIL  creek&look=golden: 12 treats and 4 checkpoints can be reached  166853 cells  treat 9,11.5,25.5

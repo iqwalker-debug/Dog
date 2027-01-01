@@ -1,0 +1,11 @@
+4981 b5eb6a8 models/dog-lab.glb same
+4981 b5eb6a8 models/dog-golden.glb same
+4981 b5eb6a8 bake/dog-collie.webp same
+4981 b5eb6a8 bake/dog-doodle.webp same
+assets/index-ByL2v6ss.js
+4982 HEAD models/dog-lab.glb same
+4982 HEAD models/dog-golden.glb same
+4982 HEAD bake/dog-collie.webp same
+4982 HEAD bake/dog-doodle.webp same
+assets/index-D796LXwQ.js
+4981 = build of b5eb6a8 (before), 4982 = this branch; md5 of served files against git

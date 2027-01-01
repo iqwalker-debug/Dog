@@ -1,0 +1,6 @@
+look g (g golden, p paint), fd41dd6 against this commit
+swimhole-phone (1180, 1976) mean 0.00  >8: 0.00%  >24: 0.00%  >64: 0.000%
+swimhole-wide (1280, 720) mean 0.00  >8: 0.00%  >24: 0.00%  >64: 0.000%
+look p (g golden, p paint), fd41dd6 against this commit
+swimhole-phone (1180, 1976) mean 0.00  >8: 0.00%  >24: 0.00%  >64: 0.000%
+swimhole-wide (1280, 720) mean 0.00  >8: 0.00%  >24: 0.00%  >64: 0.000%

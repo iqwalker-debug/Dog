@@ -1,0 +1,32 @@
+NEW
+FAIL checkpoint beside a camp: no fight at once 
+PASS checkpoint beside a camp: a step nearer starts it 
+PASS calm: no page errors 
+PASS king: the warning stays for as long as he winds up 5 looks
+PASS king: no page errors 
+PASS reset right after a win: the camp wakes again 
+PASS off and on: the bandits can be seen when they fight 
+PASS resets: no page errors 
+1 FAILED
+OLD
+FAIL checkpoint beside a camp: no fight at once 
+PASS checkpoint beside a camp: a step nearer starts it 
+PASS calm: no page errors 
+PASS king: the warning stays for as long as he winds up 5 looks
+PASS king: no page errors 
+FAIL reset right after a win: the camp wakes again 
+FAIL off and on: the bandits can be seen when they fight 
+PASS resets: no page errors 
+--- calm, king: new code, then old code
+PASS checkpoint beside a camp: no fight at once 
+PASS checkpoint beside a camp: a step nearer starts it 
+PASS calm: no page errors 
+PASS king: a light hit does not hide his warning {"hit":true,"seen":true,"n":17}
+PASS king: no page errors 
+ALL PASS
+FAIL checkpoint beside a camp: no fight at once 
+PASS checkpoint beside a camp: a step nearer starts it 
+PASS calm: no page errors 
+FAIL king: a light hit does not hide his warning {"hit":true,"seen":false,"n":17}
+PASS king: no page errors 
+2 FAILED

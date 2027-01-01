@@ -1,0 +1,3 @@
+trail, 960x600, fixed clock, this branch against a build of b5eb6a8
+?look=golden: max pixel difference 0
+?look=paint: max pixel difference 0

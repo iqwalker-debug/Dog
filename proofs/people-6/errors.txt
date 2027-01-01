@@ -1,0 +1,5 @@
+Page errors after breed keys 4, 5, 1, at 1280x720: trail 0, bluff 0, river 0, creek 0, swimhole 0
+Page errors in the close-up run on the trail: none
+Trail, one frame: base 200.5 calls, 464386.5 triangles; with trees and people 200.5 calls, 450263.5 triangles
+The people alone added 900 triangles to that frame (449363.5 before them)
+people.webp 775 KB, people.glb 1522 KB

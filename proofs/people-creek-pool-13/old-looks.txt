@@ -1,0 +1,16 @@
+node look14.cjs, look14.py: 640x400, held clock, seeded random numbers; base 4347ea1 (also against itself, base2), new. Five levels on 90c28eb; creek and swimhole again on the final commit.
+bluff_golden (400, 640, 3) spread 63.1 base/base2 px,max (0, 0) base/new px,max (0, 0)
+bluff_paint (400, 640, 3) spread 60.8 base/base2 px,max (0, 0) base/new px,max (0, 0)
+creek_golden (400, 640, 3) spread 69.5 base/base2 px,max (0, 0) base/new px,max (0, 0)
+creek_paint (400, 640, 3) spread 61.1 base/base2 px,max (0, 0) base/new px,max (0, 0)
+river_golden (400, 640, 3) spread 68.1 base/base2 px,max (0, 0) base/new px,max (0, 0)
+river_paint (400, 640, 3) spread 60.0 base/base2 px,max (0, 0) base/new px,max (0, 0)
+swimhole_golden (400, 640, 3) spread 58.8 base/base2 px,max (0, 0) base/new px,max (0, 0)
+swimhole_paint (400, 640, 3) spread 58.0 base/base2 px,max (0, 0) base/new px,max (0, 0)
+trail_golden (400, 640, 3) spread 60.7 base/base2 px,max (0, 0) base/new px,max (0, 0)
+trail_paint (400, 640, 3) spread 55.0 base/base2 px,max (0, 0) base/new px,max (0, 0)
+-- final commit
+creek_golden (400, 640, 3) spread 69.5 base/base2 px,max (0, 0) base/new px,max (0, 0)
+creek_paint (400, 640, 3) spread 61.1 base/base2 px,max (0, 0) base/new px,max (0, 0)
+swimhole_golden (400, 640, 3) spread 58.8 base/base2 px,max (0, 0) base/new px,max (0, 0)
+swimhole_paint (400, 640, 3) spread 58.0 base/base2 px,max (0, 0) base/new px,max (0, 0)
