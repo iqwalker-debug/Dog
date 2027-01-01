@@ -1,0 +1,5 @@
+redGolden jolt [muzzle, chest, pelvis, tail tip] {"steady":[[33,43,88,137],[9,2,2,21],[12,11,11,23],[50,37,34,90]],"start":[0.53,0.29,0.32,0.4],"stop":[0.6,0.46,0.47,0.51],"trot to gallop":[0.99,0.99,0.99,1.07],"gallop to trot":[1.68,1.15,0.94,1.5],"walk to trot":[0.53,0.3,0.33,0.3],"stop from gallop":[2.13,1.19,0.95,1.61]}
+bluff {"sit":4.7,"lie":12.7,"buddies":{"wander":216.6,"sit":52.6,"lie":0.8},"inTheWay":0.0074,"twins":0,"up":{"KeyW":["lie",1],"KeyA":["lie",5.02]},"fought":11.8,"rude":1525}
+creek {"sit":6.2,"lie":14.2,"buddies":{"wander":77,"shake":1.7,"sit":51.4,"lie":49.8},"inTheWay":0,"twins":0,"up":{"KeyW":["lie",1],"KeyA":["lie",5.02]},"fought":11.3,"rude":1497}
+river {"sit":4.7,"lie":12.7,"buddies":{"wander":100.1,"sit":51.2,"lie":28.6},"inTheWay":0.0033,"twins":0,"up":{"KeyW":["lie",1],"KeyA":["lie",5.02]},"fought":11.3,"rude":1494}
+5 limits broken

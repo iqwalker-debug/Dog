@@ -306,7 +306,7 @@ R.setup(scene, camera);
 if (SUMMER && R.painterly.ao) { R.painterly.ao.configuration.color.set('#1c2560'); R.painterly.ao.configuration.transparencyAware = false; } // the bed under the water is flat: no second drawing of the water to keep creases off it
 const air = SUMMER ? makeAir(scene, true) : null;
 const clock = new THREE.Clock();
-let heading = Math.PI, speed = 0, rippleTimer = 0, t = 0, leap = null; // leap: in the air, { y, v }
+let turnV = 0, heading = Math.PI, speed = 0, rippleTimer = 0, t = 0, leap = null; // leap: in the air, { y, v }
 if (SUMMER) R.painterly.uniforms.pool.value = -0.02; // no drawn lines round what is under water
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(); let aside = 0, side = 0, swing = 0;
 
@@ -325,7 +325,7 @@ function tick() {
   let turn = (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0);
   let thrust = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 0.5 : 0);
   if (drag) { turn = -steer(drag.dx, 120); thrust = THREE.MathUtils.clamp(-drag.dy / 120 + 0.6, -0.5, 1); }
-  heading += turn * dt * 1.8;
+  turnV = SUMMER ? turnV + (turn - turnV) * (1 - Math.exp(-dt * 14)) : turn; dog.alive?.steer(turn); heading += turnV * dt * 1.8;
   const onLand = dog.mode === 'land';
   const top = (onLand ? (keys.ShiftLeft || keys.ShiftRight || farUp(drag) ? 7 : 3.2) : 4.5) * (noseT > 0 ? 0.4 : 1);
   speed = THREE.MathUtils.lerp(speed, thrust * top, dt * (onLand ? 4 : 2));
@@ -357,7 +357,7 @@ function tick() {
     const r = 7 + i * 3;
     b.group.position.set((SUMMER ? -4 : -8) + i * 10 + Math.cos(b.phase) * r, 0, (SUMMER ? -6.5 : -6) - i * (SUMMER ? 4 : 5) + Math.sin(b.phase) * r * 0.6);
     b.group.rotation.y = -b.phase + (i ? 0 : Math.PI);
-    b.update(dt, 2.5, true);
+    if (SUMMER) b.watch(b.group.position.distanceTo(p) < 8 ? p : null); b.update(dt, 2.5, true);
     if (Math.random() < dt * 1.5) spawnRipple(b.group.position.x, b.group.position.z, 0.6);
   });
 

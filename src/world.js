@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createPainterlyRenderer, makeRiverbedMaterial } from './painterly.js';
 import { createDog } from './dog.js';
+import { makePals } from './alive.js';
 import { gaitFrameMs, OLD_GAIT } from './gait.js';
 import { BREED_ORDER } from './breeds.js';
 import { placeTree, updateTrees } from './trees.js';
@@ -353,11 +354,11 @@ export function runLevel(cfg) {
   // ---- treats ----
   const inBounds = (x, z) => x > cfg.bounds.x0 && x < cfg.bounds.x1 && z > cfg.bounds.z0 && z < cfg.bounds.z1 && (!cfg.blocked || !cfg.blocked(x, z));
   const steps = []; let viaT = 0, viaI = 0;
-  const clearWay = (a, b) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.35); for (let i = 1; i <= n; i++) if (!inBounds(a.x + (b.x - a.x) * i / n, a.z + (b.z - a.z) * i / n)) return false; return true; };
+  const noWall = (a, b) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.35); for (let i = 1; i <= n; i++) if (!inBounds(a.x + (b.x - a.x) * i / n, a.z + (b.z - a.z) * i / n)) return false; return true; };
   /** Where buddy b goes when it cannot walk straight to the player: the newest of the player's steps with a clear way to it. */
   function findVia(b, p) {
-    const q = b.dog.group.position, far = Math.hypot(p.x - q.x, p.z - q.z); if (far < 4.5 || clearWay(q, p)) { b.via = far > 8 ? p : null; b.lost = 0; return; } // from far away straight to the player: a place beside the player can lie behind a rock
-    b.via = null; for (let i = steps.length - 1; i >= 0 && !b.via; i -= 2) if (clearWay(q, steps[i])) b.via = steps[i];
+    const q = b.dog.group.position, far = Math.hypot(p.x - q.x, p.z - q.z); if (far < 4.5 || noWall(q, p)) { b.via = far > 8 ? p : null; b.lost = 0; return; } // from far away straight to the player: a place beside the player can lie behind a rock
+    b.via = null; for (let i = steps.length - 1; i >= 0 && !b.via; i -= 2) if (noWall(q, steps[i])) b.via = steps[i];
     b.lost = (b.lost || 0) + 1; const back = steps[steps.length - 10];
     if (b.lost > 22 && back && Math.hypot(p.x - q.x, p.z - q.z) > 11 && (back.x - p.x) * Math.sin(heading) + (back.z - p.z) * Math.cos(heading) < -6) { q.set(back.x, groundH(back.x, back.z), back.z); b.vel.set(0, 0, 0); b.via = null; b.lost = 0; } // lost for good: it comes from behind the camera
   }
@@ -449,8 +450,9 @@ export function runLevel(cfg) {
   if (SUMMER && R.painterly.ao) R.painterly.ao.configuration.color.set('#1c2560'); // blue-violet creases, not umber
   if (SUMMER && !st && R.painterly.ao) R.painterly.ao.configuration.transparencyAware = false; // no second drawing of the water, motes and drops to keep creases off them
   const clock = new THREE.Clock();
-  let fightK = 0, dodged = 0, unhurt = true, odd = false, heading = cfg.start.heading, speed = 0, t = 0, rippleT = 0, settled = false; // settled: the camera has its place behind the dog
-  const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), tmp = new THREE.Vector3(), mouth = new THREE.Vector3();
+  const pals = SUMMER && !st ? makePals(() => dog, buddies, { groundH, waterY, inBounds }) : null; // what the buddies do on their own (alive.js)
+  let fightK = 0, dodged = 0, unhurt = true, odd = false, turnV = 0, heading = cfg.start.heading, speed = 0, t = 0, rippleT = 0, settled = false; // settled: the camera has its place behind the dog
+  const camPos = new THREE.Vector3(), aim = new THREE.Vector3(), camLook = new THREE.Vector3(), tmp = new THREE.Vector3(), mouth = new THREE.Vector3();
   const sunX = new THREE.Vector3(toSun[2], 0, -toSun[0]).normalize(), sunY = new THREE.Vector3(...toSun).normalize().cross(sunX); // the shadow map's own axes
 
   // a dog that stops does not stay with half its paws on a step: it goes on, or back, to where the ground is more level
@@ -499,7 +501,7 @@ export function runLevel(cfg) {
       if (Math.abs(spd) > 0.3 && Math.random() < dt * 4) ripple(p.x, p.z, 0.6);
     }
     if (SUMMER && !swim && Math.abs(spd) < 0.15) spd = offStep(d.group, dt) || spd;
-    d.watch(ballState === 'flying' || ballState === 'down' ? ball.position : null); d.update(dt, spd, swim, gy, waterY ?? 0);
+    d.watch(ballState === 'flying' || ballState === 'down' ? ball.position : d.eye ?? null); if (d.alive) d.alive.busy = !!(combat?.fighting || combat?.down || things?.racing); d.update(dt, spd, swim, gy, waterY ?? 0);
     if (swim && Math.random() < dt * (1 + Math.abs(spd))) ripple(p.x, p.z, 0.7);
     return swim;
   }
@@ -549,7 +551,7 @@ export function runLevel(cfg) {
     const swimming = dog.mode === 'swim'; steering = turn !== 0 || thrust !== 0; const sprung = combat ? combat.drive(dt) : false; if (sprung) turn = 0; // a pounce or a knock-out moves the dog now
     const power = marks ? marks.power : 1, running = !swimming && thrust > 0 && (!marks || marks.canRun) && (keys.ShiftLeft || keys.ShiftRight || farUp(drag));
     const top = (swimming ? 2.6 : running ? 7 : 3.2) * power * (noseT > 0 ? 0.4 : 1);
-    heading += turn * dt * 2;
+    turnV = !SUMMER || sprung ? turn : turnV + (turn - turnV) * (1 - Math.exp(-dt * 14)); dog.alive?.steer(turn); heading += turnV * dt * 2; pals?.tick(dt, Math.max(Math.abs(speed), Math.abs(turn))); // the head turns first, then the dog
     if (!sprung) speed = THREE.MathUtils.lerp(speed, thrust * top, 1 - Math.exp(-dt * (swimming ? 2 : 4) * power));
     const p = dog.group.position;
     const nx = p.x + Math.sin(heading) * speed * dt, nz = p.z + Math.cos(heading) * speed * dt;
@@ -589,7 +591,7 @@ export function runLevel(cfg) {
     }
     buddies.forEach((b, i) => {
       const bp = b.dog.group.position;
-      let target, hurry = false;
+      let target, hurry = false, pace = null;
       const foe = combat?.help(b);
       if (foe) { target = tmp.copy(foe); hurry = true; b.sniff = 0; }
       else if (ballState === 'down' || (ballState === 'flying' && ballV.y < 0)) target = tmp.copy(ball.position);
@@ -601,6 +603,7 @@ export function runLevel(cfg) {
         if (!st) { // stay out of the lane between the chase camera and the player's dog
           const sn = Math.sin(heading), cs = Math.cos(heading);
           const inLane = (q, w) => { const a = (q.x - p.x) * sn + (q.z - p.z) * cs; return a > -5.4 && a < 0.8 && Math.abs((q.x - p.x) * cs - (q.z - p.z) * sn) < w; };
+          if (!combat?.fighting && !b.via) pace = pals?.move(b, dt, target, heading, inLane) ?? null;
           if (inLane(bp, 1.4)) b.sniff = 0;
           const lat = (q) => (q.x - p.x) * cs - (q.z - p.z) * sn, by = lat(bp) < 0 ? -1 : 1, ahead = (bp.x - p.x) * sn + (bp.z - p.z) * cs;
           if (SUMMER && inLane(bp, 1.4)) { const out = by * 2.6 - lat(bp); hurry = true; target.set(bp.x + cs * out + sn, bp.y, bp.z - sn * out + cs); } // straight out to its own side
@@ -610,10 +613,11 @@ export function runLevel(cfg) {
       }
       if (b.via && !foe && ballState !== 'down' && ballState !== 'flying') { target.set(b.via.x, bp.y, b.via.z); hurry = true; b.sniff = 0; }
       if (cfg.way) cfg.way(bp, target);
+      if (pace !== null) b.sniff = 0;
       b.sniff = Math.max(0, b.sniff - dt); b.dog.sniff(b.sniff > 0 && ballState !== 'down');
       const want = target.sub(bp).setY(0), dist = want.length();
-      const chasing = ballState === 'down' || carrier === b.dog;
-      const maxV = b.sniff > 0 && !chasing ? 0 : chasing ? 5.5 : hurry ? 4 : Math.min(4, dist * 0.9);
+      const chasing = ballState === 'down' || carrier === b.dog; if (chasing || foe || b.via || combat?.fighting) pals?.off(b);
+      const maxV = b.sniff > 0 && !chasing ? 0 : chasing ? 5.5 : hurry ? 4 : pace ?? Math.min(4, dist * 0.9);
       b.vel.lerp(dist > 0.6 ? want.normalize().multiplyScalar(maxV) : tmp.set(0, 0, 0), 1 - Math.exp(-dt * 3));
       let bx = bp.x + b.vel.x * dt, bz = bp.z + b.vel.z * dt;
       for (const o of [dog, ...buddies.map((q) => q.dog)]) if (o !== b.dog) { // bodies do not pass through each other
@@ -623,7 +627,7 @@ export function runLevel(cfg) {
       if (inBounds(bx, bz) && groundH(bx, bz) - groundH(bp.x, bp.z) < 0.25) { bp.x = bx; bp.z = bz; }
       else if (SUMMER && Math.abs(b.vel.x) > 0.3 && inBounds(bx, bp.z) && groundH(bx, bp.z) - groundH(bp.x, bp.z) < 0.25) bp.x = bx; // along it, as the player
       else if (SUMMER && Math.abs(b.vel.z) > 0.3 && inBounds(bp.x, bz) && groundH(bp.x, bz) - groundH(bp.x, bp.z) < 0.25) bp.z = bz;
-      else b.vel.multiplyScalar(-0.3);
+      else if (!pals?.round(b, dt, want, (x, z) => inBounds(x, z) && groundH(x, z) - groundH(bp.x, bp.z) < 0.25)) b.vel.multiplyScalar(-0.3);
       marks?.keepOut(bp);
       const v = Math.hypot(b.vel.x, b.vel.z);
       if (v > 0.2) {
@@ -676,7 +680,7 @@ export function runLevel(cfg) {
       camPos.set(p.x - Math.sin(heading) * back, base + 1.5 + fightK * 1.5 + up * (0.7 + (cfg.lift || 0)), p.z - Math.cos(heading) * back);
       if (groundH(camPos.x, camPos.z) + 0.6 > camPos.y) camPos.y = groundH(camPos.x, camPos.z) + 0.6;
       const ahead = 8 - fightK * 4; camLook.set(p.x + Math.sin(heading) * ahead, base + (SUMMER ? 0.95 : 0.3) - fightK * 0.6, p.z + Math.cos(heading) * ahead); // summer looks up a little, into the clouds
-      const mid = fightK > 0.05 && combat.middle(tmp); if (mid) { const f = fightK * 0.4 * Math.min(1, 9 / Math.max(1, mid.distanceTo(p))); camLook.x += (mid.x - camLook.x) * f; camLook.z += (mid.z - camLook.z) * f; }
+      const mid = fightK > 0.05 && combat.middle(tmp); const f = mid ? fightK * 0.4 * Math.min(1, 9 / Math.max(1, mid.distanceTo(p))) : 0, ease = 1 - Math.exp(-dt * 3); aim.x += ((mid ? mid.x - camLook.x : 0) * f - aim.x) * ease; aim.z += ((mid ? mid.z - camLook.z : 0) * f - aim.z) * ease; camLook.x += aim.x; camLook.z += aim.z; // eased: a bandit that drops out must not throw the picture round
       if (SUMMER) clearWay(camPos, camLook, camera, p, base, heading, back, groundH, settled ? dt : 9, cfg.posts, cfg.low);
       camera.position.lerp(camPos, settled ? 1 - Math.exp(-dt * 4) : 1); // start behind the dog, not gliding in from the origin
       if (SUMMER) camera.position.y = Math.max(camera.position.y, groundH(camera.position.x, camera.position.z) + 0.4); // on its way too
@@ -707,5 +711,5 @@ export function runLevel(cfg) {
     requestAnimationFrame(tick);
   }
   tick();
-  window.__game = { scene, camera, R, water, sound, specks, ball, treats, marks, combat, things, guide, scent, sniffOut, inBounds, groundH, get speed() { return speed; }, get hold() { return hold; }, get ballState() { return ballState; }, get dog() { return dog; }, buddies, keys, throwBall, setHeading: (h) => (heading = h) };
+  window.__game = { scene, camera, R, water, sound, specks, ball, treats, marks, combat, things, guide, scent, sniffOut, inBounds, groundH, get speed() { return speed; }, get hold() { return hold; }, get ballState() { return ballState; }, get dog() { return dog; }, buddies, pals, keys, throwBall, setHeading: (h) => (heading = h) };
 }
