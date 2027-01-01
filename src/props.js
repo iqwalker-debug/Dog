@@ -6,7 +6,7 @@ import { wetShine } from './textures.js';
 import { wind, brush, BRUSH_GLSL } from './scenery.js';
 import { turfed } from './flora.js';
 import { seeded } from './world.js';
-import { PART_VERT, parts, sightUniforms } from './sight.js';
+import { PART_VERT, parts, SIGHT_VERT, sightUniforms } from './sight.js';
 
 const url = (f) => import.meta.env.BASE_URL + f;
 const RAILS = { house: [1, -1].map((s) => new THREE.Box3().setFromPoints([new THREE.Vector3(-3.4, -2, s * 1.3), new THREE.Vector3(-3, 3, s * 4.4)])) }; // the two rails of the boathouse deck, each with its posts
@@ -255,12 +255,12 @@ export function roots(scene, from, ground, r) {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: '#7a5c40', side: THREE.DoubleSide })); m.receiveShadow = true; m.name = 'roots'; m.layers.set(1); scene.add(m); // layer 1: not in the water mirror
 }
 
-/** Tall grass with feathery seed heads, and yellow flower stalks: thin blades in painted colors, no picture. spots = [{ x, y, z, s, turn }]; soft = few stalks with slim smooth ears, for plants close to the lens. */
-export function seedGrass(scene, spots, r, soft = false) {
-  const material = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+/** Tall grass with feathery seed heads, and yellow flower stalks: thin blades in painted colors, no picture. spots = [{ x, y, z, s, turn }]; soft = few stalks with slim smooth ears, for plants close to the lens; yields = a plant between lens and dog folds low, as the meadow does. */
+export function seedGrass(scene, spots, r, soft = false, yields = false) {
+  const material = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }); material.customProgramCacheKey = () => `seed${yields}`;
   material.onBeforeCompile = (sh) => {
-    sh.uniforms.uWindT = wind; sh.uniforms.uBrush = brush;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nuniform float uWindT; ${BRUSH_GLSL}`).replace('#include <begin_vertex>', `vec3 transformed = position, ip = (modelMatrix*instanceMatrix*vec4(0., 0., 0., 1.)).xyz; float s = length(instanceMatrix[1].xyz), h = position.y;
+    sh.uniforms.uWindT = wind; sh.uniforms.uBrush = brush; if (yields) sightUniforms(sh);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nuniform float uWindT; ${BRUSH_GLSL}${yields ? SIGHT_VERT : ''}`).replace('#include <begin_vertex>', `vec3 transformed = position, ip = (modelMatrix*instanceMatrix*vec4(0., 0., 0., 1.)).xyz; float s = length(instanceMatrix[1].xyz), h = position.y;${yields ? ' transformed *= stoop(ip, 1.2*s);' : ''}
       transformed *= smoothstep(0.7, 1.3, distance(ip, cameraPosition)); // a plant about to touch the lens folds away
       vec3 b = brushed(ip.xz, s)*h*h; b.xz = b.xy + (0.6 + 0.4*sin(uWindT*0.7 + ip.x*0.15 + ip.z*0.1))*vec2(sin(uWindT*1.9 + ip.x*0.9 + ip.z*0.6), 0.7*cos(uWindT*1.5 + ip.z*0.8 + ip.x*0.3))*0.10*h*h; transformed += vec3(b.x, 0., b.z)*mat3(instanceMatrix)/s;`);
   };

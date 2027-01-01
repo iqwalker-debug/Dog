@@ -64,7 +64,7 @@ function way(p, to) { // a friend finds the steps: to their foot, up the middle,
   else if (u > -4.5 && Math.abs(p.z - z) < 4.3) to.set(x - (side && u > -2.9 ? 2.2 : 5.9), to.y, mid);
 }
 function groundH(x, z) { const h = SUMMER ? Math.max(bedH(x, z), porch(x, z), LAND.onDeck(x, z)) : bedH(x, z); return DOCK.on && Math.abs(z - DOCK.z) < 4 && Math.abs(x - DOCK.x - 3) < 5 ? Math.max(h, deckH(x, z)) : h; }
-function bedH(x, z, dry) { // dry: as if the stream were not there
+function bedH(x, z, dry, open) { // dry: as if the stream were not there; open: as if no rock stood in the river, for the water, so that a rock that opens before the lens shows water
   const l = bankL(z), r = bankR(z);
   // golden shelf along the beach (wide where you start), then a quick drop to the channel
   const shelf = l + 7 + Math.sin(z * 0.17) * 2 + 4 * Math.exp(-(((z - 21) / 7) ** 2));
@@ -73,7 +73,7 @@ function bedH(x, z, dry) { // dry: as if the stream were not there
   h = THREE.MathUtils.lerp(h, 1.6, THREE.MathUtils.smoothstep(x - r, SUMMER ? -0.5 - 6 * LAND.soft(z) : -0.5, SUMMER ? 0.5 + 2 * LAND.soft(z) : 0.5));
   if (SUMMER && !dry && x < l + 2) { const k = LAND.brook(x, z); if (k) h = Math.min(h, THREE.MathUtils.lerp(h, -0.34, k)); }
   if (SUMMER) h += (Math.sin(z * 1.1 + 2 * Math.sin(z * 0.43)) * 0.07 + Math.sin(z * 2.9 + x) * 0.03) * Math.exp(-((x - l) ** 2) / 1.6) + 0.62 * Math.exp(-((x - ISLET[0]) ** 2 + (z - ISLET[1]) ** 2) / 1.3);
-  if (SUMMER) for (const [X, Z, s] of STACKS) { const q = ((x - X) ** 2 + (z - Z) ** 2) / (s * s); if (q < 6) h = Math.max(h, THREE.MathUtils.lerp(h, 0.84 * s, Math.exp(-q * q * 16))); }
+  if (SUMMER && !open) for (const [X, Z, s] of STACKS) { const q = ((x - X) ** 2 + (z - Z) ** 2) / (s * s); if (q < 6) h = Math.max(h, THREE.MathUtils.lerp(h, 0.84 * s, Math.exp(-q * q * 16))); }
   if (SUMMER && x > 44) h += 4 * THREE.MathUtils.smoothstep(x, 44, 68) * THREE.MathUtils.smoothstep(z, 2, 18); // a rise behind the far shore hides the end of the land
   if (SUMMER && z < -88 && h > 0.3) h = THREE.MathUtils.lerp(h, 0.3, THREE.MathUtils.smoothstep(-z, 88, 108)); // the banks sink away, so that the headlands beyond them stand clear
   if (SUMMER && z > 47) h = Math.max(h, THREE.MathUtils.lerp(h, 0.55 + 0.15 * Math.sin(x * 0.4), THREE.MathUtils.smoothstep(z + 1.6 * Math.sin(x * 0.31) + 0.7 * Math.sin(x * 0.9), 48.5, 51.5))); // the reach behind the start ends at a meadow
@@ -129,7 +129,7 @@ function summerGround(scene) {
 runLevel({
   id: 'river', name: 'Golden River', seed: 82, feel: true, clearAir: true,
   sky: { cover: 0.12 }, fog: ['#a9cbd2', 60, 330], groundTint: '#a39556',
-  groundH, bedH: SUMMER ? bedH : null, waterY: 0, waterOpts: { w: 400, d: 400, area: { x0: -46, x1: 45, z0: -100, z1: 60 }, color: '#2f8f78', deep: '#0b5064', clear: 0.16, maxDepth: 1.7, trees: '#4f8a2e', ...(SUMMER && { reef: { ...reefMap(bankL, bankR, HULL), uRocks: { value: [(q) => q[0], (q) => q[1], (q) => (q[2] * 1.22 + 2.4) ** 2].map((f) => new THREE.Vector4(...STACKS.map(f))) } } }) }, lift: SUMMER ? 0.25 : 0,
+  groundH, bedH: SUMMER ? (x, z) => bedH(x, z, false, true) : null, waterY: 0, waterOpts: { w: 400, d: 400, area: { x0: -46, x1: 45, z0: -100, z1: 60 }, color: '#2f8f78', deep: '#0b5064', clear: 0.16, maxDepth: 1.7, trees: '#4f8a2e', ...(SUMMER && { reef: { ...reefMap(bankL, bankR, HULL), uRocks: { value: [(q) => q[0], (q) => q[1], (q) => (q[2] * 1.22 + 2.4) ** 2].map((f) => new THREE.Vector4(...STACKS.map(f))) } } }) }, lift: SUMMER ? 0.25 : 0,
   posts: SUMMER ? [...STACKS.map(([x, z, s]) => [x, z, s * 0.95]), [LAND.OAK.x, LAND.OAK.z, 0.9]] : undefined, // the lens does not stand in the rocks
   petals: SUMMER ? (x, z) => inland(x, z) > 0.4 && Math.abs(inland(x, z) - pathAt(z)) > 0.8 : null, // off the sandy path
   bounds: SUMMER ? BOUNDS : { x0: -26, x1: 25, z0: -70, z1: 40 },
@@ -254,7 +254,7 @@ runLevel({
       const L = seeded(93); for (const q of joints) if (q.y > 0.35) spots.push({ x: q.x, z: q.z, y: q.y - 0.03, s: 0.2 + L() * 0.32, kind: L() < 0.35 ? 1 : 0, turn: L() * 6.28 }); // on the rocks in the river
       for (let i = 0; i < 105; i++) S(); // the rolls their old tufts took: the grass at the start keeps its shape
       for (const [z, n] of [[2.5, 9], [-3.5, 6], [-14, 12], [-21, 7], [-33, 12], [-45, 9]]) for (let i = 0; i < n; i++) { const Z = z + (L() + L() - 1) * 1.6, X = bankL(Z) + 0.25 + L() * 0.9; if (!open_(X, Z) && !LAND.bare(X, Z)) spots.push({ x: X, z: Z, y: -0.12, s: 1.0 + L() * 0.6, kind: 0, turn: L() * 6.28 }); }
-      seedGrass(scene, spots, S);
+      seedGrass(scene, spots, S, false, true);
       const pads = []; for (const [x, z, n, w] of [[-10.2, -3, 13, 1.7], [-6.6, -14.5, 16, 2.0], [-9.6, -23, 9, 1.4], [7.5, 2.5, 15, 1.9], [15.5, -4, 12, 1.7], [9.5, -20, 17, 2.2], [19, -30, 11, 1.6], [2.5, -41, 13, 1.8], [12, 24, 12, 1.8], [4.5, 13, 8, 1.2], [8.5, 42.5, 15, 1.7], [-2, 44, 9, 1.3], [-1.5, 1, 7, 1.0]]) for (let i = 0, k = 0; i < n && k < 200; k++) { const a = L() * 6.28, q = Math.sqrt(L()) * w, s = 0.15 + L() * 0.17, X = x + Math.cos(a) * q * 1.5, Z = z + Math.sin(a) * q; if (bedH(X, Z) > -0.12 || pads.some(([u, v, o]) => Math.hypot(X - u, Z - v) < (s + o) * 0.92)) continue; pads.push([X, Z, s, i % 5 === 1 ? 1 : i % 9 === 4 ? 2 : 0]); i++; }
       floats(scene, { pads, petals: Array.from({ length: 190 }, () => [-9 + L() * 30, 30 - L() * 90]), fish: Array.from({ length: 10 }, (_, i) => [[-5, 5, 11, 0, 8, 16, 3, -4, 13, 6][i], [0, 6, -9, -18, -26, -14, -36, -24, 16, 33][i], 0, 0.30 + L() * 0.16]), flow: Array.from({ length: 34 }, () => { const z = 30 - L() * 90; return [bankL(z) + 5 + L() * 24, z, 2 + L() * 3.5]; }) });
       roots(scene, Array.from({ length: 22 }, (_, i) => { const z = i < 7 ? 24.2 + i * 0.36 : 20 - (i - 7) * 3.1 - S() * 1.5; return [bankL(z) - 0.75, z]; }).filter(([, z]) => Math.abs(z - DOCK.z) > 1.6), bedH, S);
