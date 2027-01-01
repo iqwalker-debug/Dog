@@ -825,3 +825,9 @@ Lessons: a merge without conflicts can still switch a function off, when one sid
 Check: `node tools/alive_check.cjs URL [levels] [breed]` (pop, rest, buddies, two dogs in step, manners in a fight), `node tools/motion_strips.cjs URL OUT [breed]` (strips of 8 frames from the side, from behind and from the player's lens).
 Open: in the swimming hole the buddies still swim circles and only look at the player. At the river they can stand in the boat.
 proof: proofs/alive.md
+
+## Birds and rabbits that come back; the creek stops the dog at its hedge • 2027-01-01
+What: `src/critters.js` (numbers in `WILD`) gives river, creek and bluff flocks that fly up when the dog runs in, and rabbits that run off: touch one within 8 s for energy, or a heart. Both come back after 25 s when the dog is further than 16 m, so a finished level still answers. Spots are `birds` and `rabbits` in the level's `things`. On the creek a dog now goes 0.4 m into the edge, to where the hedge grows.
+Lessons: small animals vanish in the flowers: white, larger, and hopping above them. A test that switches off `R.render` still draws the water mirror 60 times a second; after 90 s the software graphics queue is full and the page freezes, which looks like a fault of the game: switch off `water.render` too.
+Check: `node proofs/levels/gaps.cjs URL level`, `node proofs/levels/stops.cjs URL level GAPS.json OUT`, `node proofs/levels/wild.cjs URL level`
+proof: proofs/wild.md
