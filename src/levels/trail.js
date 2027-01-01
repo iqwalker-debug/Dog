@@ -15,6 +15,7 @@ import { makeAir } from '../air.js';
 import { GREENS, STONE, storedNoise, sunBox, tiled } from './anime.js';
 import { sward, underPaws } from './sward.js';
 import { SITES, trackside } from './trackside.js';
+import { createSound } from '../feel.js';
 import { surfMat, vista } from '../vista.js';
 import { roadside, bed } from '../roadside.js';
 import { placeProps, seedGrass } from '../props.js';
@@ -206,21 +207,22 @@ function summerWood() {
   for (let i = 0; i < 500; i++) { const s = CUT[0] - 3 + rnd() * (CUT[1] - CUT[0] + 6), p = at(s, (i % 2 ? 1 : -1) * (1.35 + rnd() ** (i % 2 ? 0.8 : 1.3) * (i % 2 ? 5 : 3.6))), q = grow(p.x, p.z, rnd); beds.push({ kind: 'clump', x: p.x, z: p.z, ...q }); } // the cutting: flowers up both walls
   for (let i = 0; i < 220; i++) { const h = (k) => { const v = Math.sin((i + 1) * k) * 43758.5453; return v - Math.floor(v); }, s = i < 100 ? 1.5 + h(12.99) * 15 : 17 + h(12.99) * 75, d = 1.9 + h(78.23) * 5.5, p = at(s, -d); if (pathDist(p.x, p.z) > 1.6) { const q = grow(p.x, p.z, seeded(400 + i)); beds.push({ kind: 'clump', x: p.x, z: p.z, ...q, s: q.s + d * 0.05 }); } } // the bank on the left, thickest in the first view: grass right up it (own numbers, so the rest of the line stays where it was)
   const thick = (x, z) => Math.sin(x * 0.9 + 1.7 * Math.sin(z * 0.5)) * Math.sin(z * 0.8 + 1.3 * Math.sin(x * 0.7)); // -1..1: dark gaps to crowds of flowers
+  const lowAt = (q) => { const c = pathDist(q.x, q.z); return q.x > pathX(q.z) && c < 3.4 && within(HALT, along(q.z), 4) > 0 ? { ...q, s: q.s * (q.kind === 'clump' ? 0.42 : 0.001) } : q; }; beds.forEach((q, i) => { beds[i] = lowAt(q); }); // the golden walks between the rail and the fence of the halt
   plantMeadow(scene, {
     z0: -150, z1: 20, ground: (x, z) => groundH(x, z), tone: (x, z) => groundTone(x, z), floor: -60, middle: true, rootShade: true, wild: true, full: 14, r: rnd, counts: { clump: 860, hibiscus: 3, sunflower: 4 }, extra: beds,
     where: (kind, z, r) => {
       if (kind === 'clump' && r() < 0.12) { const x = mid(z) + (r() - 0.5) * 0.95; return thick(x * 3, z * 1.6) < 0 ? null : { x, z, s: 0.001 * r(), cell: r() < 0.6 ? 6 : 1 }; } // the same
       const d = 1.0 + (kind === 'clump' ? (r() < 0.22 ? r() * 0.7 : r() ** 1.2 * 9) : 0.15 + r() ** 1.8 * 4.6), left = r() < 0.62, x = mid(z) + (left ? -d * (kind === 'clump' ? 1.7 : 1.3) : d), clear = pathDist(x, z), k = thick(x, z), big = r() ** 3;
       if (clear < (kind === 'clump' ? 0.98 : 1.1) || ((kind === 'sunflower' || kind === 'hibiscus') && clear < 2.2)) return null;
-      const q = grow(x, z, r); if (kind !== 'clump') return k < -0.1 ? null : { x, z, s: 0.42 + big * 0.75 };
-      const up = left ? Math.min(1, Math.max(0, clear - 1.8) / 3) : 0; return { x, z, ...q, s: q.s * (clear < 1.5 ? 0.45 : clear < 2.4 ? 0.62 : 1 + 0.35 * up) }; // one colour to a drift, quiet grass between; taller up the bank
+      const q = grow(x, z, r); if (kind !== 'clump') return k < -0.1 ? null : lowAt({ kind, x, z, s: 0.42 + big * 0.75 });
+      const up = left ? Math.min(1, Math.max(0, clear - 1.8) / 3) : 0; return lowAt({ kind, x, z, ...q, s: q.s * (clear < 1.5 ? 0.45 : clear < 2.4 ? 0.62 : 1 + 0.35 * up) }); // one colour to a drift, quiet grass between; taller up the bank
     },
   });
   { // single blades and open flowers beside the rails; they go with the lens
     const W = 128, H = 1024, rect = [-14, -154, 28, 174], D = new Uint16Array(W * H * 4), half = THREE.DataUtils.toHalfFloat, S = THREE.MathUtils.smoothstep;
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
       const x = rect[0] + (i + 0.5) / W * rect[2], z = rect[1] + (j + 0.5) / H * rect[3], q = (j * W + i) * 4, wide = Math.abs(x - pathX(z)) > 5, d = wide ? 5 : pathDist(x, z), n = Math.sin(x * 3.1 + 1.6 * Math.sin(z * 1.7)) * Math.sin(z * 2.3 + 1.4 * Math.sin(x * 1.9)), halt = x < pathX(z) ? within(HALT, along(z), 2) : 0;
-      const verge = S(d, 0.80, 1.35 + 0.25 * n) * (1 - S(d, 3.0, 4.4)) * (1 - halt * S(d, 1.2, 1.5));
+      const trod = x > pathX(z) ? 1 - 0.6 * within(HALT, along(z), 3) * (1 - S(d, 3.0, 3.6)) : 1, verge = trod * S(d, 0.80, 1.35 + 0.25 * n) * (1 - S(d, 3.0, 4.4)) * (1 - halt * S(d, 1.2, 1.5));
       D[q] = half(wide ? baseH(x, z) : groundH(x, z, d)); D[q + 1] = half(verge * (0.8 + 0.2 * n) * (0.36 + 0.64 * S(d, 1.9, 3.0))); D[q + 2] = half(verge * 0.6 * S(d, 2.1, 2.8)); D[q + 3] = half(0);
     }
     const map = new THREE.DataTexture(D, W, H, THREE.RGBAFormat, THREE.HalfFloatType); map.minFilter = map.magFilter = THREE.LinearFilter; map.needsUpdate = true;
@@ -525,7 +527,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyV') thirdPerson = !thirdPerson;
   if (e.code === 'F3') { e.preventDefault(); hud.style.display = hud.style.display === 'block' ? 'none' : 'block'; }
   if (e.code === 'Space' && pack.some((d) => d.sniffing > 0)) recalls++;
-  if (e.code === 'Space') pack.forEach((d) => { d.sniffing = 0; d.dog.sniff(false); }), callAt = t;
+  if (e.code === 'Space') pack.forEach((d) => { d.sniffing = 0; d.dog.sniff(false); }), callAt = t, sound && sound.play('call');
   if (e.code === 'Digit1') location.search = '';
   if (e.code === 'KeyL') location.search = '?level=bluff';
 });
@@ -536,6 +538,9 @@ canvas.addEventListener('pointerdown', (e) => (drag = { x: e.clientX, y: e.clien
 addEventListener('pointermove', (e) => { if (drag) { drag.dx = e.clientX - drag.x; drag.dy = e.clientY - drag.y; } });
 for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => (drag = null)); // iOS cancels a drag it takes over
 
+// ---------- what stands beside the line and answers the pack ----------
+const sound = SUMMER ? createSound(true) : null, beside = SUMMER ? trackside(scene, { onPath, groundH, halt: { s: (HALT[0] + HALT[1]) / 2, y: 2.3 * GRADE + 0.12 }, lamp: new THREE.Vector3(CAPE.x, CAPE.y + 13.5, CAPE.z), land: capeH, sea: HEAD.sea, play: (cue) => sound.play(cue) }) : null;
+
 // ---------- goals, hints, menu ----------
 let recalls = 0, sat = false, walked = 0, brisk = 0;
 const guide = createGuide({
@@ -544,11 +549,13 @@ const guide = createGuide({
     { icon: '🏁', text: 'Walk the pack to the end of the line', done: () => s > PATH_LEN - 12.5, count: () => `${Math.round(Math.min(1, (s - 6) / (PATH_LEN - 18.5)) * 100)}%` },
     ...(signal ? [{ icon: '🚦', text: 'Stop at the signal and call: all four sit', done: () => sat }] : []),
     { icon: '📣', text: 'Call the pack off a sniff', done: () => recalls >= 3, count: () => `${Math.min(3, recalls)}/3` },
+    ...(beside ? [{ icon: '🔔', text: 'Wake the line: washing, bell, doves, cat, signal, lighthouse', done: () => beside.found.size >= 6, count: () => `${beside.found.size}/6` }] : []),
   ],
   hints: [
     { id: 'line', text: phone ? 'Drag up to walk the pack down the line' : 'W to walk the pack down the line', done: () => walked > 5 },
     { id: 'recall', text: `A sniffing dog slows you. ${phone ? 'Tap Call' : 'Press Space'} to move on`, when: () => pack.some((d) => d.sniffing > 0), done: () => recalls > 0 },
     { id: 'signal', text: `Stop at the signal and ${phone ? 'tap Call' : 'press Space'}: the pack sits`, when: () => signal && Math.abs(signal.s - s) < 12, done: () => sat },
+    { id: 'lookout', text: 'Stop at the lookout and watch the lighthouse', when: () => beside && Math.abs(SITES.viewpoint - 2 - s) < 6, done: () => !!beside && beside.found.has('lighthouse') },
     { id: 'brisk', text: phone ? 'Drag further up to walk faster' : 'Hold Shift to walk faster', when: () => walked > 25, done: () => brisk > 1 },
   ],
 });
@@ -564,7 +571,7 @@ const wp = new THREE.Vector3(), tan = new THREE.Vector3(), hand = new THREE.Vect
 
 let odd = false;
 if (SUMMER) for (const m of scene.children) if (m.material === groundMat || m.name === 'track') m.renderOrder = 1; // after the plants and dogs, so hidden ground is never painted
-const paws = underPaws(scene), beside = SUMMER ? trackside(scene, { onPath, groundH, halt: { s: (HALT[0] + HALT[1]) / 2, y: 2.3 * GRADE + 0.12 } }) : null;
+const paws = underPaws(scene);
 function tick() {
   const dt = Math.min(clock.getDelta(), 0.05);
   if (guide.open) { R.render(dt); requestAnimationFrame(tick); return; } // the menu holds the level still
@@ -579,7 +586,7 @@ function tick() {
   // dogs that are sniffing hold you back a little
   const holding = pack.filter((d) => d.sniffing > 0).length;
   s = THREE.MathUtils.clamp(s + speed * dt * (1 - holding * 0.12), 0, PATH_LEN - 12);
-  lateral = THREE.MathUtils.clamp(lateral + side * dt * 1.2, -1.1, 1.1);
+  lateral = THREE.MathUtils.clamp(lateral + side * dt * 1.2, -1.1, SUMMER ? 1.1 - 0.9 * within([103, 107], s, 4) : 1.1); // summer: the cabinet and the signal never fill the lens
   onPath(s, lateral, wp);
   path.getTangentAt(s / PATH_LEN, tan);
   const yaw = Math.atan2(tan.x, tan.z);
@@ -670,11 +677,11 @@ function tick() {
   // shadows follow the walker
   if (SUMMER) { sunBox(sun, wp, yaw, 22); R.renderer.shadowMap.autoUpdate = false; R.renderer.shadowMap.needsUpdate = (odd = !odd); /* every second frame */ } else { sun.position.copy(wp).add(tgt.set(...TO_SUN)); sun.target.position.copy(wp); }
 
-  if (beside) beside(t, dt, pack.map((d) => d.dog.group.position)); if (signs.lamps) signs.lamps(t, wp); // the crossing blinks when you come near
+  if (beside) beside.tick(t, dt, { s, speed, dogs: pack.map((d) => d.dog.group.position), callAt, sat: !!signal && signal.clear }); if (signs.lamps) signs.lamps(t, wp); // the crossing blinks when you come near
   updateTrees(t); if (SUMMER) updateBrush(pack.map((d) => d.dog), dt), paws(); if (air) air(t, camera, wp);
   R.render(dt);
   if (hud.style.display === 'block') hud.textContent = `${(1 / dt).toFixed(0)} fps · ${s.toFixed(0)}/${PATH_LEN.toFixed(0)} m`;
   requestAnimationFrame(tick);
 }
 tick();
-window.__game = { scene, camera, R, pack, guide, PATH_LEN, walker, npcs, get s() { return s; }, get signal() { return signal; }, go: (v) => { s = v; pack.forEach((d) => { onPath(s + d.ahead, d.slot, d.dog.group.position); d.laid = false; }); }, setThirdPerson: (v) => (thirdPerson = v), walk: (v) => (keys.KeyW = v) };
+window.__game = { scene, camera, R, pack, guide, beside, sound, PATH_LEN, walker, npcs, get s() { return s; }, get signal() { return signal; }, go: (v) => { s = v; pack.forEach((d) => { onPath(s + d.ahead, d.slot, d.dog.group.position); d.laid = false; }); }, setThirdPerson: (v) => (thirdPerson = v), walk: (v) => (keys.KeyW = v) };
