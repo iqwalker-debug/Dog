@@ -1,0 +1,3 @@
+errors []
+swimhole_golden (400, 640, 3) spread 58.8 base/base2 px,max (0, 0) base/new px,max (0, 0)
+swimhole_paint (400, 640, 3) spread 58.0 base/base2 px,max (0, 0) base/new px,max (0, 0)

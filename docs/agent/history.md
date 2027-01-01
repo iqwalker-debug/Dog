@@ -806,3 +806,8 @@ Lessons: bands on a trunk were a mapping fault: on trunks with an odd number of 
 The lens sees a parasol cut in half when it is under it: hide it whole.
 Open: the valley is a quick bake and a little soft; far tree cards look ragged close to the lens; plain green behind the flowers past x 33.
 proof: proofs/pool-edges-14.md
+
+## The rope hangs from a leaning oak • 2027-01-01
+What: `leaningTree()` in `flora.js` bends the oak of `trees.glb` while it loads (`leaned`) and gives the place on its limb where a rope hangs; it stands at `LEANER` by the beach. The bare mast at the start view's left is gone (its model is still in `beach.glb`, unused).
+Lessons: always look at the untouched start view at 1280, 1920 and on a phone: ten other views had missed a log across the sky.
+proof: proofs/pool-rope-tree-15.md
