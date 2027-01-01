@@ -134,7 +134,7 @@ export function createGait({ legs, rig, group, B, S, segLen, pawR }) {
       }
       rig.rotation.z = api.bank = (spring(bank, clamp(-yawRate * v * 0.022, -0.2, 0.2), dt, 8) - shift + lean) * weight;
       rig.position.x = (-bank.x * 0.6 * B.legH + shift * S) * weight; // the lean pivots on the paws
-      rig.rotation.z += twist * weight; rig.position.x -= lean * 0.25 * S * weight; // the trunk rolls, the legs give, the paws stay
+      rig.rotation.z += twist * weight; rig.position.x -= (lean * 0.25 * S + twist * 0.15 * B.legH) * weight; // the trunk rolls and shifts over the paws, the legs give, the paws stay
       if (whole) { const b = api.body, w = weight; rig.position.y += b.y * B.legH * w; rig.position.z = b.z * B.legH * w; rig.position.x += b.x * B.legH * w; rig.rotation.x += b.pitch * w; api.bank += b.roll * w; rig.rotation.z += b.roll * w; sp.flex += b.flex * w;
         rig.rotation.y = -Math.sign(legs[2].hip.position.x) * cur.hips * wave(1, mid) * w; }
       rig.updateWorldMatrix(true, false); inv.copy(rig.matrixWorld).invert();
