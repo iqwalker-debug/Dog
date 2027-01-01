@@ -354,11 +354,11 @@ export function runLevel(cfg) {
   // ---- treats ----
   const inBounds = (x, z) => x > cfg.bounds.x0 && x < cfg.bounds.x1 && z > cfg.bounds.z0 && z < cfg.bounds.z1 && (!cfg.blocked || !cfg.blocked(x, z));
   const steps = []; let viaT = 0, viaI = 0;
-  const clearWay = (a, b) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.35); for (let i = 1; i <= n; i++) if (!inBounds(a.x + (b.x - a.x) * i / n, a.z + (b.z - a.z) * i / n)) return false; return true; };
+  const noWall = (a, b) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.35); for (let i = 1; i <= n; i++) if (!inBounds(a.x + (b.x - a.x) * i / n, a.z + (b.z - a.z) * i / n)) return false; return true; };
   /** Where buddy b goes when it cannot walk straight to the player: the newest of the player's steps with a clear way to it. */
   function findVia(b, p) {
-    const q = b.dog.group.position, far = Math.hypot(p.x - q.x, p.z - q.z); if (far < 4.5 || clearWay(q, p)) { b.via = far > 8 ? p : null; b.lost = 0; return; } // from far away straight to the player: a place beside the player can lie behind a rock
-    b.via = null; for (let i = steps.length - 1; i >= 0 && !b.via; i -= 2) if (clearWay(q, steps[i])) b.via = steps[i];
+    const q = b.dog.group.position, far = Math.hypot(p.x - q.x, p.z - q.z); if (far < 4.5 || noWall(q, p)) { b.via = far > 8 ? p : null; b.lost = 0; return; } // from far away straight to the player: a place beside the player can lie behind a rock
+    b.via = null; for (let i = steps.length - 1; i >= 0 && !b.via; i -= 2) if (noWall(q, steps[i])) b.via = steps[i];
     b.lost = (b.lost || 0) + 1; const back = steps[steps.length - 10];
     if (b.lost > 22 && back && Math.hypot(p.x - q.x, p.z - q.z) > 11 && (back.x - p.x) * Math.sin(heading) + (back.z - p.z) * Math.cos(heading) < -6) { q.set(back.x, groundH(back.x, back.z), back.z); b.vel.set(0, 0, 0); b.via = null; b.lost = 0; } // lost for good: it comes from behind the camera
   }
@@ -451,7 +451,7 @@ export function runLevel(cfg) {
   const clock = new THREE.Clock();
   const pals = SUMMER && !st ? makePals(() => dog, buddies, { groundH, waterY, inBounds }) : null; // what the buddies do on their own (alive.js)
   let fightK = 0, dodged = 0, unhurt = true, odd = false, turnV = 0, heading = cfg.start.heading, speed = 0, t = 0, rippleT = 0, settled = false; // settled: the camera has its place behind the dog
-  const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), tmp = new THREE.Vector3(), mouth = new THREE.Vector3();
+  const camPos = new THREE.Vector3(), aim = new THREE.Vector3(), camLook = new THREE.Vector3(), tmp = new THREE.Vector3(), mouth = new THREE.Vector3();
   const sunX = new THREE.Vector3(toSun[2], 0, -toSun[0]).normalize(), sunY = new THREE.Vector3(...toSun).normalize().cross(sunX); // the shadow map's own axes
 
   // a dog that stops does not stay with half its paws on a step: it goes on, or back, to where the ground is more level
@@ -679,7 +679,7 @@ export function runLevel(cfg) {
       camPos.set(p.x - Math.sin(heading) * back, base + 1.5 + fightK * 1.5 + up * (0.7 + (cfg.lift || 0)), p.z - Math.cos(heading) * back);
       if (groundH(camPos.x, camPos.z) + 0.6 > camPos.y) camPos.y = groundH(camPos.x, camPos.z) + 0.6;
       const ahead = 8 - fightK * 4; camLook.set(p.x + Math.sin(heading) * ahead, base + (SUMMER ? 0.95 : 0.3) - fightK * 0.6, p.z + Math.cos(heading) * ahead); // summer looks up a little, into the clouds
-      const mid = fightK > 0.05 && combat.middle(tmp); if (mid) { const f = fightK * 0.4 * Math.min(1, 9 / Math.max(1, mid.distanceTo(p))); camLook.x += (mid.x - camLook.x) * f; camLook.z += (mid.z - camLook.z) * f; }
+      const mid = fightK > 0.05 && combat.middle(tmp); const f = mid ? fightK * 0.4 * Math.min(1, 9 / Math.max(1, mid.distanceTo(p))) : 0, ease = 1 - Math.exp(-dt * 3); aim.x += ((mid ? mid.x - camLook.x : 0) * f - aim.x) * ease; aim.z += ((mid ? mid.z - camLook.z : 0) * f - aim.z) * ease; camLook.x += aim.x; camLook.z += aim.z; // eased: a bandit that drops out must not throw the picture round
       if (SUMMER) clearWay(camPos, camLook, camera, p, base, heading, back, groundH, settled ? dt : 9, cfg.posts, cfg.low);
       camera.position.lerp(camPos, settled ? 1 - Math.exp(-dt * 4) : 1); // start behind the dog, not gliding in from the origin
       if (SUMMER) camera.position.y = Math.max(camera.position.y, groundH(camera.position.x, camera.position.z) + 0.4); // on its way too
