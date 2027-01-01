@@ -1,0 +1,32 @@
+bake/dog-aussie.webp declared 180384 real 180384 (1536, 1536) blank eighths 0 OK
+bake/dog-bernedoodle.webp declared 184138 real 184138 (1536, 1536) blank eighths 0 OK
+bake/dog-bernese-n.webp declared 251142 real 251142 (1024, 1024) blank eighths 0 OK
+bake/dog-bernese.webp declared 187008 real 187008 (1536, 1536) blank eighths 0 OK
+bake/dog-collie-n.webp declared 222350 real 222350 (1024, 1024) blank eighths 0 OK
+bake/dog-collie.webp declared 186334 real 186334 (1536, 1536) blank eighths 0 OK
+bake/dog-creamGolden.webp declared 167364 real 167364 (1536, 1536) blank eighths 0 OK
+bake/dog-doodle-n.webp declared 242658 real 242658 (1024, 1024) blank eighths 0 OK
+bake/dog-doodle.webp declared 182278 real 182278 (1536, 1536) blank eighths 0 OK
+bake/dog-frenchie-n.webp declared 151320 real 151320 (1024, 1024) blank eighths 0 OK
+bake/dog-frenchie.webp declared 161614 real 161614 (1536, 1536) blank eighths 0 OK
+bake/dog-golden-n.webp declared 243186 real 243186 (1024, 1024) blank eighths 0 OK
+bake/dog-golden.webp declared 177276 real 177276 (1536, 1536) blank eighths 0 OK
+bake/dog-husky-n.webp declared 211292 real 211292 (1024, 1024) blank eighths 0 OK
+bake/dog-husky.webp declared 170034 real 170034 (1536, 1536) blank eighths 0 OK
+bake/dog-lab-n.webp declared 150622 real 150622 (1024, 1024) blank eighths 0 OK
+bake/dog-lab.webp declared 158896 real 158896 (1536, 1536) blank eighths 0 OK
+bake/dog-raccoon-n.webp declared 225588 real 225588 (1024, 1024) blank eighths 0 OK
+bake/dog-raccoon.webp declared 163946 real 163946 (1536, 1536) blank eighths 0 OK
+bake/dog-redGolden.webp declared 167034 real 167034 (1536, 1536) blank eighths 0 OK
+bake/dog-skunk.webp declared 122958 real 122958 (1536, 1536) blank eighths 0 OK
+bake/dog-tufts.webp declared 69520 real 69520 (1024, 1024) blank eighths 0 OK
+bake/dog-whiteDoodle.webp declared 189210 real 189210 (1536, 1536) blank eighths 0 OK
+models/dog-bernese.glb declared 1107476 real 1107476 OK
+models/dog-collie.glb declared 1038288 real 1038288 OK
+models/dog-doodle.glb declared 1238236 real 1238236 OK
+models/dog-frenchie.glb declared 888356 real 888356 OK
+models/dog-golden.glb declared 1296884 real 1296884 OK
+models/dog-husky.glb declared 1012500 real 1012500 OK
+models/dog-lab.glb declared 979892 real 979892 OK
+models/dog-raccoon.glb declared 938648 real 938648 OK
+BAD files: 0

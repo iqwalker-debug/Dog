@@ -1,7 +1,7 @@
 # Golden retriever. Breed standard, dog of 58 cm (0.89 units) at the withers: length to height 12:11, chest to the elbow (45 % of the height), skull as long
 # as the muzzle, head 23 cm, eyes 2.5 cm wide and 7 cm apart, ears set at eye level and just long enough to cover the eye, tail to the hock.
-SPEC = dict(ear_gap=True, whisk=0, fuzz=420, coat='long', sn=.130, tail=(5, .10, -.50, .03), tr=(.040, .026), ear='flop', ear_size=(.140, .060, .0140, .01), ear_at=(.100, .034, -.026), ear_shape=(.40, .82, .98, .88, .70, .50, .28), ear_fold=(-.034, -.004, .003, .006), ear_edge=.008, stop=False, ear_tuft=0, lift=.008, wisps=60, gear='both', fur='tufts', over=.12, back=46, cards=(200, 150, 90, 60), hair=.55, hose=.62, tris=(9000, 2600),
-    head=1.36, nose=.1765, nose_size=.92, corner=.055, eye=(.0385, .0225, .0580), eye_r=.0168, eye_out=-.03, eye_round=.25, iris=.95, lip=.0034, smile=(.85, 1.2), cheek=.066, planes=1.2, ear_tip=.010, eye_yaw=.36, eye_open=(.68, .56, -.07), lids=(.0040, .0030), tongue=(.027, .060, .64),
+SPEC = dict(ear_gap=True, whisk=0, fuzz=420, dock=.105, coat='long', sn=.130, tail=(5, .10, -.50, .03), tr=(.040, .026), ear='flop', ear_size=(.140, .060, .0140, .01), ear_at=(.100, .034, -.026), ear_shape=(.40, .82, .98, .88, .70, .50, .28), ear_fold=(-.034, -.004, .003, .006), ear_edge=.008, stop=False, ear_tuft=0, lift=.008, wisps=60, gear='both', fur='tufts', over=.12, back=46, cards=(200, 150, 90, 60), hair=.55, hose=.40, tris=(9000, 2600),
+    head=1.36, nose=.1765, nose_size=.80, corner=.055, eye=(.0385, .0225, .0580), eye_r=.0168, eye_out=-.03, eye_round=.25, iris=.95, lip=.0034, smile=(.85, 1.2), cheek=.066, planes=1.2, ear_tip=.010, eye_yaw=.36, eye_open=(.68, .56, -.07), lids=(.0040, .0030), tongue=(.027, .060, .64),
     at=dict(bone=1.13, paw_r=1.42, keel=(-.215, .235), tuck=(-.128, -.125), chest=.150, loin=.108, hips=.164, wither=(.218, .225), back=(.200, .000), croup=(.196, -.232), rump=(.070, -.377), stern=(-.045, .478), neck=(0, .306, .538), neck_r=(.104, .100), tail=(0, .135, -.357),
         shoulder=(.112, -.030, .420), elbow=(.102, -.190, .252), wrist=(.108, -.540, .298), paw=(.110, 0, .330), hip=(.080, .055, -.267), knee=(.122, -.175, -.174), hock=(.106, -.405, -.367), hpaw=(.106, 0, -.314)))
 
@@ -27,8 +27,6 @@ def locks():              # the coat drawn as a few large locks: they carry the 
         for a_ in angs: a = math.radians(a_); n += 1; o_ = fr * math.cos(a) + np.array([math.sin(a), 0, 0]); s += flow('neck' if u > .3 else 'body', lo + (up_ - lo) * u, o_, np.array([-.10 * math.sin(a), -1, -.30 * math.sin(a) - .10]), L * (.78, 1.12, .92, 1.25)[n % 4], r * (1, .82, 1.1)[n % 3], .020 - .008 * (a_ > 80), (0, -.2, -.35), k=.013, sink=.40 + .12 * (a_ > 45))
     for z, L in ((.26, .16), (.15, .19), (.04, .15), (-.07, .13)):       # belly fringe, swept back
         for a_ in (38, 74)[:1 + (z < .2)]: a = math.radians(a_); s += flow('body', (0, -.08, z + (a_ < 50) * .05), (math.cos(a), -math.sin(a), 0), (0, -.35, -1), L, .032, .018, (0, -.3, 0), k=.018, sink=.55)
-    for y, L in ((.02, .24), (-.10, .23), (-.21, .17)):       # breeches
-        for a_ in (5, 48): a = math.radians(a_); s += flow('hu', (hx, y - (a_ > 20) * .05, hz - .015), (math.sin(a), 0, -math.cos(a)), (0, -1, -.25), L, .042, .034 - .018 * (a_ > 20), (0, 0, .5), .5, k=.020, sink=.55)
     for y in (-.20, -.30): s += flow('fl', (ex, y, ez + .01), (.12, 0, -1), (0, -1, -.45), .18, .018, .016, (0, -.3, 0), .55, k=.020, far=.16)       # feathers of the foreleg
     for i in range(5):       # plume
         d = tail_pts[i + 1] - tail_pts[i]; d = d / np.linalg.norm(d); dn = np.array([0, d[2], -d[1]])
@@ -59,9 +57,9 @@ PAINTS = {
 
 def marks(name, c):       # paler feathers, belly, cheeks and muzzle; the face is told by where it is, not by its bones, so no edge shows
     x, y, z = c.q.T; x = np.abs(x); j = (c.rn - .5) * .020 + (noise(c.P * 38) - .5) * .012; on = c.hd * (~c.ear); oval = lambda at, r: c.soft(1 - np.sqrt((((np.stack([x, y, z], 1) - at) / r) ** 2).sum(1)) + j * 14, .10)
-    muzzle = c.soft(z - .084 + 1.6 * j, .014) * c.soft(.034 - y + 1.6 * j, .012); cheek = oval((.082, -.060, .020), (.050, .032, .056)); brow = oval((.036, .066, .055), (.021, .012, .022)); chin = c.soft(-.066 - y + j, .004)      # painted fields; their edges break along the strokes
-    face = on * np.max([.85 * muzzle, .62 * cheek, .65 * brow, .7 * chin], 0); hang = c.feather * (1 - .80 * sel(c.w, 'tail')) * c.body * sm(c.P[:, 1], g + .10, g + .30) * (1 - .55 * sel(c.w, 'neck') * (1 - sm(c.N[:, 2], .2, .7)))
-    P = c.P; run = hair(P + 3, Fl, 9, .24) + .14 * (c.rn - .5); body = c.trunk * (1 - .6 * sel(c.w, 'neck')); spine = body * sm(c.N[:, 1], .1, .7) * c.soft(.080 + .05 * (run - .5) - np.abs(P[:, 0]), .045)      # honey along the spine, one soft shape, and in the feathers
+    muzzle = c.soft(z - .084 + 1.6 * j, .014) * c.soft(.034 - y + 1.6 * j, .012); cheek = oval((.082, -.060, .020), (.050, .032, .056)); brow = oval((.036, .064, .055), (.026, .016, .026)); chin = c.soft(-.066 - y + j, .004)      # painted fields; their edges break along the strokes
+    face = on * np.max([.85 * muzzle, .62 * cheek, .85 * brow, .7 * chin], 0); hang = c.feather * (1 - .80 * sel(c.w, 'tail')) * c.body * sm(c.P[:, 1], g + .10, g + .30) * (1 - .55 * sel(c.w, 'neck') * (1 - sm(c.N[:, 2], .2, .7)))
+    P = c.P; run = hair(P + 3, Fl, 9, .24) + .14 * (c.rn - .5); body = c.trunk * (1 - .6 * sel(c.w, 'neck')); spine = body * sm(c.N[:, 1], .1, .7) * c.soft(.080 + .05 * (run - .5) - np.abs(P[:, 0]), .085)      # honey along the spine, one soft shape, and in the feathers
     fringe = (sel(c.w, 'hu', 'hl') * sm(-c.N[:, 2], .1, .6)) * sm(run, .44, .74)
-    jowl = on * sm(-y, .035, .070) * (1 - sm(z, .035, .070)) * sm(z, -.10, -.03); temple = oval((.074, .020, .020), (.026, .030, .040)); mid = c.hd * (~c.ear) * c.soft(.013 + .010 * sm(-z, -.05, .02) - x + j, .008) * sm(z, -.06, .02) * (1 - sm(z, .11, .15)) * sm(c.N[:, 1], .1, .5)      # honey under the cheek, between eye and ear, and down the middle of brow and nose
-    return [(DEEP[name], np.clip(np.maximum.reduce([.95 * spine, .30 * fringe, .55 * jowl, .32 * on * temple, .08 * mid]), 0, 1) * (~c.ear)), (PALE[name], np.clip(np.maximum(.85 * hang + .30 * c.body * sm(-c.P[:, 1], .05, .2), face), 0, .92))]
+    jowl = on * sm(-y, .035, .070) * (1 - sm(z, .035, .070)) * sm(z, -.10, -.03); temple = oval((.074, .020, .020), (.026, .030, .040))      # honey under the cheek and between eye and ear
+    return [(DEEP[name], np.clip(np.maximum.reduce([.62 * spine, .30 * fringe, .55 * jowl, .20 * on * temple]), 0, 1) * (~c.ear)), (PALE[name], np.clip(np.maximum(.85 * hang + .30 * c.body * sm(-c.P[:, 1], .05, .2), face), 0, .92))]
