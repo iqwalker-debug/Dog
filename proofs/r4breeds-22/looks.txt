@@ -1,0 +1,4 @@
+r15k_g pixels that differ 0 of 576000
+r15k_p pixels that differ 0 of 576000
+r15kc_g pixels that differ 0 of 576000
+r15kc_p pixels that differ 0 of 576000

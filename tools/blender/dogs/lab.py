@@ -1,6 +1,6 @@
 # Labrador, 57 cm: a broad drawn head with a kind eye, strong short neck, barrel ribs, a thick otter tail, a coat so short that the light runs over it in large shapes
 SPEC = dict(blade=.047, whisk=0, fuzz=150, coat='short', fur='tufts', cards=(0, 700, 0, 0), sn=.146, bulk=.005, tail=(4, .11, -.35, -.06), tr=(.058, .030), ear='flop', ear_size=(.128, .054, .0120, .02), ear_at=(.094, .050, -.036), ear_shape=(.55, .96, 1, .84, .58, .32, .12), ear_fold=(-.032, -.002, .008, .012), ear_edge=.018, ear_tip=.010, gear='harness', tris=(9000, 2600), stop=False,
-    head=1.40, nose=.1780, nose_size=1.0, corner=.055, planes=1.2, lip=.0030, eye=(.0405, .0235, .0580), eye_r=.0166, eye_out=-.03, eye_round=.25, iris=.95, eye_yaw=.36, eye_open=(.66, .54, -.05), lids=(.0040, .0030), smile=(.85, 1.2), tongue=(.027, .060, .62),
+    head=1.40, nose=.1780, nose_size=.88, corner=.055, planes=1.2, lip=.0030, eye=(.0405, .0235, .0580), eye_r=.0166, eye_out=-.03, eye_round=.25, iris=.95, eye_yaw=.36, eye_open=(.66, .54, -.05), lids=(.0040, .0030), smile=(.85, 1.2), tongue=(.027, .060, .62),
     at=dict(g=-.633, bone=1.40, paw_r=1.40, keel=(-.232, .230), chest=.172, loin=.089, hips=.180, tuck=(-.145, -.140), wither=(.214, .228), croup=(.194, -.245), rump=(.070, -.390), neck=(0, .308, .536), neck_r=(.124, .098), tail=(0, .130, -.370),
         hip=(.080, .055, -.280), knee=(.122, -.175, -.187), hock=(.106, -.395, -.380), hpaw=(.106, 0, -.327)))
 

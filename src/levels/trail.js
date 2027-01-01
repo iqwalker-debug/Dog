@@ -14,6 +14,7 @@ import { drifts, leafMass, mixedTreeline, nearTrees, plantMeadow, treeMat, turfe
 import { makeAir } from '../air.js';
 import { GREENS, STONE, storedNoise, sunBox, tiled } from './anime.js';
 import { sward, underPaws } from './sward.js';
+import { SITES, trackside } from './trackside.js';
 import { surfMat, vista } from '../vista.js';
 import { roadside, bed } from '../roadside.js';
 import { placeProps, seedGrass } from '../props.js';
@@ -177,7 +178,8 @@ function summerWood() {
   const eye = at(26, 0).clone(), roof = haltAt().p; eye.y += 2.4; roof.y += 3; // the halt shows from before the wood: no plant stands in this line of sight
   const lamp = new THREE.Vector3(CAPE.x, CAPE.y + 4, CAPE.z), views = [[eye, roof, 0.97], ...[50, 72, 84].map((s) => [at(s, 0).clone().setY(at(s, 0).y + 2.2), lamp, 1])]; // and so does the lighthouse from further down
   const open = (q, w, top) => views.every(([a, b, end]) => { const t = (a.z - q.p.z) / (a.z - b.z); return t < 0.06 || t > end || Math.abs(q.p.x - a.x - (b.x - a.x) * t) > w + 0.8 || q.p.y + top < a.y + (b.y - a.y) * t - 1.6; });
-  const keep = (l, w, top) => l.splice(0, l.length, ...l.filter((q) => open(q, w(q), top(q))));
+  const room = [[SITES.washing, -3.2, 3.2], [SITES.handcar - 0.6, -2.9, 3], [SITES.bridge, 0, 6.8], [SITES.hut, -4, 2.6], [SITES.hut - 3, -2.4, 2], [SITES.viewpoint, 3.4, 3]].map(([s, d, r]) => [at(s, d).clone(), r]), apart = (q, w) => room.every(([p, r]) => Math.hypot(p.x - q.p.x, p.z - q.p.z) > r + 0.6 * w); // what is built beside the line stands free
+  const keep = (l, w, top) => l.splice(0, l.length, ...l.filter((q) => apart(q, w(q)) && open(q, w(q), top(q))));
   keep(tall, (q) => q.h * 0.4, (q) => q.h); keep(firs, (q) => q.h * 0.25, (q) => q.h); keep(heap, (q) => q.s, (q) => q.s);
   heap.push(...haltGreen()); const far = []; { const r = seeded(31), bush = (list, x, z, w) => { const h = capeH(x, z), tint = ['#ffffff', '#d6dc8c', '#c4e0b4'][(r() * 3) | 0]; if (h > HEAD.sea + 6) for (let j = 0; j < 3; j++) list.push({ p: new THREE.Vector3(x + (r() - 0.5) * w * 2, h + w * (0.2 + 0.4 * r()), z + (r() - 0.5) * w * 2), s: w * (0.7 + 0.4 * r()), k: 0.55 + 0.6 * r(), tint }); };
     for (let i = 0; i < 70; i++) bush(heap, -24 + r() * 44, -155 - r() * 22, 0.5 + r() * 0.9); // down the slope past the end of the line
@@ -197,7 +199,7 @@ function summerWood() {
   const beds = []; // where a dog walk slows down: big blooms close to the rails, one side at a time
   for (let s = 8.6, side = 1; s < PATH_LEN; s += 8 + rnd() * 5, side = -side) for (let k = 0; k < 22; k++) {
     const p = at(s + (rnd() - 0.5) * 3.4, (k % 3 ? side : -side) * (1.2 + rnd() ** 1.7 * 1.3)), kind = k < 2 ? 'hibiscus' : k < 4 ? 'sunflower' : 'clump';
-    if (k < 4 && pathDist(p.x, p.z) < 1.9) continue; const q = grow(p.x, p.z, rnd); beds.push({ kind, x: p.x, z: p.z, ...q, s: k < 4 ? 0.85 + rnd() * 0.3 : q.s * 0.85 });
+    if (k < 4 && pathDist(p.x, p.z) < 2.3) continue; const q = grow(p.x, p.z, rnd); beds.push({ kind, x: p.x, z: p.z, ...q, s: k < 4 ? 0.85 + rnd() * 0.3 : q.s * 0.85 });
   }
   for (const [s, d, kind, k] of [[8.1, -1.5, 0, 0.9], [8.6, -1.7, 3, 0.85], [8.9, 1.6, 2, 0.95], [8.4, 1.6, 0, 0.8], [9.6, -1.6, 5, 0.9], [9.9, 1.6, 'sunflower', 0.9]]) { const p = at(s, d); beds.push({ kind: kind === 'sunflower' ? kind : 'clump', cell: kind, hue: 0.7, x: p.x, z: p.z, s: k }); } // tall ones in the lower corners of the first view
   for (let s = 2; s < PATH_LEN; s += 0.64) for (const d of [-0.3, 0.3, -0.85, 0.85]) if (rnd() < 0.3) { const p = at(s + 0.62 - 0.4, d + (rnd() - 0.5) * 0.4); beds.push({ kind: 'clump', x: p.x, z: p.z, s: 0.001 * rnd(), cell: rnd() < 0.7 ? 1 : 5 }); } // too small to see: single blades grow between the sleepers now, and the rest of the line stays where it was
@@ -211,7 +213,7 @@ function summerWood() {
       const d = 1.0 + (kind === 'clump' ? (r() < 0.22 ? r() * 0.7 : r() ** 1.2 * 9) : 0.15 + r() ** 1.8 * 4.6), left = r() < 0.62, x = mid(z) + (left ? -d * (kind === 'clump' ? 1.7 : 1.3) : d), clear = pathDist(x, z), k = thick(x, z), big = r() ** 3;
       if (clear < (kind === 'clump' ? 0.98 : 1.1) || ((kind === 'sunflower' || kind === 'hibiscus') && clear < 2.2)) return null;
       const q = grow(x, z, r); if (kind !== 'clump') return k < -0.1 ? null : { x, z, s: 0.42 + big * 0.75 };
-      const up = left ? Math.min(1, Math.max(0, clear - 1.8) / 3) : 0; return { x, z, ...q, s: q.s * (clear < 1.5 ? 0.55 : 1 + 0.35 * up) }; // one colour to a drift, quiet grass between; taller up the bank
+      const up = left ? Math.min(1, Math.max(0, clear - 1.8) / 3) : 0; return { x, z, ...q, s: q.s * (clear < 1.5 ? 0.45 : clear < 2.4 ? 0.62 : 1 + 0.35 * up) }; // one colour to a drift, quiet grass between; taller up the bank
     },
   });
   { // single blades and open flowers beside the rails; they go with the lens
@@ -219,7 +221,7 @@ function summerWood() {
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
       const x = rect[0] + (i + 0.5) / W * rect[2], z = rect[1] + (j + 0.5) / H * rect[3], q = (j * W + i) * 4, wide = Math.abs(x - pathX(z)) > 5, d = wide ? 5 : pathDist(x, z), n = Math.sin(x * 3.1 + 1.6 * Math.sin(z * 1.7)) * Math.sin(z * 2.3 + 1.4 * Math.sin(x * 1.9)), halt = x < pathX(z) ? within(HALT, along(z), 2) : 0;
       const verge = S(d, 0.80, 1.35 + 0.25 * n) * (1 - S(d, 3.0, 4.4)) * (1 - halt * S(d, 1.2, 1.5));
-      D[q] = half(wide ? baseH(x, z) : groundH(x, z, d)); D[q + 1] = half(verge * (0.8 + 0.2 * n) * (0.45 + 0.55 * S(d, 1.3, 2.4))); D[q + 2] = half(verge * 0.6 * S(d, 1.3, 2)); D[q + 3] = half(0);
+      D[q] = half(wide ? baseH(x, z) : groundH(x, z, d)); D[q + 1] = half(verge * (0.8 + 0.2 * n) * (0.36 + 0.64 * S(d, 1.9, 3.0))); D[q + 2] = half(verge * 0.6 * S(d, 2.1, 2.8)); D[q + 3] = half(0);
     }
     const map = new THREE.DataTexture(D, W, H, THREE.RGBAFormat, THREE.HalfFloatType); map.minFilter = map.magFilter = THREE.LinearFilter; map.needsUpdate = true;
     sward(scene, { r: seeded(83), n: 1450, sun: new THREE.Vector3(...SUN.offset), follow: { size: [8, 11], map, rect }, spot: (r) => { const x = r() * 8, z = r() * 11, k = r(); return k < 0.08 ? { x, z, kind: 'head', tall: 0.34 + 0.32 * r() } : k < 0.24 ? { x, z, kind: 'bloom', tall: 0.20 + 0.16 * r() } : { x, z, kind: 'grass', blades: 5, tall: 0.24 + 0.30 * r() }; } });
@@ -562,7 +564,7 @@ const wp = new THREE.Vector3(), tan = new THREE.Vector3(), hand = new THREE.Vect
 
 let odd = false;
 if (SUMMER) for (const m of scene.children) if (m.material === groundMat || m.name === 'track') m.renderOrder = 1; // after the plants and dogs, so hidden ground is never painted
-const paws = underPaws(scene);
+const paws = underPaws(scene), beside = SUMMER ? trackside(scene, { onPath, groundH, halt: { s: (HALT[0] + HALT[1]) / 2, y: 2.3 * GRADE + 0.12 } }) : null;
 function tick() {
   const dt = Math.min(clock.getDelta(), 0.05);
   if (guide.open) { R.render(dt); requestAnimationFrame(tick); return; } // the menu holds the level still
@@ -668,7 +670,7 @@ function tick() {
   // shadows follow the walker
   if (SUMMER) { sunBox(sun, wp, yaw, 22); R.renderer.shadowMap.autoUpdate = false; R.renderer.shadowMap.needsUpdate = (odd = !odd); /* every second frame */ } else { sun.position.copy(wp).add(tgt.set(...TO_SUN)); sun.target.position.copy(wp); }
 
-  if (signs.lamps) signs.lamps(t, wp); // the crossing blinks when you come near
+  if (beside) beside(t, dt, pack.map((d) => d.dog.group.position)); if (signs.lamps) signs.lamps(t, wp); // the crossing blinks when you come near
   updateTrees(t); if (SUMMER) updateBrush(pack.map((d) => d.dog), dt), paws(); if (air) air(t, camera, wp);
   R.render(dt);
   if (hud.style.display === 'block') hud.textContent = `${(1 / dt).toFixed(0)} fps · ${s.toFixed(0)}/${PATH_LEN.toFixed(0)} m`;

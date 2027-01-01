@@ -12,7 +12,7 @@ const LIMIT = { target: 0.8, paw: 0.75, long: 1.25, flip: 2.4, tilt: 0.65, slip:
     await p.addInitScript(() => { let q = [], now = 0, id = 0; window.requestAnimationFrame = (f) => (q.push(f), ++id); performance.now = () => now; window.__tick = (dt) => { now += dt * 1000; const r = q; q = []; r.forEach((f) => f(now)); }; let seed = 7; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647; });
     await p.goto(`${base}/?level=${level}${process.env.Q || ''}`); await p.waitForFunction(() => window.__game, null, { timeout: 300000, polling: 200 }); await p.waitForLoadState('networkidle'); await p.evaluate(() => { for (let i = 0; i < 9; i++) __tick(1 / 60); });
     const found = await p.evaluate(([n, level]) => {
-      const g = Object.defineProperties(__game, Object.getOwnPropertyDescriptors(window.__more ?? {})), H = g.groundH; g.R.render = () => {}; if (g.water) g.water.render = null; if (g.buddies) g.buddies.length = 0; if (level === 'trail') n = 0;
+      const g = Object.defineProperties(__game, Object.getOwnPropertyDescriptors(window.__more ?? {})), H = g.groundH; g.R.render = () => {}; if (g.water) g.water.render = null; if (g.buddies) g.buddies.length = 0; g.combat?.reset(g.combat.camps.map((c) => c.i)); /* no bandits: a knocked-out dog wakes up elsewhere, which reads as a slip of 24 m */ if (level === 'trail') n = 0;
       let s = 11; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, out = []; // places where the ground rises a hind leg's half within a dog's length
       for (let i = 0; i < 200000 && out.length < n; i++) {
         const x = rnd() * 60 - 30, z = rnd() * 60 - 30, a = rnd() * 6.283, sn = Math.sin(a), cs = Math.cos(a), up = H(x + sn * 0.3, z + cs * 0.3) - H(x - sn * 0.3, z - cs * 0.3);

@@ -1,0 +1,20 @@
+bluff spots -5.0,0.0 2.0,-14.6 14.6,-19.8 -21.5,8.7 -9.6,-13.7 6.0,-18.9 7.3,-21.8
+ok   bluff golden 76 runs target 0.64  paw 0.72  long 1.15  flip 1.28  tilt 0.6  slip 0.01
+ok   bluff lab 76 runs target 0.65  paw 0.75  long 1.15  flip 1.51  tilt 0.6  slip 0.03
+FAIL bluff collie 76 runs target 0.64  paw 0.76 [down 20fps leg1 14.95,-19.63]  long 1.15  flip 1.59  tilt 0.6  slip 0.03
+ok   bluff bernese 76 runs target 0.67  paw 0.75  long 1.14  flip 1.64  tilt 0.6  slip 0.01
+1 FAILED
+bluff spots -5.0,0.0 2.0,-14.6 14.6,-19.8 -21.5,8.7 -9.6,-13.7 6.0,-18.9 7.3,-21.8
+ok   bluff husky 76 runs target 0.65  paw 0.75  long 1.15  flip 1.71  tilt 0.6  slip 0.01
+ok   bluff doodle 76 runs target 0.64  paw 0.75  long 1.15  flip 1.42  tilt 0.6  slip 0.01
+FAIL bluff frenchie 76 runs target 0.67  paw 0.76 [down 20fps leg1 15.34,-19.43]  long 1.19  flip 1.41  tilt 0.6  slip 0.02
+ok   bluff aussie 76 runs target 0.64  paw 0.74  long 1.15  flip 1.51  tilt 0.6  slip 0.03
+1 FAILED
+creek spots 13.2,17.3 8.5,2.4 -10.7,-13.0 13.2,11.0 -1.7,-17.0 0.0,-12.8
+ok   creek golden 53 runs target 0.64  paw 0.66  long 1.15  flip 1.69  tilt 0.6  slip 0.03
+ok   creek bernese 53 runs target 0.67  paw 0.68  long 1.14  flip 1.79  tilt 0.6  slip 0.02
+ok   creek frenchie 53 runs target 0.67  paw 0.69  long 1.2  flip 1.89  tilt 0.6  slip 0.04
+all legs hold together
+Mem:           16087        4389        5335          90        6781       11697
+
+[exited with code 0]

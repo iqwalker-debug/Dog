@@ -7,6 +7,7 @@ import { matte } from '../../textures.js';
 import { barked } from '../../flora.js';
 import { brush, SKY_GLSL, skyUniforms } from '../../scenery.js';
 import { storedNoise } from '../anime.js';
+import { nearNook } from './nooks.js';
 
 const S = THREE.MathUtils.smoothstep, TAU = Math.PI * 2;
 const curve = (pts, closed) => new THREE.CatmullRomCurve3(pts.map(([x, z]) => new THREE.Vector3(x, 0, z)), closed, 'centripetal');
@@ -75,7 +76,7 @@ export const edge = (() => { const i0 = 1, P = outline, n = P.length, out = []; 
 export function greens(ground) {
   const r = seeded(97), heap = [], twigs = [], trees = [], T = ['#ffffff', '#d6dc8c', '#a8d8c0', '#dfe65a'], put = (x, y, z, s, k, tint = T[(r() * 4) | 0]) => heap.push({ p: new THREE.Vector3(x, y, z), s, k, tint });
   const bush = (x, z, h, w) => { const g = ground(x, z), tint = T[(r() * 4) | 0]; for (let j = 0, n = 2 + Math.round(h * 1.6); j < n; j++) { const u = j / (n - 1); put(x + (r() - 0.5) * w * 0.9, g + 0.35 + (h - 0.6) * u, z + (r() - 0.5) * w * 0.9, w * (0.75 - 0.2 * u + 0.25 * r()), 0.55 + 0.35 * u + 0.35 * r(), tint); } };
-  edge.forEach((e, i) => { const d = 0.75 + 0.35 * r(), h = 1.5 + 0.7 * Math.sin(i * 0.31) + 0.5 * Math.sin(i * 0.83 + 1); bush(e.x + e.nx * d, e.z + e.nz * d, h, 0.95); if (i % 2) bush(e.x + e.nx * (2.3 + r()), e.z + e.nz * (2.3 + r()), h + 0.9, 1.35); });
+  edge.forEach((e, i) => { const d = 0.75 + 0.35 * r(), h = 1.5 + 0.7 * Math.sin(i * 0.31) + 0.5 * Math.sin(i * 0.83 + 1); const n = heap.length; bush(e.x + e.nx * d, e.z + e.nz * d, h, 0.95); if (nearNook(e.x, e.z, 1.9)) heap.length = n; /* the gap where a gate or a lantern stands */ if (i % 2) bush(e.x + e.nx * (2.3 + r()), e.z + e.nz * (2.3 + r()), h + 0.9, 1.35); });
   for (const [x, z, u, v, q] of THICKETS) { const n = Math.round((u + v) * 2.6); for (let i = 0; i < n; i++) for (const f of i % 2 ? [0.92] : [0.92, 0.45]) { const a = (i + 0.6 * r()) / n * TAU, c = Math.cos(q), s = Math.sin(q), dx = Math.cos(a) * u * f, dz = Math.sin(a) * v * f; bush(x + dx * c - dz * s, z + dx * s + dz * c, f > 0.5 ? 1 + r() * 0.8 : 1.9 + r(), 0.95); } }
   const oy = ground(OAK.x, OAK.z); for (let i = 0; i < 120; i++) { const a = i * 2.39996, u = (i + 0.5) / 120, y = 1 - 1.55 * u, d = Math.sqrt(Math.max(0, 1 - y * y)) * 5.6 * (0.8 + 0.3 * r()); put(OAK.x + Math.cos(a) * d, oy + 9.2 + y * 3.4, OAK.z + Math.sin(a) * d, 1.25 + 0.7 * r(), 0.5 + 0.55 * Math.max(0, y) + 0.2 * r(), r() < 0.7 ? '#ffffff' : '#d6dc8c'); }
   const wx = POND.x - 5.7, wz = POND.z + 1.6, wy = ground(wx, wz); for (let i = 0; i < 26; i++) { const a = i * 2.4, d = 0.8 + 2.4 * Math.sqrt((i + 0.5) / 26), top = wy + 5.6 - 0.16 * d * d; for (let j = 0, n = 2 + d * 1.2; j < n; j++) (j < 1 ? heap : twigs).push({ p: new THREE.Vector3(wx + Math.cos(a) * (d + 0.1 * j), top - j * 0.85, wz + Math.sin(a) * (d + 0.1 * j)), s: 0.85 - 0.07 * j, k: 0.95 - 0.07 * j, tint: '#dfe65a' }); }
@@ -120,9 +121,11 @@ function water(ground) {
       float sn(vec2 p){ return 0.; }
       void main(){ vec2 q = (vP.xz - vec2(${POND.x.toFixed(2)}, ${POND.z.toFixed(2)}))/vec2(${POND.a.toFixed(2)}, ${POND.b.toFixed(2)}); float d = length(q), t = uSkyT, n = sn(vP.xz*.7 + t*.08), f = sn(vP.xz*vec2(2.6, 3.4) - t*vec2(.16, .22)); vec3 V = normalize(cameraPosition - vP);
         float rip = 0.; for (int i = 0; i < 4; i++) { float e = distance(vP.xz, uDogs[i].xy); rip += smoothstep(1.7, .2, e)*sin(e*15. - t*7.)*.5; } float spr = distance(vP.xz, vec2(${(POND.x + 1.4).toFixed(2)}, ${(POND.z + 3.3).toFixed(2)})); rip += smoothstep(2.2, .1, spr)*sin(spr*13. - t*8.)*.45;
-        vec3 c = mix(vec3(.015,.155,.235), vec3(.10,.40,.33), smoothstep(.35, 1., d + .25*(n - .5))); c *= .72 + .5*n;
-        float up = pow(1. - max(V.y, 0.), 2.5), cloud = smoothstep(.50, .72, sn(vP.xz*vec2(.42, .9) + .5*f + 7.)*.75 + n*.25); c = mix(c, mix(vec3(.10,.38,.85), vec3(.85,.93,1.), cloud*.85), clamp(.16 + up*.62 + .10*rip, 0., .85));
-        c += vec3(.55,.70,.70)*smoothstep(.70, .86, f + .22*rip)*.55; c = mix(c, vec3(.86,.95,.95), smoothstep(.10, .02, abs(d - .99 + .05*n + .01*sin(t + n*9.)))*.45); // sparks, and a pale line on the shore
+        float deep = 1. - smoothstep(.45, 1., d + .2*(n - .5)), peb = sn(vP.xz*4.3 + .10*f); vec3 c = mix(mix(vec3(.13,.17,.07), vec3(.42,.42,.24), smoothstep(.35, .7, peb)), vec3(.015,.20,.22), deep); // stones under the shallows, green depth
+        vec3 N = normalize(vec3((f - .5)*.10 + rip*.05, 1., (sn(vP.zx*vec2(3.1, 2.2) + t*.2) - .5)*.10)), Q = reflect(-V, N); float el = Q.y/max(length(Q.xz), .02), az = atan(Q.x, Q.z); // what the water mirrors: the far bank, the crowns with light in them, the sky above
+        float crown = sn(vec2(az*3.2 + 3., 1.)), rag = sn(vec2(az*15., el*9.)), top = .10 + .30*crown + .14*(rag - .5); vec3 wood = mix(vec3(.015,.10,.07), vec3(.20,.46,.07), smoothstep(.40, .70, sn(vec2(az*9., el*7.) + 3.))*smoothstep(.05, .5, el)), sky = mix(vec3(.42,.74,.98), vec3(.10,.36,.84), smoothstep(.4, 2.2, el)); sky = mix(sky, vec3(.90,.95,1.), .8*smoothstep(.52, .70, sn(vec2(az*2.1, el*1.7) + 9.)));
+        c = mix(c, mix(wood, sky, smoothstep(top - .05, top + .05, el)), clamp(.30 + .70*pow(1. - max(V.y, 0.), 2.2) - .35*(1. - deep)*V.y, 0., .92));
+        c += vec3(.75,.85,.80)*smoothstep(.70, .80, sn(vP.xz*vec2(5.2, 7.1) - t*vec2(.3, .42)))*smoothstep(.52, .72, n)*.6 + vec3(.16,.24,.24)*rip; c = max(c, vec3(0.)); c = mix(c, vec3(.86,.95,.95), smoothstep(.10, .02, abs(d - .99 + .05*n + .01*sin(t + n*9.)))*.45); // sparks, and a pale line on the shore
         gl_FragColor = vec4(sceneSky(c), 1.); }` });
   storedNoise(m, 'sn'); const o = new THREE.Mesh(g, m); o.name = 'spring'; return o;
 }
