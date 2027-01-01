@@ -19,10 +19,17 @@ function outerFirst(g) {
   g.setIndex(tris.sort((a, b) => b[0] - a[0]).flatMap((t) => t.slice(1)));
 }
 
-const models = {}, asked = {};
+const models = {}, asked = {}, LEAN = '-lean';
+/** Bends the oak so that it leaves its bank low, toward +x, and turns up to the light; first it turns round its own trunk, to lift its low boughs off the water. */
+function leaned(g) {
+  const at = (y) => { let o = 0, h = 0; const a = (q) => 1.05 - 0.80 * THREE.MathUtils.smoothstep(q, 0.6, 6), n = Math.ceil(Math.abs(y) / 0.25) || 1, d = y / n; for (let i = 0; i < n; i++) { const w = a((i + 0.5) * d); o += Math.sin(w) * d; h += Math.cos(w) * d; } return [o, h, a(y)]; }; // where the trunk is, y metres along it: out, up, its angle
+  const A = g.attributes.position, N = g.attributes.normal; g.rotateY(2.4);
+  for (let i = 0; i < A.count; i++) { const [o, h, w] = at(A.getY(i)), c = Math.cos(w), s = Math.sin(w), x = A.getX(i), u = N.getX(i), v = N.getY(i); A.setXYZ(i, o + x * c, h - x * s, A.getZ(i)); N.setXYZ(i, u * c + v * s, v * c - u * s, N.getZ(i)); }
+  g.computeBoundingSphere();
+}
 /** A shared geometry that is empty until its file arrives; size = its rough reach, for culling until then. */
 function model(name, size, file = 'plants') {
-  asked[file] ??= new GLTFLoader().load(`${BASE}models/${file}.glb`, ({ scene }) => scene.traverse((o) => { if (!o.isMesh) return; if (file === 'trees') outerFirst(o.geometry); if (o.name === 'leafy') o.geometry.setAttribute('aLeafy', new THREE.BufferAttribute(new Float32Array(o.geometry.attributes.position.count).fill(1), 1)); /* only broad leaves, large and pale at the lens; 0 in every other plant */ models[file + o.name]?.copy(o.geometry); }), undefined, (e) => console.warn(file + '.glb', e)) || true;
+  asked[file] ??= new GLTFLoader().load(`${BASE}models/${file}.glb`, ({ scene }) => scene.traverse((o) => { if (!o.isMesh) return; if (file === 'trees') outerFirst(o.geometry); if (o.name === 'leafy') o.geometry.setAttribute('aLeafy', new THREE.BufferAttribute(new Float32Array(o.geometry.attributes.position.count).fill(1), 1)); /* only broad leaves, large and pale at the lens; 0 in every other plant */ models[file + o.name]?.copy(o.geometry); if (models[file + o.name + LEAN]) leaned(models[file + o.name + LEAN].copy(o.geometry)); }), undefined, (e) => console.warn(file + '.glb', e)) || true;
   if (!models[file + name]) { const g = models[file + name] = new THREE.BufferGeometry(); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, size / 2, 0), size); }
   return models[file + name];
 }
@@ -277,6 +284,12 @@ export function nearTrees(scene, spots, bark = false, sunny = false) {
     mine.forEach((o, i) => { const { p, h, turn, k = 1, tint } = o, s = h / H * (name === 'spruce' ? 1.15 : 1) * (o.kind == null ? [0.76, 0.86, 1, 1.16, 1.38] : [0.9, 0.98, 1.1, 1.26])[(luck(p, 2) * (o.kind == null ? 5 : 4)) | 0], w = 0.88 + 0.26 * luck(p, 6); im.setMatrixAt(i, M.compose(p, Q.setFromEuler(E.set(0, turn * 2 + luck(p, 5) * 6.28, 0)), S.set(s * w, s * (1.94 - 0.94 * w), s * w))); im.setColorAt(i, hue(tint || hues[(luck(p, 3) * hues.length) | 0], (0.6 + 0.4 * k) * (0.60 + 0.48 * luck(p, 4)) * (name === 'spruce' ? 1.05 : 1))); });
     im.computeBoundingSphere(); im.castShadow = true; im.customDepthMaterial = treeShade(); im.name = name; scene.add(im);
   });
+}
+
+/** One oak that leans out over the water toward `face` (radians, 0 = +x, a quarter = -z), `s` times its size. Gives the place on its longest limb where a rope hangs. */
+export function leaningTree(scene, p, face, s) {
+  const im = new THREE.InstancedMesh(model('oak' + LEAN, 10, 'trees'), treeMat(false, true), 1); im.setMatrixAt(0, M.compose(p, Q.setFromEuler(E.set(0, face, 0)), S.setScalar(s))); im.setColorAt(0, hue(PLAIN, 1.05));
+  im.computeBoundingSphere(); im.castShadow = true; im.customDepthMaterial = treeShade(); im.name = 'leaning'; scene.add(im); return new THREE.Vector3(5.9, 4.0, 1.55).applyMatrix4(M);
 }
 
 // trees.webp, 4 x 4: [half width inside the cell, height factor, hues]
