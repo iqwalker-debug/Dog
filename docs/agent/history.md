@@ -789,3 +789,8 @@ Lessons: a bigger map breaks followers that walk in a straight line: test the pa
 Open: a swimmer cannot pass under the creek footbridge (stakes show it); things are saved by their place in the list, so add new ones at the end.
 Check: `node proofs/levels/things.cjs URL OUT levels [cases]`, `node proofs/levels/pack.cjs URL level x,z ...`, `node proofs/levels/edges.cjs URL OUT level count`, `node proofs/levels/player.cjs URL OUT [level]`
 proof: proofs/levels.md
+
+## The bluff rolls down to a near valley, landmarks along the trail, plain corners filled • 2027-01-01
+What: `vista(scene, { near })` lifts the near land of the far picture toward the horizon, so fields, roads and the bay stand large (0 = as before). `bluff.js`: `hill` closes the left and falls away before Windy Ledge, `mixed` gives every flowering tuft its own colour, `brow` keeps plants low where the slope begins. `trackside.js` (new) builds the trail's landmarks in code, one mesh for each place, at `SITES` (metres along the line): washing, handcar, stone bridge, signal hut with a cat, lookout, flower boxes; `kit` and `worn` (timber, stone) serve `places/nooks.js` (new) too: rose gate, beehives, stone lantern in gaps of the hedge. Duck Spring mirrors trees and sky by the direction of the reflected ray.
+Lessons: outer ground that another file corrects (`wide.shape`) is a contract: a term taken out of `land` made a cliff at the hedge, and a deeper slope sank the lens behind the brink at (-25, -21); run the limits check after every change of `land`. A negative colour before the last passes becomes white blocks: clamp it. Grain on built pieces needs the two axes of each face, or end faces smear.
+proof: proofs/r4trail-19.md
