@@ -55,12 +55,14 @@ export function createGait({ legs, rig, group, B, S, segLen, pawR }) {
     return out.set(x + Math.cos(yaw) * hx + Math.sin(yaw) * hz, 0, z - Math.sin(yaw) * hx + Math.cos(yaw) * hz);
   }
 
-  function solve(l, foot, w) {
+  function solve(l, foot, w, air) {
     // foot (world) -> rig local -> relative to hip, sagittal plane only
     tmp.copy(l.foot.copy(foot)).applyMatrix4(inv);
     if (whole) { // what the body could not make up for: too high under the hip, or too far out to the side
       const x = l.hip.position.x, most = 0.45 * (L1 + L2), y = l.hip.position.y - room(l);
       if (tmp.y > y || Math.abs(tmp.x - x) > most) l.foot.copy(tmp.set(THREE.MathUtils.clamp(tmp.x, x - most, x + most), Math.min(tmp.y, y), tmp.z)).applyMatrix4(rig.matrixWorld);
+      const z = l.hip.position.z, far = Math.sqrt(Math.max(HOLD ** 2 - (tmp.y - l.hip.position.y) ** 2, 0)); // a paw in the air that the leg cannot reach (downhill, nose down) steps shorter; the skin would pull it up
+      if (air && Math.abs(tmp.z - z) > far) { tmp.z = THREE.MathUtils.clamp(tmp.z, z - far, z + far); l.foot.copy(tmp).applyMatrix4(rig.matrixWorld); }
     }
     const dz = tmp.z - l.hip.position.z, dy = tmp.y - l.hip.position.y, far = Math.hypot(dy, dz);
     const d = THREE.MathUtils.clamp(far, Math.abs(L1 - L2) + 1e-3, reach); // keep the solve inside reach
@@ -178,7 +180,7 @@ export function createGait({ legs, rig, group, B, S, segLen, pawR }) {
         tmp.copy(l.goal).applyMatrix4(inv).sub(l.hip.position); const bent = tmp.y > 0.01 - room(l) || Math.abs(tmp.x) > 0.45 * (L1 + L2) + 0.01, free = !bent && Math.hypot(tmp.y, tmp.z) < HOLD;
         if (bent || (!free && s.held)) s.swing = { from: s.planted.clone(), t: 0 }; s.held = free;
       });
-      legs.forEach((l) => solve(l, l.goal, weight));
+      legs.forEach((l, i) => solve(l, l.goal, weight, !!state[i].swing));
       record(t0);
     },
     reset() { state.forEach((s) => { s.planted = null; s.swing = null; }); init = false; },
