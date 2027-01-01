@@ -1,0 +1,184 @@
+Old = 9c54ecaa611a8bf967e4f3ec11a109f6669890f2 (port 5168), new = bc7505764569751b8b898a4bf1cc7256f3ed1d96 (port 5166)
+
+PIXELS, CONSOLE, PLAY, DRAWING, LIMITS (b12 old, n12 new), FIGHT PLACES, on the new commit
+bluff_golden pixels that differ 0 mean 94.2
+bluff_paint pixels that differ 0 mean 115.6
+creek_summer pixels that differ 0 mean 118.4
+trail_golden pixels that differ 0 mean 90.0
+trail_paint pixels that differ 0 mean 81.3
+swimhole errors and warnings: 0
+creek errors and warnings: 0
+river errors and warnings: 0
+bluff errors and warnings: 0
+trail errors and warnings: 0
+foot of the rock {"x":9.5,"y":0.63,"z":8.7,"drinks":0,"treats":12,"hud":"0/12"}
+on the rock {"x":3.1,"y":1.75,"z":8.7,"drinks":0,"treats":12,"hud":"1/12"} highest 1.87
+at the bowl {"x":0.6,"y":0.57,"z":12.61,"drinks":23,"treats":12,"hud":"1/12"}
+against the bench (15.2) {"x":4.02,"y":0.75,"z":15.84,"drinks":34,"treats":12,"hud":"1/12"}
+swing {"seats":2,"windOnly":0.12,"afterDog":1}
+trail {"lampColorsNear":2,"lampColorsFar":1,"walked":1.4,"farthestDog":3.51,"pawGap":[-9.08,-9.11,-9.32,-9.19]}
+bluff 5168 "calls": 190.5 "tris": 499326.5 
+bluff 5166 "calls": 192.5 "tris": 492731.5 
+trail 5168 "calls": 224 "tris": 595788 
+trail 5166 "calls": 222.5 "tris": 489277 
+b12 bluff w views 84 bad 3 near 0.029 lens 0.008 seen 0.951 min seen 0
+b12 bluff p views 84 bad 4 near 0.024 lens 0.005 seen 0.889 min seen 0
+n12 bluff w views 84 bad 2 near 0.029 lens 0.009 seen 0.954 min seen 0
+n12 bluff p views 84 bad 3 near 0.025 lens 0.005 seen 0.889 min seen 0
+LIMDONE
+LIMCMP
+PASS no errors 
+ALL PASS
+things 0
+PASS bluff menu: no page errors  [1 checked] 
+ALL PASS (9 cases)
+pack 0
+PASS bluff -49,8: the pack is with the player {"metres":48,"most":9,"end":[7.7,6.4,6.5],"after15s":[5.5,2.5,2.4],"at":["-43,6","-47,9","-50,5"]}
+PASS bluff 28,41: the pack is with the player {"metres":42,"most":13.8,"end":[13.8,11.3,8.7],"after15s":[2.5,2.3,2.9],"at":["26,42","29,41","30,40"]}
+PASS bluff 53,-16: the pack is with the player {"metres":54,"most":11,"end":[9.9,10.9,9.7],"after15s":[1.2,2.7,2.9],"at":["53,-15","52,-18","53,-12"]}
+14,0.5 cells 87 steepest 14,-4:0.15 14,3:0.11 11,-2:0.09 16,1:0.09 height -0.03 0.35
+-17.5,12.5 cells 82 steepest -22,11:0.41 -21,9:0.27 -21,16:0.23 -19,16:0.17 height -0.16 0.59
+-32.5,-4 cells 84 steepest -36,-7:0.17 -31,-7:0.17 -29,-7:0.17 -35,-7:0.16 height -0.78 0.33
+EVERYTHING
+
+PIXELS, all five levels, one commit earlier (9e06555; the last commit changes summer code of trail and bluff only)
+bluff_golden pixels that differ 0 mean 94.2
+bluff_paint pixels that differ 0 mean 115.6
+creek_golden pixels that differ 0 mean 106.8
+creek_paint pixels that differ 0 mean 94.5
+creek_summer pixels that differ 0 mean 118.4
+river_golden pixels that differ 0 mean 127.5
+river_paint pixels that differ 0 mean 116.6
+river_summer pixels that differ 0 mean 131.3
+swimhole_golden pixels that differ 0 mean 77.0
+swimhole_paint pixels that differ 0 mean 87.6
+swimhole_summer pixels that differ 0 mean 129.8
+trail_golden pixels that differ 0 mean 90.0
+trail_paint pixels that differ 0 mean 81.3
+
+COST, GPU process milliseconds, SwiftShader, 402x760 at 2x
+bluff pairs 20 median +0.8 % 95% -1.5 to 3.1
+trail pairs 20 median +0.0 % 95% -2.2 to 1.1
+earlier tries on the bluff: +3.2 % (9e06555), +1.5 % (fewer flowers), then the build above
+bluff http://127.0.0.1:5168 median 705 min 661 | 661 673 715 705 718
+bluff http://127.0.0.1:5166 median 692 min 653 | 678 700 704 653 692
+bluff http://127.0.0.1:5166 median 688 min 682 | 709 683 688 706 682
+bluff http://127.0.0.1:5168 median 691 min 683 | 683 691 736 686 699
+trail http://127.0.0.1:5168 median 817 min 794 | 817 817 838 794 829
+trail http://127.0.0.1:5166 median 807 min 798 | 820 818 807 804 798
+trail http://127.0.0.1:5166 median 845 min 833 | 841 847 833 898 845
+trail http://127.0.0.1:5168 median 836 min 809 | 832 838 852 809 836
+bluff http://127.0.0.1:5168 median 690 min 658 | 707 698 658 690 689
+bluff http://127.0.0.1:5166 median 711 min 688 | 711 688 725 748 711
+bluff http://127.0.0.1:5166 median 738 min 716 | 747 738 727 716 752
+bluff http://127.0.0.1:5168 median 709 min 683 | 762 683 709 708 750
+trail http://127.0.0.1:5168 median 858 min 829 | 923 921 858 829 853
+trail http://127.0.0.1:5166 median 835 min 781 | 935 920 781 822 835
+trail http://127.0.0.1:5166 median 846 min 756 | 893 965 837 846 756
+trail http://127.0.0.1:5168 median 851 min 843 | 873 843 858 851 850
+ALLDONE
+
+PHONE VIEW 17.1 at (-20.2, 4), share of the dog seen, run by itself: old 0.84, new (9e06555) 0.36 and 0.37; in the full run old 0.98, new 0.45 (9e06555); in the last full run old 0.58, new 0.98. In the picture the doodle stands before the golden, no plant does.
+
+TRAIL THINGS (life.cjs)
+PASS washing: quiet from 12 m 
+PASS washing: answers when the pack walks up walker at 15.3 m
+PASS washing: sound rustle
+PASS washing: gust grows 
+PASS washing: calms down 
+PASS handcar: quiet from 36 m 
+PASS handcar: answers when the pack walks up walker at 38.9 m
+PASS handcar: sound bell
+PASS handcar: bell swings 
+PASS handcar: rings again on a call 
+PASS doves: quiet from 44 m 
+PASS doves: answers when the pack walks up walker at 48.6 m
+PASS doves: sound flap
+PASS doves: back on the wall later 
+PASS cat: quiet from 63 m 
+PASS cat: answers when the pack walks up walker at 67.7 m
+PASS cat: sound meow
+PASS cat: ends on the roof 
+PASS cat: back on its wall later 
+PASS signal: quiet 
+PASS signal: clears when all sit 
+PASS signal: sends the train 
+PASS lookout: quiet from 118 m 
+PASS lookout: the lighthouse answers 
+PASS lookout: it flashes 
+PASS end: lamp red before the end 
+PASS end: the gate greets the pack 
+PASS end: bell rings 
+PASS goal: six of six {"rustle":1,"bell":3,"call":2,"flap":2,"meow":1,"toot":1,"horn":1}
+PASS goal: one more paw 
+PASS no errors 
+ALL PASS
+
+THINGS
+PASS bluff data: every spot can be reached on foot  [37 checked] 
+PASS bluff data: digs are dry  [6 checked] 0 wet
+PASS bluff data: the race can be won at 4.5 m/s, gates 5 to 13 m apart  [8 checked] 64 m in 30 s
+PASS bluff data: no race gate or duck home wakes a camp  [27 checked] 
+PASS bluff data: no page errors  [1 checked] 
+PASS bluff places: arriving counts each one  [7 checked] 
+PASS bluff places: its name shows  [7 checked] Rock ArchPlaces 7/7
+PASS bluff places: only once  [7 checked] 
+PASS bluff places: kept after a reload  [7 checked] 
+PASS bluff places: the goal is a paw  [7 checked] 
+PASS bluff places: no page errors  [1 checked] 
+PASS bluff digs: steering cancels it  [1 checked] 
+PASS bluff digs: a pounce cancels it  [1 checked] 
+PASS bluff digs: it takes about 1.2 s  [1 checked] 1.2 s
+PASS bluff digs: each gives a find that is held up  [6 checked] 
+PASS bluff digs: all finds differ  [6 checked] Golden bone! Old boot! Tennis ball! Blue bottle! Toy duck! Shiny coin!
+PASS bluff digs: a dug one gives nothing more  [6 checked] 
+PASS bluff digs: kept after a reload  [6 checked] 
+PASS bluff digs: Start over buries them again  [6 checked] 
+PASS bluff digs: no page errors  [1 checked] 
+PASS bluff pee: never pees and digs at the same time  [106 checked] {"both":0,"peed":106,"saved":true}
+PASS bluff pee: R leaves no dig half done  [1 checked] 
+PASS bluff pee: no page errors  [1 checked] 
+PASS bluff piles: a run scatters each one  [9 checked] 
+PASS bluff piles: it is whole again when the dog is far away  [1 checked] 68 m
+PASS bluff piles: standing on it does not scatter it  [1 checked] 
+PASS bluff piles: it gives a heart to a dog that lost some  [1 checked] 3 -> 4
+PASS bluff piles: no page errors  [1 checked] 
+PASS bluff race: gate 2 does not start it  [1 checked] 
+PASS bluff race: gate 1 starts the clock  [1 checked] 
+PASS bluff race: the clock shows at the top  [1 checked] 
+PASS bluff race: only the next gate counts  [1 checked] past gate 2, through gate 3
+PASS bluff race: too slow ends it kindly  [1 checked] 
+PASS bluff race: and does not count as won  [1 checked] 
+PASS bluff race: it starts again at once  [1 checked] 
+PASS bluff race: all gates in time win it  [9 checked] 7.7 s
+PASS bluff race: the best time is stored  [1 checked] 
+PASS bluff race: kept after a reload  [1 checked] 
+PASS bluff race: leaving far stops it  [1 checked] 
+PASS bluff race: Start over stops it  [1 checked] 
+PASS bluff race: no page errors  [1 checked] 
+PASS bluff flock: a touch makes each one follow  [5 checked] 
+PASS bluff flock: all stand on allowed ground  [5 checked] 
+PASS bluff flock: the row stays behind the dog and in bounds  [200 checked] farthest 3.0 m
+PASS bluff flock: the row is still there after a reload  [5 checked] 
+PASS bluff flock: it comes along when the dog is carried away  [5 checked] 2.9 m
+PASS bluff flock: near the mother they go to her  [5 checked] 
+PASS bluff flock: the goal is a paw  [1 checked] 
+PASS bluff flock: home after a reload  [5 checked] 
+PASS bluff flock: Start over sends them out again  [5 checked] 
+PASS bluff flock: no page errors  [1 checked] 
+PASS bluff knockout: the dog is knocked out and wakes  [1 checked] 
+PASS bluff knockout: the duckling is still with it  [1 checked] 0.3 m
+PASS bluff knockout: no dig, race or find is left over  [1 checked] 
+PASS bluff knockout: no page errors  [1 checked] 
+PASS bluff menu: the menu fits 390 x 660  [8 checked] {"n":8,"h":560.5,"of":660,"paws":8,"wide":true}
+PASS bluff menu: its paws are as many as its goals  [8 checked] 
+PASS bluff menu: the top line stays clear of the stamina bar  [3 checked] 94 63 29
+PASS bluff menu: no page errors  [1 checked] 
+ALL PASS (9 cases)
+
+PACK
+PASS bluff -30.4,-27: the pack is with the player {"metres":35,"most":13.6,"end":[12.2,8.6,10.9],"after15s":[1.9,2.3,2.8],"at":["-32,-27","-32,-26","-29,-28"]}
+PASS bluff 48,21: the pack is with the player {"metres":49,"most":13.2,"end":[11,8.9,13.2],"after15s":[2.2,2,3],"at":["47,22","49,20","46,23"]}
+PASS bluff -49,8: the pack is with the player {"metres":48,"most":9,"end":[7.7,6.4,6.5],"after15s":[5.5,2.5,2.4],"at":["-43,6","-47,9","-50,5"]}
+PASS bluff 28,41: the pack is with the player {"metres":42,"most":13.8,"end":[13.8,11.3,8.7],"after15s":[2.5,2.3,2.9],"at":["26,42","29,41","30,40"]}
+PASS bluff 53,-16: the pack is with the player {"metres":54,"most":11,"end":[9.9,10.9,9.7],"after15s":[1.2,2.7,2.9],"at":["53,-15","52,-18","53,-12"]}
