@@ -281,7 +281,7 @@ export function buildPool(scene, rnd) {
   const toys = floats(scene);
   let dry = true, seen = null; // boats and boathouse arrive one after the other
   return (t, dt, dogs, splash, camera) => { time.value = t; reefTick(camera); { const p = dogs[0].group.position, k = 1.1 / (Math.hypot(p.x - camera.position.x, p.z - camera.position.z) || 1); maps.uCalm.value.set(p.x + (p.x - camera.position.x) * k, p.z + (p.z - camera.position.z) * k); } if (dry) scene.traverse((b) => { if (b.name !== 'props' || b === seen) return; if (seen) dry = false; seen = b; wetStone(b.material);
-    const P = b.geometry.attributes.position; if (b.material.map.source.data?.src?.includes('boathouse')) { for (let i = 0; i < P.count; i++) if (P.getX(i) < -3.26 && P.getY(i) < 1.31 && Math.abs(P.getZ(i)) < 1.16) P.setXYZ(i, -3.45, 0.9, 0); P.needsUpdate = true; } }); toys(t, dt, dogs, splash); play(t, dt, dogs); };
+    const P = b.geometry.attributes.position; if (b.material.map.source.data?.src?.includes('boathouse')) { for (let i = 0; i < P.count; i++) if (P.getX(i) < -3.26 && P.getY(i) < 1.31 && Math.abs(P.getZ(i)) < 1.16) P.setXYZ(i, -3.45, 0.9, 0); P.needsUpdate = true; } }); toys(t, dt, dogs, splash); play(t, dt, dogs, camera); };
 }
 
 /** Stone shines where the water has just been: dark, with the sky and small suns in it. */
@@ -297,17 +297,18 @@ function wetStone(mat) {
 
 /** Things to use: a towel dries the dog that stands on it, the cool box opens to a guest, the rope over the water swings when a dog swims into it; the slide is in footing(), the gate stands where the lane leaves the lawn. */
 function beach(scene) {
-  const M = new THREE.Matrix4(), T = new THREE.Matrix4(), E = new THREE.Euler(), H = new THREE.Vector3(MAST[0], groundHeight(...MAST) - 0.1, MAST[1]), tip = H.clone().add(new THREE.Vector3(2.94, 3.66, 0)), long = (tip.y - 0.22) / 3.28, c = new THREE.Color(1.5, 1.42, 1.3);
-  let lid = null, rope = null, open = 0; const a = [0.10, 0.04], v = [0, 0], g = groundHeight(COOLER[0], COOLER[1]) - 0.02;
+  const M = new THREE.Matrix4(), T = new THREE.Matrix4(), E = new THREE.Euler(), E1 = new THREE.Vector3(), H = new THREE.Vector3(MAST[0], groundHeight(...MAST) - 0.1, MAST[1]), tip = H.clone().add(new THREE.Vector3(2.94, 3.66, 0)), long = (tip.y - 0.22) / 3.28, c = new THREE.Color(1.5, 1.42, 1.3);
+  let lid = null, rope = null, shade = null, open = 0, shown = true; const a = [0.10, 0.04], v = [0, 0], g = groundHeight(COOLER[0], COOLER[1]) - 0.02;
   const hang = () => { M.makeRotationFromEuler(E.set(a[1], 0, a[0])).setPosition(tip).scale(new THREE.Vector3(1, long, 1)); rope(M); };
   const shut = () => { M.makeRotationY(COOLER[2]).setPosition(COOLER[0], g, COOLER[1]).multiply(T.makeRotationX(-1.9 * open).setPosition(0, 0.40, -0.20)); lid(M); };
   placeProps(scene, (add) => {
     TOWELS.forEach(([x, z, turn], i) => add(`towel${i}`, x, groundHeight(x, z) + 0.045, z, { turn: Math.PI / 2 + turn, tilt: -Math.atan((groundHeight(x + 0.8, z) - groundHeight(x - 0.8, z)) / 1.6), roll: 0, big: true, c }));
-    add('parasol', PARASOL[0], groundHeight(...PARASOL), PARASOL[1], { turn: 2.4, big: true, c }); add('cooler', COOLER[0], g, COOLER[1], { turn: COOLER[2], big: true, c });
+    add('parasol', PARASOL[0], groundHeight(...PARASOL), PARASOL[1], { turn: 2.4, big: true, c, live: (set) => { shade = set; } }); add('cooler', COOLER[0], g, COOLER[1], { turn: COOLER[2], big: true, c });
     add('mast', H.x, H.y, H.z, { big: true, c }); add('slide', SLIDE.x, SLIDE.y, SLIDE.z, { big: true, c: new THREE.Color(1.22, 1.15, 1.04) }); add('gate', lane(27.5), groundHeight(lane(27.5), 27.5), 27.5, { turn: -0.28, big: true, c });
     add('lid', 0, 0, 0, { big: true, c, live: (set) => { lid = set; shut(); } }); add('rope', 0, 0, 0, { big: true, c, live: (set) => { rope = set; hang(); } });
   }, 'beach');
-  return (t, dt, dogs) => {
+  return (t, dt, dogs, camera) => {
+    const far = Math.hypot(camera.position.x - PARASOL[0], camera.position.z - PARASOL[1]) > 2; if (shade && far !== shown) { shown = far; shade(M.makeRotationY(2.4).scale(E1.setScalar(far ? 1 : 0)).setPosition(PARASOL[0], groundHeight(...PARASOL), PARASOL[1])); } // gone whole while the lens is under it, not cut in half
     for (const d of dogs) { const p = d.group.position; if (d.wet > 0.02 && TOWELS.some(([x, z]) => Math.hypot(p.x - x, p.z - z) < 0.9)) d.wetten(-dt * 0.6); }
     if (!rope) return;
     const p = dogs[0].group.position, goal = Math.hypot(p.x - COOLER[0], p.z - COOLER[1]) < 2.2 ? 1 : 0; if (Math.abs(goal - open) > 0.002) { open += (goal - open) * (1 - Math.exp(-dt * 6)); shut(); }

@@ -1,4 +1,5 @@
 # The land that goes on past the swimming hole's lawn: a valley of small fields with hedges, a pale lane from the lawn's gate to a village, a farm, woods, a low coast. The open sea stays see-through.
+# (the picture in the game is a --fast bake: the full one needs more than 5 GB)
 # Run: python farmland.py OUTDIR [--fast] -> bake/farmland.webp, 4096 x 480: 210 degrees round the lawn from 16 down to 8.5 up. farmland() in src/vista.js hangs it on an arc.
 # Metres; the eye stands over the lawn at (0, 0, EYE), +y looks along heading 30 of the game (between south and east), +x to its right.
 import sys, os
