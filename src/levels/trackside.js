@@ -5,7 +5,7 @@ import { seeded } from '../world.js';
 import { storedNoise } from './anime.js';
 import { farTrain } from './train.js';
 
-export const SITES = { washing: 24, handcar: 46, bridge: 62, hut: 77, viewpoint: 139 }; // metres along the line
+export const SITES = { washing: 24, handcar: 46, bridge: 62, hut: 77, viewpoint: 139, end: 162 }; // metres along the line
 const WOOD = 0, ROCK = 1, SMOOTH = 2, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
 
 /** Pieces of one place, joined to one mesh. x = metres to the hill, z = metres down the line, y = height over the line there. */
@@ -123,10 +123,16 @@ export function trackside(scene, { onPath, groundH, halt, lamp, land, sea, play 
   const fur = (x, y, z) => (Math.sin(z * 60) > 0.35 ? '#c9702a' : '#ee9a42'), runner = new THREE.Group(), trunk = live((K) => { const b = (rx, ry, rz, x, y, z, c = fur) => K.add(new THREE.SphereGeometry(1, 12, 9).scale(rx, ry, rz), c, SMOOTH, x, y, z); b(0.085, 0.085, 0.22, 0, 0.26, 0); b(0.07, 0.065, 0.075, 0, 0.35, 0.25, () => '#ee9a42'); for (const s of [-1, 1]) K.add(new THREE.ConeGeometry(0.03, 0.06, 4), '#ee9a42', SMOOTH, s * 0.04, 0.42, 0.24); for (let i = 0; i < 8; i++) b(0.026, 0.026, 0.026, 0, 0.30 + i * 0.038, -0.20 - 0.03 * Math.sin(i * 0.5), () => (i % 2 ? '#c9702a' : '#ee9a42')); }, runner, 0, 0, 0);
   const legs = [-1, 1].map((z) => live((K) => { for (const s of [-1, 1]) K.add(new THREE.CylinderGeometry(0.024, 0.018, 0.22, 6), '#ee9a42', SMOOTH, s * 0.05, -0.11, 0); }, runner, 0, 0.22, z * 0.14)); void trunk; runner.visible = false; runner.scale.setScalar(1.15); hut.m.add(runner);
   const home = cat.g.position.clone(), lair = new THREE.Vector3(roof.x, roof.y + 0.68, 0.35), road = [home, new THREE.Vector3(2.35, hut.g(2.35, -1.5) + 0.64, -1.5), new THREE.Vector3(roof.x - 1.2, roof.y + 0.1, -0.3), lair], when = [0, 0.45, 1.0, 1.4]; // along the wall, one leap to the eaves, up to the ridge
+  // the end of the line: a buffer stop across the rails under a gate with pennants; its lamp turns green and the pennants fly up when the pack arrives
+  const stop = site(SITES.end, (K, g) => { for (const s of [-1, 1]) { const y = g(s * 2.05, 0); K.box(0.2, 2.75 - y, 0.2, s * 2.05, (2.55 + y) / 2, 0, '#f2ead8'); K.box(0.3, 0.1, 0.3, s * 2.05, 2.62, 0, '#3f7f94', SMOOTH); K.box(0.07, 0.07, 0.95, s * 1.72, 2.1, 0, '#f2ead8', WOOD, 0, Math.PI / 2, s * 0.8); K.planter(0.8, s * 2.05, Math.max(g(s * 1.7, -0.35), g(s * 2.4, -0.35)) + 0.12, -0.35); K.box(0.16, 1.15, 0.2, s * 0.62, 0.52, 0.3, '#7d5a40'); K.box(0.14, 1.35, 0.14, s * 0.62, 0.45, 0.72, '#6d4c38', WOOD, -0.7); K.add(new THREE.CylinderGeometry(0.19, 0.19, 0.14, 14), '#4a4440', SMOOTH, s * 0.62, 0.86, 0.02, Math.PI / 2); }
+    K.box(4.5, 0.2, 0.16, 0, 2.48, 0, '#f2ead8'); for (let i = 0; i < 7; i++) K.box(0.26, 0.28, 0.16, (i - 3) * 0.26, 0.86, 0.16, i % 2 ? '#f6efdd' : '#d8402c', SMOOTH); K.box(0.16, 0.2, 0.16, 0, 1.1, 0.16, '#33302f', SMOOTH); });
+  const light = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8), new THREE.MeshBasicMaterial({ color: '#ff4a30' })); light.position.set(0, 1.12, 0.05); stop.m.add(light); let fly2 = 0, home2 = false;
+  const pennants = (() => { const K = kit(r); for (let i = 0; i < 13; i++) { const x = (i - 6) * 0.31, flag = new THREE.BufferGeometry(); flag.setAttribute('position', new THREE.Float32BufferAttribute([-0.13, 0, 0, 0.13, 0, 0, 0, -0.34, 0], 3)); flag.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, -1, 0, 0, -1, 0, 0, -1], 3)); K.add(flag, ['#e8412c', '#ffd23c', '#3f8fd5', '#ffffff', '#ff8fc0'][i % 5], SMOOTH, x, 0, 0); } const m = K.done(mat); m.position.set(0, 2.38, -0.1); stop.m.add(m); return m; })();
+
   const train = farTrain(scene, { land, sea });
 
   const found = new Set(), find = (id, cue) => { found.add(id); play(cue); }, at = new THREE.Vector3(), hear = (p, dogs, d) => dogs.reduce((m, q) => Math.min(m, q.distanceTo(p)), 99) < d; let turn = 0, gust = 0, ring = -9, passed = false, called = -9, ran = -1, sat = false, still = 0, seen = -99;
-  return { found, train, get state() { return { gust, ring, flown, ran, seen, cat: cat.g.position.toArray(), bell: bell.rotation.x, flash: flash.visible }; }, tick(t, dt, now) { // now = { s, speed, dogs, callAt, sat }
+  return { found, train, get state() { return { home: home2, gust, ring, flown, ran, seen, cat: cat.g.position.toArray(), bell: bell.rotation.x, flash: flash.visible }; }, tick(t, dt, now) { // now = { s, speed, dogs, callAt, sat }
     const { dogs, s } = now, call = now.callAt > called; called = Math.max(called, now.callAt);
     wash.t = t; const by = hear(wash.p, dogs, 4.5); if (by && gust < 0.02) find('washing', 'rustle'); gust += ((by ? 1 : 0) - gust) * (1 - Math.exp(-dt * (by ? 4 : 0.8))); wash.blow.value = gust;
     const nigh = hear(cart.p, dogs, 3.4); if ((nigh && !passed) || (call && hear(cart.p, dogs, 9))) { ring = t; find('bell', 'bell'); } passed = nigh || (passed && hear(cart.p, dogs, 12)); const a = t - ring, swing = Math.exp(-a * 0.9); bell.rotation.x = 0.9 * swing * Math.sin(a * 11); beam.rotation.x = 0.22 * Math.cos(a * 4.5) * (a < 6 ? Math.max(swing, 0.05) : 0) + (a < 6 ? 0 : 0.22);
@@ -140,6 +146,7 @@ export function trackside(scene, { onPath, groundH, halt, lamp, land, sea, play 
     else if (ran > 0) cat.g.position.copy(lair);
     let want = 0.5 * Math.sin(t * 0.3); if (near) { cat.g.worldToLocal(at.copy(near)); want = THREE.MathUtils.clamp(Math.atan2(at.x, at.z), -1.3, 1.3); } turn += (want - turn) * (1 - Math.exp(-dt * 4)); cat.head.rotation.set(near ? 0.25 : 0, turn, 0); cat.head.position.y = 0.40 - 0.05 * THREE.MathUtils.smoothstep(4 - best, 0, 2);
 
+    if (s > SITES.end - 9) { if (!home2) { home2 = true; play('bell'); } } else home2 = false; fly2 += ((home2 ? 1 : 0) - fly2) * (1 - Math.exp(-dt * 2)); light.material.color.set(home2 ? '#5dffa0' : '#ff4a30'); pennants.rotation.x = 0.10 * Math.sin(t * 2.1) + fly2 * (0.75 + 0.35 * Math.sin(t * 7));
     if (now.sat && !sat) { find('signal', 'toot'); train.go(); } sat = now.sat; train.tick(t, dt); // the signal clears: the line over the bay is free
     still = Math.abs(now.speed) < 0.3 && Math.abs(s + 2 - SITES.viewpoint) < 6 ? still + dt : 0; if (still > 0.7 && t - seen > 12) { seen = t; find('lighthouse', 'horn'); } // stand at the lookout: the glass turns to the lighthouse, and it answers
     const e = t - seen, on = e < 9; glass.quaternion.slerp(on ? aim : rest, 1 - Math.exp(-dt * 3)); flash.visible = on && e > 0.6; if (flash.visible) flash.scale.setScalar(4 + 22 * Math.max(0, Math.sin(e * 3.2)) ** 6); } };

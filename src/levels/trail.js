@@ -586,7 +586,7 @@ function tick() {
   // dogs that are sniffing hold you back a little
   const holding = pack.filter((d) => d.sniffing > 0).length;
   s = THREE.MathUtils.clamp(s + speed * dt * (1 - holding * 0.12), 0, PATH_LEN - 12);
-  lateral = THREE.MathUtils.clamp(lateral + side * dt * 1.2, -1.1, 1.1);
+  lateral = THREE.MathUtils.clamp(lateral + side * dt * 1.2, -1.1, SUMMER ? 1.1 - 0.9 * within([103, 107], s, 4) : 1.1); // summer: the cabinet and the signal never fill the lens
   onPath(s, lateral, wp);
   path.getTangentAt(s / PATH_LEN, tan);
   const yaw = Math.atan2(tan.x, tan.z);
