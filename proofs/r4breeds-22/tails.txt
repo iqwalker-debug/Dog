@@ -1,0 +1,24 @@
+port 4986
+golden idle mean 37 below level, 34 to 40
+golden walk mean 46 below level, 40 to 52
+golden run mean 42 below level, 9 to 77
+port 4982
+golden idle mean 37 below level, 34 to 40
+golden walk mean 37 below level, 34 to 41
+golden run mean 23 below level, 11 to 35
+port 4986
+collie idle mean 34 below level, 31 to 37
+collie walk mean 43 below level, 38 to 48
+collie run mean 45 below level, 16 to 68
+port 4982
+collie idle mean 34 below level, 32 to 37
+collie walk mean 34 below level, 31 to 37
+collie run mean 24 below level, 16 to 32
+port 4986
+bernese idle mean 37 below level, 34 to 40
+bernese walk mean 46 below level, 41 to 52
+bernese run mean 42 below level, 8 to 78
+port 4982
+bernese idle mean 37 below level, 34 to 40
+bernese walk mean 37 below level, 34 to 41
+bernese run mean 23 below level, 11 to 35

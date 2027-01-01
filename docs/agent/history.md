@@ -789,3 +789,8 @@ Lessons: a bigger map breaks followers that walk in a straight line: test the pa
 Open: a swimmer cannot pass under the creek footbridge (stakes show it); things are saved by their place in the list, so add new ones at the end.
 Check: `node proofs/levels/things.cjs URL OUT levels [cases]`, `node proofs/levels/pack.cjs URL level x,z ...`, `node proofs/levels/edges.cjs URL OUT level count`, `node proofs/levels/player.cjs URL OUT [level]`
 proof: proofs/levels.md
+
+## Dogs: leather noses, clean brows, layered coats, round rumps, running tails held up • 2027-01-01
+What: in `dogs.py` a new nose tile, the `tress` layer (locks in two sizes and three tones on neck and chest), larger leaves of hair on back and flank (`bold`), less hollow shade on long coats, curls on the doodle's bridge, the frenchie on the drawn head. `dock` in a breed's `SPEC` (golden, bernese) keeps the rump and the skin under the tail from following it. In `dogmesh.js` a duller nose, `step3` for the tones along a lock (they run together from far away), and a limit for low tails in the run. `DOG_R=1024` bakes a half-size paint for a quick look.
+Lessons: brown blots came from the gaps between locks, shaded three times over: save the paint layers once and try the mix on them in seconds, instead of one bake of 20 minutes per guess. A point that sticks out of a dog can be skin, not hair: ask the running game which vertices lie on those pixels and which bones they follow. Flicker of two builds compares only when the breeds are shot in the same order. Still open: bernese at 8 m, smooth doodle muzzle from the side and flat doodle chest, a red speck of tongue under the chin of collie and aussie.
+proof: proofs/r4breeds-22.md
