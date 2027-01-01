@@ -16,6 +16,12 @@ const hiss = (c, out, noise, t, { f0, f1 = f0, q = 1, dur, gain, type = 'bandpas
   s.connect(f).connect(g).connect(out); s.start(t, Math.random() * 1.5, dur + 0.02);
 };
 export const CUES = {
+  bell: (c, o, n, t) => { for (let i = 0; i < 3; i++) for (const [f, g] of [[1240, 0.16], [2480, 0.07], [3330, 0.04]]) tone(c, o, t + i * 0.42, { f0: f, dur: 0.9 - i * 0.1, gain: g * (1 - i * 0.2) }); },
+  meow: (c, o, n, t) => { tone(c, o, t, { f0: 620, f1: 980, dur: 0.14, gain: 0.12, type: 'triangle' }); tone(c, o, t + 0.13, { f0: 980, f1: 480, dur: 0.3, gain: 0.14, type: 'triangle' }); },
+  toot: (c, o, n, t) => { for (const [d, l] of [[0, 0.25], [0.4, 0.9]]) for (const f of [466, 587, 698]) tone(c, o, t + d, { f0: f, dur: l, gain: 0.06, type: 'triangle' }); },
+  horn: (c, o, n, t) => { tone(c, o, t, { f0: 131, dur: 1.5, gain: 0.22, type: 'triangle' }); tone(c, o, t, { f0: 196, dur: 1.5, gain: 0.1, type: 'triangle' }); },
+  flap: (c, o, n, t) => { for (let i = 0; i < 11; i++) hiss(c, o, n, t + i * 0.075, { f0: 1500, f1: 700, q: 0.8, dur: 0.05, gain: 0.3 * (1 - i / 13) }); },
+  call: (c, o, n, t) => { tone(c, o, t, { f0: 1500, f1: 2300, dur: 0.16, gain: 0.12 }); tone(c, o, t + 0.2, { f0: 2300, f1: 1700, dur: 0.22, gain: 0.12 }); },
   step: (c, o, n, t, k) => { hiss(c, o, n, t, { f0: 420, f1: 180, dur: 0.07, gain: 0.2 + 0.4 * k }); },
   wade: (c, o, n, t, k) => { hiss(c, o, n, t, { f0: 1500 + Math.random() * 500, f1: 500, dur: 0.14, gain: 0.15 + 0.3 * k }); },
   paddle: (c, o, n, t, k) => { hiss(c, o, n, t, { f0: 700, f1: 280, dur: 0.32, gain: 0.25 + 0.25 * k, attack: 0.09 }); },
