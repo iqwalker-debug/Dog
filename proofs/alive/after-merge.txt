@@ -1,4 +1,4 @@
-20fcc494c9819dc885b3296e0ea6dcfd0e5eb700
+merged tree 5a7427f6932897bd329c648c2e6b2eabf9722636 (run before its commit, same files)
 swimhole spots -8.7,-0.4 -10.1,14.5 -0.0,16.3 -10.1,11.2 -9.2,16.7 15.4,16.6
 ok   swimhole golden 38 runs target 0.64  paw 0.56  long 1.14  flip 1.5  tilt 0.6  slip 0.01
 ok   swimhole frenchie 38 runs target 0.67  paw 0.65  long 1.18  flip 1.42  tilt 0.6  slip 0.01
