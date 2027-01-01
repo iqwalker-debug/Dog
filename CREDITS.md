@@ -18,6 +18,9 @@
 - `public/models/halt.glb`, `public/bake/halt.webp`: made for this game by `tools/blender/halt.py` (Blender, no outside models or textures).
 - `public/models/dog-raccoon.glb`, `public/bake/dog-raccoon.webp`, `dog-raccoon-n.webp`, `dog-skunk.webp`: made for this game by `tools/blender/dogs/raccoon.py` (Blender, no outside models or textures).
 - `public/models/rest.glb`, `public/bake/rest.webp`: made for this game by `tools/blender/rest.py` (Blender, no outside models or textures).
+- `public/bake/farmland.webp`: made for this game by `tools/blender/farmland.py` (Blender, no outside models or textures).
+- `public/models/beach.glb`, `public/bake/beach.webp`: made for this game by `tools/blender/beach.py` (Blender, no outside models or textures).
+- `public/bake/trees-open.webp`: made for this game by `tools/blender/trees.py` (Blender, no outside models or textures).
 - `public/bake/swimhole.webp`: made for this game by `tools/blender/swimhole.py` (Blender and numpy, no outside models or textures; the wall's letters start from the Inter typeface, SIL Open Font License).
 - **three.js** — MIT. https://threejs.org
 

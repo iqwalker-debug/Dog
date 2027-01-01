@@ -33,7 +33,7 @@ export function chunk(im, n = 6) {
 }
 
 /**
- * Loads the props of one file and calls build(add): add(name, x, y, z, { turn, tilt, s, c, big, live }) puts one down. big = casts a shadow and shows in the mirror water; live(set) gets a function that moves it: set(Matrix4).
+ * Loads the props of one file and calls build(add): add(name, x, y, z, { turn, tilt, roll, s, c, big, live }) puts one down. big = casts a shadow and shows in the mirror water; live(set) gets a function that moves it: set(Matrix4).
  * Two draw calls in all: the pieces of a BatchedMesh are culled one by one. Nothing is shown until the files are here.
  */
 export function placeProps(scene, build, file = 'river', dry = false) { // dry: a level without water, whose ground may lie below 0
@@ -52,8 +52,8 @@ export function placeProps(scene, build, file = 'river', dry = false) { // dry: 
   new GLTFLoader().load(url(`models/${file}.glb`), ({ scene: glb }) => {
     const geo = {}, lists = [[], []], E = new THREE.Euler(), Q = new THREE.Quaternion();
     glb.traverse((o) => { if (o.isMesh) geo[o.name] = parts(o.geometry, RAILS[o.name]); });
-    build((name, x, y, z, { turn = 0, tilt = 0, s = 1, c = null, big = false, live } = {}) => {
-      lists[+big].push({ name, c, live, m: new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), Q.setFromEuler(E.set(tilt, turn, tilt * 0.6, 'YXZ')), new THREE.Vector3(...(s.length ? s : [s, s, s]))) });
+    build((name, x, y, z, { turn = 0, tilt = 0, roll = tilt * 0.6, s = 1, c = null, big = false, live } = {}) => {
+      lists[+big].push({ name, c, live, m: new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), Q.setFromEuler(E.set(tilt, turn, roll, 'YXZ')), new THREE.Vector3(...(s.length ? s : [s, s, s]))) });
     });
     lists.forEach((list, big) => {
       if (!list.length) return; // an empty batch without colors would spoil the shared material

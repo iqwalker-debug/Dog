@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { bankMesh, placeProps } from '../props.js';
 import { seeded } from '../world.js';
 import { beds, drifts, glade, mixedTreeline, nearTrees, plantMeadow, turfed } from '../flora.js';
-import { vista } from '../vista.js';
+import { farmland, vista } from '../vista.js';
 import { SUN } from '../cinema.js';
 import { REEF_SKIN, stoneYard } from './stones.js';
 import { storedNoise, tiled } from './anime.js';
@@ -32,16 +32,22 @@ export function groundHeight(x, z) {
     const hill = x < 3 ? Math.max(h, 2.05 + 4.6 * sm(back, 0.5, 13) + wob * 2) : Math.max(h, 1 + 5 * sm(back, -2, 12));
     h = lerp(hill, -0.10 - sm(back, 0.7, 14) * 24, open);
   } else if (x > GAP[0] - 3 && x < GAP[1] + 2) h = Math.max(h, lerp(-1.75, -0.10, sm(-z + 0.7 * Math.sin(x * 0.8) + 0.35 * Math.sin(x * 2.1 + 1), 18.3, 20.2) * sm(-z, 18.2, 19.9) + 0.0001) );
-  return h;
+  return h - 0.012 * (Math.max(z - 23, 0) ** 2 + Math.max(x - 33, 0) ** 2); // beyond the lawn the land falls into the valley of farmland()
 }
 const BOATS = [[23.3, 6.6, 2.5, 0.10], [6.5, 15.4, 1.25, 0.03]]; // x, z, turn, tilt: one drawn up on the beach, one at the south shore
 const HOUSE = { x: right(-7.5) + 4, z: -7.5 }; // the boathouse of the river: its steps go down into the water, its deck lies on the bank
 // the jumping stone in the south-west corner: a ramp of slabs from the bank, 1.2 m over deep water. u = metres along it, v = across
 const JUMP = { x: -10.2, z: 16.2, dx: 0.8, dz: -0.6, top: 1.2, end: 4.7, wide: 0.95 }, onJump = (x, z) => [(x - JUMP.x) * JUMP.dx + (z - JUMP.z) * JUMP.dz, (x - JUMP.x) * JUMP.dz - (z - JUMP.z) * JUMP.dx];
-/** Where a dog stands: the ground, the jumping stone, or the steps and the deck of the boathouse. */
+// the rock to slide down (tools/blender/beach.py): up its back from the lawn, down the wet run into the pool. u = metres along it, toward -z
+const SLIDE = { x: 11.5, z: 18.4, y: 0.08 }, slideTop = (u) => SLIDE.y + (u < 1.7 ? 0.95 + sm(u, 0, 1.3) : 1.95 - 2.45 * sm(u, 1.7, 6) ** 0.92);
+/** On the run of the slide, where wet stone carries a dog down whether it wants or not. */
+export const sliding = (x, z) => Math.abs(x - SLIDE.x) < 0.62 && SLIDE.z - z > 1.7 && SLIDE.z - z < 5.6;
+const BEDS = [[23.6, 20.4, 1.15], [18.9, 23.4, 1.25], [9.0, 21.6, 1.3], [27.4, 15.0, 1.1], [-1.2, 20.6, 1.2]], TOWELS = [[23.4, 0.4, 0.25], [23.2, 2.4, -0.15]], PARASOL = [22.9, -2.5], COOLER = [24.7, 2.9, -0.5], MAST = [-10.9, -3.2]; // x, z, turn
+const taken = (x, z) => (Math.abs(x - SLIDE.x) < 1.5 && z > 12.4 && z < 19.4) || TOWELS.some(([a, b]) => Math.hypot(x - a, z - b) < 1.1) || Math.hypot(x - COOLER[0], z - COOLER[1]) < 0.7; // no plants there
+/** Where a dog stands: the ground, the jumping stone, the slide, or the steps and the deck of the boathouse. */
 export function footing(x, z) {
   const [a, b] = onJump(x, z); if (a > -0.6 && a < JUMP.end && Math.abs(b) < JUMP.wide) return Math.max(groundHeight(x, z), JUMP.top * sm(a, -0.4, 2.4));
-  const u = x - HOUSE.x, v = Math.abs(z - HOUSE.z), h = groundHeight(x, z);
+  const u = x - HOUSE.x, v = Math.abs(z - HOUSE.z), h = groundHeight(x, z), k = SLIDE.z - z; if (Math.abs(x - SLIDE.x) < 0.75 && k > -0.1 && k < 6) return Math.max(h, slideTop(k));
   return u > -3.3 && u < 0.6 && v < 4.3 ? Math.max(h, 1.46) : u > -5.4 && u <= -3.3 && v < 1.15 ? Math.max(h, lerp(-0.45, 1.46, (u + 5.4) / 2.1)) : h;
 }
 const inHouse = (x, z) => { const u = x - HOUSE.x, v = Math.abs(z - HOUSE.z); return (u > -3.7 && u < -2.9 && v > 0.95 && v < 4.6) || (u > -3.7 && u < -1 && v > 3.9 && v < 4.7) || (u > -5.4 && u < -3.3 && v > 0.95 && v < 1.4) || (u > -2.8 && u < -1.3 && z < HOUSE.z && v > 3) || (Math.abs(u) < 0.5 && z > HOUSE.z && v > 3.1 && v < 4.1); }; // rails and barrels
@@ -51,7 +57,7 @@ export function pastRails(p, cam) {
   let over = false; for (let k = 0.1; k <= 1; k += 0.1) over ||= lerp(p.x, cam.x, k) > HOUSE.x - 3.9 && Math.abs(lerp(v, w, k)) < 5.3; if (!over) return 0; // the line from dog to lens crosses the deck
   cam.x = front; cam.z = p.z + (v < 0 ? -1 : 1) * Math.sqrt(Math.max(14 - (front - p.x) ** 2, 1)); return 1;
 }
-const trod = (x, z) => z > 16 && Math.abs(x - (13 + 0.75 * (z - 17) + 1.3 * Math.sin(z * 0.45))) < 0.75; // the path over the south lawn, drawn by the ground shader
+const lane = (z) => 13 + 0.75 * (z - 17) + 1.3 * Math.sin(z * 0.45), trod = (x, z) => z > 16 && (Math.abs(x - lane(z)) < 1.05 || Math.hypot(x - lane(27.2), z - 27.2) < 2.1); // the path over the south lawn, drawn by the ground shader, and the place before the gate
 const meadowAt = (x, z) => { if (ISLES.some(([a, b, q]) => Math.hypot(x - a, z - b) < q)) return 1; const d = inland(x, z), beach = 3.2 * Math.exp(-(((z - 2) / 6) ** 2)) * (x > 10 ? 1 : 0); return z < -20.4 ? 1 : sm(d, 0.5 + beach, 1.5 + beach); }; // a sandy beach on the right, where the dogs climb out
 
 /** Clear water over the reef: less body than on the river, a mirror only where a ray meets the wall, and foam torn into lace along the coral. */
@@ -218,18 +224,26 @@ export function buildPool(scene, rnd) {
   for (let k = 0; k < 5; k++) { let v = -1.25; const cut = [[0.98, 0.50, 1.00], [0.60, 0.84, 0.42, 0.62], [1.16, 1.32], [0.46, 1.10, 0.90], [0.84, 0.60, 1.02]][k]; for (const w of cut) { const high = 0.17 + D() * 0.06; yard.add('step', HOUSE.x - 3.45 - k * 0.32 + (D() - 0.5) * 0.13, 1.29 - k * 0.28 - high + (D() - 0.5) * 0.05, HOUSE.z + v + w / 2, { s: [0.23 + D() * 0.06, high, w / 2 - 0.004 - D() * 0.02], turn: (D() - 0.5) * 0.16, tilt: (D() - 0.5) * 0.09, c: new THREE.Color(pick(['#ffffff', '#ffeccc', '#dfe2ea', '#f4dcb8', '#c9c6c4'])).multiplyScalar(2.1 + D() * 0.35) }); v += w; } for (const e of [-1, 1]) if (k < 4) tuft(HOUSE.x - 3.5 - k * 0.36, HOUSE.z + e * (1.42 + D() * 0.25), Math.max(groundHeight(HOUSE.x - 3.5 - k * 0.36, HOUSE.z + e * 1.5), -0.1) - 0.05, 0.55 + D() * 0.4, pick([0, 1, 4, 6, 7])); } // plants on both sides; the boathouse steps: courses of broken blocks, no two alike, in place of the white boxes of the model
   const G = seeded(137), garden = []; for (const [x, z, s] of [[-13.6, -22.4, 1.15], [-11.2, -23.6, 1.4], [-8.7, -22.1, 0.9], [-8.7, -24.6, 1.1], [-6.7, -21.8, 0.65], [-14.6, -25.8, 1.4], [-11.8, -27.3, 1.3], [-17.2, -23.6, 1.3], [-16.6, -28.6, 1.5]]) { for (const [u, v, k] of [[0, 0, 1], [0.95, 0.35, 0.5], [-0.75, 0.6, 0.36]]) { const X = x + u * s, Z = z + v * s, q = s * k; yard.add('crag', X, groundHeight(X, Z) - q * 0.12, Z, { s: [q * (1.1 + G() * 0.35), q * (0.85 + G() * 0.35), q], tilt: (G() - 0.5) * 0.3, c: new THREE.Color(1.75, 1.60, 1.36) }); } garden.push([x, z, s]); for (let k = 0; k < 4; k++) tuft(x + (G() - 0.5) * s * 1.1, z + (G() - 0.6) * s * 0.7, groundHeight(x, z) + s * (0.48 + G() * 0.08), 0.45 + G() * 0.3, k ? 6 : 8); } // the garden above the wall: broken rocks, each with two pieces that fell off it
   for (const [x, z, s, turn] of [[16.6, 23.4, 0.85, 0.4], [17.9, 23.0, 0.42, 1.9], [24.6, 25.6, 0.7, 2.6]]) yard.add('stone', x, groundHeight(x, z) + s * 0.1, z, { s: [s * 1.35, s * 0.8, s], turn, c: new THREE.Color(1.25, 1.12, 0.98) }); // beside the path on the south lawn
+  { const Q = seeded(177); for (const [u, v, q] of [[0.3, -1.75, 0.42], [0.9, 1.7, 0.5], [1.9, -1.6, 0.62], [2.4, 1.75, 0.7], [3.6, -1.7, 0.5], [3.9, 1.6, 0.42], [-0.1, 1.45, 0.42], [-0.35, -1.2, 0.36], [0.35, 1.5, 0.5]]) { const x = SLIDE.x + v, z = SLIDE.z - u; yard.add('crag', x, Math.max(groundHeight(x, z), -0.4) + q * 0.05, z, { s: [q * (1 + Q() * 0.4), q * (0.8 + Q() * 0.4), q], tilt: (Q() - 0.5) * 0.3, c: new THREE.Color(1.5, 1.38, 1.2) }); }
+    for (const [u, e] of [[0.05, 1.05], [0.75, 1.0]]) yard.add('slab', SLIDE.x + (Q() - 0.5) * 0.2, slideTop(u) + 0.02 - 0.55 * 1.2, SLIDE.z - u, { s: [e * 1.25, 1.2, e * 0.8], turn: Q() * 0.5, tilt: 0, c: '#fff0dc' });
+    for (const [x, z, q] of BEDS) for (let i = 0; i < 11; i++) { const a = i * 0.571 + Q() * 0.3, X = x + Math.cos(a) * q, Z = z + Math.sin(a) * q * 0.85, k = 0.15 + Q() * 0.13; yard.add('crag', X, groundHeight(X, Z) + k * 0.2, Z, { s: [k * 1.4, k * 0.9, k], turn: Q() * 6, tilt: (Q() - 0.5) * 0.4, c: new THREE.Color(1.6, 1.46, 1.25) }); } } // blocks at the foot of the slide, steps up its back; rings of stones round the flower islands
   const reefTick = yard.finish(scene);
   placeProps(scene, (add) => {
     const warm = new THREE.Color(1.45, 1.35, 1.2);
     for (const [x, z, a, tilt] of BOATS) add('boat', x, Math.max(groundHeight(x, z), -0.12) + 0.14, z, { turn: a, tilt, c: warm, big: true });
   });
   placeProps(scene, (add) => add('house', HOUSE.x, 0, HOUSE.z, { c: new THREE.Color(1.9, 1.75, 1.5), big: true }), 'boathouse');
+  const play = beach(scene);
+  placeProps(scene, (add) => { const W = seeded(163), put = (x, z, turn, long) => { const a = groundHeight(x, z), b = groundHeight(x + Math.cos(turn) * long, z - Math.sin(turn) * long); add(W() < 0.5 ? 'wall0' : 'wall1', x, Math.min(a, b) - 0.12, z, { turn, s: [long / 8, 0.46 + W() * 0.05, 1.7], c: new THREE.Color(1.9, 1.6, 1.25) }); };
+    for (const e of [-1, 1]) for (let k = 0; k < 4; k++) { const q = (r) => [lane(27.5) + e * r * 0.96, 27.5 - e * r * 0.28 + 0.010 * r * r]; const [a, b] = q(1.7 + k * 4), [c, d] = q(1.7 + (k + 1) * 4); if (e > 0) put(a, b, Math.atan2(b - d, c - a), Math.hypot(c - a, d - b) + 0.1); else put(c, d, Math.atan2(d - b, a - c), Math.hypot(c - a, d - b) + 0.1); } }); // a low field wall on both sides of the gate
   banners(scene, time);
   // woods: dark crowns that frame the pool, bushes under them, tree lines closing every horizon but the valley
   TALL.push([-13.5, -3.6, 7.5], [-19, -10.5, 10.5], [-21, -5, 9], [-20, -17, 8], [-17, 6, 8.5], [-22, 13, 9], [-14.5, -29, 10], [-23, -27, 11], [-8.5, -35, 8], [12, -25.5, 9], [16.5, -21.5, 9.5], [22, -19, 9], [27.5, -15, 9.5], [30, 1.5, 9], [25, 28, 9], [12.5, 28, 8.5], [-7, 28.5, 9], [-18, 25, 8]);
-  const crowns = TALL.map(([x, z, h]) => ({ p: at(x, z, -0.1), h, turn: (R() - 0.5) * 1.6, k: 1.1 + R() * 0.3, kind: x > -21 && x < 30 && z > -20 ? [0, 1, 2, 0, 3][(R() * 5) | 0] : undefined })); // k: in full sun; no spruce where the dogs walk, its skirt fills the lens
+  const crowns = TALL.map(([x, z, h]) => ({ p: at(x, z, -0.1), h, turn: (R() - 0.5) * 1.6, k: 1.1 + R() * 0.3, kind: x > -21 && x < 30 && z > -20 ? [0, 1, 2, 0, 3][(R() * 5) | 0] : x === 30 ? 3 : undefined })); // k: in full sun; no spruce where the dogs walk, its skirt fills the lens
   for (let k = 0; k < 6; k++) nearTrees(scene, crowns.filter(({ p }) => !(p.z > 20 && glade(p)) && Math.floor((Math.atan2(p.x - 2, -p.z) / Math.PI + 1) * 3) % 6 === k), false, true); // in wedges round the pool, so those out of view and out of the sun's box are skipped
-  const line = (ax, az, bx, bz, runs, o) => { for (let k = 0; k < runs; k++) { const p = (q) => at(lerp(ax, bx, q / runs), lerp(az, bz, q / runs), -0.3); mixedTreeline(scene, p(k), p(k + 1), { r: R, open: true, ...o }); } };
+  const vale = ({ x, z }) => { const a = Math.atan2(x - 12, z - 12); return Math.hypot(x - 12, z - 12) > 14 && a > 0.10 && a < 1.75; }; // the side where the valley shows, seen from the lawn
+  nearTrees(scene, [[36.5, 15, 8.4, 1], [41, 7, 9.2, 3], [38.5, 23.5, 7.6, 0]].map(([x, z, h, kind], i) => ({ p: at(x, z, -0.1), h, turn: i * 0.9, k: 1.4, kind })), false, true); // three single trees where a wall of leaves stood
+  const line = (ax, az, bx, bz, runs, o) => { for (let k = 0; k < runs; k++) { const p = (q) => at(lerp(ax, bx, q / runs), lerp(az, bz, q / runs), -0.3); mixedTreeline(scene, p(k), p(k + 1), { r: R, open: true, hole: (q) => (vale(q) || (q.x > 25 && q.y > groundHeight(q.x, q.z))) && (R(), R(), true), ...o }); } }; // (none hangs in the air where the land falls away; the rolls of a tree left out are taken, so the others stay where they were)
   line(-56, -42, -16, -42, 2, { n: 14, h: [5, 8], depth: 5 }); line(-46, -39, -16, -40, 2, { n: 14, h: [1.8, 3], depth: 2, bush: true });
   line(18, -34, 50, -30, 2, { n: 12, h: [6, 9], depth: 5 }); line(15, -28, 40, -24, 2, { n: 12, h: [2, 3.8], depth: 3, bush: true });
   line(39, -34, 39, -14, 1, { n: 14, h: [11, 16], depth: 5 }); line(36, -13, 36, 3, 1, { n: 9, h: [4, 7], depth: 4 }); line(43, -14, 43, 16, 2, { n: 9, h: [9, 13], depth: 5 }); line(37, 4, 38, 22, 1, { n: 12, h: [8, 14], depth: 5 }); line(38, 22, 38, 40, 1, { n: 11, h: [6, 9], depth: 5 }); line(33, -24, 33, 28, 3, { n: 12, h: [2, 4], depth: 3, bush: true });
@@ -239,8 +253,8 @@ export function buildPool(scene, rnd) {
   line(-6, -33, -11, -44, 1, { n: 9, h: [1.8, 3.2], depth: 2, bush: true }); line(-10, -35, -18, -45, 1, { n: 9, h: [2, 3.6], depth: 2, bush: true }); // the hill's far side, seen from the deck
   line(-34, 30.5, 42, 30.5, 3, { n: 13, h: [3.5, 6], depth: 1.5, bush: true }); line(41, -30, 41, 32, 2, { n: 14, h: [4, 7], depth: 1.5, bush: true }); // no sea between the trunks
   line(11, -21.6, 22, -33, 3, { n: 6, h: [1.6, 2.8], depth: 1.5, bush: true }); line(-15.6, -19.9, -21, -18.4, 2, { n: 5, h: [1.3, 2], depth: 0.6, bush: true }); // the slope beyond the lip, and the wall's left end
-  const E = seeded(151); for (const [ax, az, bx, bz, n, lo, hi] of [[4, 29.5, 13, 31.5, 9, 1.0, 2.2], [26, 31, 36, 28.5, 10, 1.0, 2.4]]) mixedTreeline(scene, at(ax, az, -0.2), at(bx, bz, -0.2), { n, h: [lo, hi], depth: 2.6, bush: true, lit: 1.15, r: E }); // bushes in two groups on the south lawn
-  vista(scene, { coast: true, turn: 0.33, lift: 5.5, glint: 0.5, bow: [0.04, -0.5] });
+  const E = seeded(151); for (const [ax, az, bx, bz, n, lo, hi] of [[4, 29.5, 13, 31.5, 9, 1.0, 2.2], [26, 31, 36, 28.5, 10, 1.0, 2.4]]) mixedTreeline(scene, at(ax, az, -0.2), at(bx, bz, -0.2), { n, h: [lo, hi], depth: 2.6, bush: true, open: true, lit: 1.15, r: E }); // bushes in two groups on the south lawn
+  const wide = { lift: 5.5, bow: [0.04, -0.5] }; vista(scene, { coast: true, turn: 0.33, glint: 0.5, ...wide }); farmland(scene, { x: 12, y: 4.6, z: 12, face: 30, ...wide });
 
   // flowers
   const sand = new THREE.Color('#f1ddb2'), meadow = new THREE.Color('#5fa03a'), tone = (x, z) => sand.clone().lerp(meadow, meadowAt(x, z));
@@ -256,18 +270,18 @@ export function buildPool(scene, rnd) {
   plant(-12, -7, { clump: 170, daisy: 14, cosmos: 40, leafy: 2 }, (k, _, r) => { const a = r() * 6.28, q = Math.sqrt(r()) * 1.75; return [ISLES[0][0] + Math.cos(a) * q, ISLES[0][1] + Math.sin(a) * q, 0.9, 0.2]; }, undefined, 0.06, 18);
   plant(-36, -20.4, { clump: 680 }, (kind, z, r) => { const west = r() < 0.72, x = west ? -26 + r() * 23 : 9 + r() * 18; return garden.some(([a, b, s]) => Math.hypot(x - a, (z - b) * 1.2) < s * 1.1) ? null : [x, z, west ? 1 : 1.45, west ? 0.35 : 0]; }, garden.flatMap(([a, b, s], i) => Array.from({ length: 26 }, () => { const w = G() * 6.28, q = s * (1.05 + G() * 0.9); return { kind: 'clump', cell: [2, 3, 1, 5, 2, 1, 3, 2, 5][i], x: a + Math.cos(w) * q * 1.3, z: b + Math.sin(w) * q, s: 0.7 + G() * 0.5 }; })), 0.06, 28);
   plant(-36, -20.9, { clump: 600 }, (kind, z, r) => { const back = -20.35 - z, k = back * 0.7 * r(); if (back < 0.4) return null; return [r() < 0.35 ? GAP[0] - 0.6 - k : GAP[1] + 0.2 + k * 1.5 + r() * 4.5, z, 1.4]; }, undefined, -99, 28); // down the flanks of the opening
-  plant(-20, 20, { clump: 480, daisy: 30, cosmos: 30, hibiscus: 3, sunflower: 5, leafy: 8 }, (kind, z, r) => { const d = 0.5 + r() ** 1.3 * 12, x = right(z) + d; return meadowAt(x, z) < 0.6 || (x < HOUSE.x + 7 && Math.abs(z - HOUSE.z) < 4.6) ? null : [x, z, short(x, z), 0.35]; }, undefined, 0.06, 15);
+  plant(-20, 20, { clump: 480, daisy: 30, cosmos: 30, hibiscus: 3, sunflower: 5, leafy: 8 }, (kind, z, r) => { const d = 0.5 + r() ** 1.3 * 12, x = right(z) + d; return meadowAt(x, z) < 0.6 || taken(x, z) || (x < HOUSE.x + 7 && Math.abs(z - HOUSE.z) < 4.6) ? null : [x, z, short(x, z), 0.35]; }, undefined, 0.06, 15);
   plant(-20.4, -13, { clump: 420, leafy: 10, cosmos: 30, daisy: 30 }, (kind, z, r) => { const x = 9.5 + r() * 12; return inland(x, z) > 0.3 ? [x, z] : null; });
-  plant(15, 27, { clump: 1040, daisy: 30, cosmos: 110, hibiscus: 9, sunflower: 4, leafy: 8 }, (kind, z, r) => { const x = -14 + r() * 38, [u, v] = onJump(x, z); return (u > -1.5 && Math.abs(v) < 1.3) || trod(x, z) ? null : [x, z, 1.2 * short(x, z), 0.65]; }, 
+  plant(15, 27, { clump: 1040, daisy: 30, cosmos: 110, hibiscus: 9, sunflower: 4, leafy: 8 }, (kind, z, r) => { const x = -14 + r() * 38, [u, v] = onJump(x, z); return (u > -1.5 && Math.abs(v) < 1.3) || trod(x, z) || taken(x, z) ? null : [x, z, 1.2 * short(x, z), 0.65]; }, 
     [[0.4, 20.4, 'cosmos', 3], [3.2, 19.3, 'clump', 1], [-3.6, 20.2, 'clump', 6], [6.2, 20.6, 'daisy', 2], [-1.6, 18.9, 'daisy', 5], [12.6, 20.4, 'cosmos', 0]].flatMap(([a, b, kind, cell]) => Array.from({ length: 24 }, () => { const w = D() * 6.28, q = Math.sqrt(D()) * 1.25; return { kind, cell, x: a + Math.cos(w) * q * 1.5, z: b + Math.sin(w) * q, s: 0.6 + D() * 0.45 }; })), 0.06, 20); // the south bank: six patches of one flower each where the lawn was bare
   plant(18, 36, { clump: 0, daisy: 0, cosmos: 0 }, () => null, [[20.5, 25.5, 2.4, 'clump', 1], [25.5, 22.2, 2.0, 'clump', 3], [29.5, 26.5, 2.6, 'clump', 0], [15, 27.5, 2.4, 'clump', 5], [22.5, 30.5, 2.6, 'clump', 2], [9, 25.5, 2.2, 'clump', 3], [27, 24, 1.8, 'cosmos', 1], [18.5, 27.5, 1.6, 'daisy', 2]]
-    .flatMap(([a, b, q, kind, cell], i) => Array.from({ length: kind === 'clump' ? 46 : 18 }, () => { const w = E() * 6.28, k = Math.sqrt(E()) * q; return { kind, cell: E() < 0.14 ? 6 : cell, x: a + Math.cos(w) * k * 1.5, z: b + Math.sin(w) * k * 0.8, s: 0.75 + E() * 0.5, lit: 0.55, hue: [0.2, 0.7, 0.5, 0.9, 0.3, 0.75, 0, 0][i] }; })).filter(({ x, z }) => !trod(x, z)), 0.06, 22, true); // drifts of one flower each on the lawn beyond, on both sides of the path
+    .flatMap(([a, b, q, kind, cell], i) => Array.from({ length: kind === 'clump' ? 46 : 18 }, () => { const w = E() * 6.28, k = Math.sqrt(E()) * q; return { kind, cell: E() < 0.14 ? 6 : cell, x: a + Math.cos(w) * k * 1.5, z: b + Math.sin(w) * k * 0.8, s: 0.75 + E() * 0.5, lit: 0.55, hue: [0.2, 0.7, 0.5, 0.9, 0.3, 0.75, 0, 0][i] }; })).filter(({ x, z }) => !trod(x, z)).concat(BEDS.flatMap(([x, z, q], i) => Array.from({ length: 54 }, (_, k) => { const w = E() * 6.28, e = Math.sqrt(E()), kind = k % 3 ? 'clump' : k % 2 ? 'cosmos' : 'daisy'; return { kind, cell: [1, 3, 5, 0, 2][k % 7 ? i : (i + 2) % 5], x: x + Math.cos(w) * e * q * 0.86, z: z + Math.sin(w) * e * q * 0.72, s: 0.95 - 0.4 * e + E() * 0.25, lit: 0.6, hue: [0.9, 0.7, 0.2, 0.5, 0.3][i] }; }))), 0.06, 22, true); // drifts of one flower each on the lawn beyond, on both sides of the path
 
   scene.traverse((o) => o.isDirectionalLight && o.shadow.mapSize.set(1024, 1024)); // half of the shadow lies under water
   const toys = floats(scene);
   let dry = true, seen = null; // boats and boathouse arrive one after the other
   return (t, dt, dogs, splash, camera) => { time.value = t; reefTick(camera); { const p = dogs[0].group.position, k = 1.1 / (Math.hypot(p.x - camera.position.x, p.z - camera.position.z) || 1); maps.uCalm.value.set(p.x + (p.x - camera.position.x) * k, p.z + (p.z - camera.position.z) * k); } if (dry) scene.traverse((b) => { if (b.name !== 'props' || b === seen) return; if (seen) dry = false; seen = b; wetStone(b.material);
-    const P = b.geometry.attributes.position; if (b.material.map.source.data?.src?.includes('boathouse')) { for (let i = 0; i < P.count; i++) if (P.getX(i) < -3.26 && P.getY(i) < 1.31 && Math.abs(P.getZ(i)) < 1.16) P.setXYZ(i, -3.45, 0.9, 0); P.needsUpdate = true; } }); toys(t, dt, dogs, splash); };
+    const P = b.geometry.attributes.position; if (b.material.map.source.data?.src?.includes('boathouse')) { for (let i = 0; i < P.count; i++) if (P.getX(i) < -3.26 && P.getY(i) < 1.31 && Math.abs(P.getZ(i)) < 1.16) P.setXYZ(i, -3.45, 0.9, 0); P.needsUpdate = true; } }); toys(t, dt, dogs, splash); play(t, dt, dogs, camera); };
 }
 
 /** Stone shines where the water has just been: dark, with the sky and small suns in it. */
@@ -278,6 +292,29 @@ function wetStone(mat) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       { float wet = smoothstep(0.34, 0.10, wY)*smoothstep(-0.10, 0.0, wY); if (wet > 0.) { vec3 v = normalize(vViewPosition), n = normalize(normal + (diffuseColor.rgb - 0.35)*0.5), E = inverseTransformDirection(reflect(-v, n), viewMatrix);
         diffuseColor.rgb *= 1. - 0.45*wet; totalEmissiveRadiance += wet*(${SKY}*step(0., E.y)*(0.06 + 0.80*pow(1. - max(dot(n, v), 0.), 3.)) + vec3(1.6, 1.5, 1.3)*pow(max(dot(E, SUN_DIR), 0.), 60.)); } }`).replaceAll('SUN_DIR', `vec3(${new THREE.Vector3(...SUN.offset).normalize().toArray().map((q) => q.toFixed(3))})`);
+  };
+}
+
+/** Things to use: a towel dries the dog that stands on it, the cool box opens to a guest, the rope over the water swings when a dog swims into it; the slide is in footing(), the gate stands where the lane leaves the lawn. */
+function beach(scene) {
+  const M = new THREE.Matrix4(), T = new THREE.Matrix4(), E = new THREE.Euler(), E1 = new THREE.Vector3(), H = new THREE.Vector3(MAST[0], groundHeight(...MAST) - 0.1, MAST[1]), tip = H.clone().add(new THREE.Vector3(2.94, 3.66, 0)), long = (tip.y - 0.22) / 3.28, c = new THREE.Color(1.5, 1.42, 1.3);
+  let lid = null, rope = null, shade = null, open = 0, shown = true; const a = [0.10, 0.04], v = [0, 0], g = groundHeight(COOLER[0], COOLER[1]) - 0.02;
+  const hang = () => { M.makeRotationFromEuler(E.set(a[1], 0, a[0])).setPosition(tip).scale(new THREE.Vector3(1, long, 1)); rope(M); };
+  const shut = () => { M.makeRotationY(COOLER[2]).setPosition(COOLER[0], g, COOLER[1]).multiply(T.makeRotationX(-1.9 * open).setPosition(0, 0.40, -0.20)); lid(M); };
+  placeProps(scene, (add) => {
+    TOWELS.forEach(([x, z, turn], i) => add(`towel${i}`, x, groundHeight(x, z) + 0.045, z, { turn: Math.PI / 2 + turn, tilt: -Math.atan((groundHeight(x + 0.8, z) - groundHeight(x - 0.8, z)) / 1.6), roll: 0, big: true, c }));
+    add('parasol', PARASOL[0], groundHeight(...PARASOL), PARASOL[1], { turn: 2.4, big: true, c, live: (set) => { shade = set; } }); add('cooler', COOLER[0], g, COOLER[1], { turn: COOLER[2], big: true, c });
+    add('mast', H.x, H.y, H.z, { big: true, c }); add('slide', SLIDE.x, SLIDE.y, SLIDE.z, { big: true, c: new THREE.Color(1.22, 1.15, 1.04) }); add('gate', lane(27.5), groundHeight(lane(27.5), 27.5), 27.5, { turn: -0.28, big: true, c });
+    add('lid', 0, 0, 0, { big: true, c, live: (set) => { lid = set; shut(); } }); add('rope', 0, 0, 0, { big: true, c, live: (set) => { rope = set; hang(); } });
+  }, 'beach');
+  return (t, dt, dogs, camera) => {
+    const far = Math.hypot(camera.position.x - PARASOL[0], camera.position.z - PARASOL[1]) > 2; if (shade && far !== shown) { shown = far; shade(M.makeRotationY(2.4).scale(E1.setScalar(far ? 1 : 0)).setPosition(PARASOL[0], groundHeight(...PARASOL), PARASOL[1])); } // gone whole while the lens is under it, not cut in half
+    for (const d of dogs) { const p = d.group.position; if (d.wet > 0.02 && TOWELS.some(([x, z]) => Math.hypot(p.x - x, p.z - z) < 0.9)) d.wetten(-dt * 0.6); }
+    if (!rope) return;
+    const p = dogs[0].group.position, goal = Math.hypot(p.x - COOLER[0], p.z - COOLER[1]) < 2.2 ? 1 : 0; if (Math.abs(goal - open) > 0.002) { open += (goal - open) * (1 - Math.exp(-dt * 6)); shut(); }
+    const L = 3.1 * long, bx = tip.x + Math.sin(a[0]) * L, bz = tip.z - Math.sin(a[1]) * L;
+    for (const d of dogs) { const dx = bx - d.group.position.x, dz = bz - d.group.position.z, r = Math.hypot(dx, dz) || 1; if (r < 0.65) { v[0] += dx / r * (0.65 - r) * 24 * dt; v[1] -= dz / r * (0.65 - r) * 24 * dt; } }
+    for (const i of [0, 1]) { v[i] += (-9.8 / L * Math.sin(a[i]) - v[i] * 0.25 + 0.08 * Math.sin(t * 1.7 + i * 2)) * dt; a[i] = THREE.MathUtils.clamp(a[i] + v[i] * dt, -0.9, 0.9); } hang();
   };
 }
 
@@ -335,7 +372,8 @@ function floats(scene) {
   });
 }
 const TALL = []; // trees with a crown: x, z, height
+const SOLID = [[...PARASOL, 0.35], [COOLER[0], COOLER[1], 0.6], [...MAST, 0.6]]; // x, z, reach
 /** True under a low crown or in the house, where leaves or boards would fill the lens. */
 export const crowded = (x, z, k = 0.52) => TALL.some(([a, b, h]) => Math.hypot(x - a, z - b) < h * k) || (x > HOUSE.x - 1.5 && x < HOUSE.x + 6.9 && Math.abs(z - HOUSE.z) < 3.9);
-export const LOW = BOATS.map(([x, z, q]) => [x, z, q, 2.4, 0.9, Math.max(groundHeight(x, z), -0.12) + 1.1]); // what the lens looks past
-export const canGo = (x, z) => !crowded(x, z) && !inHouse(x, z) && !BOATS.some(([a, b, q]) => { const u = (x - a) * Math.cos(q) - (z - b) * Math.sin(q), v = (x - a) * Math.sin(q) + (z - b) * Math.cos(q); return (u / 2.9) ** 2 + (v / 1.85) ** 2 < 1; }) && x > -20 && x < 29 && z < 21 && z > (x < GAP[1] + 1 ? -15.6 : -18) && groundHeight(x, z) < 3.2;
+export const LOW = BOATS.map(([x, z, q]) => [x, z, q, 2.4, 0.9, Math.max(groundHeight(x, z), -0.12) + 1.1]).concat([[...PARASOL, 0, 1.6, 1.6, groundHeight(...PARASOL) + 2.4]]); // what the lens looks past
+export const canGo = (x, z) => !crowded(x, z) && !SOLID.some(([a, b, r]) => Math.hypot(x - a, z - b) < r) && !inHouse(x, z) && !BOATS.some(([a, b, q]) => { const u = (x - a) * Math.cos(q) - (z - b) * Math.sin(q), v = (x - a) * Math.sin(q) + (z - b) * Math.cos(q); return (u / 2.9) ** 2 + (v / 1.85) ** 2 < 1; }) && x > -20 && x < 31 && z < 25.5 && z > (x < GAP[1] + 1 ? -15.6 : -18) && groundHeight(x, z) < 3.2;

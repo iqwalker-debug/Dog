@@ -1,0 +1,8 @@
+cpu4.cjs: CPU ms of the software GPU process per frame, both builds open, drawn in turn (A B B A), 402x760 @2, 8 pairs per session, base 1427a0b against fdc7107, start views.
+creek  per session %: -0.42 -5.13 -3.41 0.20 | mean -2.19 se 1.26 | base ms 1094
+creek  per session %: -0.72 -0.47 0.35 1.40 | mean 0.14 se 0.48 | base ms 1055
+swimhole  per session %: 0.07 2.83 -0.22 2.20 | mean 1.22 se 0.76 | base ms 894
+swimhole  per session %: -2.30 0.64 0.24 -0.45 | mean -0.47 se 0.65 | base ms 870
+8 sessions each, 95 % interval (t, 7 df):
+creek    -1.02 % [-2.83, +0.78]
+swimhole +0.38 % [-0.95, +1.71]
