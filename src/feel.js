@@ -40,6 +40,7 @@ export const CUES = {
   dig: (c, o, n, t) => { hiss(c, o, n, t, { f0: 700, f1: 240, q: 0.8, dur: 0.1, gain: 0.45 }); },
   rustle: (c, o, n, t, k) => { for (let i = 0; i < 2 + k * 4; i++) hiss(c, o, n, t + i * 0.055, { f0: 3800 + Math.random() * 1800, f1: 2200, q: 0.7, dur: 0.1, gain: 0.14 + 0.2 * k }); },
   peep: (c, o, n, t, k) => { for (const d of [0, 0.13]) tone(c, o, t + d, { f0: 2100, f1: 2900, dur: 0.08, gain: 0.05 + 0.09 * k }); },
+  flap: (c, o, n, t, k) => { for (let i = 0; i < 9; i++) hiss(c, o, n, t + i * 0.065, { f0: 1300 - i * 60, f1: 500, q: 0.8, dur: 0.05, gain: (0.24 - i * 0.02) * k }); },
   quack: (c, o, n, t) => { for (const d of [0, 0.19]) tone(c, o, t + d, { f0: 430, f1: 270, dur: 0.14, gain: 0.16, type: 'sawtooth' }); },
   gate: (c, o, n, t, k) => { tone(c, o, t, { f0: 660 + 520 * k, dur: 0.18, gain: 0.2, type: 'triangle' }); },
   late: (c, o, n, t) => { [523, 440, 392].forEach((f, i) => tone(c, o, t + i * 0.16, { f0: f, dur: 0.3, gain: 0.16, type: 'triangle' })); },

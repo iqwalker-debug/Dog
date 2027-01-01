@@ -1,5 +1,6 @@
 // More to do in a level: named places, treasures to dig up, leaf piles, a flag race and five ducklings to bring home.
-// A level opts in with `places: [{ name, x, z, r }]` and `things: { digs, piles, race: { gates, time }, flock: { home, at } }`, spots as { x, z }.
+// Birds and rabbits (critters.js) come back, so there is something to do after the rest is finished.
+// A level opts in with `places: [{ name, x, z, r }]` and `things: { digs, piles, race: { gates, time }, flock: { home, at }, birds, rabbits }`, spots as { x, z }.
 // What is finished stays finished (its own save, not rolled back by a checkpoint); only Start over clears it.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -7,6 +8,7 @@ import { paint, lathe } from './marks.js';
 import { matte } from './textures.js';
 import { FIGHT } from './combat.js';
 import { arrow } from './scent.js';
+import { createCritters } from './critters.js';
 
 /** The numbers to tune. Seconds and metres. */
 export const THINGS = {
@@ -72,7 +74,7 @@ const CSS = `#place{position:fixed;left:50%;top:25vh;transform:translateX(-50%);
  * me: { dog, heading, speed, steering, busy } of the player; inBounds(x, z); marks, combat: may be null; burst(p, o), cue(name, k), toast(text): the level's own.
  * Every frame: update(dt, t) after the dogs have moved. reset(fresh): the dog was put somewhere else; fresh = Start over, everything is to do again.
  */
-export function createThings(scene, { id, places = [], digs = [], piles = [], race = null, flock = null, groundH, waterY = null, inBounds, me, buddies, marks, combat, burst, cue, toast, calm, rnd }) {
+export function createThings(scene, { id, places = [], digs = [], piles = [], race = null, flock = null, birds = [], rabbits = [], groundH, waterY = null, inBounds, me, buddies, marks, combat, burst, cue, toast, calm, rnd }) {
   const mat = matte({ vertexColors: true, side: THREE.DoubleSide }), key = 'dog-things-' + id, bestKey = 'dog-race-' + id;
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color(), way = { x: 0, z: 0 };
   const floor = (x, z) => Math.max(groundH(x, z), waterY === null ? -1e9 : waterY - 0.03), far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), at = (s) => ({ ...s, y: groundH(s.x, s.z), near: false });
@@ -81,6 +83,10 @@ export function createThings(scene, { id, places = [], digs = [], piles = [], ra
   gates.forEach((g, i) => { const a = gates[Math.max(0, i - 1)], b = gates[Math.min(gates.length - 1, i + 1)]; g.turn = Math.atan2(b.x - a.x, b.z - a.z); }); // it stands across the way
   const home = flock && at(flock.home), ducks = (flock?.at || []).map((s, i) => { const a = i / flock.at.length * 6.28, x = home.x + Math.sin(a) * 0.85, z = home.z + Math.cos(a) * 0.85, ok = inBounds(x, z); return { at: s, x: s.x, z: s.z, y: 0, yaw: i * 2, st: 'wait', T: 0, long: 1, a: 0, goal: 0, fx: 0, fz: 0, near: false, sx: ok ? x : home.x, sz: ok ? z : home.z }; });
 
+  const wild = createCritters(scene, { birds, rabbits, groundH, waterY, inBounds, me, combat, burst, cue, toast, calm, tagged(n) {
+    done.tags = n; save(); const hurt = combat?.on && combat.hearts < FIGHT.hearts; if (hurt) combat.heal(1); else marks?.refill();
+    toast(`Tag! 🐇 ${n} ${hurt ? '♥' : '⚡'}`);
+  } });
   const flockAll = home ? [home, ...ducks] : []; // the mother first
 
   // ---- drawing: one call for each kind, only what is near ----
@@ -108,7 +114,7 @@ export function createThings(scene, { id, places = [], digs = [], piles = [], ra
   };
 
   // ---- state ----
-  let done = { places: [], digs: [], race: false, row: [], home: [] }, best = +read(bestKey) || 0;
+  let done = { places: [], digs: [], race: false, row: [], home: [], tags: 0 }, best = +read(bestKey) || 0;
   let clock = 0, slow = 0, digT = 0, digSpot = -1, pawT = 0, held = -1, holdT = 0, bannerT = 0, next = 0, raceT = 0, armed = false, head = 0, lx = 0, lz = 0, mumYaw = 0, mumHop = 0, peepT = 0, raced = 0, paw = 0, rowT = 0;
   const tx = new Float32Array(N), tz = new Float32Array(N), back = new Float32Array(52);
   const save = () => store(key, done), racing = () => next > 0;
@@ -213,12 +219,12 @@ export function createThings(scene, { id, places = [], digs = [], piles = [], ra
   /** Read the save, or forget it, and put everything where it says. */
   function load() {
     const s = read(key) || {}, list = (a, of) => (Array.isArray(a) ? [...new Set(a)].filter((i) => of[i]) : []); // a level may have changed since
-    done = { places: list(s.places, spots), digs: list(s.digs, dirt), race: !!s.race && gates.length > 0, row: list(s.row, ducks), home: list(s.home, ducks) }; done.row = done.row.filter((i) => !done.home.includes(i));
+    done = { places: list(s.places, spots), digs: list(s.digs, dirt), race: !!s.race && gates.length > 0, row: list(s.row, ducks), home: list(s.home, ducks), tags: Math.max(0, Math.floor(+s.tags || 0)) }; wild.tags = done.tags; done.row = done.row.filter((i) => !done.home.includes(i));
     ducks.forEach((d, i) => { const h = done.home.includes(i); d.st = h ? 'home' : 'wait'; d.x = h ? d.sx : d.at.x; d.z = h ? d.sz : d.at.z; d.y = floor(d.x, d.z); });
   }
   const api = {
     get state() { return { done: { ...done, homeNow: count() }, next, raceT, best, armed, digT, digSpot, held, raced, piles: leaves.map((h) => h.full), ducks: ducks.map((d) => ({ st: d.st, x: d.x, z: d.z })), banner: nameEl.data, calls: [dirtM, heapM, gateM, duckM, fly, hoop, signs ? sign : null, ...finds].filter((m) => m?.visible).length }; }, // read by tests
-    spots, dirt, leaves, gates, ducks, home, time: race?.time, late() { raceT = race.time; }, // read by tests
+    birds: wild.birds, rabbits: wild.rabbits, get wild() { return wild.state; }, spots, dirt, leaves, gates, ducks, home, time: race?.time, late() { raceT = race.time; }, // read by tests
     /** Goals of the menu, one paw each. */
     goals: [
       ...(spots.length ? [{ icon: '🧭', text: 'Discover every place', done: () => done.places.length === spots.length, count: () => `${done.places.length}/${spots.length}` }] : []),
@@ -232,18 +238,20 @@ export function createThings(scene, { id, places = [], digs = [], piles = [], ra
       { id: 'mother', text: 'Lead them to their mother: follow the arrow', when: () => done.row.length > 0 && !racing(), done: () => count() > 0 || rowT > 8 },
       { id: 'race', text: 'Run through the hoop to start the race', when: () => !racing() && nearest(gates, 9, start), done: () => raced > 0 },
       { id: 'pile', text: 'Run through the leaves', when: () => nearest(leaves, 7, whole), done: () => leaves.some((h) => !h.full) },
+      ...wild.hints,
     ],
     get racing() { return racing(); }, get busy() { return racing() || digT > 0 || done.row.length > 0; }, // hints about other things wait
     /** What the player is doing now, for the line at the top. */
     now() {
       const p = me.dog.group.position;
       if (racing()) return `🏁 ${next}/${gates.length} ${arrow(p, gates[next], me.heading)} ${Math.ceil(race.time - raceT)} s`;
+      if (wild.now()) return wild.now();
       if (done.row.length) return `🐥 ${done.row.length} ${arrow(p, home, me.heading)} ${Math.round(far(home, p))} m`;
       if (nearest(dirt, 7, open)) return `✨ ${done.digs.length}/${dirt.length}`;
       return nearest(ducks, 9, waits) ? `🐥 ${count()}/${ducks.length}` : '';
     },
     reset(fresh) {
-      if (fresh) { done = { places: [], digs: [], race: false, row: [], home: [] }; save(); load(); }
+      wild.reset(); if (fresh) { done = { places: [], digs: [], race: false, row: [], home: [], tags: 0 }; save(); load(); }
       quit(); next = raceT = holdT = bannerT = slow = mumHop = 0; armed = false; signsUp.length = 0; bannerEl.classList.remove('go'); document.body.classList.remove('sign'); if (held >= 0) finds[held].visible = false; held = -1;
       for (const h of leaves) h.full = true; for (const b of bits) b.life = 0; for (const g of gates) g.wob = 0; seed();
     },
@@ -277,6 +285,7 @@ export function createThings(scene, { id, places = [], digs = [], piles = [], ra
         draw(duckM, flockAll, putDuck);
       }
 
+      wild.update(dt, t);
       // ---- pictures ----
       let sway = false; for (const g of gates) if (g.wob > 0) { g.wob = Math.max(0, g.wob - dt); sway = !calm.matches; }
       if ((slow -= dt) <= 0) { slow = 0.4; draw(dirtM, dirt, putDirt); heapDirty = true; sway = true; }

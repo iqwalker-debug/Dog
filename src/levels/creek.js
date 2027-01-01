@@ -206,7 +206,7 @@ runLevel({
   waterOpts: { w: 70, ...(SUMMER ? { d: 146, cz: 21.5, area: { x0: -26, x1: 26, z0: -60, z1: 97 } } : { d: 150, cz: -5 }), ground: base, maxDepth: 1.3, clear: 0.42, color: '#2a8f86', deep: '#0e5560', trees: '#7f9a35' },
   bounds: SUMMER ? { x0: -43, x1: 43, z0: -49.5, z1: 97 } : { x0: -40, x1: 40, z0: -48, z1: 38 },
   posts: [[OAK.x, OAK.z, 1.5]], // the lens stays on the dog's side of the old oak
-  blocked: (x, z) => Math.hypot(x - OAK.x, z - OAK.z) < 1.3 || (SUMMER && (wide.open(x, z) < 0 || wide.solid(x, z) || PEARS.some((p) => Math.hypot(x - p.x, z - p.z) < 0.9))), // summer: a hedge, a fence or a cliff closes the land; the far rows of trees are flat cards
+  blocked: (x, z) => Math.hypot(x - OAK.x, z - OAK.z) < 1.3 || (SUMMER && (wide.open(x, z) < (z > -46 ? -0.4 : 0) || wide.solid(x, z) || PEARS.some((p) => Math.hypot(x - p.x, z - p.z) < 0.9))), // summer: a hedge (0.4 m into it), a fence or a cliff closes the land; the far rows of trees are flat cards
   start: S0,
   player: 'golden', buddies: ['doodle', 'frenchie'],
   ...(SUMMER && { treats: 16, places: wide.places, things: wide.things }),
