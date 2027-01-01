@@ -1,0 +1,42 @@
+redGolden walk {"stretch":1.01,"T":0.823,"TD_LH_LF_RH_RF":[0,0.24,0.51,0.75],"duty":[0.65,0.64,0.6,0.64],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":1.6}
+redGolden trot {"stretch":1.01,"T":0.615,"TD_LH_LF_RH_RF":[0,0.49,0.49,0],"duty":[0.39,0.42,0.42,0.39],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":4.4}
+redGolden run {"stretch":1,"T":0.465,"TD_LH_LF_RH_RF":[0,0.47,0.11,0.54],"duty":[0.27,0.28,0.27,0.26],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":6.8}
+redGolden sprint {"stretch":1,"T":0.406,"TD_LH_LF_RH_RF":[0,0.45,0.08,0.53],"duty":[0.26,0.25,0.25,0.25],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":6.8}
+redGolden turn {"stretch":1.06,"T":0.57,"TD_LH_LF_RH_RF":[0,0.5,0.5,0],"duty":[0.34,0.39,0.39,0.4],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":4.4}
+redGolden cost ms/update [ 0.0413, 0.041 ]
+husky walk {"stretch":1.01,"T":0.808,"TD_LH_LF_RH_RF":[0,0.25,0.49,0.74],"duty":[0.63,0.66,0.6,0.64],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":1.6}
+husky trot {"stretch":1.01,"T":0.602,"TD_LH_LF_RH_RF":[0,0.5,0.5,0],"duty":[0.41,0.41,0.41,0.41],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":4.2}
+husky run {"stretch":1,"T":0.456,"TD_LH_LF_RH_RF":[0,0.48,0.11,0.55],"duty":[0.27,0.28,0.26,0.25],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":6.6}
+husky sprint {"stretch":1,"T":0.397,"TD_LH_LF_RH_RF":[0,0.42,0.08,0.55],"duty":[0.24,0.25,0.24,0.25],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":6.6}
+husky turn {"stretch":1.06,"T":0.559,"TD_LH_LF_RH_RF":[0,0.51,0.51,0],"duty":[0.33,0.39,0.39,0.41],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":4.2}
+husky cost ms/update [ 0.0488, 0.0602 ]
+frenchie walk {"stretch":1.01,"T":0.507,"TD_LH_LF_RH_RF":[0,0.26,0.49,0.76],"duty":[0.58,0.58,0.53,0.52],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":0.8}
+frenchie trot {"stretch":1.02,"T":0.379,"TD_LH_LF_RH_RF":[0,0.48,0.48,0],"duty":[0.35,0.36,0.36,0.35],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":2.2}
+frenchie run {"stretch":1.01,"T":0.287,"TD_LH_LF_RH_RF":[0,0.41,0.06,0.52],"duty":[0.25,0.25,0.25,0.23],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":3.4}
+frenchie sprint {"stretch":1.01,"T":0.213,"TD_LH_LF_RH_RF":[0,0.47,0.08,0.55],"duty":[0.24,0.23,0.24,0.23],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":3.4}
+frenchie turn {"stretch":1.08,"T":0.351,"TD_LH_LF_RH_RF":[0,0.43,0.09,0.52],"duty":[0.27,0.27,0.27,0.27],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":3.4}
+frenchie cost ms/update [ 0.0493, 0.0465 ]
+lab walk {"stretch":1.01,"T":0.808,"TD_LH_LF_RH_RF":[0,0.25,0.49,0.74],"duty":[0.63,0.66,0.6,0.64],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":1.6}
+lab trot {"stretch":1.01,"T":0.602,"TD_LH_LF_RH_RF":[0,0.5,0.5,0],"duty":[0.41,0.41,0.41,0.41],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":4.2}
+lab run {"stretch":1,"T":0.456,"TD_LH_LF_RH_RF":[0,0.48,0.11,0.55],"duty":[0.27,0.28,0.26,0.25],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":6.6}
+lab sprint {"stretch":1,"T":0.397,"TD_LH_LF_RH_RF":[0,0.42,0.08,0.55],"duty":[0.24,0.25,0.24,0.25],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":6.6}
+lab turn {"stretch":1.06,"T":0.559,"TD_LH_LF_RH_RF":[0,0.51,0.51,0],"duty":[0.33,0.39,0.39,0.41],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":4.2}
+lab cost ms/update [ 0.032, 0.0248 ]
+raccoon walk {"stretch":1.01,"T":0.505,"TD_LH_LF_RH_RF":[0,0.23,0.5,0.76],"duty":[0.57,0.56,0.53,0.53],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":0.8}
+raccoon trot {"stretch":1.01,"T":0.377,"TD_LH_LF_RH_RF":[0,0.49,0.49,0],"duty":[0.35,0.36,0.36,0.35],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":2.2}
+raccoon run {"stretch":1,"T":0.285,"TD_LH_LF_RH_RF":[0,0.47,0.12,0.58],"duty":[0.25,0.24,0.26,0.24],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":3.4}
+raccoon sprint {"stretch":1,"T":0.212,"TD_LH_LF_RH_RF":[0,0.39,0.08,0.55],"duty":[0.24,0.23,0.24,0.24],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":3.4}
+raccoon turn {"stretch":1.05,"T":0.349,"TD_LH_LF_RH_RF":[0,0.48,0.1,0.57],"duty":[0.28,0.28,0.26,0.25],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":3.4}
+raccoon cost ms/update [ 0.0712, 0.0445 ]
+skunk walk {"stretch":1.01,"T":0.474,"TD_LH_LF_RH_RF":[0,0.25,0.49,0.74],"duty":[0.57,0.55,0.48,0.5],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":0.7}
+skunk trot {"stretch":1.01,"T":0.353,"TD_LH_LF_RH_RF":[0,0.52,0.52,0],"duty":[0.33,0.33,0.33,0.33],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":2}
+skunk run {"stretch":1,"T":0.268,"TD_LH_LF_RH_RF":[0,0.43,0.12,0.56],"duty":[0.25,0.25,0.24,0.24],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":3.1}
+skunk sprint {"stretch":1,"T":0.195,"TD_LH_LF_RH_RF":[0,0.43,0.09,0.51],"duty":[0.24,0.24,0.24,0.24],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":3.1}
+skunk turn {"stretch":1.05,"T":0.329,"TD_LH_LF_RH_RF":[0,0.46,0.1,0.56],"duty":[0.27,0.27,0.26,0.26],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":3.1}
+skunk cost ms/update [ 0.0377, 0.0302 ]
+king walk {"stretch":1.01,"T":0.714,"TD_LH_LF_RH_RF":[0,0.26,0.51,0.75],"duty":[0.64,0.62,0.59,0.56],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":1.3}
+king trot {"stretch":1.01,"T":0.532,"TD_LH_LF_RH_RF":[0,0.5,0.5,0],"duty":[0.37,0.38,0.38,0.37],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":3.5}
+king run {"stretch":1,"T":0.404,"TD_LH_LF_RH_RF":[0,0.45,0.12,0.58],"duty":[0.28,0.26,0.27,0.25],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":5.5}
+king sprint {"stretch":1,"T":0.348,"TD_LH_LF_RH_RF":[0,0.43,0.1,0.53],"duty":[0.24,0.24,0.24,0.24],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":5.5}
+king turn {"stretch":1.05,"T":0.495,"TD_LH_LF_RH_RF":[0,0.51,0.51,0],"duty":[0.31,0.37,0.33,0.39],"slip_cm_per_stride":[0,0,0,0],"sink_cm":0,"float_cm":0,"heave_cm":3.5}
+king cost ms/update [ 0.0352, 0.0248 ]
